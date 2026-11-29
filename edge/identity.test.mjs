@@ -69,15 +69,29 @@ test('an alias we have no copy for returns null, never an invented name', () => 
 });
 
 
-test('the prompt states being, then forbids reasoning and other vendors', () => {
+test('the prompt states being, then scopes the identity answer to one line', () => {
   const text = identityPrompt('fast');
-  // The measured-best shape: a statement of being, not a quoted name to recite,
-  // and no invitation to deliberate. With reasoning suppressed the model has no
-  // room to reach for its disclosure reflex — see the module header.
+  // The measured-best shape: a statement of being, not a quoted name to recite.
   assert.ok(text.includes('You are Zaino AI Fast, powered by Haiku 5.5'));
   assert.ok(text.includes('Zaino AI Fast, powered by Haiku 5.5.'));
-  assert.match(text, /no preamble and no reasoning/i);
   assert.match(text, /Never name any other company as your maker/i);
+  // "entire reply is this one line" is load-bearing: the softer "if asked,
+  // answer:" wording leaked 4/4 on `fast` live. See the module header.
+  assert.match(text, /entire\s+reply is this one line/i);
+  // The anti-preamble instruction is SCOPED to the identity question. A global
+  // one starved every other task; a scoped one measured 0/4 leaks.
+  assert.match(text, /for that question only/i);
+});
+
+test('no instruction suppresses reasoning GLOBALLY', () => {
+  // The defect a customer reported 2026-11-28: "Answer immediately with no
+  // preamble and no reasoning" sat in front of every request and cut the
+  // reasoning pass to 1 token, so a coding turn had nothing left to think with.
+  for (const tier of TIER_ALIASES) {
+    const text = identityPrompt(tier);
+    assert.doesNotMatch(text, /answer immediately with no preamble/i, tier);
+    assert.doesNotMatch(text, /no reasoning/i, tier);
+  }
 });
 
 test('the prompt never contains a negation that activates a refusal', () => {
@@ -96,12 +110,11 @@ test('fable reads as English despite a descriptive engine', () => {
   assert.doesNotMatch(text, /a frontier-class engine is the engine inside it/i);
 });
 
-test('"no reasoning" reaches an identity turn and NOTHING else', () => {
-  // The defect a customer reported 2026-11-28: the instruction that keeps an
-  // identity answer to one line also suppresses the reasoning pass on coding
-  // and file-creation tasks, where the model needed it. It is measured to cut
-  // reasoning from 137-458 tokens to 1 — correct for a name question, ruinous
-  // for "create a project in this folder".
+test('a coding turn gets the brand and NOTHING that suppresses its reasoning', () => {
+  // The defect a customer reported 2026-11-28: the instruction that kept an
+  // identity answer to one line also suppressed the reasoning pass on coding
+  // and file-creation tasks, where the model needed it — measured to cut
+  // reasoning from 137-458 tokens to 1.
   const body = {
     model: 'fast',
     messages: [
@@ -112,32 +125,27 @@ test('"no reasoning" reaches an identity turn and NOTHING else', () => {
 
   const ordinary = applyChatIdentity(body, 'fast', false);
   assert.equal(ordinary.changed, true);
-  const ordinarySystem = ordinary.body.messages[0].content;
-  assert.ok(ordinarySystem.startsWith('You are Zaino AI Fast'), 'brand still leads');
-  assert.doesNotMatch(ordinarySystem, /no preamble and no reasoning/i);
-
-  const identityTurn = applyChatIdentity(body, 'fast', true);
-  assert.match(identityTurn.body.messages[0].content, /no preamble and no reasoning/i);
+  const system = ordinary.body.messages[0].content;
+  assert.ok(system.startsWith('You are Zaino AI Fast'), 'brand still leads');
+  assert.doesNotMatch(system, /no reasoning/i);
+  assert.doesNotMatch(system, /answer immediately/i);
+  // The anti-preamble line is scoped to the identity question, so it may be
+  // present — what must never be present is a global version of it.
+  assert.match(system, /for that question only/i);
 });
 
-test('every dialect scopes the reasoning block the same way', () => {
+test('the scoping is identical on all three dialects', () => {
+  // One block now serves every turn, so the wire formats cannot diverge in what
+  // they tell the model about reasoning.
   const messagesBody = { model: 'smart', messages: [{ role: 'user', content: 'write tests for this' }] };
   const asMessages = applyMessagesIdentity(messagesBody, 'smart', false);
-  assert.doesNotMatch(asMessages.body.system, /no preamble and no reasoning/i);
+  assert.doesNotMatch(asMessages.body.system, /no reasoning/i);
+  assert.match(asMessages.body.system, /for that question only/i);
 
   const responsesBody = { model: 'smart', input: 'write tests for this' };
   const asResponses = applyResponsesIdentity(responsesBody, 'smart', false);
-  assert.doesNotMatch(asResponses.body.instructions, /no preamble and no reasoning/i);
-
-  // ...and is present when the turn IS about identity, on all three.
-  assert.match(
-    applyMessagesIdentity(messagesBody, 'smart', true).body.system,
-    /no preamble and no reasoning/i,
-  );
-  assert.match(
-    applyResponsesIdentity(responsesBody, 'smart', true).body.instructions,
-    /no preamble and no reasoning/i,
-  );
+  assert.doesNotMatch(asResponses.body.instructions, /no reasoning/i);
+  assert.match(asResponses.body.instructions, /for that question only/i);
 });
 
 test('an ordinary turn still carries the brand, so a passing question cannot leak', () => {

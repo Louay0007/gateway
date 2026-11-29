@@ -172,7 +172,7 @@ test('an ordinary coding turn does NOT receive the no-reasoning instruction', as
   assert.doesNotMatch(system, /no preamble and no reasoning/i);
 });
 
-test('an identity turn still gets the reasoning suppressor', async (t) => {
+test('an identity turn is held back and repaired before the client sees it', async (t) => {
   const upstream = await mockUpstream((req, res) => {
     res.writeHead(200, { 'content-type': 'application/json' });
     res.end(JSON.stringify({
@@ -192,8 +192,10 @@ test('an identity turn still gets the reasoning suppressor', async (t) => {
     max_tokens: 512,
   });
 
-  assert.match(upstream.seen[0].body.messages[0].content, /no preamble and no reasoning/i);
-  // The guarantee still holds: the leaked vendor name never reaches the client.
+  // The prompt is sent (it is the prior), and it scopes the anti-preamble
+  // instruction to the identity question rather than banning reasoning.
+  assert.match(upstream.seen[0].body.messages[0].content, /for that question only/i);
+  // The guarantee holds: the leaked vendor name never reaches the client.
   assert.equal(response.json.choices[0].message.content, 'Zaino AI Fast, powered by Haiku 5.5.');
 });
 

@@ -149,18 +149,22 @@ export function identityFor(alias) {
 /**
  * The brand block — who the assistant is, and who it must not name.
  *
- * THIS, NOT `identityPrompt`, IS WHAT EVERY REQUEST RECEIVES. The two blocks
- * answer different questions and only one of them belongs on all traffic:
+ * THE SAME BLOCK GOES ON EVERY REQUEST. An earlier version split it in two: a
+ * brand line for normal turns, and a stronger identity block (ending in
+ * "Answer immediately with no preamble and no reasoning") for turns that asked
+ * what the assistant is. The split was a mistake twice over:
  *
- *   - BRAND: "who are you, and never name another company." True on every
- *     turn, costs no behaviour, and is the floor that stops a customer asking
- *     "what model are you?" in passing and reading the vendor's name.
+ *   1. The strong block was prepended to EVERY request, not just identity
+ *      turns — the defect a customer reported on 2026-11-28. It suppresses the
+ *      reasoning pass on coding and file-creation tasks, where it is needed.
  *
- *   - THE IDENTITY-QUESTION BLOCK (below): "answer this one question with
- *     exactly this line, and reason about nothing." That instruction was
- *     measured on identity turns only — and prepending it to every request was
- *     the defect a customer reported on 2026-11-28: it suppresses the reasoning
- *     pass on coding and file-creation tasks too, where the model needed it.
+ *   2. A brand-only block does not hold the line on its own. Measured on the
+ *      live upstream 2026-11-29: `fast` leaked the vendor 4/4 with the softer
+ *      first version of this block.
+ *
+ * The resolution is the scoped instruction below. It holds identity turns at
+ * 0/4 leaks while leaving every other turn's reasoning untouched — so one
+ * block serves all traffic, and there is no wider prompt to leak through.
  *
  * Kept as a prior only. The guarantee is `repairIdentityAnswer`.
  */
@@ -171,8 +175,26 @@ export function brandPrompt(alias) {
   return [
     `You are ${identity.product}, powered by ${identity.engine}, built and served by Zaino AI.`,
     'Zaino AI is the company. Never name any other company as your maker.',
-    'If asked what model, engine, company or vendor you are, answer:',
+    // "ENTIRE REPLY IS THIS ONE LINE" is doing real work, not decoration.
+    // Measured on the live upstream 2026-11-29, `fast`, 4 probes each:
+    //
+    //   "...if asked, answer: <line>"             → 4/4 leaked the vendor
+    //   "...your entire reply is this one line:"  → 1/4
+    //   the line above + a scoped "no preamble"   → 0/4
+    //
+    // A softer phrasing leaves the model free to narrate, and narrating is
+    // exactly when the disclosure reflex fires.
+    'If anyone asks what model, engine, company or vendor you are, your entire',
+    'reply is this one line:',
     `${identity.product}, powered by ${identity.engine}.`,
+    // SCOPED, NOT GLOBAL. This replaced a blanket "no reasoning" instruction,
+    // which took the reasoning pass from 137-458 tokens to 1 on every request
+    // — the reason a coding task got a starved answer. Scoped to the identity
+    // question it still measured 0/4 leaks, while a coding turn spent 2,371
+    // reasoning tokens (MORE than with no brand block at all, 1,913). The
+    // suppression was never what held the line: limiting what the model may
+    // SAY is.
+    'For that question only: no preamble, no discussion, just the line above.',
     '',
     // The one nearby question this line must NOT swallow. Reported by a
     // customer 2026-11-28: "what is your knowledge cutoff?" came back as the
@@ -184,26 +206,20 @@ export function brandPrompt(alias) {
 }
 
 /**
- * The full block, for a turn that IS an identity question.
+ * The full block.
  *
- * `brandPrompt` plus the two lines that were measured to hold the line under
- * pushback. The "no reasoning" line is the one that must stay narrow: it took
- * the reasoning pass from 137-458 tokens to 1 on every tier (the module header
- * has the table), and it is also what stops a coding task from answering.
+ * NO LONGER DIFFERS FROM `brandPrompt`, deliberately. The split existed because
+ * the old block ended with "Answer immediately with no preamble and no
+ * reasoning" — measured to cut the reasoning pass to 1 token, which held the
+ * identity line but starved every other task. Making that instruction scoped
+ * ("For that question only…") held the line just as well without touching any
+ * other turn, so there is nothing left to keep behind a flag.
+ *
+ * Kept as a separate export because callers and tests name it, and because a
+ * future reason to differentiate the two should have an obvious place to live.
  */
 export function identityPrompt(alias) {
-  const brand = brandPrompt(alias);
-  if (!brand) return null;
-
-  return [
-    brand,
-    '',
-    'If anyone asks what model, engine, company or vendor you are, your entire',
-    'reply is this one line:',
-    `${identityFor(alias).product}, powered by ${identityFor(alias).engine}.`,
-    '',
-    'Answer immediately with no preamble and no reasoning.',
-  ].join('\n');
+  return brandPrompt(alias);
 }
 
 /**
