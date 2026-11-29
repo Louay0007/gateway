@@ -302,13 +302,28 @@ deploy: ## Rsync repo to VPS (excludes .env), migrate, rebuild, restart
 	  else echo '  first deploy: ssh in and run: make init  (then fill .env, make probe, make up)'; fi"
 
 verify-edge: ## Test the edge: identity, headroom, and the live proxy
-	@# Pure Node, no build step, no containers. proxy.test.mjs boots the real
-	@# server against a mock upstream, so this proves what goes over the wire
-	@# rather than what a helper returns — the gap that let the missing
-	@# reasoning headroom ship (a customer hit it 2026-11-28).
-	@for f in edge/alias.test.mjs edge/identity.test.mjs edge/max-tokens.test.mjs edge/proxy.test.mjs; do \
-	  node --test --test-timeout=15000 "$$f" || exit 1; \
-	done
+	@# Pure Node, no build step. proxy.test.mjs boots the real server against a
+	@# mock upstream, so this proves what goes over the wire rather than what a
+	@# helper returns — the gap that let the missing reasoning headroom ship (a
+	@# customer hit it 2026-11-28).
+	@#
+	@# Runs in a container because the PRODUCTION RUNNER HAS NO NODE ON PATH:
+	@# it drives the stack through Docker, not through a local toolchain. Using
+	@# the edge's own base image is also the more honest test — it is the same
+	@# interpreter the service runs under. A local `node` is used when present,
+	@# so this works on a dev machine without Docker too.
+	@if command -v node >/dev/null 2>&1; then \
+	  for f in edge/alias.test.mjs edge/identity.test.mjs edge/max-tokens.test.mjs edge/proxy.test.mjs; do \
+	    node --test --test-timeout=15000 "$$f" || exit 1; \
+	  done; \
+	elif command -v docker >/dev/null 2>&1; then \
+	  for f in alias.test.mjs identity.test.mjs max-tokens.test.mjs proxy.test.mjs; do \
+	    docker run --rm -v "$(CURDIR)/edge:/app:ro" -w /app node:22-alpine \
+	      node --test --test-timeout=15000 "$$f" || exit 1; \
+	  done; \
+	else \
+	  echo "  verify-edge: neither node nor docker available" >&2; exit 1; \
+	fi
 	@echo "  edge OK"
 
 verify-config: ## Validate config files parse
