@@ -14,7 +14,8 @@ LOCAL := http://127.0.0.1:4000
         report reconcile smoke latency backup restore pull deploy verify-config \
         check-format verify-caddy db-init db-migrate jobs jobs-once accounts \
         staff-username health-local test-local e2e plan pro-accounts \
-        verify-metering verify-d17 verify-dodo verify-grant verify-oauth backup-drill verify-engine
+        verify-metering verify-d17 verify-dodo verify-grant verify-oauth backup-drill verify-engine \
+        verify-edge
 
 help: ## Show this help
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) \
@@ -299,6 +300,16 @@ deploy: ## Rsync repo to VPS (excludes .env), migrate, rebuild, restart
 	    make db-init && make db-migrate && \
 	    docker compose up -d --build $(SERVICES) && sleep 8 && make health; \
 	  else echo '  first deploy: ssh in and run: make init  (then fill .env, make probe, make up)'; fi"
+
+verify-edge: ## Test the edge: identity, headroom, and the live proxy
+	@# Pure Node, no build step, no containers. proxy.test.mjs boots the real
+	@# server against a mock upstream, so this proves what goes over the wire
+	@# rather than what a helper returns — the gap that let the missing
+	@# reasoning headroom ship (a customer hit it 2026-11-28).
+	@for f in edge/alias.test.mjs edge/identity.test.mjs edge/max-tokens.test.mjs edge/proxy.test.mjs; do \
+	  node --test --test-timeout=15000 "$$f" || exit 1; \
+	done
+	@echo "  edge OK"
 
 verify-config: ## Validate config files parse
 	@# Compose's `!reset` / `!override` tags are YAML tags PyYAML does not

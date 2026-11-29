@@ -87,10 +87,14 @@ model_list:
       # `true`, so a client asking "can this model call tools?" got a
       # different answer depending on which alias it happened to read.
       #
-      # NOT `supports_reasoning: true`. gpt-6-astra defaulted to true, but
-      # every reasoning structure was measured returning reasoning_tokens 0
-      # (reasoning_effort none..max, reasoning:{effort}, thinking:{budget}),
-      # so the honest value is false for all four.
+      # NOT `supports_reasoning: true`, AND NOT BECAUSE THERE IS NO REASONING.
+      # The opposite: every alias thinks on every call and always has. What no
+      # reasoning structure produced was a reported reasoning_tokens field or a
+      # `thinking` content block, which is what this flag actually promises a
+      # client. So the flag stays false — but an earlier header read it as
+      # "reasoning_tokens 0", i.e. no thinking happening, and that is wrong.
+      # The thinking is real, billed, and drawn from `max_tokens` before the
+      # answer is written, which is why edge/max-tokens.mjs raises every cap.
       supports_function_calling: true
       supports_tool_choice: true
       supports_parallel_function_calling: true
@@ -132,10 +136,14 @@ model_list:
       # `true`, so a client asking "can this model call tools?" got a
       # different answer depending on which alias it happened to read.
       #
-      # NOT `supports_reasoning: true`. gpt-6-astra defaulted to true, but
-      # every reasoning structure was measured returning reasoning_tokens 0
-      # (reasoning_effort none..max, reasoning:{effort}, thinking:{budget}),
-      # so the honest value is false for all four.
+      # NOT `supports_reasoning: true`, AND NOT BECAUSE THERE IS NO REASONING.
+      # The opposite: every alias thinks on every call and always has. What no
+      # reasoning structure produced was a reported reasoning_tokens field or a
+      # `thinking` content block, which is what this flag actually promises a
+      # client. So the flag stays false — but an earlier header read it as
+      # "reasoning_tokens 0", i.e. no thinking happening, and that is wrong.
+      # The thinking is real, billed, and drawn from `max_tokens` before the
+      # answer is written, which is why edge/max-tokens.mjs raises every cap.
       supports_function_calling: true
       supports_tool_choice: true
       supports_parallel_function_calling: true
@@ -177,10 +185,14 @@ model_list:
       # `true`, so a client asking "can this model call tools?" got a
       # different answer depending on which alias it happened to read.
       #
-      # NOT `supports_reasoning: true`. gpt-6-astra defaulted to true, but
-      # every reasoning structure was measured returning reasoning_tokens 0
-      # (reasoning_effort none..max, reasoning:{effort}, thinking:{budget}),
-      # so the honest value is false for all four.
+      # NOT `supports_reasoning: true`, AND NOT BECAUSE THERE IS NO REASONING.
+      # The opposite: every alias thinks on every call and always has. What no
+      # reasoning structure produced was a reported reasoning_tokens field or a
+      # `thinking` content block, which is what this flag actually promises a
+      # client. So the flag stays false — but an earlier header read it as
+      # "reasoning_tokens 0", i.e. no thinking happening, and that is wrong.
+      # The thinking is real, billed, and drawn from `max_tokens` before the
+      # answer is written, which is why edge/max-tokens.mjs raises every cap.
       supports_function_calling: true
       supports_tool_choice: true
       supports_parallel_function_calling: true
@@ -221,10 +233,14 @@ model_list:
       # `true`, so a client asking "can this model call tools?" got a
       # different answer depending on which alias it happened to read.
       #
-      # NOT `supports_reasoning: true`. gpt-6-astra defaulted to true, but
-      # every reasoning structure was measured returning reasoning_tokens 0
-      # (reasoning_effort none..max, reasoning:{effort}, thinking:{budget}),
-      # so the honest value is false for all four.
+      # NOT `supports_reasoning: true`, AND NOT BECAUSE THERE IS NO REASONING.
+      # The opposite: every alias thinks on every call and always has. What no
+      # reasoning structure produced was a reported reasoning_tokens field or a
+      # `thinking` content block, which is what this flag actually promises a
+      # client. So the flag stays false — but an earlier header read it as
+      # "reasoning_tokens 0", i.e. no thinking happening, and that is wrong.
+      # The thinking is real, billed, and drawn from `max_tokens` before the
+      # answer is written, which is why edge/max-tokens.mjs raises every cap.
       supports_function_calling: true
       supports_tool_choice: true
       supports_parallel_function_calling: true
@@ -266,10 +282,14 @@ model_list:
       # `true`, so a client asking "can this model call tools?" got a
       # different answer depending on which alias it happened to read.
       #
-      # NOT `supports_reasoning: true`. gpt-6-astra defaulted to true, but
-      # every reasoning structure was measured returning reasoning_tokens 0
-      # (reasoning_effort none..max, reasoning:{effort}, thinking:{budget}),
-      # so the honest value is false for all four.
+      # NOT `supports_reasoning: true`, AND NOT BECAUSE THERE IS NO REASONING.
+      # The opposite: every alias thinks on every call and always has. What no
+      # reasoning structure produced was a reported reasoning_tokens field or a
+      # `thinking` content block, which is what this flag actually promises a
+      # client. So the flag stays false — but an earlier header read it as
+      # "reasoning_tokens 0", i.e. no thinking happening, and that is wrong.
+      # The thinking is real, billed, and drawn from `max_tokens` before the
+      # answer is written, which is why edge/max-tokens.mjs raises every cap.
       supports_function_calling: true
       supports_tool_choice: true
       supports_parallel_function_calling: true
@@ -305,10 +325,14 @@ model_list:
       # `true`, so a client asking "can this model call tools?" got a
       # different answer depending on which alias it happened to read.
       #
-      # NOT `supports_reasoning: true`. gpt-6-astra defaulted to true, but
-      # every reasoning structure was measured returning reasoning_tokens 0
-      # (reasoning_effort none..max, reasoning:{effort}, thinking:{budget}),
-      # so the honest value is false for all four.
+      # NOT `supports_reasoning: true`, AND NOT BECAUSE THERE IS NO REASONING.
+      # The opposite: every alias thinks on every call and always has. What no
+      # reasoning structure produced was a reported reasoning_tokens field or a
+      # `thinking` content block, which is what this flag actually promises a
+      # client. So the flag stays false — but an earlier header read it as
+      # "reasoning_tokens 0", i.e. no thinking happening, and that is wrong.
+      # The thinking is real, billed, and drawn from `max_tokens` before the
+      # answer is written, which is why edge/max-tokens.mjs raises every cap.
       supports_function_calling: true
       supports_tool_choice: true
       supports_parallel_function_calling: true
@@ -344,10 +368,14 @@ model_list:
       # `true`, so a client asking "can this model call tools?" got a
       # different answer depending on which alias it happened to read.
       #
-      # NOT `supports_reasoning: true`. gpt-6-astra defaulted to true, but
-      # every reasoning structure was measured returning reasoning_tokens 0
-      # (reasoning_effort none..max, reasoning:{effort}, thinking:{budget}),
-      # so the honest value is false for all four.
+      # NOT `supports_reasoning: true`, AND NOT BECAUSE THERE IS NO REASONING.
+      # The opposite: every alias thinks on every call and always has. What no
+      # reasoning structure produced was a reported reasoning_tokens field or a
+      # `thinking` content block, which is what this flag actually promises a
+      # client. So the flag stays false — but an earlier header read it as
+      # "reasoning_tokens 0", i.e. no thinking happening, and that is wrong.
+      # The thinking is real, billed, and drawn from `max_tokens` before the
+      # answer is written, which is why edge/max-tokens.mjs raises every cap.
       supports_function_calling: true
       supports_tool_choice: true
       supports_parallel_function_calling: true
@@ -383,10 +411,14 @@ model_list:
       # `true`, so a client asking "can this model call tools?" got a
       # different answer depending on which alias it happened to read.
       #
-      # NOT `supports_reasoning: true`. gpt-6-astra defaulted to true, but
-      # every reasoning structure was measured returning reasoning_tokens 0
-      # (reasoning_effort none..max, reasoning:{effort}, thinking:{budget}),
-      # so the honest value is false for all four.
+      # NOT `supports_reasoning: true`, AND NOT BECAUSE THERE IS NO REASONING.
+      # The opposite: every alias thinks on every call and always has. What no
+      # reasoning structure produced was a reported reasoning_tokens field or a
+      # `thinking` content block, which is what this flag actually promises a
+      # client. So the flag stays false — but an earlier header read it as
+      # "reasoning_tokens 0", i.e. no thinking happening, and that is wrong.
+      # The thinking is real, billed, and drawn from `max_tokens` before the
+      # answer is written, which is why edge/max-tokens.mjs raises every cap.
       supports_function_calling: true
       supports_tool_choice: true
       supports_parallel_function_calling: true

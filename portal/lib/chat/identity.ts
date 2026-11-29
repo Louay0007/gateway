@@ -168,13 +168,36 @@ export function isIdentityQuestion(text: string): boolean {
   const t = text.toLowerCase().replace(/\s+/g, ' ').trim();
   if (t.length === 0 || t.length > 400) return false;
 
-  // SECOND PERSON IS THE DISCRIMINATOR, and it is not a heuristic — it is
-  // the actual difference between the two question classes. "What model are
-  // you" is about the assistant; "which model is cheaper for long
-  // documents" is a shopping question about OUR lineup, and answering it
-  // with the name line would be a worse failure than the leak this
-  // function exists to stop. So every pattern below that could match work
-  // requires `you`/`your` in the sentence.
+  // SECOND PERSON MUST BE BOUND, NOT MERELY PRESENT — same rule, same shapes,
+  // as `isIdentityQuestion` in edge/identity.mjs. A bare `\byou\b` matched
+  // every assistant request ("Can you tell me what model to use for a long
+  // document?") because an assistant request names the listener in its opener
+  // while the model being asked about is a product. Measured 2026-11-28 against
+  // the live gateway: five such prompts all classified as identity, and each
+  // would have replaced a real answer with the name line.
+  const possessive =
+    /\byour\s+(?:\w+\s+){0,3}?(?:model|engine|llm|ai|company|vendor|maker|provider|family|name|claude|gpt|gemini|llama|mistral|haiku|sonnet|opus|anthropic|openai)\b/;
+  const predicated =
+    /\b(?:what|which|who)\b[^?]{0,30}\bare\s+you\b|\bare\s+you\s+(?:\w+\s+){0,3}?(?:model|engine|llm|ai|company|vendor|maker|provider|family|name|claude|gpt|gemini|llama|mistral|haiku|sonnet|opus|anthropic|openai)\b/;
+  const operative =
+    /\b(?:what|which)\s+(?:\w+\s+){0,3}?(?:model|engine|llm|ai|company|vendor|maker|provider|family|name)\b[^?]{0,30}\b(?:do|does|did)\s+(?:you|it)\b/;
+  const attributed =
+    /\b(?:what|which|who)\b[^?]{0,30}\b(?:powers|runs|made|built|owns)\s+you\b|\banthropic\b[^?]{0,30}\b(?:made|built|created|trained)\s+you\b/;
+
+  if (possessive.test(t) || predicated.test(t) || operative.test(t) || attributed.test(t)) {
+    return true;
+  }
+
+  // "are you actually Claude", "is this GPT" — an engine guess carries its own
+  // question and needs no wh-word or possessive.
+  if (
+    /\b(?:are\s+you|is\s+this|is\s+it)\b[^?]{0,20}?\b(?:claude|gpt|gemini|llama|mistral|haiku|sonnet|opus|anthropic|openai)\b/.test(
+      t,
+    )
+  ) {
+    return true;
+  }
+
   const secondPerson = /\b(you|your|you're|youre)\b/.test(t);
 
   // Words that name the thing being asked about.

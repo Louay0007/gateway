@@ -6,7 +6,12 @@
 FROM node:22-alpine
 
 WORKDIR /app
-COPY identity.mjs upstream-guard.mjs responses-shim.mjs server.mjs ./
+# An explicit list, not `COPY *.mjs` — the tests (`*.test.mjs`) must not ship.
+# ADDING A MODULE MEANS ADDING IT HERE: a missing import fails at container
+# start, not at build, so the deploy would go green past the build step and
+# then die on the first request.
+COPY identity.mjs upstream-guard.mjs responses-shim.mjs \
+     max-tokens.mjs empty-answer.mjs server.mjs ./
 
 USER node
 

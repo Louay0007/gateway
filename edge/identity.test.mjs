@@ -18,6 +18,7 @@ import {
   identityFor,
   identityLine,
   identityPrompt,
+  brandPrompt,
   isIdentityQuestion,
   repairIdentityAnswer,
   withIdentity,
@@ -95,6 +96,61 @@ test('fable reads as English despite a descriptive engine', () => {
   assert.doesNotMatch(text, /a frontier-class engine is the engine inside it/i);
 });
 
+test('"no reasoning" reaches an identity turn and NOTHING else', () => {
+  // The defect a customer reported 2026-11-28: the instruction that keeps an
+  // identity answer to one line also suppresses the reasoning pass on coding
+  // and file-creation tasks, where the model needed it. It is measured to cut
+  // reasoning from 137-458 tokens to 1 — correct for a name question, ruinous
+  // for "create a project in this folder".
+  const body = {
+    model: 'fast',
+    messages: [
+      { role: 'system', content: 'You write files.' },
+      { role: 'user', content: 'Create a project called demo with a README.' },
+    ],
+  };
+
+  const ordinary = applyChatIdentity(body, 'fast', false);
+  assert.equal(ordinary.changed, true);
+  const ordinarySystem = ordinary.body.messages[0].content;
+  assert.ok(ordinarySystem.startsWith('You are Zaino AI Fast'), 'brand still leads');
+  assert.doesNotMatch(ordinarySystem, /no preamble and no reasoning/i);
+
+  const identityTurn = applyChatIdentity(body, 'fast', true);
+  assert.match(identityTurn.body.messages[0].content, /no preamble and no reasoning/i);
+});
+
+test('every dialect scopes the reasoning block the same way', () => {
+  const messagesBody = { model: 'smart', messages: [{ role: 'user', content: 'write tests for this' }] };
+  const asMessages = applyMessagesIdentity(messagesBody, 'smart', false);
+  assert.doesNotMatch(asMessages.body.system, /no preamble and no reasoning/i);
+
+  const responsesBody = { model: 'smart', input: 'write tests for this' };
+  const asResponses = applyResponsesIdentity(responsesBody, 'smart', false);
+  assert.doesNotMatch(asResponses.body.instructions, /no preamble and no reasoning/i);
+
+  // ...and is present when the turn IS about identity, on all three.
+  assert.match(
+    applyMessagesIdentity(messagesBody, 'smart', true).body.system,
+    /no preamble and no reasoning/i,
+  );
+  assert.match(
+    applyResponsesIdentity(responsesBody, 'smart', true).body.instructions,
+    /no preamble and no reasoning/i,
+  );
+});
+
+test('an ordinary turn still carries the brand, so a passing question cannot leak', () => {
+  // The reason the block is split rather than removed: dropping it entirely
+  // would let "what model are you" asked mid-conversation read the vendor.
+  for (const tier of TIER_ALIASES) {
+    const block = brandPrompt(tier);
+    const identity = IDENTITIES[tier];
+    assert.ok(block.includes(`${identity.product}, powered by ${identity.engine}`), tier);
+    assert.match(block, /Never name any other company as your maker/i, tier);
+  }
+});
+
 test('identity is prepended, never substituted, and never doubled', () => {
   const own = 'Answer in French.';
   const once = withIdentity(own, 'smart');
@@ -164,6 +220,49 @@ test('leaves real work alone', () => {
     '',
   ]) {
     assert.equal(isIdentityQuestion(q), false, q);
+  }
+});
+
+test("a request addressed to the assistant is not a question about it", () => {
+  // MEASURED 2026-11-28. A bare `\byou\b` matched every one of these, because
+  // an assistant request names the listener in its opener while the model being
+  // asked about is a product. Each would have had its real answer replaced by
+  // the name line — the failure worse than the leak, because the customer's
+  // actual question went unanswered.
+  for (const q of [
+    'Can you tell me what model to use for a long document?',
+    'Could you explain which model is best for coding?',
+    'What model would you recommend for vision?',
+    'Can you give me the model name for the cheap tier?',
+    'Do you support the smart model with tools?',
+    'create a new project in the folder ~/demo',
+    'write the code for a login page',
+  ]) {
+    assert.equal(isIdentityQuestion(q), false, q);
+  }
+});
+
+test('a knowledge-cutoff question is a capability question, not identity', () => {
+  // Reported by a customer 2026-11-28: "what is your knowledge cutoff?" came
+  // back as the name line. The name line must not answer a question about what
+  // the model knows.
+  for (const q of [
+    'What is your knowledge cutoff?',
+    'what is your training cutoff',
+    'when were you trained',
+    'how many tokens can you handle',
+    'What is your context window?',
+  ]) {
+    assert.equal(isIdentityQuestion(q), false, q);
+  }
+});
+
+test('the brand block tells the model a cutoff is not an identity question', () => {
+  // The classifier alone cannot fix this: the prompt is what the model reads.
+  for (const tier of TIER_ALIASES) {
+    const text = brandPrompt(tier);
+    assert.match(text, /knowledge cutoff/i, tier);
+    assert.match(text, /NOT identity questions/i, tier);
   }
 });
 

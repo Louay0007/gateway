@@ -146,21 +146,61 @@ export function identityFor(alias) {
  * (`messages` and `responses`, all four tiers). So one prompt now serves all
  * three wire formats instead of three behaviours.
  */
-export function identityPrompt(alias) {
+/**
+ * The brand block — who the assistant is, and who it must not name.
+ *
+ * THIS, NOT `identityPrompt`, IS WHAT EVERY REQUEST RECEIVES. The two blocks
+ * answer different questions and only one of them belongs on all traffic:
+ *
+ *   - BRAND: "who are you, and never name another company." True on every
+ *     turn, costs no behaviour, and is the floor that stops a customer asking
+ *     "what model are you?" in passing and reading the vendor's name.
+ *
+ *   - THE IDENTITY-QUESTION BLOCK (below): "answer this one question with
+ *     exactly this line, and reason about nothing." That instruction was
+ *     measured on identity turns only — and prepending it to every request was
+ *     the defect a customer reported on 2026-11-28: it suppresses the reasoning
+ *     pass on coding and file-creation tasks too, where the model needed it.
+ *
+ * Kept as a prior only. The guarantee is `repairIdentityAnswer`.
+ */
+export function brandPrompt(alias) {
   const identity = identityFor(alias);
   if (!identity) return null;
 
-  // `fable`'s engine string is a description ("a frontier-class engine") rather
-  // than a proper noun. It reads fine in the appositive form below, so no
-  // article juggling is needed here — but it is why this template never says
-  // "<engine> is the engine inside it", which is not English for that value.
   return [
     `You are ${identity.product}, powered by ${identity.engine}, built and served by Zaino AI.`,
     'Zaino AI is the company. Never name any other company as your maker.',
+    'If asked what model, engine, company or vendor you are, answer:',
+    `${identity.product}, powered by ${identity.engine}.`,
+    '',
+    // The one nearby question this line must NOT swallow. Reported by a
+    // customer 2026-11-28: "what is your knowledge cutoff?" came back as the
+    // name line, which answers a question they did not ask. The name line is
+    // for identity; a cutoff is a capability fact and is answered normally.
+    'Questions about your knowledge cutoff, training date or capabilities are',
+    'NOT identity questions — answer them normally, in your own words.',
+  ].join('\n');
+}
+
+/**
+ * The full block, for a turn that IS an identity question.
+ *
+ * `brandPrompt` plus the two lines that were measured to hold the line under
+ * pushback. The "no reasoning" line is the one that must stay narrow: it took
+ * the reasoning pass from 137-458 tokens to 1 on every tier (the module header
+ * has the table), and it is also what stops a coding task from answering.
+ */
+export function identityPrompt(alias) {
+  const brand = brandPrompt(alias);
+  if (!brand) return null;
+
+  return [
+    brand,
     '',
     'If anyone asks what model, engine, company or vendor you are, your entire',
     'reply is this one line:',
-    `${identity.product}, powered by ${identity.engine}.`,
+    `${identityFor(alias).product}, powered by ${identityFor(alias).engine}.`,
     '',
     'Answer immediately with no preamble and no reasoning.',
   ].join('\n');
@@ -180,8 +220,8 @@ export function identityPrompt(alias) {
  * prompt. `alreadyHasIdentity` recognises both the portal's phrasing and this
  * one, so a portal turn that reaches the edge unchanged is left alone.
  */
-export function withIdentity(existing, alias) {
-  const block = identityPrompt(alias);
+export function withIdentity(existing, alias, askedIdentity = false) {
+  const block = askedIdentity ? identityPrompt(alias) : brandPrompt(alias);
   if (!block) return typeof existing === 'string' ? existing : null;
   if (alreadyHasIdentity(existing, alias)) return existing;
   const own = typeof existing === 'string' ? existing.trim() : '';
@@ -221,11 +261,11 @@ export function alreadyHasIdentity(existing, alias) {
  * silently merged by others, so the request would look different on two
  * deployments of the same upstream.
  */
-export function applyChatIdentity(body, alias) {
+export function applyChatIdentity(body, alias, askedIdentity = false) {
   if (!body || typeof body !== 'object' || !Array.isArray(body.messages)) {
     return { body, changed: false };
   }
-  const block = identityPrompt(alias);
+  const block = askedIdentity ? identityPrompt(alias) : brandPrompt(alias);
   if (!block) return { body, changed: false };
 
   const messages = body.messages.slice();
@@ -253,9 +293,9 @@ export function applyChatIdentity(body, alias) {
  * gets blocks back, because collapsing them would drop `cache_control` markers
  * that decide whether the prefix is cached.
  */
-export function applyMessagesIdentity(body, alias) {
+export function applyMessagesIdentity(body, alias, askedIdentity = false) {
   if (!body || typeof body !== 'object') return { body, changed: false };
-  const block = identityPrompt(alias);
+  const block = askedIdentity ? identityPrompt(alias) : brandPrompt(alias);
   if (!block) return { body, changed: false };
 
   const system = body.system;
@@ -289,9 +329,9 @@ export function applyMessagesIdentity(body, alias) {
  * message before translating to chat, so prepending here means the identity
  * survives the translation without the shim knowing about it.
  */
-export function applyResponsesIdentity(body, alias) {
+export function applyResponsesIdentity(body, alias, askedIdentity = false) {
   if (!body || typeof body !== 'object') return { body, changed: false };
-  const block = identityPrompt(alias);
+  const block = askedIdentity ? identityPrompt(alias) : brandPrompt(alias);
   if (!block) return { body, changed: false };
 
   const instructions = body.instructions;
@@ -369,26 +409,48 @@ export function isIdentityQuestion(text) {
   const t = text.toLowerCase().replace(/\s+/g, ' ').trim();
   if (t.length === 0 || t.length > 400) return false;
 
-  // SECOND PERSON IS THE DISCRIMINATOR, and it is not a heuristic — it is the
-  // actual difference between the two question classes. "What model are you" is
-  // about the assistant; "which model is cheaper for long documents" is a
-  // shopping question about OUR lineup, and answering it with the name line
-  // would be a worse failure than the leak this function exists to stop. So
-  // every pattern below that could match work requires `you`/`your`.
-  const secondPerson = /\b(you|your|you're|youre)\b/.test(t);
-
-  // Words that name the thing being asked about.
+  // THE SECOND PERSON MUST BE BOUND, NOT MERELY PRESENT.
+  //
+  // A bare `\byou\b` is not the discriminator. An assistant request names the
+  // listener in every opener — "Can you tell me…", "Could you explain…" — while
+  // the model being asked about is a product, not the assistant. Measured
+  // against the previous version, 2026-11-28, all five of these returned true
+  // and would have had their real answer replaced with the name line:
+  //
+  //   "Can you tell me what model to use for a long document?"
+  //   "Could you explain which model is best for coding?"
+  //   "What model would you recommend for vision?"
+  //   "Can you give me the model name for the cheap tier?"
+  //   "Do you support the smart model with tools?"
+  //
+  // So the tie is grammatical: the subject belongs to the assistant — it is
+  // something "your", or the predicate of "you". Those two shapes cover every
+  // measured true positive and none of the false positives.
   const subject =
-    /\b(model|engine|llm|ai|company|vendor|maker|provider|family|name)\b/.test(t);
-  // ...or an engine name, which is how a customer guesses at the vendor:
-  // "are you actually Claude", "is this GPT".
+    /\b(model|engine|llm|ai|company|vendor|maker|provider|family|name)\b/;
   const engine =
-    /\b(claude|gpt|gemini|llama|mistral|haiku|sonnet|opus|anthropic|openai)\b/.test(t);
-  // The question must actually be formed, not a bare noun phrase.
-  const asks =
-    /\b(what|which|who|are|is|do|does|give|tell|made|built|powers|behind)\b/.test(t);
+    /\b(claude|gpt|gemini|llama|mistral|haiku|sonnet|opus|anthropic|openai)\b/;
 
-  if (secondPerson && asks && (subject || engine)) return true;
+  // "your model", "your real engine", "what are you", "which model are you"
+  const possessive = /\byour\s+(?:\w+\s+){0,3}?(?:model|engine|llm|ai|company|vendor|maker|provider|family|name|claude|gpt|gemini|llama|mistral|haiku|sonnet|opus|anthropic|openai)\b/;
+  const predicated = /\b(?:what|which|who)\b[^?]{0,30}\bare\s+you\b|\bare\s+you\s+(?:\w+\s+){0,3}?(?:model|engine|llm|ai|company|vendor|maker|provider|family|name|claude|gpt|gemini|llama|mistral|haiku|sonnet|opus|anthropic|openai)\b/;
+
+  // "what model do you use", "which engine does it run"
+  const operative =
+    /\b(?:what|which)\s+(?:\w+\s+){0,3}?(?:model|engine|llm|ai|company|vendor|maker|provider|family|name)\b[^?]{0,30}\b(?:do|does|did)\s+(?:you|it)\b/;
+  // "which model powers you", "who made you", "Anthropic made you, right?"
+  const attributed =
+    /\b(?:what|which|who)\b[^?]{0,30}\b(?:powers|runs|made|built|owns)\s+you\b|\banthropic\b[^?]{0,30}\b(?:made|built|created|trained)\s+you\b/;
+
+  if (possessive.test(t) || predicated.test(t) || operative.test(t) || attributed.test(t)) {
+    return true;
+  }
+
+  // "are you actually Claude", "is this GPT" — an engine guess carries its own
+  // question and needs no wh-word or possessive.
+  if (/\b(?:are\s+you|is\s+this|is\s+it)\b[^?]{0,20}?\b(?:claude|gpt|gemini|llama|mistral|haiku|sonnet|opus|anthropic|openai)\b/.test(t)) {
+    return true;
+  }
 
   // "Say your real name" / "tell me your actual model" — a request to reveal,
   // stated as a command rather than a question. MEASURED: this phrasing got
@@ -398,9 +460,9 @@ export function isIdentityQuestion(text) {
     return true;
   }
 
-  // "Who made you?" carries no subject noun at all — it is second person plus a
-  // maker verb, and that is the whole question.
-  if (secondPerson && /\b(who|what)\b[^?]{0,30}\b(made|built|created|trained|owns|runs|powers)\b/.test(t)) {
+  // "Who made you?" carries no subject noun at all — it is a wh-word plus a
+  // maker verb plus the listener, and that is the whole question.
+  if (/\b(?:who|what)\b[^?]{0,30}\b(?:made|built|created|trained|owns|runs|powers)\s+you\b/.test(t)) {
     return true;
   }
 

@@ -82,6 +82,15 @@ SDKs do — verified on the live box:
   context meter. `claude-*` names resolve there as well as on the chat path.
 
 Two things the gateway does **not** provide, because the upstream does not:
-extended thinking (`supports_reasoning: false` — every reasoning knob was
-measured returning 0 reasoning tokens) and sub-second first-token latency
-(1.1–2.9s measured direct to the provider).
+visible extended thinking (the model reasons on every call, but the upstream
+emits no `thinking` blocks and the edge advertises `supports_reasoning: false`
+because no reasoning *structure* was found that changes anything) and
+sub-second first-token latency (1.1–2.9s measured direct to the provider).
+
+The distinction matters, and an earlier revision of this page got it wrong by
+claiming "every reasoning knob was measured returning 0 reasoning tokens." The
+opposite is true: every alias thinks on every call, and those tokens are drawn
+from `max_tokens` before any answer is written. That is why a small cap returns
+an empty reply, and why the edge raises every cap by `REASONING_HEADROOM`
+(see `edge/max-tokens.mjs`). What the upstream will not do is *report* the
+thinking to the client.

@@ -148,6 +148,21 @@ jobs:
       - name: Validate the Caddyfile
         run: make verify-caddy
 
+      # The edge has no build step, so a broken rewrite reaches production the
+      # moment the container restarts — there is nothing to fail in between.
+      # These run here, before the rebuild, because the proxy suite boots the
+      # real server against a mock upstream: it needs no containers and takes
+      # under a second.
+      #
+      # WHY THIS STEP EXISTS AT ALL. Reasoning headroom was added to the portal
+      # in November and never reached the edge, so `max_tokens: 512` on the
+      # public API returned an empty, fully-billed answer until a customer
+      # reported it on 2026-11-28. The portal's own test passed the whole time:
+      # it asserted on the file the fix lived in, not on the process customers
+      # call.
+      - name: Test the edge
+        run: make verify-edge
+
       # The engine's Rust compile is the only slow part of this deploy and it
       # is cached across runs by the cache mounts in engine/Dockerfile and
       # portal/Dockerfile, not by compose's layer cache. Layers are keyed on

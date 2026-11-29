@@ -190,15 +190,16 @@ public plan without a pool and a dinar price.
 
 ```
 config/            litellm.yaml (aliases, rates, routing) · Caddyfile (public surface)
-edge/              auth-edge: the zn- → sk- boundary, the Responses shim, the upstream guard
+edge/              auth-edge: the zn- → sk- boundary, the Responses shim, the upstream guard,
+                   brand identity, reasoning headroom, the empty-answer guard
 engine/            Rust: axum + tantivy document extraction and search
 portal/            Next.js 16 app — dashboard, chat, billing, admin, API routes
-  app/             41 pages · 76 API routes
+  app/             49 pages · 95 API routes
   components/      16 dirs — ui/ (Base UI primitives) · ai/ · chat/ · admin/ · marketing/ · docs/
   lib/             25 dirs — chat/ (26 modules) · entitlements/ · billing/ · pricing/ · models/
   scripts/         jobs.ts — the ten background jobs
-  db/migrations/   52 forward-only SQL migrations, each with its reasoning in the header
-  tests/           86 files, 1,347 assertions
+  db/migrations/   56 forward-only SQL migrations, each with its reasoning in the header
+  tests/           95 files, 1,473 assertions
 docs/              11 operator documents (see below)
 prices/            models.yaml — the rate table the ledger reconciles against
 scripts/           db-init, db-migrate, smoke, backup, restore, reconcile, probes
@@ -224,7 +225,7 @@ make plan            # put the local account on a plan so chat works
 cd portal
 npm install
 npm run typecheck    # tsc --noEmit
-npm test             # vitest — 1,347 assertions
+npm test             # vitest — 1,473 assertions
 npm run build        # next build (standalone)
 ```
 
@@ -233,6 +234,7 @@ npm run build        # next build (standalone)
 | Target | What it proves |
 |---|---|
 | `make verify-config` | YAML and shell parse — runs anywhere, no containers |
+| `make verify-edge` | The edge: identity, reasoning headroom, and the real proxy against a mock upstream |
 | `make verify-engine` | Rust extraction and search, no Docker needed |
 | `make verify-metering` | Metering end to end: ledger, cost, dedupe, revoke |
 | `make verify-d17` | The manual D17 path: duplicate, expiry, double-approve, staff gate |

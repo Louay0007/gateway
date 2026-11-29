@@ -49,6 +49,8 @@ import {
   encodeSse,
 } from './responses-shim.mjs';
 import { sanitizeRequest } from './upstream-guard.mjs';
+import { applyReasoningHeadroom } from './max-tokens.mjs';
+import { emptyAnswerFailure } from './empty-answer.mjs';
 import {
   applyChatIdentity,
   applyMessagesIdentity,
@@ -555,7 +557,12 @@ function handleProxyUpstreamError(upstreamRes, res, req, started, rewritten, sta
   });
 }
 
-const server = http.createServer((req, res) => {
+/**
+ * Exported so `proxy.test.mjs` can drive the real proxy against a mock upstream.
+ * A unit test on the rewrite functions cannot prove the proxy CALLS them, which
+ * is exactly the gap that let the missing reasoning headroom ship.
+ */
+export const server = http.createServer((req, res) => {
   const started = process.hrtime.bigint();
 
   (async () => {
@@ -635,6 +642,15 @@ const server = http.createServer((req, res) => {
    * streams exactly as it always has.
    */
   let identityHold = null;
+  /**
+   * Did the client ask for `text/event-stream`? Read from the body the edge
+   * already buffered, so the empty-answer check below can tell a non-streamed
+   * reply (one JSON body, safe to hold and inspect) from a stream (never
+   * buffered, never inspected). Unset means "no body to look at", which is
+   * treated as streamed — the conservative choice, because holding a stream
+   * would break token-by-token delivery.
+   */
+  let streamRequested = true;
 
   // /v1/messages: drop blocks the upstream refuses. An Anthropic-shaped body
   // is forwarded verbatim, which is what makes images reach the model — and
@@ -672,6 +688,7 @@ const server = http.createServer((req, res) => {
     const parsed = tryParseJson(raw);
     bodyBuf = raw;
     if (parsed) {
+      streamRequested = Boolean(parsed.stream);
       const { body, changed: guarded } = sanitizeRequest(parsed);
       requestedModel = typeof body.model === 'string' ? body.model : null;
       // `claude-fast` → `fast`, exactly one step, and NOT onward to the
@@ -692,10 +709,21 @@ const server = http.createServer((req, res) => {
       // Anthropic dialect: `system` is a top-level field and may be a string or
       // a block array, which is why the apply function handles both. See
       // edge/identity.mjs.
-      const identity = applyMessagesIdentity(body, requestedModel);
+      const askedIdentity = isIdentityQuestion(lastUserText(body, 'messages'));
+      const identity = applyMessagesIdentity(body, requestedModel, askedIdentity);
       if (identity.changed) {
         Object.assign(body, identity.body);
         changed = true;
+      }
+      // Reasoning headroom. Without it a customer cap below ~2000 is spent
+      // entirely on hidden reasoning and the answer is empty but billed — see
+      // max-tokens.mjs. Chained on the identity body so both rewrites land in
+      // one serialization and one content-length.
+      const headroom = applyReasoningHeadroom(body);
+      if (headroom.changed) {
+        Object.assign(body, headroom.body);
+        changed = true;
+        log(req, started, 200, rewritten, null, 'messages:headroom', displayAlias(requestedModel), keyPrefix);
       }
       if (changed) {
         bodyBuf = Buffer.from(JSON.stringify(body), 'utf8');
@@ -704,9 +732,7 @@ const server = http.createServer((req, res) => {
       // Hold the answer when this turn is a question about the product.
       // A prompt is a prior; the repair below is the guarantee, and it can
       // only fire if the text is still available when the stream ends.
-      identityHold = isIdentityQuestion(lastUserText(body, 'messages'))
-        ? { alias: requestedModel }
-        : null;
+      identityHold = askedIdentity ? { alias: requestedModel } : null;
     }
     headers['content-length'] = bodyBuf.length;
   }
@@ -736,15 +762,23 @@ const server = http.createServer((req, res) => {
     // portal) is not doubled. See edge/identity.mjs.
     const chatBody = tryParseJson(bodyBuf);
     if (chatBody) {
-      const identity = applyChatIdentity(chatBody, requestedModel);
+      streamRequested = Boolean(chatBody.stream);
+      const askedIdentity = isIdentityQuestion(lastUserText(chatBody, 'chat'));
+      const identity = applyChatIdentity(chatBody, requestedModel, askedIdentity);
       if (identity.changed) {
-        bodyBuf = Buffer.from(JSON.stringify(identity.body), 'utf8');
-        headers['content-length'] = bodyBuf.length;
         log(req, started, 200, rewritten, null, 'chat:identity', displayAlias(requestedModel), keyPrefix);
       }
-      identityHold = isIdentityQuestion(lastUserText(chatBody, 'chat'))
-        ? { alias: requestedModel }
-        : null;
+      // Reasoning headroom — see max-tokens.mjs. Chained on the identity body so
+      // both rewrites land in ONE serialization and one content-length.
+      const headroom = applyReasoningHeadroom(identity.body);
+      if (headroom.changed) {
+        log(req, started, 200, rewritten, null, 'chat:headroom', displayAlias(requestedModel), keyPrefix);
+      }
+      if (identity.changed || headroom.changed) {
+        bodyBuf = Buffer.from(JSON.stringify(headroom.body), 'utf8');
+        headers['content-length'] = bodyBuf.length;
+      }
+      identityHold = askedIdentity ? { alias: requestedModel } : null;
     }
   }
 
@@ -820,26 +854,67 @@ const server = http.createServer((req, res) => {
       // The body shape follows the ROUTE, not a guess: an OpenAI
       // `chat.completion(.chunk)` on /v1/chat/completions, an Anthropic
       // `message` / `content_block_delta` on /v1/messages.
-      if (identityHold && status < 400) {
-        const isChat = pathname === '/v1/chat/completions';
+      // ── Buffered answer: identity repair, or a paid-but-empty reply ──────
+      //
+      // Two reasons to hold the answer instead of piping it:
+      //
+      //   identityHold     the turn asked what the assistant is, and the vendor
+      //                    name is usually the FIRST thing emitted, so it must
+      //                    never reach the client even briefly.
+      //   unstreamed       a non-streamed reply is already one JSON body. It is
+      //                    held only long enough to check whether the upstream
+      //                    spent the whole budget on reasoning and answered
+      //                    nothing (empty-answer.mjs). Every streamed turn, and
+      //                    every other route, still streams token by token.
+      const isChat = pathname === '/v1/chat/completions';
+      const isPublicAnswer =
+        (pathname === '/v1/chat/completions' || pathname === '/v1/messages') &&
+        status < 400 &&
+        !streamRequested &&
+        !String(upstreamRes.headers['content-type'] ?? '').includes('text/event-stream');
+      const holdsAnswer = Boolean(identityHold) || isPublicAnswer;
+
+      if (holdsAnswer) {
         const chunks = [];
         upstreamRes.on('data', (c) => chunks.push(c));
         upstreamRes.on('end', () => {
           const raw = Buffer.concat(chunks).toString('utf8');
           const type = upstreamRes.headers['content-type'];
-          const repaired = isChat
-            ? repairChatAnswer(raw, identityHold.alias, type)
-            : repairMessagesAnswer(raw, identityHold.alias, type);
-          delete outHeaders['content-length'];
-          const out = Buffer.from(repaired, 'utf8');
-          outHeaders['content-length'] = out.length;
-          res.writeHead(status, outHeaders);
-          res.end(out);
-          log(
-            req, started, status, rewritten, null,
-            isChat ? 'chat:identity-repair' : 'messages:identity-repair',
-            displayAlias(requestedModel), keyPrefix,
+
+          let out = identityHold
+            ? isChat
+              ? repairChatAnswer(raw, identityHold.alias, type)
+              : repairMessagesAnswer(raw, identityHold.alias, type)
+            : raw;
+          if (identityHold) {
+            log(
+              req, started, status, rewritten, null,
+              isChat ? 'chat:identity-repair' : 'messages:identity-repair',
+              displayAlias(requestedModel), keyPrefix,
+            );
+          }
+
+          // The customer paid for these tokens and received nothing. Answering
+          // 200 with an empty body is the silent failure; say what happened.
+          const failure = emptyAnswerFailure(
+            isChat ? 'chat' : 'messages',
+            out,
+            displayAlias(requestedModel),
           );
+          if (failure) {
+            log(req, started, 502, rewritten, null, 'empty-answer', displayAlias(requestedModel), keyPrefix);
+            failClosed(res, 502, failure);
+            return;
+          }
+
+          delete outHeaders['content-length'];
+          const body = Buffer.from(out, 'utf8');
+          outHeaders['content-length'] = body.length;
+          res.writeHead(status, outHeaders);
+          res.end(body);
+          if (!identityHold) {
+            log(req, started, status, rewritten, null, 'proxy', displayAlias(requestedModel), keyPrefix);
+          }
         });
         upstreamRes.on('error', () => { res.writeHead(502); res.end(); });
         return;
@@ -1292,15 +1367,22 @@ async function handleResponses(req, res, headers, started, rewritten, keyPrefix 
   // Applied to the CHAT body (post-translation) so there is exactly one place a
   // system message can come from, and so a client that sets `instructions`
   // keeps every word of it. See edge/identity.mjs.
-  const identity = applyChatIdentity(guarded, translated.body.model);
+  const askedIdentity = isIdentityQuestion(lastUserText(translated.body, 'chat'));
+  const identity = applyChatIdentity(guarded, translated.body.model, askedIdentity);
   if (identity.changed) {
-    guarded = identity.body;
     log(req, started, 200, rewritten, null, 'responses:identity', displayAlias(parsed.model), keyPrefix);
   }
+  // Why this path is not double-raised: the shim already floors `max_tokens` at
+  // 1024 (responses-shim.mjs), which is under the measured ~2000 that starves an
+  // answer. Headroom applies here too, so a client cap of 512 still completes
+  // rather than being floored to another starving value.
+  const headroom = applyReasoningHeadroom(identity.body);
+  if (headroom.changed) {
+    log(req, started, 200, rewritten, null, 'responses:headroom', displayAlias(parsed.model), keyPrefix);
+  }
+  guarded = headroom.body;
   // Hold the answer for an identity turn — the repair needs the whole text.
-  const identityHold = isIdentityQuestion(lastUserText(translated.body, 'chat'))
-    ? { alias: translated.body.model }
-    : null;
+  const identityHold = askedIdentity ? { alias: translated.body.model } : null;
 
   const chatBody = Buffer.from(JSON.stringify(guarded), 'utf8');
 
