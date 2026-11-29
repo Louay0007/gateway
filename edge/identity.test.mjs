@@ -539,6 +539,7 @@ test('messages reply (SSE): a stream that never sent a stop still owes the answe
   const out = repairMessagesAnswer(raw, 'smart', 'text/event-stream');
   assert.ok(out.includes('Zaino AI Smart, powered by Sonnet 5.5.'));
   assert.ok(!out.includes('cannot share'));
+});
 
 // ── The OpenAI reply, in both of its shapes ────────────────────────────
 // Measured on the live edge 2026-11-27: chat/completions kept leaking WITH the
@@ -601,6 +602,4 @@ test('chat reply (SSE): text deltas collapse to one corrected chunk before DONE'
   assert.equal(parsed[0].choices[0].delta.role, 'assistant');
   // finish_reason survives the hold, or the client would see a truncated turn.
   assert.ok(parsed.some((c) => c.choices?.[0]?.finish_reason === 'stop'));
-});
-
 });
