@@ -1,22 +1,20 @@
 "use client";
 
 import * as React from "react";
-import { Bell, Mail } from "lucide-react";
+import { Bell, BellOff } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
+import {
+  SettingsFooter,
+  SettingsRow,
+  SettingsSection,
+  SettingsToggleRow,
+} from "@/components/settings/settings-section";
 import { apiSend, useApi } from "@/lib/api/use-api";
 import { ErrorState, PanelSkeleton } from "@/components/dashboard/states";
+import { cn } from "@/lib/utils";
 
 /**
  * NotificationsCard — the customer's own quota warnings.
@@ -34,6 +32,12 @@ import { ErrorState, PanelSkeleton } from "@/components/dashboard/states";
  * NOT A TOGGLE FOR EVERYTHING. `channel: none` is the single off switch;
  * the two booleans are independent because "warn me before I run out" and
  * "tell me about one odd call" are different requests.
+ *
+ * THE SETTINGS STAY VISIBLE WHEN OFF. The old version unmounted every
+ * control the moment email was disabled and replaced them with one sentence,
+ * which meant a customer could not see what they were turning back on —
+ * and the thresholds they had set were unrecoverable without toggling email
+ * first. They now render disabled, with the state of each one readable.
  */
 interface AlertPrefs {
   thresholds: number[];
@@ -41,6 +45,18 @@ interface AlertPrefs {
   onExhausted: boolean;
   onAnomaly: boolean;
 }
+
+/**
+ * The two threshold sets worth a click.
+ *
+ * `normalizeThresholds` and the job itself use 80/95; `early` exists because
+ * the honest answer to "warn me sooner" was previously "work out the syntax
+ * and type it". Both are well inside the 1..100 the route accepts.
+ */
+const THRESHOLD_PRESETS = [
+  { label: "80% and 95%", value: [80, 95] },
+  { label: "Early — 50% and 75%", value: [50, 75] },
+] as const;
 
 export function NotificationsCard() {
   const prefs = useApi<AlertPrefs>("/api/notifications");
@@ -77,118 +93,138 @@ export function NotificationsCard() {
     prefs.reload();
   }
 
-  async function saveThresholds() {
-    const parsed = thresholds
-      .split(",")
-      .map((s) => Number(s.trim()))
-      .filter((n) => Number.isInteger(n) && n >= 1 && n <= 100);
+  async function saveThresholds(next: number[] | readonly number[] | string) {
+    const parsed =
+      typeof next === "string"
+        ? next
+            .split(",")
+            .map((s) => Number(s.trim()))
+            .filter((n) => Number.isInteger(n) && n >= 1 && n <= 100)
+        : next.filter((n) => Number.isInteger(n) && n >= 1 && n <= 100);
+
     if (parsed.length === 0) {
       toast.error("Enter at least one percentage between 1 and 100.");
       return;
     }
-    await save({ thresholds: [...new Set(parsed)].sort((a, b) => a - b) });
+    const clean = [...new Set(parsed)].sort((a, b) => a - b);
+    setThresholds(clean.join(", "));
+    await save({ thresholds: clean });
     toast.success("Saved.");
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Bell />
-          Quota notifications
-        </CardTitle>
-        <CardDescription>
-          Email yourself before the pool runs out, rather than finding out
-          from a failed request.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="grid gap-6">
-        <div className="flex items-start justify-between gap-4">
-          <div className="grid gap-1">
-            <Label htmlFor="notify-email">Email me at these thresholds</Label>
-            <p className="text-xs text-muted-foreground">
-              One mail per threshold per billing period. Sent to your account
-              address.
-            </p>
-          </div>
-          <Switch
-            id="notify-email"
-            checked={enabled}
-            disabled={saving}
-            onCheckedChange={(on) => save({ channel: on ? "email" : "none" })}
-            aria-label="Email quota threshold warnings"
-          />
-        </div>
+    <SettingsSection
+      id="notifications"
+      icon={<Bell />}
+      title="Quota notifications"
+      description="Email yourself before the pool runs out, rather than finding out from a failed request. One mail per threshold per billing period, sent to your account address."
+      footer={
+        <SettingsFooter
+          status={
+            enabled
+              ? `Email is on. You will be warned at ${prefs.data.thresholds.join("%, ")}% of your plan, and again if the pool is spent.`
+              : "Email is off. You will only learn about an empty pool from a failed request."
+          }
+        >
+          <span className="text-xs text-muted-foreground">
+            {saving ? "Saving…" : "Changes save as you flip them."}
+          </span>
+        </SettingsFooter>
+      }
+    >
+      <SettingsToggleRow
+        id="notify-email"
+        label="Email me about my quota"
+        description="One mail per threshold per billing period, sent to your account address. This is the master switch — turning it off keeps your choices below."
+        checked={enabled}
+        disabled={saving}
+        onCheckedChange={(on) => save({ channel: on ? "email" : "none" })}
+      />
 
-        {enabled ? (
-          <>
-            <div className="grid gap-2">
-              <Label htmlFor="notify-thresholds">Warning thresholds (%)</Label>
-              <div className="flex gap-2">
-                <Input
-                  id="notify-thresholds"
-                  value={thresholds}
-                  onChange={(e) => setThresholds(e.target.value)}
-                  placeholder="80, 95"
-                  inputMode="numeric"
-                  className="max-w-40"
-                />
+      <SettingsRow
+        label="Warning thresholds"
+        htmlFor="notify-thresholds"
+        align="start"
+        className={cn(!enabled && "opacity-60")}
+        hint="Percentages, 1 to 100. The dashboard paints its meters with the same values, so the mail and the bar never disagree."
+      >
+        <div className="grid gap-2">
+          {/* Presets, then the field. The field alone asked a customer to
+              know the format ("80, 95") and to type a number the product
+              already ships as a default — the two most common values are
+              now one click, and the field is for anything else. */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            {THRESHOLD_PRESETS.map((preset) => {
+              const sorted = [...prefs.data!.thresholds].sort((a, b) => a - b);
+              const active =
+                preset.value.length === sorted.length &&
+                preset.value.every((v, i) => v === sorted[i]);
+              return (
                 <Button
-                  variant="outline"
-                  onClick={saveThresholds}
-                  disabled={saving}
+                  key={preset.label}
+                  type="button"
+                  size="xs"
+                  variant="toggle"
+                  aria-pressed={active}
+                  disabled={!enabled || saving}
+                  onClick={() => void saveThresholds(preset.value)}
                 >
-                  Save
+                  {preset.label}
                 </Button>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Comma-separated. The dashboard uses the same 80% and 95%
-                thresholds for its colour, so the mail and the meter agree.
-              </p>
-            </div>
+              );
+            })}
+          </div>
 
-            <div className="flex items-start justify-between gap-4">
-              <div className="grid gap-1">
-                <Label htmlFor="notify-exhausted">Tell me when the pool is spent</Label>
-                <p className="text-xs text-muted-foreground">
-                  Every model pauses at that point; this is the mail that says
-                  when it resumes.
-                </p>
-              </div>
-              <Switch
-                id="notify-exhausted"
-                checked={prefs.data.onExhausted}
-                disabled={saving}
-                onCheckedChange={(on) => save({ onExhausted: on })}
-                aria-label="Email when the token pool is exhausted"
-              />
-            </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Input
+              id="notify-thresholds"
+              value={thresholds}
+              onChange={(e) => setThresholds(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") void saveThresholds(thresholds);
+              }}
+              placeholder="80, 95"
+              inputMode="numeric"
+              disabled={!enabled}
+              className="max-w-40"
+            />
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => void saveThresholds(thresholds)}
+              disabled={!enabled || saving}
+            >
+              Save thresholds
+            </Button>
+          </div>
+        </div>
+      </SettingsRow>
 
-            <div className="flex items-start justify-between gap-4">
-              <div className="grid gap-1">
-                <Label htmlFor="notify-anomaly">Tell me about unusual calls</Label>
-                <p className="text-xs text-muted-foreground">
-                  A single request far larger than your daily average. Off by
-                  default — it is a signal, not a warning.
-                </p>
-              </div>
-              <Switch
-                id="notify-anomaly"
-                checked={prefs.data.onAnomaly}
-                disabled={saving}
-                onCheckedChange={(on) => save({ onAnomaly: on })}
-                aria-label="Email about unusual single requests"
-              />
-            </div>
-          </>
-        ) : (
-          <p className="flex items-center gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
-            <Mail className="size-4" />
-            All quota email is off. You will only find out about an empty pool
-            from a failed request.
-          </p>
-        )}
-      </CardContent>
-    </Card>
+      <SettingsToggleRow
+        id="notify-exhausted"
+        label="Tell me when the pool is spent"
+        description="Every model pauses at that point; this is the mail that says when it resumes."
+        checked={prefs.data.onExhausted}
+        disabled={!enabled || saving}
+        onCheckedChange={(on) => save({ onExhausted: on })}
+      />
+
+      <SettingsToggleRow
+        id="notify-anomaly"
+        label="Tell me about unusual calls"
+        description="A single request far larger than your daily average. Off by default — it is a signal, not a warning."
+        checked={prefs.data.onAnomaly}
+        disabled={!enabled || saving}
+        onCheckedChange={(on) => save({ onAnomaly: on })}
+      />
+
+      {!enabled ? (
+        <p className="flex items-start gap-2 border-b-0 px-4 py-3 text-xs text-muted-foreground sm:px-5">
+          <BellOff className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+          Choices above are kept. Turn email back on and they apply again — nothing
+          is reset.
+        </p>
+      ) : null}
+    </SettingsSection>
   );
 }

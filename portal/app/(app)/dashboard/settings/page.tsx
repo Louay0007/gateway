@@ -47,7 +47,7 @@ export default async function DashboardSettingsPage({
           heading, not a bigger one. */}
       <PageHeader
         size="console"
-        lede="Your account: profile, how the model remembers you, and closing the account. Plan, usage, keys and billing each have their own page."
+        lede="Your account: who you are, how the model answers you, and the way out. Plan, usage, keys and billing each have their own page."
       />
       <SettingsPanel tab={tab} shell="console" />
     </div>

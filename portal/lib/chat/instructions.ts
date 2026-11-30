@@ -14,16 +14,21 @@
 import { sql } from 'drizzle-orm';
 
 import { db } from '@/db';
+import { MAX_ABOUT, MAX_STYLE } from './instruction-limits';
+
+/**
+ * The caps, re-exported so existing importers keep working. Declared in
+ * `instruction-limits.ts` — a module with no database import — because a
+ * client component needs these numbers too, and importing them from here
+ * would pull drizzle into the browser bundle.
+ */
+export { MAX_ABOUT, MAX_STYLE };
 
 export interface Instructions {
   aboutUser: string;
   responseStyle: string;
   updatedAt: string | null;
 }
-
-/** Caps, matching the column intent: this is a paragraph, not a file. */
-export const MAX_ABOUT = 4000;
-export const MAX_STYLE = 2000;
 
 export async function loadInstructions(userId: string): Promise<Instructions> {
   const rows = (await db.execute(sql`

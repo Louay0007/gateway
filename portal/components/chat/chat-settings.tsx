@@ -1,18 +1,11 @@
 "use client";
 
 import * as React from "react";
+import { SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -20,6 +13,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  SettingsFooter,
+  SettingsRow,
+  SettingsSection,
+} from "@/components/settings/settings-section";
 import { PanelSkeleton } from "@/components/dashboard/states";
 import { useApi, apiSend } from "@/lib/api/use-api";
 import type { GenerationSettings } from "@/lib/chat/preset";
@@ -36,6 +35,14 @@ import type { GenerationSettings } from "@/lib/chat/preset";
  *
  * Saving writes through PUT /api/chat/presets, and the route merges the
  * layers on every turn — so this is not cosmetic: the next message uses it.
+ *
+ * IT LIVES ON THE AI TAB, NOT PROFILE. It used to sit under Profile, three
+ * cards below the password, while "Custom instructions" — the same idea
+ * (how the model behaves for me) — sat on AI. A customer looking for "make
+ * it answer in French" had two plausible tabs and no way to know which, and
+ * two overlapping prompt fields on two tabs is the shape where a user edits
+ * one, sees no change, and concludes the product ignored them. Behaviour
+ * lives on AI; account details live on Profile.
  */
 export function ChatSettings() {
   const { data, loading, reload } = useApi<{ presets: Record<string, GenerationSettings> }>(
@@ -50,6 +57,7 @@ export function ChatSettings() {
     NonNullable<GenerationSettings['codingStyle']> | "auto"
   >("auto");
   const [saving, setSaving] = React.useState(false);
+  const [touched, setTouched] = React.useState(false);
 
   const current = data?.presets?.[""] ?? {};
 
@@ -92,6 +100,7 @@ export function ChatSettings() {
       toast.error(res.error.message);
       return;
     }
+    setTouched(false);
     toast.success("Chat defaults saved.");
     reload();
   }
@@ -99,79 +108,90 @@ export function ChatSettings() {
   if (loading) return <PanelSkeleton rows={3} />;
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Chat defaults</CardTitle>
-        <CardDescription>
-          Applied to every conversation. The server adds this as a system
-          instruction — it is never something your browser can be tricked into
-          changing for one message.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="grid max-w-xl gap-4">
-        <div className="grid gap-1.5">
-          <Label htmlFor="chat-system-prompt">Instructions</Label>
-          <textarea
-            id="chat-system-prompt"
-            value={prompt}
-            onChange={(e) => setPrompt(e.target.value)}
-            rows={4}
-            maxLength={8000}
-            placeholder="Be concise. Prefer code over prose."
-            className="w-full rounded-md border bg-background px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-          />
-        </div>
-
-        <div className="grid gap-1.5 sm:max-w-40">
-          <Label htmlFor="chat-temperature">Temperature</Label>
-          <Input
-            id="chat-temperature"
-            inputMode="decimal"
-            value={temperature}
-            onChange={(e) => setTemperature(e.target.value)}
-            placeholder="default"
-          />
-          <p className="text-xs text-muted-foreground">0 to 2. Empty uses the plan default.</p>
-        </div>
-
-        {/* ── Zaino AI settings ──────────────────────────────────────
-            Worded and named for the customer, never for the ruleset we
-            vendored. The internal module keeps the upstream name because
-            its provenance matters to whoever maintains it; a customer
-            reading their own settings sees only our product. */}
-        <div className="grid gap-1.5 sm:max-w-72">
-          <Label htmlFor="chat-coding-style">Zaino AI settings</Label>
-          <Select
-            value={codingStyle}
-            // The primitive can clear to `null`; an empty value means the
-            // same thing as auto here — fall back to the server's decision
-            // rather than storing nothing and rendering a blank trigger.
-            onValueChange={(v) => setCodingStyle(v ?? "auto")}
-          >
-            <SelectTrigger id="chat-coding-style">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="auto">Auto — best for coding requests</SelectItem>
-              <SelectItem value="lite">Use for all replies — light</SelectItem>
-              <SelectItem value="full">Use for all replies — standard</SelectItem>
-              <SelectItem value="ultra">Use for all replies — strictest</SelectItem>
-              <SelectItem value="off">Off</SelectItem>
-            </SelectContent>
-          </Select>
-          <p className="text-xs text-muted-foreground">
-            Zaino AI writes the smallest code that fully solves the task — no
-            unused options, no extra layers. On auto it applies only to coding
-            requests, never to ordinary writing.
-          </p>
-        </div>
-
-        <div>
-          <Button onClick={() => void save()} disabled={saving}>
+    <SettingsSection
+      id="chat-defaults"
+      icon={<SlidersHorizontal />}
+      title="Chat defaults"
+      description="Applied to every conversation. The server adds this as a system instruction — it is never something your browser can be tricked into changing for one message."
+      footer={
+        <SettingsFooter
+          status={touched ? "Unsaved changes." : "Applies from your next message."}
+        >
+          <Button size="sm" onClick={() => void save()} disabled={saving}>
             {saving ? "Saving…" : "Save defaults"}
           </Button>
-        </div>
-      </CardContent>
-    </Card>
+        </SettingsFooter>
+      }
+    >
+      <SettingsRow
+        label="Extra instructions"
+        htmlFor="chat-system-prompt"
+        align="start"
+        hint={`${prompt.length} of 8000 characters. Added after your Custom instructions, so it can narrow them but not contradict them.`}
+      >
+        <Textarea
+          id="chat-system-prompt"
+          value={prompt}
+          onChange={(e) => {
+            setPrompt(e.target.value);
+            setTouched(true);
+          }}
+          rows={4}
+          maxLength={8000}
+          placeholder="Be concise. Prefer code over prose."
+        />
+      </SettingsRow>
+
+      <SettingsRow
+        label="Temperature"
+        htmlFor="chat-temperature"
+        hint="0 is predictable, 2 is varied. Empty uses the plan default."
+      >
+        <Input
+          id="chat-temperature"
+          inputMode="decimal"
+          value={temperature}
+          onChange={(e) => {
+            setTemperature(e.target.value);
+            setTouched(true);
+          }}
+          placeholder="default"
+          className="sm:max-w-32"
+        />
+      </SettingsRow>
+
+      {/* ── Zaino AI settings ──────────────────────────────────────
+          Worded and named for the customer, never for the ruleset we
+          vendored. The internal module keeps the upstream name because
+          its provenance matters to whoever maintains it; a customer
+          reading their own settings sees only our product. */}
+      <SettingsRow
+        label="Zaino AI settings"
+        htmlFor="chat-coding-style"
+        hint="Zaino AI writes the smallest code that fully solves the task — no unused options, no extra layers. On auto it applies only to coding requests, never to ordinary writing."
+      >
+        <Select
+          value={codingStyle}
+          // The primitive can clear to `null`; an empty value means the
+          // same thing as auto here — fall back to the server's decision
+          // rather than storing nothing and rendering a blank trigger.
+          onValueChange={(v) => {
+            setCodingStyle(v ?? "auto");
+            setTouched(true);
+          }}
+        >
+          <SelectTrigger id="chat-coding-style" className="sm:max-w-xs">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="auto">Auto — best for coding requests</SelectItem>
+            <SelectItem value="lite">Use for all replies — light</SelectItem>
+            <SelectItem value="full">Use for all replies — standard</SelectItem>
+            <SelectItem value="ultra">Use for all replies — strictest</SelectItem>
+            <SelectItem value="off">Off</SelectItem>
+          </SelectContent>
+        </Select>
+      </SettingsRow>
+    </SettingsSection>
   );
 }

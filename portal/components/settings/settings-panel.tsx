@@ -8,7 +8,6 @@ import {
   PasswordCard,
   ProfileCard,
 } from "@/components/dashboard/settings-forms";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ChatSettings } from "@/components/chat/chat-settings";
 import { InstructionsPanel, MemoryPanel } from "@/components/chat/memory-panel";
 
@@ -51,20 +50,24 @@ import { InstructionsPanel, MemoryPanel } from "@/components/chat/memory-panel";
  *   API keys           —
  *   Billing            —        (the plan tab redirects here)
  *   Docs               —
- *                      Profile   account details + password
- *                      AI        memories + custom instructions
- *                      Danger    delete account
+ *                      Profile       account details + password
+ *                      AI            instructions + chat defaults + memory
+ *                      Notifications quota warning email
+ *                      Danger        delete account
  *
  * `/dashboard/settings?tab=plan|usage|keys|billing` still RESOLVES — the
  * chat sidebar, the quota hint and the D17 return URL all link there — but
  * it forwards to the real page instead of rendering a second copy.
  */
 const TABS = [
+  // Account details: who you are, and how you prove it. Nothing about how
+  // the model answers — that is `ai` below.
   "profile",
-  // Personalisation: the model's settings about YOU, kept apart from
-  // "profile" (account details) and from "keys" (secrets). A memory tab
-  // buried under Profile is a tab nobody finds, and the audit's trust
-  // requirement is that the list is discoverable as well as deletable.
+  // Behaviour: the model's settings about YOU and about its own replies.
+  // Kept apart from "profile" (account details) and from "keys" (secrets).
+  // A memory tab buried under Profile is a tab nobody finds, and the
+  // audit's trust requirement is that the list is discoverable as well as
+  // deletable.
   "ai",
   // Quota warnings: the one settings tab that changes what the product does
   // while you are away from it (0051). Next to AI rather than under Profile
@@ -128,22 +131,30 @@ export function SettingsPanel({
             see MOVED_TO_PAGE. Rendering them here as well would be the
             duplication this change exists to remove. */}
 
-        <TabsContent value="profile" className="grid gap-4 sm:gap-6">
+        <TabsContent value="profile" className="grid gap-4 sm:gap-5">
           <ProfileCard />
           <PasswordCard />
-          <ChatSettings />
         </TabsContent>
 
-        <TabsContent value="ai" className="grid gap-4 sm:gap-6">
-          <MemoryPanel />
+        {/* AI OWNS EVERYTHING ABOUT HOW THE MODEL BEHAVES.
+            `ChatSettings` used to render on Profile, three cards below the
+            password, while Custom instructions sat here — two prompt fields
+            about the same thing on two tabs, with no way for a customer to
+            know which one would change an answer. Behaviour is one subject,
+            so it is one tab: instructions, memory, then the generation
+            defaults, in the order they apply to a turn (see
+            lib/chat/prompt.ts for that order). */}
+        <TabsContent value="ai" className="grid gap-4 sm:gap-5">
           <InstructionsPanel />
+          <ChatSettings />
+          <MemoryPanel />
         </TabsContent>
 
-        <TabsContent value="notifications" className="grid gap-4 sm:gap-6">
+        <TabsContent value="notifications" className="grid gap-4 sm:gap-5">
           <NotificationsCard />
         </TabsContent>
 
-        <TabsContent value="danger">
+        <TabsContent value="danger" className="grid gap-4 sm:gap-5">
           <DangerCard />
         </TabsContent>
       </SettingsTabs>

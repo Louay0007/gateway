@@ -61,7 +61,10 @@ describe('customer quota alerts are wired end to end', () => {
     expect(panel).toContain('"notifications"');
     expect(panel).toContain('<NotificationsCard />');
     const tabs = read('components/settings/settings-tabs.tsx');
-    expect(tabs).toContain('["notifications", "Notifications"]');
+    // The tab entry is `[value, label, icon]` — assert the value/label pair
+    // rather than the literal tuple, so adding an icon to the strip does not
+    // fail a test about whether the preference is reachable.
+    expect(tabs).toMatch(/\[\s*"notifications"\s*,\s*"Notifications"\s*,/);
   });
 
   it('claims the ledger BEFORE sending, so a crash does not duplicate', () => {

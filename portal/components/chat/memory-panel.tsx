@@ -1,12 +1,30 @@
 "use client";
 
 import * as React from "react";
-import { Pin, PinOff, Plus, Quote, Trash2 } from "lucide-react";
+import { Brain, Pin, PinOff, Plus, Quote, Sparkles, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  SettingsFooter,
+  SettingsRow,
+  SettingsSection,
+} from "@/components/settings/settings-section";
 import { useApi, apiSend } from "@/lib/api/use-api";
+import { relativeTime } from "@/lib/dashboard/format";
+import { MAX_ABOUT, MAX_STYLE } from "@/lib/chat/instruction-limits";
 import { cn } from "@/lib/utils";
 
 /**
@@ -21,6 +39,13 @@ import { cn } from "@/lib/utils";
  * Optimistic-by-refetch on edit, optimistic-by-removal on delete — matching
  * conversation-list.tsx. A memory that lingers after "delete" would directly
  * contradict the promise the panel is making.
+ *
+ * "FORGET EVERYTHING" IS A DIALOG, NOT `window.confirm`. It was the only
+ * destructive action in the product using a browser popup while key
+ * revocation and account deletion both used the house `Dialog` — so the one
+ * action that wipes every fact you have ever taught it looked like a
+ * different, older product. A dialog can also state the count before you
+ * commit, which `confirm()` cannot.
  */
 interface MemoryRow {
   id: string;
@@ -36,8 +61,11 @@ export function MemoryPanel() {
   );
   const [draft, setDraft] = React.useState("");
   const [busy, setBusy] = React.useState(false);
+  const [confirmWipe, setConfirmWipe] = React.useState(false);
+  const [wiping, setWiping] = React.useState(false);
 
   const memories = data?.memories ?? [];
+  const pinned = memories.filter((m) => m.pinned).length;
 
   async function add() {
     const content = draft.trim();
@@ -81,120 +109,182 @@ export function MemoryPanel() {
   }
 
   async function forgetAll() {
-    if (!window.confirm("Delete everything the model remembers about you? This cannot be undone.")) {
-      return;
-    }
+    setWiping(true);
     const res = await apiSend("/api/chat/memories", { method: "DELETE" });
+    setWiping(false);
     if ("error" in res) {
       toast.error(res.error.message);
       return;
     }
     toast.success("Memory cleared.");
+    setConfirmWipe(false);
     reload();
   }
 
   return (
-    <div className="space-y-4">
-      <Card>
-        <CardHeader>
-          <CardTitle>Memory</CardTitle>
-          <CardDescription>
-            Facts the model keeps between conversations. Everything here is visible and
-            deletable — nothing is remembered that you cannot read.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <div className="flex gap-2">
-            <input
+    <>
+      <SettingsSection
+        id="memory"
+        icon={<Brain />}
+        title="Memory"
+        description="Facts the model keeps between conversations. Everything here is visible and deletable — nothing is remembered that you cannot read."
+        footer={
+          memories.length > 0 ? (
+            <SettingsFooter
+              status={
+                pinned > 0
+                  ? `${memories.length} fact${memories.length === 1 ? "" : "s"}, ${pinned} pinned past pruning.`
+                  : `${memories.length} fact${memories.length === 1 ? "" : "s"} remembered.`
+              }
+            >
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setConfirmWipe(true)}
+                disabled={wiping}
+              >
+                Forget everything
+              </Button>
+            </SettingsFooter>
+          ) : undefined
+        }
+      >
+        <div className="grid gap-2 px-4 py-4 sm:px-5">
+          <label htmlFor="memory-draft" className="text-xs font-medium text-foreground">
+            Add something to remember
+          </label>
+          <div className="flex flex-wrap gap-2">
+            <Input
+              id="memory-draft"
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter") add();
+                if (e.key === "Enter") void add();
               }}
-              placeholder="Something to remember, e.g. “Prefers TypeScript”"
+              placeholder="e.g. “Prefers TypeScript over JavaScript”"
               maxLength={500}
-              aria-label="Add a memory"
-              className="h-9 flex-1 rounded-lg border border-border bg-background px-3 text-base outline-none focus:border-ring/60 sm:text-sm"
+              className="min-w-0 flex-1"
             />
             <Button size="sm" onClick={add} disabled={!draft.trim() || busy}>
-              <Plus className="mr-1 size-4" />
+              <Plus />
               Add
             </Button>
           </div>
+          <p className="text-xs text-muted-foreground">
+            Facts are also picked up from your conversations. Up to 500 characters each.
+          </p>
+        </div>
 
-          {loading && memories.length === 0 && (
-            <div className="space-y-1.5" aria-busy="true">
-              {[0, 1, 2].map((i) => (
-                <div key={i} className="h-10 animate-pulse rounded-lg bg-muted/50" />
-              ))}
-            </div>
-          )}
+        {loading && memories.length === 0 ? (
+          <div
+            className="grid gap-1.5 border-t border-border px-4 py-4 sm:px-5"
+            aria-busy="true"
+          >
+            <span className="sr-only">Loading memories…</span>
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="h-10 animate-pulse rounded-lg bg-muted/50" />
+            ))}
+          </div>
+        ) : null}
 
-          {error && (
-            <p className="text-sm text-destructive">{error.message}</p>
-          )}
+        {error ? (
+          <div className="border-t border-border px-4 py-4 sm:px-5">
+            <p role="alert" className="text-xs text-destructive">
+              {error.message}
+            </p>
+          </div>
+        ) : null}
 
-          {!loading && !error && memories.length === 0 && (
-            <div className="rounded-lg border border-dashed border-border px-4 py-8 text-center">
-              <Quote className="mx-auto mb-2 size-5 text-muted-foreground" aria-hidden />
-              <p className="text-sm text-muted-foreground">
-                Nothing remembered yet. Facts are picked up from your conversations, or you
-                can add one above.
-              </p>
-            </div>
-          )}
+        {!loading && !error && memories.length === 0 ? (
+          <div className="border-t border-border px-4 py-10 text-center sm:px-5">
+            <Quote className="mx-auto mb-2 size-5 text-muted-foreground" aria-hidden />
+            <p className="text-sm font-medium text-foreground">Nothing remembered yet</p>
+            <p className="mx-auto mt-1 max-w-sm text-xs text-muted-foreground">
+              Facts are picked up from your conversations as you work. Anything the
+              model knows about you will be listed here, with a delete beside it.
+            </p>
+          </div>
+        ) : null}
 
-          {memories.length > 0 && (
-            <ul className="divide-y divide-border rounded-lg border border-border">
-              {memories.map((memory) => (
-                <li key={memory.id} className="flex items-start gap-2 px-3 py-2">
-                  <span className="min-w-0 flex-1 text-sm leading-relaxed">
-                    {memory.content}
-                    {memory.category !== "general" && (
-                      <span className="ml-2 rounded bg-muted px-1.5 py-0.5 align-middle text-[11px] uppercase tracking-wide text-muted-foreground">
+        {memories.length > 0 ? (
+          <ul className="grid border-t border-border">
+            {memories.map((memory) => (
+              <li
+                key={memory.id}
+                className="flex items-start gap-2 border-b border-border px-4 py-2.5 last:border-b-0 sm:px-5"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm leading-relaxed text-foreground">{memory.content}</p>
+                  <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                    {memory.category !== "general" ? (
+                      <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] uppercase tracking-wide text-muted-foreground">
                         {memory.category}
                       </span>
-                    )}
-                  </span>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-xs"
-                    onClick={() => togglePin(memory)}
-                    className={cn(
-                      "size-auto p-1.5 sm:p-1",
-                      memory.pinned ? "text-foreground" : "text-muted-foreground",
-                    )}
-                    aria-label={memory.pinned ? "Unpin this memory" : "Pin this memory"}
-                    title={memory.pinned ? "Pinned — survives pruning" : "Pin"}
-                  >
-                    {memory.pinned ? <Pin className="size-3.5" /> : <PinOff className="size-3.5" />}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-xs"
-                    onClick={() => remove(memory.id)}
-                    className="size-auto p-1.5 text-muted-foreground hover:text-destructive sm:p-1"
-                    aria-label="Delete this memory"
-                  >
-                    <Trash2 className="size-3.5" />
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          )}
+                    ) : null}
+                    {memory.pinned ? (
+                      <Badge variant="secondary" className="h-4 px-1.5 text-[11px]">
+                        Pinned
+                      </Badge>
+                    ) : null}
+                    <time
+                      dateTime={memory.createdAt}
+                      className="text-[11px] text-muted-foreground"
+                    >
+                      {relativeTime(memory.createdAt)}
+                    </time>
+                  </div>
+                </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  onClick={() => togglePin(memory)}
+                  className={cn(
+                    "shrink-0",
+                    memory.pinned ? "text-foreground" : "text-muted-foreground",
+                  )}
+                  aria-label={memory.pinned ? "Unpin this memory" : "Pin this memory"}
+                  title={
+                    memory.pinned ? "Pinned — survives pruning" : "Pin — survives pruning"
+                  }
+                >
+                  {memory.pinned ? <Pin /> : <PinOff />}
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  onClick={() => remove(memory.id)}
+                  className="shrink-0 text-muted-foreground hover:text-destructive"
+                  aria-label="Delete this memory"
+                >
+                  <Trash2 />
+                </Button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </SettingsSection>
 
-          {memories.length > 0 && (
-            <div className="flex justify-end">
-              <Button variant="outline" size="sm" onClick={forgetAll}>
-                Forget everything
-              </Button>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-    </div>
+      <Dialog open={confirmWipe} onOpenChange={setConfirmWipe}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Forget everything?</DialogTitle>
+            <DialogDescription>
+              All {memories.length} remembered fact{memories.length === 1 ? "" : "s"} will
+              be deleted. The model stops knowing them from your next message, and they
+              cannot be restored. Your conversations are not affected.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <DialogClose render={<Button variant="outline">Keep them</Button>} />
+            <Button variant="destructive" disabled={wiping} onClick={() => void forgetAll()}>
+              {wiping ? "Deleting…" : "Delete every fact"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 
@@ -243,54 +333,58 @@ export function InstructionsPanel() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Custom instructions</CardTitle>
-        <CardDescription>
-          Applied to every conversation, before any per-chat setting. This is who you are and
-          how you want answers — not a generation parameter, so a chat cannot override it.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="space-y-1.5">
-          <label htmlFor="about-user" className="text-sm font-medium">
-            What should the model know about you?
-          </label>
-          <textarea
-            id="about-user"
-            value={about}
-            onChange={(e) => setAbout(e.target.value)}
-            rows={4}
-            maxLength={4000}
-            placeholder="I am a backend engineer working in Go and TypeScript. I prefer direct answers over hedging."
-            className="w-full resize-y rounded-lg border border-border bg-background px-3 py-2 text-base leading-relaxed outline-none focus:border-ring/60 sm:text-sm"
-          />
-        </div>
-
-        <div className="space-y-1.5">
-          <label htmlFor="response-style" className="text-sm font-medium">
-            How should it respond?
-          </label>
-          <textarea
-            id="response-style"
-            value={style}
-            onChange={(e) => setStyle(e.target.value)}
-            rows={3}
-            maxLength={2000}
-            placeholder="Answer in French. Be concise. Show code before explanation."
-            className="w-full resize-y rounded-lg border border-border bg-background px-3 py-2 text-base leading-relaxed outline-none focus:border-ring/60 sm:text-sm"
-          />
-        </div>
-
-        <div className="flex items-center justify-between">
-          <p className="text-xs text-muted-foreground">
-            {loading ? "Loading…" : data?.instructions.updatedAt ? "Saved." : "Not set."}
-          </p>
+    <SettingsSection
+      id="instructions"
+      icon={<Sparkles />}
+      title="Custom instructions"
+      description="Applied to every conversation, before any per-chat setting. This is who you are and how you want answers — not a generation parameter, so a chat cannot override it."
+      footer={
+        <SettingsFooter
+          status={
+            loading
+              ? "Loading…"
+              : data?.instructions.updatedAt
+                ? `Saved ${relativeTime(data.instructions.updatedAt)}.`
+                : "Not set yet."
+          }
+        >
           <Button size="sm" onClick={save} disabled={!dirty || saving}>
-            {saving ? "Saving…" : "Save"}
+            {saving ? "Saving…" : "Save instructions"}
           </Button>
-        </div>
-      </CardContent>
-    </Card>
+        </SettingsFooter>
+      }
+    >
+      <SettingsRow
+        label="About you"
+        htmlFor="about-user"
+        align="start"
+        hint={`${about.length} of ${MAX_ABOUT} characters. Up to a paragraph — the model reads it on every turn.`}
+      >
+        <Textarea
+          id="about-user"
+          value={about}
+          onChange={(e) => setAbout(e.target.value)}
+          rows={4}
+          maxLength={MAX_ABOUT}
+          placeholder="I am a backend engineer working in Go and TypeScript. I prefer direct answers over hedging."
+        />
+      </SettingsRow>
+
+      <SettingsRow
+        label="How it should respond"
+        htmlFor="response-style"
+        align="start"
+        hint={`${style.length} of ${MAX_STYLE} characters. Tone, language and format belong here.`}
+      >
+        <Textarea
+          id="response-style"
+          value={style}
+          onChange={(e) => setStyle(e.target.value)}
+          rows={3}
+          maxLength={MAX_STYLE}
+          placeholder="Answer in French. Be concise. Show code before explanation."
+        />
+      </SettingsRow>
+    </SettingsSection>
   );
 }

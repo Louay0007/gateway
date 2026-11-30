@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Bell, Brain, TriangleAlert, UserRound } from "lucide-react";
 
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -20,11 +21,17 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
  *
  *   2. The strip wraps rather than scrolling. With seven triggers at 375px
  *      each got ~46px and every label past "Plan" was clipped mid-word with
- *      no scrollbar to say so. It is three tabs now, but the wrap rule stays
+ *      no scrollbar to say so. It is four tabs now, but the wrap rule stays
  *      because the failure mode was invisible and the fix costs nothing.
+ *
+ * AN ICON BESIDE EACH LABEL, hidden from assistive tech. Four labels of one
+ * or two words are easy to skim past — "Profile / AI / Notifications /
+ * Danger" reads as one undifferentiated row at 13px. The glyph is the thing
+ * the eye catches on a revisit, and `aria-hidden` keeps the announcement at
+ * exactly the word, which is what a screen reader should say.
  */
 /**
- * Three tabs, not seven.
+ * Four tabs, not seven.
  *
  * The retired four — Plan, Usage, API keys, Billing — each rendered a
  * component that also has its own sidebar page, i.e. the same screen at two
@@ -35,10 +42,10 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
  * that looks clickable and explains its own absence.
  */
 const TABS = [
-  ["profile", "Profile"],
-  ["ai", "AI"],
-  ["notifications", "Notifications"],
-  ["danger", "Danger"],
+  ["profile", "Profile", UserRound],
+  ["ai", "AI", Brain],
+  ["notifications", "Notifications", Bell],
+  ["danger", "Danger", TriangleAlert],
 ] as const;
 
 type Panel = { value: string; keepMounted?: boolean };
@@ -62,8 +69,8 @@ export function SettingsTabs({
   // Panels unmount on switch unless `keepMounted` is set, which threw away
   // half-typed input (a name, a memory, a system prompt) the moment you
   // glanced at another tab. Keep every panel you have VISITED mounted —
-  // not all seven up front, which would fire seven API reads on load for
-  // six screens nobody asked for.
+  // not all four up front, which would fire four API reads on load for
+  // three screens nobody asked for.
   const [seen, setSeen] = React.useState<ReadonlySet<string>>(() => new Set([tab]));
   React.useEffect(() => setSeen((prev) => (prev.has(tab) ? prev : new Set(prev).add(tab))), [tab]);
 
@@ -86,14 +93,21 @@ export function SettingsTabs({
         // the variant compiles two levels deep and outranks a bare height
         // utility, so the list stayed `h-8` and the wrapped second row of
         // tabs rendered outside its own background.
-        className="mb-4 w-full flex-wrap justify-start gap-1 p-1 group-data-[orientation=horizontal]/tabs:h-auto sm:mb-6"
+        //
+        // A GRID ON A PHONE, not a wrapping flex row. With four labelled
+        // tabs at 375px, `flex-wrap` produced three on the first line and
+        // "Danger" alone on the second — a strip that looks like a bug and
+        // costs 44px of the first screen. Two columns of two is symmetrical
+        // and every label stays inside its own cell.
+        className="mb-4 grid w-full grid-cols-2 gap-1 p-1 group-data-[orientation=horizontal]/tabs:h-auto sm:mb-5 sm:grid-cols-4"
       >
-        {TABS.map(([key, label]) => (
+        {TABS.map(([key, label, Icon]) => (
           <TabsTrigger
             key={key}
             value={key}
-            className="h-8 flex-1 basis-20 px-2 text-[13px] sm:basis-0 sm:text-sm"
+            className="h-8 gap-1.5 px-2 text-[13px] sm:text-sm"
           >
+            <Icon className="size-3.5 sm:size-4" aria-hidden />
             {label}
           </TabsTrigger>
         ))}
@@ -105,3 +119,4 @@ export function SettingsTabs({
     </Tabs>
   );
 }
+

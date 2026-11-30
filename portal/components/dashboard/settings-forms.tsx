@@ -2,19 +2,18 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { KeyRound, TriangleAlert, UserRound } from "lucide-react";
+import {
+  KeyRound,
+  Mail,
+  ShieldCheck,
+  TriangleAlert,
+  UserRound,
+} from "lucide-react";
 
 import { PasswordChecklist } from "@/components/auth/password-checklist";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import {
   Dialog,
   DialogClose,
@@ -28,6 +27,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ErrorState, PanelSkeleton } from "@/components/dashboard/states";
 import { useShellIdentity } from "@/components/dashboard/shell-identity";
+import {
+  SettingsFooter,
+  SettingsRow,
+  SettingsSection,
+} from "@/components/settings/settings-section";
 import { apiSend, useApi } from "@/lib/api/use-api";
 import type { OrgListItem, ProfileView } from "@/lib/api/types";
 import { initialsFor } from "@/lib/dashboard/format";
@@ -54,6 +58,14 @@ import { toast } from "sonner";
  * for the slug, states exactly what survives (the ledger) and what does not
  * (every key), and the server checks the slug too — a confirmation that
  * lives only in the UI is not a confirmation.
+ *
+ * LAYOUT. Every card is a `SettingsSection` of `SettingsRow`s (see
+ * settings-section.tsx): a label rail, a control column, hairlines between
+ * rows, and one action bar. Before this, each card capped its own fields at
+ * a different width inside the same full-width card — profile at
+ * `sm:max-w-md`, chat defaults at `max-w-xl`, memory not at all — so four
+ * cards on one screen had four right-hand edges and roughly 500px of empty
+ * card beside every form.
  */
 
 // ───────────────────────────────────────────────────────────────────────
@@ -192,39 +204,75 @@ export function ProfileCard() {
   });
 
   return (
-    <Card id="profile">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          <UserRound className="size-4" />
-          Profile
-        </CardTitle>
-        <CardDescription>How you appear across the dashboard.</CardDescription>
-      </CardHeader>
-      <CardContent className="grid gap-6 sm:max-w-md">
-        <div className="flex items-center gap-4">
-          <Avatar className="size-16 shrink-0">
+    <SettingsSection
+      id="profile"
+      icon={<UserRound />}
+      title="Profile"
+      description="How you appear across the dashboard — your picture and name sit beside every message you send."
+      footer={
+        <SettingsFooter
+          status={
+            saveError ? (
+              <span role="alert" className="text-destructive">
+                {saveError}
+              </span>
+            ) : dirty ? (
+              "Unsaved changes."
+            ) : (
+              "All changes saved."
+            )
+          }
+        >
+          <Button size="sm" disabled={!dirty || saving} onClick={() => void saveName()}>
+            {saving ? "Saving…" : "Save changes"}
+          </Button>
+        </SettingsFooter>
+      }
+    >
+      {/* Identity: the avatar and the facts about the account. No `htmlFor` —
+          there is no single control here, only a picture and a file picker. */}
+      <SettingsRow
+        label="Account"
+        align="start"
+        className="bg-muted/20"
+        hint={
+          imageError ? (
+            <span role="alert" className="text-destructive">
+              {imageError}
+            </span>
+          ) : (
+            `PNG, JPEG, or WebP up to 256 KB. Member since ${memberSince}.`
+          )
+        }
+      >
+        <div className="flex flex-wrap items-center gap-4">
+          <Avatar className="size-14 shrink-0">
             {data.image ? (
               <AvatarImage src={data.image} alt={data.name || "Profile picture"} />
             ) : null}
-            <AvatarFallback className="text-lg font-medium">
+            <AvatarFallback className="text-base font-medium">
               {initialsFor(data.name, data.email)}
             </AvatarFallback>
           </Avatar>
-          <div className="grid gap-1.5">
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-medium">{data.name || data.email}</span>
+
+          <div className="grid min-w-0 gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="truncate text-sm font-medium text-foreground">
+                {data.name || data.email}
+              </span>
               {verified ? (
-                <Badge variant="secondary" className="text-[11px]">
+                <Badge variant="secondary">
+                  <ShieldCheck aria-hidden />
                   Verified
                 </Badge>
               ) : (
-                <Badge variant="outline" className="text-[11px] text-warning border-warning/40">
+                <Badge variant="outline" className="border-warning/40 text-warning">
                   Unverified
                 </Badge>
               )}
             </div>
-            <p className="text-xs text-muted-foreground">Member since {memberSince}</p>
-            <div className="flex items-center gap-2">
+
+            <div className="flex flex-wrap items-center gap-2">
               <input
                 ref={fileRef}
                 type="file"
@@ -246,66 +294,64 @@ export function ProfileCard() {
                 {uploading ? "Uploading…" : data.image ? "Change picture" : "Upload picture"}
               </Button>
               {data.image ? (
-                <Button size="sm" variant="ghost" disabled={uploading} onClick={() => void removePicture()}>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={uploading}
+                  onClick={() => void removePicture()}
+                >
                   Remove
                 </Button>
               ) : null}
             </div>
-            {imageError ? (
-              <p role="alert" className="text-xs text-destructive">
-                {imageError}
-              </p>
-            ) : (
-              <p className="text-xs text-muted-foreground">PNG, JPEG, or WebP up to 256 KB.</p>
-            )}
           </div>
         </div>
+      </SettingsRow>
 
-        <div className="grid gap-2">
-          <Label htmlFor="profile-name">Name</Label>
-          <Input
-            id="profile-name"
-            value={name}
-            onChange={(e) => {
-              setName(e.target.value);
-              setSaveError(null);
-            }}
-            maxLength={120}
-            placeholder="Your name"
-            aria-invalid={Boolean(saveError) || undefined}
-            aria-describedby="profile-name-hint"
-            onKeyDown={(e) => {
-              if (e.key === "Enter") void saveName();
-            }}
-          />
-          <p id="profile-name-hint" className="text-xs text-muted-foreground">
-            {saveError ?? "Up to 120 characters. Shown beside your picture in the header."}
-          </p>
-        </div>
+      <SettingsRow
+        label="Display name"
+        htmlFor="profile-name"
+        hint="Up to 120 characters. Shown beside your picture in the header."
+      >
+        <Input
+          id="profile-name"
+          value={name}
+          onChange={(e) => {
+            setName(e.target.value);
+            setSaveError(null);
+          }}
+          maxLength={120}
+          placeholder="Your name"
+          aria-invalid={Boolean(saveError) || undefined}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") void saveName();
+          }}
+        />
+      </SettingsRow>
 
-        <div className="grid gap-2">
-          <Label htmlFor="profile-email">Email</Label>
-          {/* readOnly, not disabled: the field is informational (email is
-              changed by an operator), and a disabled Input dims to 50%
-              opacity, which dropped this placeholder to 1.64:1 — the
-              remaining Lighthouse color-contrast failure on this page. A
-              readOnly field stays non-editable but keeps full-contrast,
-              selectable text. */}
-          <Input id="profile-email" readOnly value={data.email} />
-          <p className="text-xs text-muted-foreground">
-            {verified
-              ? "Verified. Email changes are handled by an operator — it is the identity your session resolves to."
-              : "Not verified yet — check your inbox for the verification link. You cannot pay or create keys until it is verified."}
-          </p>
-        </div>
-
-        <div>
-          <Button size="sm" disabled={!dirty || saving} onClick={() => void saveName()}>
-            {saving ? "Saving…" : "Save profile"}
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
+      <SettingsRow
+        label={
+          <span className="flex items-center gap-1.5">
+            <Mail className="size-3.5 text-muted-foreground" aria-hidden />
+            Email
+          </span>
+        }
+        htmlFor="profile-email"
+        hint={
+          verified
+            ? "Verified. Email changes are handled by an operator — it is the identity your session resolves to."
+            : "Not verified yet — check your inbox for the verification link. You cannot pay or create keys until it is verified."
+        }
+      >
+        {/* readOnly, not disabled: the field is informational (email is
+            changed by an operator), and a disabled Input dims to 50%
+            opacity, which dropped this placeholder to 1.64:1 — the
+            remaining Lighthouse color-contrast failure on this page. A
+            readOnly field stays non-editable but keeps full-contrast,
+            selectable text. */}
+        <Input id="profile-email" readOnly value={data.email} className="sm:max-w-sm" />
+      </SettingsRow>
+    </SettingsSection>
   );
 }
 
@@ -355,98 +401,127 @@ export function PasswordCard() {
   }
 
   return (
-    <Card id="password">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          <KeyRound className="size-4" />
-          Password
-        </CardTitle>
-        <CardDescription>
-          Changing your password signs out every device, including this one.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="grid gap-4 sm:max-w-md">
-        <div className="grid gap-2">
-          <Label htmlFor="current-password">Current password</Label>
-          <Input
-            id="current-password"
-            type="password"
-            autoComplete="current-password"
-            value={current}
-            onChange={(e) => setCurrent(e.target.value)}
-            aria-invalid={Boolean(errors.currentPassword) || undefined}
-            aria-describedby="current-password-error"
-          />
-          {errors.currentPassword ? (
-            <p
-              id="current-password-error"
-              role="alert"
-              className="text-xs text-destructive"
-            >
-              {errors.currentPassword}
-            </p>
-          ) : null}
-        </div>
-
-        <div className="grid gap-2">
-          <Label htmlFor="new-password">New password</Label>
-          <Input
-            id="new-password"
-            type="password"
-            autoComplete="new-password"
-            value={next}
-            onChange={(e) => setNext(e.target.value)}
-            aria-invalid={Boolean(errors.newPassword) || mismatch || undefined}
-            aria-describedby="password-hint"
-          />
-          <PasswordChecklist password={next} />
-          {errors.newPassword ? (
-            <p role="alert" className="text-xs text-destructive">
-              {errors.newPassword}
-            </p>
-          ) : null}
-        </div>
-
-        <div className="grid gap-2">
-          <Label htmlFor="confirm-password">Confirm new password</Label>
-          <Input
-            id="confirm-password"
-            type="password"
-            autoComplete="new-password"
-            value={confirm}
-            onChange={(e) => setConfirm(e.target.value)}
-            aria-invalid={mismatch || undefined}
-            aria-describedby="confirm-password-error"
-          />
-          {mismatch ? (
-            <p
-              id="confirm-password-error"
-              role="alert"
-              className="text-xs text-destructive"
-            >
-              Passwords do not match.
-            </p>
-          ) : null}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
+    <SettingsSection
+      id="password"
+      icon={<KeyRound />}
+      title="Password"
+      description="Changing your password signs out every device, including this one."
+      footer={
+        <SettingsFooter
+          status={
+            preferredStatus(errors, mismatch, next.length > 0, current.length > 0) ?? (
+              /* Always offered. It used to render only once the current
+                 password field had text — so the person who has FORGOTTEN
+                 it, the only person who needs this link, could not see it. */
+              <a
+                href="/reset-password"
+                className="underline underline-offset-4 hover:text-foreground"
+              >
+                Forgotten your password?
+              </a>
+            )
+          }
+        >
           <Button size="sm" disabled={!canSubmit} onClick={() => void submit()}>
             {saving ? "Updating…" : "Update password"}
           </Button>
-          {/* Always offered. It used to render only once the current
-              password field had text — so the person who has FORGOTTEN it,
-              the only person who needs this link, was the one who could
-              not see it. */}
-          <a
-            href="/reset-password"
-            className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
-          >
-            Forgotten your password?
-          </a>
-        </div>
-      </CardContent>
-    </Card>
+        </SettingsFooter>
+      }
+    >
+      <SettingsRow
+        label="Current password"
+        htmlFor="current-password"
+        hint={
+          errors.currentPassword ? (
+            <span role="alert" className="text-destructive">
+              {errors.currentPassword}
+            </span>
+          ) : undefined
+        }
+      >
+        <Input
+          id="current-password"
+          type="password"
+          autoComplete="current-password"
+          value={current}
+          onChange={(e) => setCurrent(e.target.value)}
+          aria-invalid={Boolean(errors.currentPassword) || undefined}
+          className="sm:max-w-sm"
+        />
+      </SettingsRow>
+
+      <SettingsRow
+        label="New password"
+        htmlFor="new-password"
+        align="start"
+        hint={
+          errors.newPassword ? (
+            <span role="alert" className="text-destructive">
+              {errors.newPassword}
+            </span>
+          ) : undefined
+        }
+      >
+        <Input
+          id="new-password"
+          type="password"
+          autoComplete="new-password"
+          value={next}
+          onChange={(e) => setNext(e.target.value)}
+          aria-invalid={Boolean(errors.newPassword) || mismatch || undefined}
+          aria-describedby="password-hint"
+          className="sm:max-w-sm"
+        />
+        {/* `aria-describedby` above means a screen reader reads the whole
+            checklist when the field takes focus — no per-item live region. */}
+        <PasswordChecklist password={next} />
+      </SettingsRow>
+
+      <SettingsRow
+        label="Confirm new password"
+        htmlFor="confirm-password"
+        hint={
+          mismatch ? (
+            <span role="alert" className="text-destructive">
+              Passwords do not match.
+            </span>
+          ) : undefined
+        }
+      >
+        <Input
+          id="confirm-password"
+          type="password"
+          autoComplete="new-password"
+          value={confirm}
+          onChange={(e) => setConfirm(e.target.value)}
+          aria-invalid={mismatch || undefined}
+          className="sm:max-w-sm"
+        />
+      </SettingsRow>
+    </SettingsSection>
   );
+}
+
+/**
+ * What the password footer should say instead of the reset link.
+ *
+ * The footer holds ONE left-hand slot, and three states compete for it: a
+ * field error the customer must read, the "not ready yet" reason, and the
+ * forgotten-password link. Ranked, because a footer that shows the reset
+ * link while the form is refusing to submit is the version of this page
+ * that makes people email support.
+ */
+function preferredStatus(
+  errors: Record<string, string>,
+  mismatch: boolean,
+  hasNew: boolean,
+  hasCurrent: boolean,
+): React.ReactNode | null {
+  if (errors.currentPassword || errors.newPassword) return null; // shown on the row
+  if (mismatch) return "The two new passwords do not match.";
+  if (hasNew && !hasCurrent) return "Enter your current password to continue.";
+  if (hasNew) return "Ready to update.";
+  return null;
 }
 
 // ───────────────────────────────────────────────────────────────────────
@@ -504,34 +579,86 @@ export function DangerCard() {
   if (loadError) return <ErrorState error={loadError} onRetry={reload} />;
 
   return (
-    <Card className="border-destructive/40">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base text-destructive">
-          <TriangleAlert className="size-4" />
-          Delete account
-        </CardTitle>
-        <CardDescription>
-          Cancels the subscription and revokes every key. Your usage history is
-          kept — it is the billing record.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
+    <>
+      <SettingsSection
+        id="danger"
+        tone="danger"
+        icon={<TriangleAlert />}
+        title="Delete account"
+        description="Permanent, and it takes effect immediately. Plan, usage and API keys each have their own page if one of those is what you were looking for."
+      >
         {!isOwner ? (
-          <p className="text-sm text-muted-foreground">
+          <div className="px-4 py-4 text-xs text-muted-foreground sm:px-5">
             Only the account owner can delete it.
-          </p>
-        ) : (
-          <div className="grid justify-items-start gap-2">
-            <Button variant="destructive" size="sm" onClick={() => setOpen(true)}>
-              Delete account
-            </Button>
-            <p className="text-xs text-muted-foreground">
-              This deletes <span className="font-medium text-foreground">{org.name}</span>{" "}
-              (<code>{org.slug}</code>) — the organisation this account owns.
-            </p>
           </div>
+        ) : (
+          <>
+            {/* What goes, what stays. Two columns rather than a paragraph:
+                the question a person actually asks before this button is
+                "what do I lose", and a sentence buries the answer. */}
+            <div className="grid gap-px border-b border-border bg-border sm:grid-cols-2">
+              <div className="grid content-start gap-2 bg-card px-4 py-4 sm:px-5">
+                <p className="text-xs font-medium text-destructive">Removed for good</p>
+                <ul className="grid gap-1.5 text-xs leading-relaxed text-muted-foreground">
+                  <li className="flex items-start gap-2">
+                    <span
+                      aria-hidden
+                      className="mt-1.5 size-1 shrink-0 rounded-full bg-destructive/70"
+                    />
+                    <span>
+                      <span className="font-medium text-foreground">{org.name}</span>{" "}
+                      (<code className="font-mono">{org.slug}</code>), the organisation
+                      this account owns
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span
+                      aria-hidden
+                      className="mt-1.5 size-1 shrink-0 rounded-full bg-destructive/70"
+                    />
+                    <span>
+                      Every API key — calls using one fail with 401 immediately
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span
+                      aria-hidden
+                      className="mt-1.5 size-1 shrink-0 rounded-full bg-destructive/70"
+                    />
+                    <span>The subscription, and every quota mail with it</span>
+                  </li>
+                </ul>
+              </div>
+              <div className="grid content-start gap-2 bg-card px-4 py-4 sm:px-5">
+                <p className="text-xs font-medium text-foreground">Kept</p>
+                <ul className="grid gap-1.5 text-xs leading-relaxed text-muted-foreground">
+                  <li className="flex items-start gap-2">
+                    <span
+                      aria-hidden
+                      className="mt-1.5 size-1 shrink-0 rounded-full bg-success/70"
+                    />
+                    <span>
+                      Your usage history — it is the billing record, and an invoice
+                      cannot be reconstructed without it
+                    </span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5">
+              <p className="max-w-md text-xs text-muted-foreground">
+                You will be asked to type the account slug. The server checks it
+                too, so a mistake in the dialog cannot delete anything.
+              </p>
+              <Button variant="destructive" size="sm" onClick={() => setOpen(true)}>
+                <TriangleAlert />
+                Delete account
+              </Button>
+            </div>
+          </>
         )}
-      </CardContent>
+      </SettingsSection>
 
       <Dialog
         open={open}
@@ -586,6 +713,6 @@ export function DangerCard() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </Card>
+    </>
   );
 }
