@@ -181,9 +181,18 @@
 	#         that is the check with the readable error, so this is the
 	#         outer bound, not the product limit.
 	#   4MB   /api/checkout/d17/proof only, per the note above.
+	#   1MB   /api/profile only. The settings page accepts a 10MB profile
+	#         picture and the BROWSER downscales it to a 256px WebP before
+	#         the PATCH — so the body that lands is a few KB, not 10MB, and
+	#         1MB is generous headroom that still refuses a raw megabyte
+	#         upload at the edge rather than in Node. Raising the 2MB
+	#         global instead would turn every control-plane path into a
+	#         file drop for a feature that is already shrunken by the time
+	#         it is sent.
 	@bodyChat path /api/chat*
 	@bodyProof path /api/checkout/d17/proof*
-	@bodyDefault not path /api/chat* /api/checkout/d17/proof*
+	@bodyAvatar path /api/profile*
+	@bodyDefault not path /api/chat* /api/checkout/d17/proof* /api/profile*
 
 	request_body @bodyDefault {
 		max_size 2MB
@@ -193,6 +202,9 @@
 	}
 	request_body @bodyProof {
 		max_size 4MB
+	}
+	request_body @bodyAvatar {
+		max_size 1MB
 	}
 
 	# ── Self-hosted desktop installers (/downloads/*) ─────────────────

@@ -14,10 +14,19 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { sessionIsFresh } from '@/lib/auth/session-freshness';
 import { csvCell } from '@/lib/csv';
-import { MAX_AVATAR_BYTES, validateAvatarDataUrl } from '@/lib/account/avatar';
+import {
+  MAX_AVATAR_BYTES,
+  MAX_UPLOAD_BYTES,
+  validateAvatarDataUrl,
+} from '@/lib/account/avatar';
+import { MAX_AVATAR_EDGE } from '@/lib/account/downscale-image';
 import { initialsFor } from '@/lib/dashboard/format';
+
+const ROOT = resolve(__dirname, '..');
 
 describe('session freshness', () => {
   const stamp = new Date('2026-10-01T12:00:00.000Z');
@@ -120,7 +129,54 @@ describe('avatar validation', () => {
     const big =
       'data:image/png;base64,' +
       Buffer.alloc(MAX_AVATAR_BYTES + 1, 0).toString('base64');
-    expect(() => validateAvatarDataUrl(big)).toThrow(/limited to/);
+    expect(() => validateAvatarDataUrl(big)).toThrow(/could not be stored/);
+  });
+
+  /**
+   * THE UPLOAD CAP AND THE STORAGE CAP ARE DIFFERENT NUMBERS.
+   *
+   * Uploads used to be capped at 256 KB because the stored row was capped at
+   * 256 KB. They are now decoupled: the picker takes 10MB and the browser
+   * re-encodes to a 256px WebP before sending. These assertions hold the two
+   * apart, because collapsing them again would either make the generous
+   * limit meaningless (shrink the upload cap back) or turn every page load
+   * into a megabyte fetch (raise the storage cap instead).
+   */
+  it('accepts a 10MB upload but stores far less', () => {
+    expect(MAX_UPLOAD_BYTES).toBe(10 * 1024 * 1024);
+    expect(MAX_AVATAR_BYTES).toBe(256 * 1024);
+    expect(MAX_UPLOAD_BYTES).toBeGreaterThan(MAX_AVATAR_BYTES);
+  });
+
+  it('ships a browser downscaler with a display-sized edge', () => {
+    // It has to be the platform decoder — the control plane does not carry
+    // `sharp`, and adding a native image build for a 32px avatar would be a
+    // deployment risk for no gain.
+    const src = readFileSync(resolve(ROOT, 'lib/account/downscale-image.ts'), 'utf8');
+    expect(src).toContain('createImageBitmap');
+    expect(src).toContain("toDataURL(\"image/webp\"");
+    expect(src).toContain('imageOrientation: "from-image"');
+    expect(MAX_AVATAR_EDGE).toBe(256);
+  });
+
+  it('lets a 10MB file through the form and shrinks it before the PATCH', () => {
+    // Guards the wiring, not the arithmetic: a form that still reads the
+    // file with FileReader would ship 10MB as base64 to a route that caps
+    // the body, and the failure would be a 413 with no explanation.
+    const src = readFileSync(resolve(ROOT, 'components/dashboard/settings-forms.tsx'), 'utf8');
+    expect(src).toContain('downscaleImage(file)');
+    expect(src).not.toContain('readAsDataURL');
+    expect(src).toContain('MAX_UPLOAD_BYTES');
+  });
+
+  it('gives the edge a body ceiling for the avatar path', () => {
+    // The route is useless if Caddy 413s first: the portal vhost's default
+    // is 2MB and `/api/profile` did not have its own matcher.
+    const caddy = readFileSync(resolve(ROOT, '../config/Caddyfile'), 'utf8');
+    expect(caddy).toContain('@bodyAvatar path /api/profile*');
+    expect(caddy).toMatch(/request_body @bodyAvatar \{\s*max_size \d+MB\s*\}/);
+    // And the default must exclude it, or both ceilings apply to the path.
+    expect(caddy).toMatch(/@bodyDefault not path [^\n]*\/api\/profile\*/);
   });
 });
 

@@ -71,9 +71,14 @@ export const users = pgTable('users', {
    * Profile picture as a data URL (`data:image/{png,jpeg,webp};base64,…`),
    * NULL while unset. Stored in-row rather than on disk or in an object
    * store so a `docker compose up --build` cannot wipe it and no new
-   * infrastructure is needed — the size discipline (magic bytes, 256 KiB
-   * decoded cap) lives in lib/account/service.ts, which is the only
-   * writer. Migration 0012.
+   * infrastructure is needed.
+   *
+   * WHAT LANDS HERE IS ALWAYS SMALL. The settings form accepts a file up to
+   * 10MB and re-encodes it in the browser to a 256px WebP
+   * (`lib/account/downscale-image.ts`), so a stored value is single-digit
+   * KBs for a photograph — not the original. The size discipline the server
+   * enforces on write (magic bytes, 256 KiB decoded cap) lives in
+   * `lib/account/avatar.ts`, which is the only writer. Migration 0012.
    */
   image:        text('image'),
   /**

@@ -25,10 +25,16 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /**
- * A picture is a small data URL, not a file upload: no multipart parsing,
- * no object store, no temp files to clean up. The envelope is checked here
- * (cheap string match) and the CONTENT in the service (magic bytes,
- * decoded-size cap) — the route rejects shape, the service rejects lies.
+ * A picture arrives as a small data URL, not a file upload: no multipart
+ * parsing, no object store, no temp files to clean up.
+ *
+ * TWO CHECKS, TWO JOBS. The route rejects SHAPE (this schema: is it a data
+ * URL of a plausible length) and the service rejects LIES (magic bytes,
+ * decoded size). The length here is a backstop, not the product limit: the
+ * settings form shrinks a picture before sending, so the payload that lands
+ * is a 256px WebP of a few KB. The ceiling is deliberately generous enough
+ * that it can never be the thing a legitimate avatar trips over, while still
+ * refusing a request body measured in megabytes.
  */
 const patchSchema = z
   .object({
@@ -38,7 +44,10 @@ const patchSchema = z
       .min(1, 'Enter a name.')
       .max(120, 'Names are limited to 120 characters.')
       .optional(),
-    image: z.string().max(400_000, 'Picture is too large.').nullable().optional(),
+    // 512_000 chars ≈ 384KB decoded: headroom above the service's 256 KiB
+    // storage cap, so an over-size picture is refused by the validator that
+    // can explain itself rather than by this one.
+    image: z.string().max(512_000, 'Picture is too large.').nullable().optional(),
   })
   .strict()
   .refine((v) => v.name !== undefined || v.image !== undefined, {

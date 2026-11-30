@@ -33,6 +33,8 @@ import {
   SettingsSection,
 } from "@/components/settings/settings-section";
 import { apiSend, useApi } from "@/lib/api/use-api";
+import { MAX_UPLOAD_BYTES } from "@/lib/account/avatar";
+import { downscaleImage } from "@/lib/account/downscale-image";
 import type { OrgListItem, ProfileView } from "@/lib/api/types";
 import { initialsFor } from "@/lib/dashboard/format";
 import { toast } from "sonner";
@@ -73,12 +75,19 @@ import { toast } from "sonner";
 // ───────────────────────────────────────────────────────────────────────
 
 /**
- * What a 256 KiB data URL may be. The server re-checks all of this
- * (magic bytes, decoded size) — the accept attribute and size check here
- * only fail fast, before a doomed upload crosses the network.
+ * What the file picker accepts.
+ *
+ * 10MB, and the picture is SHRUNK before it is sent: `uploadPicture` runs the
+ * file through `downscaleImage`, which re-encodes it to a 256px WebP. The
+ * limit is on what a customer may choose; what is stored is a few KB. The
+ * server re-checks everything (magic bytes, decoded size) — the accept
+ * attribute and the size check here only fail fast, before a doomed upload
+ * crosses the network or locks the tab in a decoder.
  */
 const ACCEPTED_IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"];
-const MAX_IMAGE_BYTES = 256 * 1024;
+
+/** Human form of the upload cap, so the copy and the check cannot drift. */
+const MAX_UPLOAD_MB = Math.round(MAX_UPLOAD_BYTES / (1024 * 1024));
 
 export function ProfileCard() {
   const router = useRouter();
@@ -137,20 +146,20 @@ export function ProfileCard() {
       setImageError("Use a PNG, JPEG, or WebP image.");
       return;
     }
-    if (file.size > MAX_IMAGE_BYTES) {
-      setImageError("Pictures are limited to 256 KB.");
+    if (file.size > MAX_UPLOAD_BYTES) {
+      setImageError(`Pictures are limited to ${MAX_UPLOAD_MB} MB.`);
       return;
     }
     setUploading(true);
 
+    // SHRINK, THEN SEND. The file may be 10MB; what crosses the network is a
+    // 256px WebP. Doing this in the browser means no image work on the
+    // control plane, and the row that stores it stays small enough to read
+    // back on every page load.
     let dataUrl: string;
     try {
-      dataUrl = await new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onerror = () => reject(new Error("Could not read that file."));
-        reader.onload = () => resolve(reader.result as string);
-        reader.readAsDataURL(file);
-      });
+      const shrunk = await downscaleImage(file);
+      dataUrl = shrunk.dataUrl;
     } catch (e) {
       setUploading(false);
       setImageError(e instanceof Error ? e.message : "Could not read that file.");
@@ -241,7 +250,7 @@ export function ProfileCard() {
               {imageError}
             </span>
           ) : (
-            `PNG, JPEG, or WebP up to 256 KB. Member since ${memberSince}.`
+            `PNG, JPEG, or WebP up to ${MAX_UPLOAD_MB} MB — resized to 256px when saved. Member since ${memberSince}.`
           )
         }
       >
