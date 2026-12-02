@@ -301,6 +301,18 @@ deploy: ## Rsync repo to VPS (excludes .env), migrate, rebuild, restart
 	    docker compose up -d --build $(SERVICES) && sleep 8 && make health; \
 	  else echo '  first deploy: ssh in and run: make init  (then fill .env, make probe, make up)'; fi"
 
+verify-engine-image: ## Build the engine image (the only gate a local build misses)
+	@# WHY THIS EXISTS. The engine links against `ort`'s prebuilt C++
+	@# onnxruntime. A macOS `cargo build` passes because clang links libc++ and
+	@# resolves `-lstdc++` on its own; the Linux image needs `g++` in the
+	@# BUILDER image, and without it the deploy dies at link time after a
+	@# two-minute compile with "unable to find library -lstdc++". No host-side
+	@# test can see that difference — only building the image can. This target
+	@# builds it (both stages; the weights download is cached) and fails the
+	@# same way the deploy would.
+	@command -v docker >/dev/null 2>&1 || { echo "verify-engine-image: docker not available on this host" >&2; exit 1; }
+	docker build -f engine/Dockerfile --target runner -t zaino-engine:verify .
+
 verify-edge: ## Test the edge: identity, headroom, and the live proxy
 	@# Pure Node, no build step. proxy.test.mjs boots the real server against a
 	@# mock upstream, so this proves what goes over the wire rather than what a

@@ -163,6 +163,17 @@ jobs:
       - name: Test the edge
         run: make verify-edge
 
+      # The engine links `ort`'s prebuilt C++ onnxruntime. Two failures live
+      # ONLY in the Linux image and pass on a developer's macOS build: a
+      # missing `g++` at link time (-lstdc++) and a missing `libgomp1` at boot.
+      # This builds the image before the stack does, so those fail here with
+      # the build log instead of halfway through `docker compose up`. The
+      # Dockerfile's cargo cache mounts make the second build (the one compose
+      # runs) reuse every compiled dependency, so this adds the layer build,
+      # not a second compile.
+      - name: Build the engine image
+        run: make verify-engine-image
+
       # The engine's Rust compile is the only slow part of this deploy and it
       # is cached across runs by the cache mounts in engine/Dockerfile and
       # portal/Dockerfile, not by compose's layer cache. Layers are keyed on

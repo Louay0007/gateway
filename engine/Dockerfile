@@ -27,8 +27,14 @@ FROM rust:1.99-slim-bookworm AS builder
 # it the binary builds fine and dies at boot with "libgomp.so.1: cannot open
 # shared object object file" — a failure that only appears on a machine other
 # than the builder.
+# `g++` IS REQUIRED TO LINK, NOT TO COMPILE. `ort`'s prebuilt onnxruntime is
+# C++ and the final link asks for `-lstdc++`; without the C++ runtime the build
+# dies with "rust-lld: error: unable to find library -lstdc++" AFTER a
+# two-minute compile. It is invisible on macOS, where clang links libc++ and
+# the flag resolves on its own, so a local build cannot catch it.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends pkg-config libssl-dev libgomp1 \
+ && apt-get install -y --no-install-recommends \
+      pkg-config libssl-dev libgomp1 g++ \
  && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /build
@@ -115,10 +121,16 @@ RUN --mount=type=cache,target=/root/.cache/zaino-models,sharing=locked \
 # ── runtime ──────────────────────────────────────────────────────────
 FROM debian:bookworm-slim AS runner
 
-# `ca-certificates`: TLS to the chat upstream. `libgomp1`: the OpenMP runtime
-# onnxruntime links at load time — see the note in the builder stage.
+# `ca-certificates`: TLS to the chat upstream.
+# `libgomp1`: the OpenMP runtime onnxruntime uses at load time.
+# `libstdc++6`: the C++ runtime onnxruntime calls at load time. Needed at
+# RUNTIME as well as link time — the builder's `g++` satisfies the link, but
+# the shipped binary still resolves libstdc++ when it loads the ORT code.
+# debian:bookworm-slim carries it transitively today; naming it means a base
+# image change cannot turn the engine into a boot-time "error while loading
+# shared libraries" on a box already under deployment.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ca-certificates libgomp1 \
+ && apt-get install -y --no-install-recommends ca-certificates libgomp1 libstdc++6 \
  && rm -rf /var/lib/apt/lists/*
 
 # Unprivileged: this service parses untrusted documents, so it is the last
