@@ -34,8 +34,23 @@ import { PRICE_FILE } from '@/lib/pricing/path';
  * rows in `prices/models.yaml`, which is a `model → alias` mapping and
  * cannot hold one key under three values.
  */
-export const TIER_ALIASES = ['fast', 'smart', 'frontier', 'fable'] as const;
-export type TierAlias = (typeof TIER_ALIASES)[number];
+// The NAMES live in `alias-names.ts`, which has no filesystem dependency. This
+// module reads `prices/models.yaml`, so anything importing it must stay on the
+// server — a client component importing it fails the Turbopack build on
+// `node:fs`. Re-exported here so existing server imports keep working.
+// Imported for local use AND re-exported: a bare `export { … } from` does not
+// bind the names in this module's scope, and `toAlias` below uses them.
+import {
+  TIER_ALIASES,
+  INFERENCE_ALIASES,
+  ALL_ALIASES,
+  isInferenceAlias,
+  isAlias,
+  type TierAlias,
+  type AnyAlias,
+} from '@/lib/pricing/alias-names';
+export { TIER_ALIASES, INFERENCE_ALIASES, ALL_ALIASES, isInferenceAlias, isAlias };
+export type { TierAlias, InferenceAlias, AnyAlias } from '@/lib/pricing/alias-names';
 
 /** model → alias, exactly as declared under `aliases:`. */
 export type AliasMap = Record<string, string>;
@@ -80,7 +95,7 @@ export function toAlias(map: AliasMap, model: string | null | undefined): string
   // An alias that reached us intact stays intact, so re-mapping an already
   // resolved value is idempotent.
   const trimmed = model.trim();
-  if (TIER_ALIASES.includes(trimmed as TierAlias)) return trimmed;
+  if (ALL_ALIASES.includes(trimmed as AnyAlias)) return trimmed;
 
   // Claude Desktop's model picker sends `claude-fast`, `claude-smart`, …
   // Those are gateway routing names (config/litellm.yaml), not product tiers:
@@ -109,14 +124,6 @@ export async function loadAliasMap(): Promise<AliasMap> {
 }
 
 /**
- * True when `model` is one of our own aliases — used to tell "already
- * resolved" apart from "an upstream name we failed to map".
- */
-export function isAlias(value: string): value is TierAlias {
-  return (TIER_ALIASES as readonly string[]).includes(value);
-}
-
-/**
  * The customer-facing route for one spend row.
  *
  * The gateway log's `model` field says which MODEL served the request; it
@@ -132,6 +139,12 @@ const ROUTE_BY_CALL_TYPE: Record<string, string> = {
   aresponses: 'responses',
   // Legacy / defensive: some LiteLLM versions log the OpenAI name.
   chat_completions: 'chat',
+  // Inference aliases. Labels only: they are NOT in INFERENCE_ROUTES below,
+  // so they never count as a `prompt` (one chat message) on the dashboard.
+  aembedding: 'embed',
+  embedding: 'embed',
+  arerank: 'rerank',
+  rerank: 'rerank',
 };
 
 /**

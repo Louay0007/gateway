@@ -37,6 +37,26 @@ The gateway edge is the same shape, one layer out: the API vhost and
 `edge/server.mjs` both carry a `@modelApi` / `ALLOWED_EXACT` allowlist, so
 every path outside the model surface is a 404 and never reaches LiteLLM.
 
+### The model surface, enumerated
+
+Six paths are public on `api.zaino.soon.it`. Four are chat (three wire formats
+plus discovery), two are retrieval:
+
+| Path | Wire format | Served by |
+|---|---|---|
+| `POST /v1/chat/completions` | OpenAI chat | chat upstream |
+| `POST /v1/messages` (+ `/count_tokens`) | Anthropic | chat upstream |
+| `POST /v1/responses` | OpenAI responses | edge shim → chat |
+| `GET /v1/models`, `/v1/models/{id}` | OpenAI | LiteLLM, metadata added at the edge |
+| `POST /v1/embeddings` | OpenAI embeddings | **engine** (`embed`) |
+| `POST /v1/rerank` | Cohere rerank | **engine** (`rerank`) |
+
+`/v2/rerank` and bare `/rerank` exist in LiteLLM but are deliberately not
+published: one path per operation keeps the surface enumerable. Inference paths
+carry a per-key concurrency cap of 2 at the edge (chat has none — that promise
+was always about chat), because they run on our CPU rather than a remote
+provider.
+
 ---
 
 ## Public
@@ -48,7 +68,7 @@ every path outside the model surface is a 404 and never reaches LiteLLM.
 | `/models` | catalog | per-alias rates + measured 7-day volume |
 | `/playground` | try-it | runs on the visitor's own `zn-` key |
 | `/connect` | config generator | 14 tools, snippet ends in a proving curl |
-| `/docs` | integration guide | 7 sections, in-page TOC |
+| `/docs` | integration guide | 8 sections, in-page TOC |
 | `/changelog` | release notes | `/changelog.xml` is the RSS feed |
 | `/download` | desktop app | install steps per platform |
 | `/faq` | FAQ | reuses the landing `FaqSection` |

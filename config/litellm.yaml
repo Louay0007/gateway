@@ -433,6 +433,92 @@ model_list:
       max_output_tokens: 65536
 
 # ═══════════════════════════════════════════════════════════════════════
+#  INFERENCE ALIASES — embeddings and rerank, served by `engine`
+# ═══════════════════════════════════════════════════════════════════════
+#
+# WHY SELF-HOSTED AND NOT THE UPSTREAM. The chat upstream (`UPSTREAM_BASE_URL`)
+# answers 404 to POST /embeddings and lists no embedding model in /v1/models,
+# so there is nothing to forward to. Instead the Rust engine runs two small
+# ONNX models on the CPU (engine/src/embed.rs) and answers in Infinity's wire
+# shape, which LiteLLM's `infinity` adapter already speaks: it POSTs
+# {api_base}/embeddings and {api_base}/rerank.
+#
+# WHY THE SAME SERVICE AS EXTRACTION. The engine already owns the compose
+# network's only trusted worker (ENGINE_TOKEN, no published port). A third
+# service would need its own token, its own healthcheck and its own volume for
+# a model directory; this reuses all three and keeps one thing to reason about.
+#
+# `mode` IS LOAD-BEARING. LiteLLM filters deployments by mode when routing
+# /v1/embeddings and /v1/rerank. A chat deployment without `mode` is invisible
+# to those endpoints, and a `mode: embedding` row without a price is a request
+# that bills zero.
+#
+# RATES. Published at 1/30 (embed) and 1/60 (rerank) of the `smart` input rate,
+# matching the pool weights in portal/lib/entitlements/quota.ts. The invariant
+# the pricing test enforces: a unit of quota tracks the published price ratio,
+# so 50M units buys $150 of either — the same as 50M smart tokens.
+#
+# NOT retried server-side. A retried embedding request would double-bill and
+# make an idempotent-looking client quietly pay twice; the client decides.
+# No `cooldown_time` either: a 503 from the engine means the queue is full, and
+# cooling the deployment down would turn a burst into an outage.
+  - model_name: embed
+    litellm_params:
+      model: infinity/multilingual-e5-small
+      api_base: os.environ/ENGINE_INFERENCE_URL
+      api_key: os.environ/ENGINE_TOKEN
+      timeout: 60
+    model_info:
+      mode: embedding
+      supported_endpoints: ["/v1/embeddings"]
+      output_vector_size: 384
+      max_input_tokens: 512
+      # $0.10 / Mtok input. Ratio to `smart` ($3.00) = 1/30.
+      input_cost_per_token: 0.0000001
+      output_cost_per_token: 0.0
+
+  # The query-spelled sibling of `embed`.
+  #
+  # WHY A SECOND ALIAS AND NOT AN `input_type` FIELD. E5 is trained to embed
+  # queries with a `query: ` prefix and passages with `passage: `; using one
+  # for the other loses several points of recall. A custom request field
+  # cannot carry that through this gateway: LiteLLM filters embedding params
+  # to its OpenAI whitelist and this config sets `drop_params: true`, so an
+  # unknown key is silently removed. `model` is forwarded verbatim, so the
+  # distinction lives there — same engine, same rate, different prefix.
+  #
+  # A caller who passes `input_type` directly to the engine still wins; this is
+  # for the path that goes through the public API.
+  - model_name: embed-query
+    litellm_params:
+      model: infinity/multilingual-e5-small-query
+      api_base: os.environ/ENGINE_INFERENCE_URL
+      api_key: os.environ/ENGINE_TOKEN
+      timeout: 60
+    model_info:
+      mode: embedding
+      supported_endpoints: ["/v1/embeddings"]
+      output_vector_size: 384
+      max_input_tokens: 512
+      # Same rate as `embed`: the prefix costs the same tokens.
+      input_cost_per_token: 0.0000001
+      output_cost_per_token: 0.0
+
+  - model_name: rerank
+    litellm_params:
+      model: infinity/bge-reranker-v2-m3
+      api_base: os.environ/ENGINE_INFERENCE_URL
+      api_key: os.environ/ENGINE_TOKEN
+      timeout: 90
+    model_info:
+      mode: rerank
+      supported_endpoints: ["/v1/rerank"]
+      max_input_tokens: 512
+      # $0.05 / Mtok input. Ratio to `smart` = 1/60.
+      input_cost_per_token: 0.00000005
+      output_cost_per_token: 0.0
+
+# ═══════════════════════════════════════════════════════════════════════
 #  Routing
 # ═══════════════════════════════════════════════════════════════════════
 router_settings:

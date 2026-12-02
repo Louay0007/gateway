@@ -74,6 +74,12 @@ const MODEL_PRICES: Record<string, { input: number; output: number; label: strin
   // Same rates as frontier by design (prices/models.yaml) — fable is a
   // second frontier-class route, not a cheaper one.
   fable: { input: 15.00, output: 75.00, label: "Fable" },
+  // Inference aliases. `output` is $0 — these endpoints emit no completion.
+  // Shown beside the chat rates because they draw the same pool, and a
+  // customer reading "spendable on …" should see what the pool also buys.
+  embed: { input: 0.10, output: 0, label: "Embed" },
+  "embed-query": { input: 0.10, output: 0, label: "Embed (query)" },
+  rerank: { input: 0.05, output: 0, label: "Rerank" },
 };
 
 /** "1 November" from an ISO instant, in the sale's own timezone. */

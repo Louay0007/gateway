@@ -27,6 +27,18 @@ export interface ModelPrice {
   cache_write_1h_per_mtok: number;
   cache_read_per_mtok: number;
   output_per_mtok: number;
+  /**
+   * Present only on the inference rows (`embed`, `rerank`): the published
+   * rate as a multiple of a fresh `smart` input token. This is the number the
+   * pool weight is derived from, and `pricing-consistency.test.ts` asserts
+   * `MODEL_WEIGHT_SQL` still equals it — the check that keeps a cheap
+   * embedding token from being billed 30x.
+   */
+  rate_ratio_vs_smart?: number;
+  /** Embedding width, or 0 for a cross-encoder that emits no vector. */
+  output_vector_size?: number;
+  /** `chat` | `embedding` | `rerank`. Absent means chat. */
+  mode?: 'chat' | 'embedding' | 'rerank';
   long_context?: {
     threshold_tokens: number;
     input_per_mtok: number;

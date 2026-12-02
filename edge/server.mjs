@@ -41,6 +41,7 @@
  */
 
 import http from 'node:http';
+import { createHash } from 'node:crypto';
 import { URL, pathToFileURL } from 'node:url';
 import {
   responsesToChat,
@@ -127,7 +128,83 @@ const ALLOWED_EXACT = new Set([
   '/v1/messages/count_tokens',
   '/v1/responses',
   '/v1/models',
+  // Inference aliases served by the engine. Public for the same reason chat
+  // is: they authenticate a customer key here and bill against the same pool.
+  // Only the v1 spellings are published; /v2/rerank and bare /rerank stay 404.
+  '/v1/embeddings',
+  '/v1/rerank',
 ]);
+
+/**
+ * Paths that run a CPU-bound model on the box.
+ *
+ * Chat is proxied to a remote provider, so a customer's burst costs us
+ * concurrency upstream and nothing locally. These two run INSIDE our engine on
+ * the same 2 vCPUs that serve every other tenant's chat, so one re-indexing job
+ * would make chat slow for everyone. The cap is per key, small, and only on
+ * these paths — the "no concurrency ceilings" promise is about chat and stays
+ * true.
+ */
+const INFERENCE_PATHS = new Set(['/v1/embeddings', '/v1/rerank']);
+const INFERENCE_MAX_INFLIGHT_PER_KEY = 2;
+
+/**
+ * In-flight counts per credential, keyed by a hash.
+ *
+ * WHY A HASH AND NOT THE KEY. This map lives for the process lifetime and is
+ * the last place a credential should be recoverable from memory. A truncated
+ * SHA-256 of the raw header is enough to tell two keys apart and carries none
+ * of the secret — the same rule the log line follows.
+ *
+ * Eviction is "delete on zero", so an idle key leaves no entry behind; the map
+ * is bounded by the number of customers calling at any instant.
+ */
+const inferenceInflight = new Map();
+
+function credentialFingerprint(headers) {
+  const raw = headers['authorization'] || headers['x-api-key'];
+  if (typeof raw !== 'string' || raw.length === 0) return null;
+  return createHash('sha256').update(raw).digest('hex').slice(0, 16);
+}
+
+/** Take a slot, or report how many are already in flight. */
+function acquireInferenceSlot(fingerprint) {
+  const current = inferenceInflight.get(fingerprint) ?? 0;
+  if (current >= INFERENCE_MAX_INFLIGHT_PER_KEY) return { ok: false, current };
+  inferenceInflight.set(fingerprint, current + 1);
+  return { ok: true, current: current + 1 };
+}
+
+/** Give a slot back. Called on response end, on upstream error, and on close. */
+function releaseInferenceSlot(fingerprint) {
+  const current = inferenceInflight.get(fingerprint) ?? 0;
+  if (current <= 1) inferenceInflight.delete(fingerprint);
+  else inferenceInflight.set(fingerprint, current - 1);
+}
+
+/** The 429 a customer sees when their own key is already at the cap. */
+function failInferenceBudget(res, pathname) {
+  const body = JSON.stringify({
+    error: {
+      message:
+        `Too many concurrent ${pathname === '/v1/rerank' ? 'rerank' : 'embedding'} requests for this key. ` +
+        `At most ${INFERENCE_MAX_INFLIGHT_PER_KEY} may run at once; retry shortly.`,
+      type: 'rate_limit_error',
+      code: 'rate_limited',
+    },
+  });
+  res.writeHead(429, {
+    'content-type': 'application/json',
+    'content-length': Buffer.byteLength(body),
+    'retry-after': '1',
+  });
+  res.end(body);
+}
+
+/** Test seam: the current in-flight count for a fingerprint. */
+export function inferenceSlotsTaken(fingerprint) {
+  return inferenceInflight.get(fingerprint) ?? 0;
+}
 
 function isModelPath(pathname) {
   if (ALLOWED_EXACT.has(pathname)) return true;
@@ -213,6 +290,56 @@ export const MODEL_CONTEXT = {
 };
 
 export const MODEL_MAX_OUTPUT = 65536;
+
+/**
+ * The two non-chat aliases. They are NOT in MODEL_ALIAS on purpose: that map
+ * rewrites a customer alias onto an upstream model name, and these have no
+ * upstream model — LiteLLM resolves them to the local engine. Listing them
+ * here lets model validation and the log's display alias know they exist
+ * without ever rewriting them.
+ */
+export const INFERENCE_ALIASES = new Set(['embed', 'embed-query', 'rerank']);
+
+/** Public facts about the inference aliases, for /v1/models. */
+export const INFERENCE_MODEL_INFO = {
+  embed: {
+    mode: 'embedding',
+    output_vector_size: 384,
+    max_input_tokens: 512,
+    description: 'Multilingual text embeddings (FR/AR/EN), 384 dimensions, L2-normalised. For passages.',
+  },
+  'embed-query': {
+    mode: 'embedding',
+    output_vector_size: 384,
+    max_input_tokens: 512,
+    description: 'The same embeddings, spelled for the search text (E5 query prefix applied).',
+  },
+  rerank: {
+    mode: 'rerank',
+    output_vector_size: 0,
+    max_input_tokens: 512,
+    description: 'Multilingual cross-encoder reranking of candidate documents.',
+  },
+};
+
+/**
+ * State the inference facts a client needs. OpenAI-compatible embedding SDKs
+ * read `output_vector_size`; a rerank client reads `mode`. Leaving them off
+ * is the same class of silent failure as the missing `context_window` that
+ * made a 1M model report 160K.
+ */
+export function advertiseInferenceModels(payload) {
+  const data = Array.isArray(payload && payload.data) ? payload.data : null;
+  if (!data) return payload;
+  for (const entry of data) {
+    const info = entry && INFERENCE_MODEL_INFO[entry.id];
+    if (!info) continue;
+    Object.assign(entry, info);
+    entry.object = entry.object ?? 'model';
+    if (!entry.display_name) entry.display_name = entry.id;
+  }
+  return payload;
+}
 
 /**
  * What these models can actually do — verified against the provider, not
@@ -388,7 +515,7 @@ export function resolveModelAlias(bodyBuf) {
  * allowed (LiteLLM decides). */
 function modelRejection(model) {
   if (!model) return null;
-  if (MODEL_ALIAS[model]) return null;
+  if (MODEL_ALIAS[model] || INFERENCE_ALIASES.has(model)) return null;
   if (VALID_UPSTREAM_MODELS.has(model)) return null;
   const aliases = Object.keys(MODEL_ALIAS).join(', ');
   const upstream = Object.values(MODEL_ALIAS).join(', ');
@@ -470,7 +597,7 @@ const NON_MODEL_TOKENS = new Set([
 function displayAlias(model) {
   if (typeof model !== "string" || model.length === 0) return null;
   if (UPSTREAM_TO_ALIAS[model]) return UPSTREAM_TO_ALIAS[model];
-  if (MODEL_ALIAS[model]) return model;
+  if (MODEL_ALIAS[model] || INFERENCE_ALIASES.has(model)) return model;
   return null;
 }
 
@@ -619,6 +746,32 @@ export const server = http.createServer((req, res) => {
   // with a different message, and would risk a silent fallthrough.
   if (malformed) {
     return failClosed(res, 401, 'Invalid API key.');
+  }
+
+  // ── Per-key admission for local inference ───────────────────────────
+  // Taken AFTER the credential is known, so the cap is per customer rather
+  // than global, and released on every exit path below. A 429 with
+  // `Retry-After` is what an SDK backs off on; a queue would instead hold
+  // connections until the client's own timeout, which looks like an outage.
+  if (INFERENCE_PATHS.has(pathname)) {
+    const fingerprint = credentialFingerprint(req.headers);
+    if (fingerprint) {
+      const slot = acquireInferenceSlot(fingerprint);
+      if (!slot.ok) {
+        log(req, started, 429, rewritten, null, 'inference:rate-limited', null, keyPrefix);
+        return failInferenceBudget(res, pathname);
+      }
+      // `finish` and `close` both fire on a normal response. Release once:
+      // a double release would refund a slot the customer is still using.
+      let released = false;
+      const release = () => {
+        if (released) return;
+        released = true;
+        releaseInferenceSlot(fingerprint);
+      };
+      res.on('finish', release);
+      res.on('close', release);
+    }
   }
 
   // ── Responses → Chat translation ────────────────────────────────────
@@ -821,7 +974,10 @@ export const server = http.createServer((req, res) => {
             // entry below, so stating sizes after the clone would leave the
             // twins advertising the client's default 200K.
             const withTwins = advertiseClaudeAliases(JSON.parse(raw.toString('utf8')));
-            body = Buffer.from(JSON.stringify(advertiseModelSizes(withTwins)), 'utf8');
+            body = Buffer.from(
+              JSON.stringify(advertiseInferenceModels(advertiseModelSizes(withTwins))),
+              'utf8',
+            );
             outHeaders['content-length'] = body.length;
           } catch {
             // Not JSON (a proxy error page, say). Forward it byte-for-byte

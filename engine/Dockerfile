@@ -22,8 +22,13 @@ FROM rust:1.99-slim-bookworm AS builder
 # `pkg-config` and `libssl-dev` are needed by the TLS stack that tantivy's
 # and axum's dependency trees pull in. Omitting them fails deep inside a
 # transitive build with an unhelpful error.
+#
+# `libgomp1` is the OpenMP runtime onnxruntime (through `ort`) links. Without
+# it the binary builds fine and dies at boot with "libgomp.so.1: cannot open
+# shared object object file" — a failure that only appears on a machine other
+# than the builder.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends pkg-config libssl-dev \
+ && apt-get install -y --no-install-recommends pkg-config libssl-dev libgomp1 \
  && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /build
@@ -66,7 +71,7 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
     --mount=type=cache,target=/usr/local/cargo/git,sharing=locked \
     --mount=type=cache,target=/build/target,sharing=locked \
     touch engine/src/main.rs engine/src/lib.rs \
- && cargo build --release -p zaino-engine \
+ && CARGO_PROFILE_RELEASE_LTO=thin cargo build --release -p zaino-engine \
  && cp /build/target/release/zaino-engine /build/zaino-engine
 
 # `target/` is a cache mount, whose contents are never committed to a layer,
@@ -75,11 +80,45 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
 # what makes this file work with the mounts — the old path silently resolves
 # inside the mount during the build and is gone in the next stage.
 
+# ── model weights ────────────────────────────────────────────────────
+# BAKED AT BUILD, NOT DOWNLOADED AT BOOT. Two failures this prevents:
+#   * a deploy needs Hugging Face to be up, which we cannot promise and the
+#     customer cannot diagnose;
+#   * the first embedding request after a restart pays a 30–90 s download,
+#     which looks like a hang on the one endpoint a retrieval pipeline calls
+#     in a loop.
+# `--download-models` runs BEFORE env parsing (main.rs), so the builder needs
+# no token and the resulting layer carries only public model files.
+#
+# The cache mount is separate from the cargo ones: the weights are ~600 MB and
+# must not be re-fetched on every source change. The final RUN copies them out
+# of the mount into the build context, because a mount's contents are never
+# committed to a layer.
+# WHICH MODELS TO BAKE is a build arg, defaulting to what a deploy actually
+# serves: embeddings on, reranker off (a 4 GB box cannot hold it; see
+# docker-compose.yml). `docker build --build-arg ENGINE_RERANK_ENABLED=1`
+# bakes the reranker for an 8 GB box. The same values are passed to the RUN,
+# because they decide what `--download-models` fetches.
+ARG ENGINE_EMBED_ENABLED=1
+ARG ENGINE_RERANK_ENABLED=0
+RUN --mount=type=cache,target=/root/.cache/zaino-models,sharing=locked \
+    ENGINE_MODEL_DIR=/root/.cache/zaino-models \
+    ENGINE_EMBED_ENABLED=${ENGINE_EMBED_ENABLED} \
+    ENGINE_RERANK_ENABLED=${ENGINE_RERANK_ENABLED} \
+    /build/zaino-engine --download-models \
+ && mkdir -p /build/models \
+ && cp -a /root/.cache/zaino-models/. /build/models/
+# The downloader writes the Hugging Face cache layout (models--org--name/…).
+# `ENGINE_MODEL_DIR` at runtime points at the SAME directory, and fastembed's
+# loader reads it from there.
+
 # ── runtime ──────────────────────────────────────────────────────────
 FROM debian:bookworm-slim AS runner
 
+# `ca-certificates`: TLS to the chat upstream. `libgomp1`: the OpenMP runtime
+# onnxruntime links at load time — see the note in the builder stage.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ca-certificates \
+ && apt-get install -y --no-install-recommends ca-certificates libgomp1 \
  && rm -rf /var/lib/apt/lists/*
 
 # Unprivileged: this service parses untrusted documents, so it is the last
@@ -87,17 +126,23 @@ RUN apt-get update \
 RUN useradd --system --uid 10001 --create-home --home-dir /home/engine engine
 
 COPY --from=builder /build/zaino-engine /usr/local/bin/zaino-engine
+# The ONNX weights, read-only at runtime. ROOT-OWNED and 0555 so a compromised
+# process cannot rewrite its own model files and change what every tenant's
+# embeddings mean.
+COPY --from=builder /build/models /var/lib/zaino-engine/models
 
 # Owned by the service user so the tantivy index can be created on first
 # boot; a read-only mount here would fail the writer every request.
 RUN mkdir -p /var/lib/zaino-engine/index \
- && chown -R engine:engine /var/lib/zaino-engine
+ && chown -R engine:engine /var/lib/zaino-engine \
+ && chmod -R a+rX /var/lib/zaino-engine/models
 
 USER engine
 WORKDIR /home/engine
 
 ENV ENGINE_PORT=8099 \
     ENGINE_INDEX_DIR=/var/lib/zaino-engine/index \
+    ENGINE_MODEL_DIR=/var/lib/zaino-engine/models \
     RUST_LOG=zaino_engine=info,tower_http=warn
 
 EXPOSE 8099

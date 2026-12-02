@@ -52,8 +52,15 @@
 	# listed (/health/liveliness, /metrics, /sso/key/generate) is public by
 	# default. Here the default is 404, and a new upstream route stays
 	# private until someone adds it below on purpose.
+	# /v1/embeddings and /v1/rerank are PUBLIC because they are inference:
+	# they authenticate a customer key at the edge exactly like a chat call,
+	# and they bill against the same pool. Everything else LiteLLM serves —
+	# /v1/vector_stores, /v1/batches, /sso/key/generate — stays a 404.
+	# /v2/rerank and bare /rerank are deliberately NOT listed: we publish one
+	# path per operation so the surface stays enumerable.
 	@modelApi path /v1/chat/completions /v1/messages \
- /v1/messages/count_tokens /v1/responses /v1/models /v1/models/*
+ /v1/messages/count_tokens /v1/responses /v1/models /v1/models/* \
+ /v1/embeddings /v1/rerank
 
 	request_body @modelApi {
 		max_size 10MB

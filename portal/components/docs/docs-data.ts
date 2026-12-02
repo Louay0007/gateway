@@ -115,6 +115,70 @@ export const TRIAL = {
 export const POOL_NOTE =
   "One shared pool per plan. Spend it on any model your plan includes, in any proportion — 30M on one and 20M on another, or all of it on a single model. When the pool is spent, every model on that plan pauses until the next period.";
 
+/**
+ * The inference aliases — `/v1/embeddings` and `/v1/rerank`.
+ *
+ * NOT part of `TIERS`. A chat model picker reads TIERS and must never offer
+ * `embed`; a docs table reads this and must never describe a chat rate. The
+ * split is the reason both lists can be accurate instead of one list being
+ * qualified everywhere it is used.
+ *
+ * DIMENSION 384 IS A PUBLISHED CONTRACT. A customer stores these vectors in
+ * their own index; changing the width silently would invalidate it. See
+ * `EMBED_DIMENSIONS` and the migration/test pins.
+ */
+export const EMBED_DIMENSIONS = 384;
+
+export const EMBED_TIERS: {
+  alias: string;
+  endpoint: string;
+  mode: "embedding" | "rerank";
+  inputPerMtok: string;
+  dimensions: number | null;
+  maxInputTokensPerText: number;
+  maxBatch: number;
+  /** Plans that unlock it, human-readable, pinned by docs-truth.test.ts. */
+  plans: string;
+  tagline: string;
+}[] = [
+  {
+    alias: "embed",
+    endpoint: "POST /v1/embeddings",
+    mode: "embedding",
+    inputPerMtok: "$0.10",
+    dimensions: EMBED_DIMENSIONS,
+    maxInputTokensPerText: 512,
+    maxBatch: 64,
+    plans: "Every plan",
+    tagline:
+      "Multilingual text embeddings for retrieval, clustering and deduplication. French, Arabic and English are first-class.",
+  },
+  {
+    alias: "embed-query",
+    endpoint: "POST /v1/embeddings",
+    mode: "embedding",
+    inputPerMtok: "$0.10",
+    dimensions: EMBED_DIMENSIONS,
+    maxInputTokensPerText: 512,
+    maxBatch: 64,
+    plans: "Every plan",
+    tagline:
+      "The same model, spelled for the text you search WITH. E5 applies a different prefix to a query than to a passage; using the wrong one is the most common retrieval regression.",
+  },
+  {
+    alias: "rerank",
+    endpoint: "POST /v1/rerank",
+    mode: "rerank",
+    inputPerMtok: "$0.05",
+    dimensions: null,
+    maxInputTokensPerText: 512,
+    maxBatch: 50,
+    plans: "Pro · Team · Business",
+    tagline:
+      "A cross-encoder that rescoring a shortlist does better than cosine similarity alone — the step that decides whether RAG answers are actually relevant.",
+  },
+];
+
 export type Tier = {
   alias: string;
   tagline: string;

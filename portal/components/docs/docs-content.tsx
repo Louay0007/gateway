@@ -6,6 +6,7 @@ import { DocsCta, DocsHero } from "@/components/docs/docs-hero";
 import { DocsRail } from "@/components/docs/docs-rail";
 import { Quickstart } from "@/components/docs/docs-quickstart";
 import { ModelsSection } from "@/components/docs/docs-models";
+import { EmbeddingsSection } from "@/components/docs/docs-embeddings";
 import { AnthropicSection, OpenAISection } from "@/components/docs/docs-wire";
 import { CodexSection } from "@/components/docs/docs-codex";
 import { ClaudeCodeSection } from "@/components/docs/docs-claude";
@@ -55,6 +56,7 @@ export function DocsContent({ dashboard = false }: { dashboard?: boolean }) {
             <div className="grid gap-14 sm:gap-16">
               <Quickstart model={model} setModel={setModel} base={base} setBase={setBase} />
               <ModelsSection />
+              <EmbeddingsSection base={base} />
               <OpenAISection model={model} base={base} />
               <AnthropicSection model={model} base={base} />
               <CodexSection />

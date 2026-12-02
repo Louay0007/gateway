@@ -131,10 +131,21 @@ export const CACHE_WRITE_WEIGHT = 2;
  */
 export const MODEL_WEIGHT_SQL = `
   CASE u.model
-    WHEN 'fast'     THEN 1
-    WHEN 'smart'    THEN 3
-    WHEN 'frontier' THEN 15
-    WHEN 'fable'    THEN 15
+    WHEN 'fast'        THEN 1
+    WHEN 'smart'       THEN 3
+    WHEN 'frontier'    THEN 15
+    WHEN 'fable'       THEN 15
+    -- Embeddings and rerank cost a fraction of a fresh smart token. The
+    -- numbers are the published rate divided by $3.00/Mtok, the same rule the
+    -- chat tiers follow above, so 50M units buys $150 of either service —
+    -- identical to 50M smart tokens. 'embed' is $0.10/Mtok (1/30),
+    -- 'rerank' is $0.05/Mtok (1/60). pricing-consistency.test.ts asserts
+    -- these arms still equal prices/models.yaml / 3.
+    WHEN 'embed'       THEN 0.1
+    WHEN 'embed-query' THEN 0.1
+    WHEN 'rerank'      THEN 0.05
+    -- An alias nobody registered is billed as smart rather than free. A
+    -- missed CASE arm is a deploy bug; silently free inference is worse.
     ELSE 3
   END / 3.0
 `;

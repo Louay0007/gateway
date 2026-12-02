@@ -46,12 +46,77 @@ reaches and still report green.
    config edit does not change the image and compose leaves the process alone.
    Skipping this once left production answering `400 Invalid model name` for
    an hour with the correct YAML on disk.
-8. Asserts the gateway loaded ≥ 8 model groups from `/model/info`.
+8. Asserts the gateway loaded ≥ 8 model groups from `/model/info`. The five
+   chat groups plus `embed`, `embed-query` and `rerank`; a missing inference
+   group means `ENGINE_INFERENCE_URL` or `ENGINE_TOKEN` did not reach LiteLLM,
+   which shows up as "no deployments available" on the first embedding call.
 9. `make health` (prints only — it exits 0 on FAIL).
 10. Asserts, with retries: LiteLLM readiness 200 on `127.0.0.1:4000`, portal
     `/api/health` reporting `database:true`, `jobs` running, engine `/health`
     answering `ok:true` from inside the compose network, and SearXNG answering
     a real JSON search. These are the steps that mark a broken deploy red.
+
+## Embeddings and rerank — the one capacity decision
+
+`embed` (with its `embed-query` spelling) and `rerank` run ON THE BOX, not at
+the upstream: `UPSTREAM_BASE_URL` has no `/v1/embeddings`, so the Rust engine
+loads two ONNX models and answers in Infinity's wire shape (LiteLLM fronts it
+through its `infinity` adapter). `embed-query` is the same model and rate; it
+only differs in the E5 `query: ` prefix, and it exists because a custom
+`input_type` field is dropped by the gateway's embedding param filter while
+`model` is forwarded verbatim.
+
+| Model | Where | Resident | What it is |
+|---|---|---|---|
+| `intfloat/multilingual-e5-small` | engine | ~0.5 GB | 384-d embeddings, FR/AR/EN |
+| `jinaai/jina-reranker-v2-base-multilingual` | engine | ~1.2 GB | cross-encoder rerank |
+
+**Both are baked into the engine image at build.** `docker compose build
+engine` runs `zaino-engine --download-models` in the builder stage; the runtime
+container only reads `/var/lib/zaino-engine/models`. A deploy therefore needs no
+network path to Hugging Face, and the first embedding request after a restart
+does not pay a download.
+
+**The box must hold them.** Postgres, Redis, LiteLLM (×2 workers) and Next
+already sit near 2.5 GB on a 4 GB VPS. `embed` fits; `rerank` does not. Two ways
+to ship, both supported:
+
+- **8 GB box (recommended)** — leave both on. The `engine` service is capped at
+  2.5 GB (`deploy.resources.limits.memory`), which is the models plus headroom;
+  hitting the cap OOM-kills the engine alone rather than swapping the whole
+  box.
+- **4 GB box, now (the default)** — compose ships with
+  `ENGINE_RERANK_ENABLED=0` and `ENGINE_EMBED_ENABLED=1`, so an ordinary deploy
+  to the current size is safe. `/v1/rerank` answers `503 rerank_disabled` and
+  `/health` reports `"rerank": false`; embeddings are unaffected. After the box
+  is resized, set `ENGINE_RERANK_ENABLED=1` in `.env` and redeploy — a config
+  change, reversible without a code change.
+
+  WHY THE SAFE DEFAULT AND NOT "ON". The deploy cannot read the box's memory
+  before it starts the container, and a wrong guess here is not a degraded
+  feature: the kernel OOM-kills the engine or swaps every service into a
+  stall, taking chat down with retrieval. A 503 the client retries is the
+  recoverable failure; this default chooses it.
+
+**Fairness.** The engine serialises inference (one ONNX call at a time) and
+answers `503 engine_busy` rather than queueing past 5 s (15 s for rerank), so a
+bulk job degrades itself instead of the box. The edge additionally caps each
+key at two concurrent embed/rerank requests with a `429` + `Retry-After: 1`.
+Chat has no such cap — it does not run here, and its "no concurrency ceiling"
+promise is unchanged.
+
+**Boot cost.** Loading both sessions takes 2–3 s on an optimised build (18 s
+on a debug one) before `/health` reports them ready, which is why compose's
+healthcheck is `--version` (no secrets, no model) and the deploy's health gate
+retries. The weights are read-only at runtime: hf-hub finds every file in the
+cache and writes nothing, verified against a `chmod -R a-w` copy, so the image
+mounts them RO and a compromised process cannot rewrite the model every
+tenant's vectors are compared against.
+
+**When either model fails to load**, the engine logs an error and serves the
+other feature plus extraction and search. It does not refuse to boot: the
+engine's first job is attachments and conversation search, and those must
+survive a model problem.
 
 ## Requirements on the host that are easy to lose
 

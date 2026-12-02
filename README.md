@@ -96,6 +96,20 @@ customers request, what the plan tables list, and what the ledger records.
 | `frontier` | 1M / 64k | $15.00 | $75.00 | $30.00 | $1.50 |
 | `fable` | 1M / 64k | $15.00 | $75.00 | $30.00 | $1.50 |
 
+Three retrieval aliases sit beside them, served by the Rust engine rather than
+the chat upstream (`aipilot` has no `/v1/embeddings`):
+
+| Alias | Endpoint | Rate (per Mtok) | Plans |
+|---|---|---|---|
+| `embed` | `POST /v1/embeddings` | $0.10 | every plan |
+| `embed-query` | `POST /v1/embeddings` (E5 query prefix) | $0.10 | every plan |
+| `rerank` | `POST /v1/rerank` (Cohere-compatible) | $0.05 | Pro and up |
+
+Vectors are 384-dimensional and L2-normalised. A retrieval token costs 1/30 of
+a `smart` token in the pool (rerank 1/60), so 50M units buys either 1.5B
+embedding tokens or 50M smart tokens — the same $150. See `docs/deploy.md` for
+the memory decision that decides whether `rerank` ships on a given box.
+
 Per 1M tokens. Cache writes are priced at 2× input for every alias.
 
 Four further names — `claude-fast`, `claude-smart`, `claude-frontier`,

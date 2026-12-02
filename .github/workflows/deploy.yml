@@ -210,13 +210,18 @@ jobs:
               -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
               http://127.0.0.1:4000/model/info 2>/dev/null \
               | grep -o '"model_name"' | wc -l || true)
-            if [ "${count:-0}" -ge 8 ]; then
+            # 11 = four chat tiers + four claude-* picker names + the three
+            # inference aliases (embed, embed-query, rerank). Counting 8 would
+            # pass a build where the inference block silently failed to
+            # parse, and every /v1/embeddings call would then 404 at the
+            # gateway instead of naming the problem.
+            if [ "${count:-0}" -ge 11 ]; then
               echo "gateway loaded $count model groups"
               exit 0
             fi
             sleep 5
           done
-          echo "gateway has fewer than 8 model groups -- config/litellm.yaml did not load"
+          echo "gateway has fewer than 11 model groups -- config/litellm.yaml did not load"
           docker compose logs --tail=40 litellm
           exit 1
 

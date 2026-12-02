@@ -80,6 +80,17 @@ services:
       # Upstream. Never read from a request field.
       UPSTREAM_BASE_URL: ${UPSTREAM_BASE_URL:?set in .env}
       UPSTREAM_API_KEY: ${UPSTREAM_API_KEY:?set in .env}
+
+      # Local inference (config/litellm.yaml `embed` / `rerank`). The engine is
+      # the only process that runs an ONNX model; LiteLLM's `infinity` adapter
+      # POSTs {api_base}/embeddings and {api_base}/rerank to it. Both values
+      # are required by os.environ/ references in the config, so they must be
+      # present or LiteLLM boots with two broken deployments.
+      #
+      # ENGINE_TOKEN is the SAME secret the portal uses to reach /extract —
+      # one trusted caller, one token, and it never leaves the compose network.
+      ENGINE_TOKEN: ${ENGINE_TOKEN:?set in .env}
+      ENGINE_INFERENCE_URL: http://engine:8099/v1
       # GHOSTCLI_API_KEY is deliberately NOT passed here.
       #
       # `fast` and `smart` both authenticate with UPSTREAM_API_KEY now (see
@@ -114,6 +125,11 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      # The `embed` and `rerank` deployments point at the engine. Starting
+      # first would leave them briefly unresolvable; LiteLLM caches the
+      # failure as "no deployment available" rather than retrying the DNS.
+      engine:
+        condition: service_started
 
   portal:
     build:
@@ -376,13 +392,49 @@ services:
       context: .
       dockerfile: engine/Dockerfile
       target: runner
+      args:
+        # What the IMAGE BAKES, not what the container runs. Kept in step with
+        # the environment below so a default deploy (rerank off) does not
+        # download and ship 1.1 GB of weights it will never load.
+        ENGINE_EMBED_ENABLED: ${ENGINE_EMBED_ENABLED:-1}
+        ENGINE_RERANK_ENABLED: ${ENGINE_RERANK_ENABLED:-0}
     restart: unless-stopped
+    # The models are the memory. Extraction and search are cheap; the
+    # embedding session and the reranker are not. A cap here turns "the box
+    # swapped and everything got slow" into a container that is OOM-killed
+    # on its own, which is a symptom an operator can see.
+    #
+    # `deploy.resources`, NOT `mem_limit`: the latter is dropped by
+    # `docker compose` v2 when the file is a full project (it warns and
+    # ignores it), so the cap would silently not exist on the box that
+    # needs it most. This form is honoured by the Compose v2 plugin the
+    # deploy uses.
+    deploy:
+      resources:
+        limits:
+          memory: 2560M
     environment:
       # Required, no default: the engine parses untrusted documents and
       # fails closed at boot without it (engine/src/server.rs).
       ENGINE_TOKEN: ${ENGINE_TOKEN:?set in .env}
       ENGINE_PORT: "8099"
       ENGINE_INDEX_DIR: /var/lib/zaino-engine/index
+      # Where the ONNX weights were baked at BUILD time (engine/Dockerfile).
+      # No runtime download: a deploy must not depend on Hugging Face being up.
+      ENGINE_MODEL_DIR: /var/lib/zaino-engine/models
+      # Embeddings are ~0.5 GB resident and fit the current box; the reranker
+      # is ~1.2 GB and does not (Postgres, Redis, LiteLLM, Next and SearXNG
+      # already sit near 2.5 GB of 4 GB). RERANK IS OFF BY DEFAULT so a deploy
+      # to the current size cannot OOM the box or swap it into a stall —
+      # `/v1/rerank` answers 503 rerank_disabled and `/health` reports
+      # `"rerank": false`. Turn it on AFTER the box is resized to 8 GB with
+      # `ENGINE_RERANK_ENABLED=1` in .env; see docs/deploy.md.
+      #
+      # A truthy value here would be the wrong default for a customer-facing
+      # deploy on unknown hardware: a 503 that retries is recoverable, an OOM
+      # that kills the engine and thrash-swaps every other service is not.
+      ENGINE_EMBED_ENABLED: ${ENGINE_EMBED_ENABLED:-1}
+      ENGINE_RERANK_ENABLED: ${ENGINE_RERANK_ENABLED:-0}
       # Bounds a single upload before any parser is touched.
       ENGINE_MAX_UPLOAD_BYTES: ${ENGINE_MAX_UPLOAD_BYTES:-26214400}
       RUST_LOG: ${RUST_LOG:-zaino_engine=info,tower_http=warn}

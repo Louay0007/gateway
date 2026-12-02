@@ -17,6 +17,7 @@ import { ALIAS_ORDER } from '@/components/chat/aliases';
 import { currentUser, listMemberships } from '@/lib/auth/authorize';
 import { ensureSessionReady } from '@/lib/auth/provision';
 import { getAllowedModels } from '@/lib/entitlements/allowed-models';
+import { isInferenceAlias } from '@/lib/pricing/alias';
 import { tokenPoolFromLimits, tokensUsedInWindow } from '@/lib/entitlements/quota';
 import { webSearchConfigured } from '@/lib/chat/web-search';
 
@@ -54,7 +55,14 @@ export async function loadChatScreen(): Promise<ChatScreen> {
   // Plan order first, then anything else the plan entitles. A plan may name
   // aliases this build has no copy for; they still render under their own
   // name (`aliasMeta`) and never under an upstream model name.
-  const entitled = [...new Set(wall.entitled)].sort((a, b) => rank(a) - rank(b));
+  //
+  // `embed`/`rerank` are excluded: they are entitled by the same plan, but
+  // they are not chat models. Offering one in the composer would send a
+  // `model: "embed"` chat request, which the wall rejects with a 403 after
+  // the customer has typed a paragraph.
+  const entitled = [...new Set(wall.entitled)]
+    .filter((alias) => !isInferenceAlias(alias))
+    .sort((a, b) => rank(a) - rank(b));
 
   // 0039: ONE POOL. Every option carries the plan's shared allowance and
   // what is left of it, because that is the only budget that exists. A

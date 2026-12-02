@@ -15,6 +15,7 @@
  *   DOCS_WRAP    the page rail — as wide as the viewport honestly allows
  *   DOCS_PROSE   the reading measure — 68ch, never wider
  *   DOCS_GRID    the two-column body: a fixed nav rail, then the content
+ *   DOCS_STICKY  the one offset anything pinned reads its top edge from
  *   (breakout)   what a Section's children get: the whole content column, so
  *                figures and tables can be wider than the prose beside them
  *
@@ -51,12 +52,28 @@ export const DOCS_GRID =
   "grid gap-y-10 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-x-14 xl:grid-cols-[16rem_minmax(0,1fr)] xl:gap-x-20";
 
 /**
- * Vertical rhythm. One role, stated once: a section is separated from its
- * neighbours by the wrapper's `gap`, and grouped internally by the heading's
- * own margins. Repeating one value for both is what made the old page read as
- * a single 4000px scroll with no boundaries.
+ * The top edge everything pinned on this page reads from.
+ *
+ * THE NAVBAR DECIDES IT. It is `fixed` and measures 73px at every breakpoint
+ * (py-4 above and below a 40px control row), so any pinned element has to sit
+ * at least that far down or it slides underneath the glass. The page had three
+ * answers at once: the rail at 64px (behind the navbar), the section numerals
+ * at 80px, and anchor jumps at 112px — so a section jumped to could open 40px
+ * further down than the numeral that named it. One constant now: the navbar's
+ * height plus the 11px that keep a pinned heading clear of the glass edge.
  */
-export const DOCS_SECTION = "min-w-0 scroll-mt-28";
+
+/** For anything `sticky` below the navbar. */
+export const DOCS_STICKY = "top-[5.25rem]";
+
+/** For anything an `#anchor` can land on. Same edge, or the jump disagrees. */
+export const DOCS_ANCHOR = "scroll-mt-[5.25rem]";
+
+/**
+ * A section's own spatial role: it may shrink below its content (see the grid
+ * note above) and it lands clear of the navbar when an anchor jumps to it.
+ */
+export const DOCS_SECTION = `min-w-0 ${DOCS_ANCHOR}`;
 
 /** Hairline that carries section separation instead of a card boundary. */
 export const DOCS_RULE = "border-t border-border";
@@ -82,6 +99,7 @@ export const DOCS_RULE = "border-t border-border";
 export const DOCS_SECTIONS = [
   { id: "quickstart", label: "Quickstart" },
   { id: "models", label: "Models" },
+  { id: "embeddings", label: "Embeddings" },
   { id: "openai", label: "OpenAI" },
   { id: "anthropic", label: "Anthropic" },
   { id: "codex", label: "Codex" },

@@ -1,6 +1,15 @@
 # ── Secrets (never commit) ───────────────────────────────────────────
 .env
 .env.local
+# ANY backup of an env file. `portal/.env.local.bak` existed untracked and
+# UNIGNORED with a live DATABASE_URL and AUTH_SECRET in it — one `git add .`
+# from a public repo. The rule is the extension, not one filename, so the
+# next `.bak`, `.orig` or `.copy` someone leaves behind is covered too.
+.env.*.bak
+.env.*.backup
+.env.*.orig
+.env.*.copy
+.env.bak
 .env.*.local
 *.pem
 *.key

@@ -41,6 +41,10 @@ describe("docs — one list drives the rail and the numerals", () => {
     expect(DOCS_SECTIONS.map((s) => s.id)).toEqual([
       "quickstart",
       "models",
+      // 0057: retrieval is a first-class surface, documented next to the
+      // models it is sold with. Inserted rather than appended so the
+      // reading order stays "what is it, then how do I call it".
+      "embeddings",
       "openai",
       "anthropic",
       "codex",

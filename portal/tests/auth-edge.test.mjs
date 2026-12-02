@@ -401,7 +401,11 @@ describe('end to end through the edge', () => {
     for (const p of [
       '/key/generate', '/user/info', '/spend/logs', '/config/yaml',
       '/health/liveliness', '/health/readiness', '/metrics',
-      '/sso/key/generate', '/v1/files', '/v1/batches', '/v1/embeddings',
+      '/sso/key/generate', '/v1/files', '/v1/batches',
+      // Only the v1 spellings are published. LiteLLM mounts the same
+      // handler at /v2/rerank and /rerank; leaving them off keeps the public
+      // surface enumerable, and this asserts that.
+      '/v1/vector_stores', '/v2/rerank', '/rerank',
       '/v1/fine_tuning/jobs', '/model_group/info', '/model/info',
       '/cache/ping', '/', '/v1', '/v1/',
     ]) {
@@ -415,6 +419,10 @@ describe('end to end through the edge', () => {
       '/v1/models',
       '/v1/models/fast',
       '/v1/models/some-alias',
+      // Inference aliases are public for the same reason chat is: the key is
+      // authenticated here and billed against the same pool.
+      '/v1/embeddings',
+      '/v1/rerank',
     ]) {
       const r = await call(p, { authorization: 'Bearer zn-ABCdef0123456789XYZ' });
       expect(r.status, `${p} must be forwarded — got ${r.status}`).not.toBe(404);

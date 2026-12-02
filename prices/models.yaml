@@ -64,6 +64,46 @@ models:
     cache_read_note:        0.10x input
     output_per_mtok:        75.00
 
+  # ── Inference aliases: embeddings and rerank ─────────────────────────
+  # Served by the Rust engine (engine/src/embed.rs), not by AiPilot, which
+  # has no embedding endpoint. The model names here are the LOCAL checkpoints:
+  # they never reach a customer, who sees `embed` / `rerank`.
+  #
+  # THE RATIO IS THE INVARIANT. The pool counts a token at weight
+  # price / smart_input_price, the same rule as the chat tiers. At $0.10/Mtok
+  # an embed token costs 1/30 of a smart token, which is exactly the weight in
+  # portal/lib/entitlements/quota.ts. Publish a different rate and the quota
+  # silently stops matching the invoice — `pricing-consistency.test.ts` fails
+  # instead.
+  #
+  # NO cache_* COLUMNS. There is no prompt cache on these endpoints; a zero
+  # row would be a number that never applies. `rateRatio` is what the test
+  # reads to prove the pool weight agrees with the table.
+  multilingual-e5-small:
+    input_per_mtok:          0.10
+    output_per_mtok:         0.00
+    rate_ratio_vs_smart:     0.033333
+    output_vector_size:      384
+    mode:                    embedding
+
+  # The query-spelled sibling of `embed`: same weights, same rate, only the
+  # E5 `query: ` prefix differs. LiteLLM forwards `model` verbatim, so this is
+  # how the prefix reaches the engine (a custom `input_type` field is dropped
+  # by the gateway's embedding param filter).
+  multilingual-e5-small-query:
+    input_per_mtok:          0.10
+    output_per_mtok:         0.00
+    rate_ratio_vs_smart:     0.033333
+    output_vector_size:      384
+    mode:                    embedding
+
+  bge-reranker-v2-m3:
+    input_per_mtok:          0.05
+    output_per_mtok:         0.00
+    rate_ratio_vs_smart:     0.016667
+    output_vector_size:      0
+    mode:                    rerank
+
 # ── Alias registry ──────────────────────────────────────────────────
 # Upstream model → customer-facing alias. The collector resolves the
 # gateway's `model`/`model_group` through this map before writing a ledger
@@ -74,3 +114,6 @@ aliases:
   sonnet-5.5:   smart
   opus-5.5:     frontier
   gpt-6-astra:  fable
+  multilingual-e5-small:       embed
+  multilingual-e5-small-query: embed-query
+  bge-reranker-v2-m3:          rerank

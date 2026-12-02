@@ -313,11 +313,11 @@ verify-edge: ## Test the edge: identity, headroom, and the live proxy
 	@# interpreter the service runs under. A local `node` is used when present,
 	@# so this works on a dev machine without Docker too.
 	@if command -v node >/dev/null 2>&1; then \
-	  for f in edge/alias.test.mjs edge/identity.test.mjs edge/max-tokens.test.mjs edge/proxy.test.mjs; do \
+	  for f in edge/alias.test.mjs edge/identity.test.mjs edge/max-tokens.test.mjs edge/proxy.test.mjs edge/inference.test.mjs; do \
 	    node --test --test-timeout=15000 "$$f" || exit 1; \
 	  done; \
 	elif command -v docker >/dev/null 2>&1; then \
-	  for f in alias.test.mjs identity.test.mjs max-tokens.test.mjs proxy.test.mjs; do \
+	  for f in alias.test.mjs identity.test.mjs max-tokens.test.mjs proxy.test.mjs inference.test.mjs; do \
 	    docker run --rm -v "$(CURDIR)/edge:/app:ro" -w /app node:22-alpine \
 	      node --test --test-timeout=15000 "$$f" || exit 1; \
 	  done; \

@@ -15,6 +15,10 @@ fn state(token: &str) -> AppState {
         index: Arc::new(SearchIndex::in_ram().unwrap()),
         token: token.to_string(),
         max_upload_bytes: 5 * 1024 * 1024,
+        // Inference needs ONNX weights, which a unit-test run must not
+        // download. The routes therefore answer 503 here, which is exactly
+        // the behaviour a box without the models has.
+        inference: None,
     }
 }
 
@@ -279,4 +283,76 @@ async fn delete_removes_the_document() {
     )
     .await;
     assert!(json["hits"].as_array().unwrap().is_empty());
+}
+
+// ── Inference surface, without models ────────────────────────────────────
+//
+// These assert the CONTRACT the gateway depends on: the routes exist, they
+// authenticate, and a box without weights refuses clearly instead of 404ing
+// or hanging. Behaviour WITH weights is covered by `embed`'s unit tests and
+// by `scripts/probe-embeddings.sh` against a live engine.
+
+fn json_req(path: &str, token: Option<&str>, body: serde_json::Value) -> Request<Body> {
+    let mut builder = Request::builder()
+        .method("POST")
+        .uri(path)
+        .header("content-type", "application/json");
+    if let Some(t) = token {
+        builder = builder.header("authorization", format!("Bearer {t}"));
+    }
+    builder.body(Body::from(body.to_string())).unwrap()
+}
+
+#[tokio::test]
+async fn embeddings_requires_the_engine_token() {
+    let app = router(state("secret"));
+    let (status, json) = send(
+        app,
+        json_req("/v1/embeddings", None, serde_json::json!({"input": "hello"})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    assert_eq!(json["error"], "unauthorized");
+}
+
+#[tokio::test]
+async fn embeddings_says_unavailable_when_no_model_is_loaded() {
+    // A 503 with a code the caller can branch on — NOT a 404, which would read
+    // as "this gateway has no such endpoint" and push a customer to a second
+    // vendor for retrieval.
+    let app = router(state("secret"));
+    let (status, json) = send(
+        app,
+        json_req("/v1/embeddings", Some("secret"), serde_json::json!({"input": "hello"})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
+    assert_eq!(json["error"], "engine_busy");
+}
+
+#[tokio::test]
+async fn rerank_says_disabled_when_no_model_is_loaded() {
+    let app = router(state("secret"));
+    let (status, json) = send(
+        app,
+        json_req(
+            "/v1/rerank",
+            Some("secret"),
+            serde_json::json!({"query": "q", "documents": ["a"]}),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
+    assert_eq!(json["error"], "rerank_disabled");
+}
+
+#[tokio::test]
+async fn health_reports_inference_off_without_pretending() {
+    let app = router(state("secret"));
+    let req = Request::builder().uri("/health").body(Body::empty()).unwrap();
+    let (status, json) = send(app, req).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(json["embeddings"], false);
+    assert_eq!(json["rerank"], false);
+    assert!(json["embeddingDimensions"].is_null());
 }

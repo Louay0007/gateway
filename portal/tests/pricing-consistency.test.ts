@@ -53,6 +53,8 @@ interface Deployment {
   endpoints: string[];
   numRetries: number | null;
   cooldown: number | null;
+  /** `chat` | `embedding` | `rerank`. Absent means chat. */
+  mode: string;
 }
 
 function parseLiteLLM(): Deployment[] {
@@ -77,6 +79,7 @@ function parseLiteLLM(): Deployment[] {
         endpoints: d.endpoints ?? [],
         numRetries: d.numRetries ?? null,
         cooldown: d.cooldown ?? null,
+        mode: d.mode ?? 'chat',
       });
     }
     alias = null;
@@ -110,6 +113,8 @@ function parseLiteLLM(): Deployment[] {
       // Anything else at this level ends the block.
       if (/^[a-z_]+:$/.test(t) && !/^(litellm_params|model_info):$/.test(t)) inParams = false;
     } else if (inModelInfo) {
+      const mode = /^mode:\s*(\S+)$/.exec(t);
+      if (mode) d.mode = mode[1]!;
       const e = /^supported_endpoints:\s*\[(.*)\]$/.exec(t);
       if (e) d.endpoints = e[1]!.split(',').map((s) => s.trim().replace(/^"|"$/g, ''));
       const i = /^input_cost_per_token:\s*([0-9.eE-]+)$/.exec(t);
@@ -136,12 +141,21 @@ type PriceRow = {
   cache_write_5m_per_mtok: number;
   cache_write_1h_per_mtok: number;
   cache_read_per_mtok: number;
+  /** Present on the inference rows only: `embedding` / `rerank`. */
+  mode?: 'chat' | 'embedding' | 'rerank';
+  /** Present on the inference rows only: rate / smart input rate. */
+  rate_ratio_vs_smart?: number;
+  output_vector_size?: number;
 };
 
 function parsePrices(): Record<string, PriceRow> {
   const table: Record<string, PriceRow> = {};
   let key: string | null = null;
   let row: Record<string, number> = {};
+  // `mode` is a STRING, not a number, so it cannot ride in `row`. It is still
+  // parsed here (rather than by a second pass) so the inference row is
+  // recognised by the same code path that reads its rate.
+  let mode: 'chat' | 'embedding' | 'rerank' | undefined;
 
   const flush = () => {
     if (key) {
@@ -151,10 +165,14 @@ function parsePrices(): Record<string, PriceRow> {
         cache_write_5m_per_mtok: row.cache_write_5m_per_mtok ?? 0,
         cache_write_1h_per_mtok: row.cache_write_1h_per_mtok ?? 0,
         cache_read_per_mtok: row.cache_read_per_mtok ?? 0,
+        mode,
+        rate_ratio_vs_smart: row.rate_ratio_vs_smart,
+        output_vector_size: row.output_vector_size,
       };
     }
     key = null;
     row = {};
+    mode = undefined;
   };
 
   for (const line of stripComments(readFileSync(PRICES_YAML, 'utf8'))) {
@@ -166,6 +184,14 @@ function parsePrices(): Record<string, PriceRow> {
     if (head && indent === 2) {
       flush();
       key = head[1]!;
+      continue;
+    }
+    const modeLine = /^mode:\s+(\S+)$/.exec(t);
+    if (modeLine && indent === 4 && key) {
+      // Only the two literals the price type allows; anything else is a typo
+      // that would silently make the row look like a chat deployment.
+      const value = modeLine[1]!;
+      if (value === 'embedding' || value === 'rerank' || value === 'chat') mode = value;
       continue;
     }
     const kv = /^([a-z0-9_]+):\s+([0-9.eE+-]+)$/.exec(t);
@@ -264,7 +290,7 @@ describe('litellm.yaml <-> prices/models.yaml', () => {
     }
   });
 
-  it('only declares endpoints the upstream actually serves', () => {
+  it('only declares endpoints the upstream actually serves (chat deployments)', () => {
     // Three endpoints are real, and each is here for a measured reason:
     //   chat/completions — text, the default path
     //   responses        — shimmed by the edge, optional
@@ -273,7 +299,9 @@ describe('litellm.yaml <-> prices/models.yaml', () => {
     //                      answer "Blue" on chat/completions, "Red" here.
     // Anything else is a 404 the config invented.
     const SERVED = ['/v1/chat/completions', '/v1/responses', '/v1/messages'];
-    for (const d of deployments) {
+    // Inference deployments are served by our own engine, so the upstream's
+    // endpoint set does not constrain them. They are checked separately below.
+    for (const d of deployments.filter((x) => x.mode === 'chat')) {
       expect(
         d.endpoints,
         `${d.bare} declares an endpoint the upstream lacks`,
@@ -284,10 +312,12 @@ describe('litellm.yaml <-> prices/models.yaml', () => {
     }
   });
 
-  it('gives every deployment a retry budget, so one bad pool cannot end a run', () => {
+  it('gives every CHAT deployment a retry budget, so one bad pool cannot end a run', () => {
     // codex-cli gave up with "exceeded retry limit, last status: 429". The
     // retry has to happen here for the client never to see it.
-    for (const d of deployments) {
+    // Inference aliases are deliberately excluded: a retried embedding call
+    // bills twice, so the client — not the gateway — decides to retry.
+    for (const d of deployments.filter((x) => x.mode === 'chat')) {
       expect(d.numRetries, `${d.bare} has no num_retries`).toBeGreaterThanOrEqual(3);
       expect(d.cooldown, `${d.bare} has no cooldown_time`).toBeGreaterThan(0);
     }
@@ -305,7 +335,7 @@ describe('litellm.yaml <-> prices/models.yaml', () => {
       const raw = readFileSync(PRICES_YAML, 'utf8');
       const inBlock = raw.slice(raw.indexOf('aliases:'));
       const out: Record<string, string> = {};
-      for (const m of inBlock.matchAll(/^  ([A-Za-z0-9._:@-]+):\s+(fast|smart|frontier|fable)\s*$/gm)) {
+      for (const m of inBlock.matchAll(/^  ([A-Za-z0-9._:@-]+):\s+(fast|smart|frontier|fable|embed|embed-query|rerank)\s*$/gm)) {
         out[m[1]!] = m[2]!;
       }
       return out;
@@ -325,6 +355,91 @@ describe('litellm.yaml <-> prices/models.yaml', () => {
     expect(stale, 'alias entries for models no deployment serves').toEqual([]);
   });
 
+  it('gives every inference deployment the endpoint AND mode it needs', () => {
+    // Two silent failures this catches:
+    //   - `mode` missing on an embedding row, which makes LiteLLM's
+    //     /v1/embeddings route find no deployment and answer "not found";
+    //   - an inference row declaring chat endpoints, which would let it
+    //     compete with a real chat tier for a chat request.
+    const inference = deployments.filter((d) => d.mode !== 'chat');
+    expect(
+      inference.map((d) => d.alias).sort(),
+      'every inference alias must be configured',
+    ).toEqual(['embed', 'embed-query', 'rerank']);
+
+    for (const d of inference) {
+      if (d.alias.startsWith('embed')) {
+        expect(d.mode, `${d.alias} must declare mode: embedding`).toBe('embedding');
+        expect(d.endpoints).toContain('/v1/embeddings');
+        expect(d.endpoints).not.toContain('/v1/chat/completions');
+      } else {
+        expect(d.mode, `${d.alias} must declare mode: rerank`).toBe('rerank');
+        expect(d.endpoints).toContain('/v1/rerank');
+        expect(d.endpoints).not.toContain('/v1/chat/completions');
+      }
+    }
+  });
+
+  it('bills every alias at the weight its published price implies', () => {
+    // THE INVARIANT. The pool charges a token `price / smart_input_price`
+    // units, and the SQL arms in quota.ts are the enforcement. A cheap
+    // embedding token billed at a chat weight is a 30x overcharge that no
+    // other test would notice: the ledger is internally consistent, and the
+    // invoice only disagrees with the meter at the end of the month.
+    const sql = readFileSync(
+      new URL('portal/lib/entitlements/quota.ts', REPO_ROOT),
+      'utf8',
+    );
+    const arms = new Map<string, number>();
+    // Name-agnostic on purpose: a NEW alias must have to justify its weight,
+    // not be silently exempt because someone forgot to extend this regex.
+    for (const m of sql.matchAll(/WHEN '([a-z][a-z0-9-]*)'\s+THEN ([0-9.]+)/g)) {
+      arms.set(m[1]!, Number(m[2]));
+    }
+    // The CASE ends in `/ 3.0`, i.e. prices are stated relative to smart.
+    const DIVISOR = 3.0;
+    const SMART_INPUT_PER_MTOK = priceTable['sonnet-5.5']!.input_per_mtok;
+
+    for (const [alias, arm] of arms) {
+      const deployment = deployments.find((d) => d.alias === alias);
+      expect(deployment, `no deployment for alias ${alias} in the weight SQL`).toBeTruthy();
+      const price = priceTable[deployment!.bare];
+      expect(price, `no price row for ${deployment!.bare}`).toBeTruthy();
+
+      const weight = arm / DIVISOR;
+      const expected = price!.input_per_mtok / SMART_INPUT_PER_MTOK;
+      expect(
+        Math.abs(weight - expected),
+        `${alias}: pool charges ${weight} units/token but its rate ${price!.input_per_mtok}` +
+          ` / smart ${SMART_INPUT_PER_MTOK} implies ${expected}`,
+      ).toBeLessThan(1e-3);
+    }
+
+    // Every alias served must have an arm; otherwise it falls through to the
+    // `ELSE 3` default and is billed as a chat token — exactly the 30x bug.
+    // `claude-*` names are LiteLLM model groups whose ledger rows resolve
+    // back to a tier before they are written (README, "four further names"),
+    // so they are not arms — and `usage_records.model` never holds one.
+    const served = new Set(
+      deployments.map((d) => d.alias).filter((a) => !a.startsWith('claude-')),
+    );
+    for (const alias of served) {
+      expect(arms.has(alias), `${alias} has no MODEL_WEIGHT_SQL arm`).toBe(true);
+    }
+  });
+
+  it('states a rate ratio on the inference rows, and it agrees with the rate', () => {
+    for (const [model, price] of Object.entries(priceTable)) {
+      if (price.mode !== 'embedding' && price.mode !== 'rerank') continue;
+      expect(price.rate_ratio_vs_smart, `${model} states no rate ratio`).toBeGreaterThan(0);
+      const implied = price.input_per_mtok / priceTable['sonnet-5.5']!.input_per_mtok;
+      expect(
+        Math.abs(price.rate_ratio_vs_smart! - implied),
+        `${model}: rate_ratio_vs_smart ${price.rate_ratio_vs_smart} vs implied ${implied}`,
+      ).toBeLessThan(1e-4);
+    }
+  });
+
   it('keeps the brand-identity engine map in step with `aliases:`', () => {
     // lib/chat/identity.ts duplicates the model→tier map deliberately: the
     // prompt builder is pure and synchronous and must not read a file. That
@@ -335,7 +450,7 @@ describe('litellm.yaml <-> prices/models.yaml', () => {
       const raw = readFileSync(PRICES_YAML, 'utf8');
       const inBlock = raw.slice(raw.indexOf('aliases:'));
       const out: Record<string, string> = {};
-      for (const m of inBlock.matchAll(/^  ([A-Za-z0-9._:@-]+):\s+(fast|smart|frontier|fable)\s*$/gm)) {
+      for (const m of inBlock.matchAll(/^  ([A-Za-z0-9._:@-]+):\s+(fast|smart|frontier|fable|embed|embed-query|rerank)\s*$/gm)) {
         out[m[1]!] = m[2]!;
       }
       return out;

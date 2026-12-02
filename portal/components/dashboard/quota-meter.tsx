@@ -2,6 +2,7 @@ import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 import { compact } from "@/lib/dashboard/format";
 import { quotaPercent, quotaTone } from "@/lib/dashboard/quota-tone";
+import { isInferenceAlias } from "@/lib/pricing/alias-names";
 
 /**
  * The quota meter and the exhausted banner.
@@ -102,11 +103,18 @@ export function QuotaPoolMeter({
           daily limit at midnight.
         </p>
       ) : null}
-      {entitled && entitled.length > 0 ? (
-        <p className="text-xs text-muted-foreground">
-          Shared across {entitled.join(", ")} — spend it on whichever you like.
-        </p>
-      ) : null}
+      {(() => {
+        // `embed`/`rerank` draw the same pool but are not chat choices. Listing
+        // them here would suggest a chat turn can be sent to `embed`, which
+        // the composer filters out and the wall would 403.
+        const chatAliases = (entitled ?? []).filter((a) => !isInferenceAlias(a));
+        if (chatAliases.length === 0) return null;
+        return (
+          <p className="text-xs text-muted-foreground">
+            Shared across {chatAliases.join(", ")} — spend it on whichever you like.
+          </p>
+        );
+      })()}
       {/* One ledger for every route. A chat turn, a raw /v1/messages call and
           a Claude Desktop request all write the same usage_records row and
           draw this same bar, so "27M used" is never chat-only or API-only.

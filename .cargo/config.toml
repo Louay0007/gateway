@@ -1,0 +1,23 @@
+# ── macOS: let the ONNX Runtime link ────────────────────────────────────
+#
+# `ort`'s prebuilt onnxruntime for macOS bundles a CoreML execution provider
+# whose objects reference `___isPlatformVersionAtLeast`, an SDK symbol the
+# default deployment target does not export. Linking then fails with
+# "Undefined symbols for architecture arm64" — in `--release` only, which is
+# the profile nobody builds locally until a deploy.
+#
+# The engine pins CPU execution (`AutoDevicePolicy::PreferCPU`), so the CoreML
+# provider is never constructed at runtime and the unresolved symbol is never
+# called. This flag tells the linker it may stay unresolved.
+#
+# GNU ld rejects `-U`, hence the Apple targets only. Linux — the deploy and
+# the Docker image — is untouched by this file.
+#
+# `./engine/build-release.sh` sets the same flag for a one-off build; this
+# makes a plain `cargo build` work too, which is what a developer types.
+
+[target.aarch64-apple-darwin]
+rustflags = ["-Clink-arg=-Wl,-U,___isPlatformVersionAtLeast"]
+
+[target.x86_64-apple-darwin]
+rustflags = ["-Clink-arg=-Wl,-U,___isPlatformVersionAtLeast"]
