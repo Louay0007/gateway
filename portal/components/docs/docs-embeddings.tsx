@@ -23,6 +23,12 @@ export function EmbeddingsSection({ base = PUBLIC_BASE_URL }: { base?: string })
   return (
     <Section
       id="embeddings"
+      // `kicker` is required by the Section committed at HEAD (it names the
+      // KIND of section, above the heading). Passing it keeps this file
+      // buildable against both that component and the in-progress redesign,
+      // which drops the prop — a missing required prop is a hard type error
+      // in the production build, not a style difference.
+      kicker="Retrieval"
       title="Embeddings & rerank"
       body={
         <>
