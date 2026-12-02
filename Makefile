@@ -310,8 +310,13 @@ verify-engine-image: ## Build the engine image (the only gate a local build miss
 	@# test can see that difference — only building the image can. This target
 	@# builds it (both stages; the weights download is cached) and fails the
 	@# same way the deploy would.
+	@# `docker compose build`, NOT `docker build`. The Dockerfile uses
+	@# BuildKit cache mounts, and the host's plain `docker build` runs the
+	@# legacy builder, which rejects them ("the --mount option requires
+	@# BuildKit"). Compose enables BuildKit, and it is the exact command the
+	@# deploy runs, so the gate builds the image the same way production does.
 	@command -v docker >/dev/null 2>&1 || { echo "verify-engine-image: docker not available on this host" >&2; exit 1; }
-	docker build -f engine/Dockerfile --target runner -t zaino-engine:verify .
+	docker compose build engine
 
 verify-edge: ## Test the edge: identity, headroom, and the live proxy
 	@# Pure Node, no build step. proxy.test.mjs boots the real server against a

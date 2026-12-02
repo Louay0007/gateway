@@ -165,12 +165,15 @@ jobs:
 
       # The engine links `ort`'s prebuilt C++ onnxruntime. Two failures live
       # ONLY in the Linux image and pass on a developer's macOS build: a
-      # missing `g++` at link time (-lstdc++) and a missing `libgomp1` at boot.
-      # This builds the image before the stack does, so those fail here with
-      # the build log instead of halfway through `docker compose up`. The
-      # Dockerfile's cargo cache mounts make the second build (the one compose
-      # runs) reuse every compiled dependency, so this adds the layer build,
-      # not a second compile.
+      # missing `g++` at link time (-lstdc++) and a missing `libstdc++6` at
+      # boot. This builds the image before the stack does, so those fail here,
+      # with the build log, instead of halfway through `docker compose up`.
+      #
+      # It uses `docker compose build engine` — the same command the next step
+      # runs — because the Dockerfile's cache mounts need BuildKit, which the
+      # host's plain `docker build` does not enable. The cargo cache mounts
+      # then make the stack's own build reuse every compiled dependency, so
+      # this costs a layer build, not a second compile.
       - name: Build the engine image
         run: make verify-engine-image
 
