@@ -193,6 +193,19 @@ jobs:
       - name: Build and restart the stack
         run: docker compose up -d --build
 
+      # CADDY READS ITS CONFIG ONCE, AT START. config/Caddyfile is a bind
+      # mount and `caddy:2-alpine` is a fixed image, so `docker compose up
+      # --build` leaves the running container alone — it printed
+      # "Container gateway-caddy-1 Running" while still serving the OLD
+      # Caddyfile, and the new /v1/embeddings and /v1/rerank paths answered
+      # 404 behind Caddy's "Not found" long after a green deploy. A restart
+      # is one second and makes a bind-mounted config edit take effect.
+      #
+      # This is the proxy's equivalent of the litellm reload below; both are
+      # bind mounts with a live process that only reads them at boot.
+      - name: Reload the edge proxy config
+        run: docker compose restart caddy
+
       # `docker compose up --build` only recreates a container whose IMAGE
       # changed. config/litellm.yaml is a bind mount, so editing it does not
       # touch the image: compose leaves the running process alone and it keeps
@@ -329,5 +342,42 @@ jobs:
           [ -n "$sx" ] \
             || { echo "::error::searxng did not answer a JSON search — the Search button will do nothing"; exit 1; }
           echo "searxng           : json search ok"
+
+          # THE PUBLIC SURFACE, THROUGH CADDY, NOT JUST THE CONTAINERS.
+          #
+          # Every check above asks a service on the box. None of them proves
+          # the proxy in front is serving the CURRENT Caddyfile — and that is
+          # the exact failure this deploy hit: the engine was healthy, LiteLLM
+          # had all 11 model groups, every container was up, and /v1/embeddings
+          # still answered 404 because Caddy had loaded its config before the
+          # route existed. Caddy answers an unknown path with 404 and an
+          # allowed one with 401/400 (the key is bad, the route is not), so
+          # "not 404" is the assertion.
+          set -a; . ./.env; set +a
+          host="${API_DOMAIN:?set in .env}"
+          for path in /v1/models /v1/embeddings /v1/rerank; do
+            code=000
+            for i in $(seq 1 20); do
+              code=$(curl -sS -m 8 -o /dev/null -w '%{http_code}' \
+                -X POST "https://$host$path" -H 'content-type: application/json' \
+                -d '{}' 2>/dev/null || echo 000)
+              [ "$code" = "404" ] || break
+              echo "  $path still 404 through Caddy, attempt $i/20"
+              sleep 3
+            done
+            if [ "$code" = "404" ] || [ "$code" = "000" ]; then
+              echo "::error::$path is not served by Caddy (HTTP $code) — the proxy is running a stale Caddyfile"
+              exit 1
+            fi
+            echo "public $path : HTTP $code (routed)"
+          done
+
+          # And the paths we deliberately do NOT publish must stay closed.
+          for path in /v2/rerank /rerank; do
+            code=$(curl -sS -m 8 -o /dev/null -w '%{http_code}' \
+              -X POST "https://$host$path" -H 'content-type: application/json' -d '{}' 2>/dev/null || echo 000)
+            [ "$code" = "404" ] || { echo "::error::$path must be 404, got $code"; exit 1; }
+          done
+          echo "closed $path : 404 as intended"
 
           echo "deployed commit   : $(git rev-parse HEAD)"
