@@ -17,7 +17,19 @@
 # ─────────────────────────────────────────────────────────────────────
 
 # ── builder ──────────────────────────────────────────────────────────
-FROM rust:1.99-slim-bookworm AS builder
+# TRIXIE, NOT BOOKWORM — because of the C++ runtime the link needs.
+#
+# `ort` ships a prebuilt onnxruntime compiled against a modern libstdc++. Its
+# objects reference symbols such as
+#   std::__cxx11::basic_string<wchar_t>::_M_replace_cold
+# that do not exist before GCC 13. Bookworm has GCC 12, so linking fails with
+# "undefined symbol" even after `g++` is installed. Trixie has GCC 14, and
+# both stages move together so the link-time and run-time C++ libraries match.
+#
+# The Rust version is unchanged; only the Debian release moves. The cargo
+# cache mounts below need BuildKit, so this image builds with `docker compose
+# build` / `docker buildx` — not the legacy `docker build` builder.
+FROM rust:1.99-slim-trixie AS builder
 
 # `pkg-config` and `libssl-dev` are needed by the TLS stack that tantivy's
 # and axum's dependency trees pull in. Omitting them fails deep inside a
@@ -119,7 +131,10 @@ RUN --mount=type=cache,target=/root/.cache/zaino-models,sharing=locked \
 # loader reads it from there.
 
 # ── runtime ──────────────────────────────────────────────────────────
-FROM debian:bookworm-slim AS runner
+# Same Debian release as the builder: `libstdc++6` from trixie is the one the
+# binary was linked against. A bookworm runtime would load an older libstdc++
+# and fail at startup with "version `GLIBCXX_3.4.32' not found".
+FROM debian:trixie-slim AS runner
 
 # `ca-certificates`: TLS to the chat upstream.
 # `libgomp1`: the OpenMP runtime onnxruntime uses at load time.
