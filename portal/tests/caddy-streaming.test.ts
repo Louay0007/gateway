@@ -34,6 +34,15 @@ function portalBlock(): string {
   return next === -1 ? rest : rest.slice(0, next);
 }
 
+/** The public API vhost block, for the same reason as `portalBlock`. */
+function apiBlock(): string {
+  const start = CADDYFILE.indexOf("{$CADDY_SCHEME:}{$API_DOMAIN}");
+  expect(start, "the api vhost is missing").toBeGreaterThan(-1);
+  const rest = CADDYFILE.slice(start + 1);
+  const next = rest.search(/\n\{\$CADDY_SCHEME:/);
+  return next === -1 ? rest : rest.slice(0, next);
+}
+
 describe("the SSE route matcher", () => {
   const portal = portalBlock();
 
@@ -81,5 +90,36 @@ describe("the SSE route matcher", () => {
     const read = /read_timeout (\d+)s/.exec(after);
     expect(read).not.toBeNull();
     expect(Number(read![1])).toBeLessThanOrEqual(300);
+  });
+});
+
+/**
+ * SSE must not be compressed. Caddy's encoder holds bytes until its block
+ * fills, which batches a token stream into ~10x larger gaps and delays the
+ * first token (PERFORMANCE-AUDIT.md §3). The exclusion is a REQUEST-path
+ * matcher on `encode` — the reliable form, because the response `header`
+ * matcher cannot say "text/* except event-stream".
+ */
+describe("SSE is excluded from compression", () => {
+  it("the API host does not gzip the streaming endpoints", () => {
+    const api = apiBlock();
+    // A bare `encode` with no matcher compresses everything, SSE included.
+    expect(api).not.toMatch(/^\s*encode zstd gzip\s*$/m);
+    const m = /@compressible not path ([^\n{]+)/.exec(api);
+    expect(m, "@compressible matcher missing on the API host").not.toBeNull();
+    expect(m![1]).toContain("/v1/chat/completions");
+    expect(m![1]).toContain("/v1/messages");
+    expect(m![1]).toContain("/v1/responses");
+    expect(api).toMatch(/encode @compressible zstd gzip/);
+  });
+
+  it("the portal host does not gzip the chat/share streams", () => {
+    const portal = portalBlock();
+    expect(portal).not.toMatch(/^\s*encode zstd gzip\s*$/m);
+    const m = /@compressible not path ([^\n{]+)/.exec(portal);
+    expect(m, "@compressible matcher missing on the portal host").not.toBeNull();
+    expect(m![1]).toContain("/api/chat*");
+    expect(m![1]).toContain("/api/share/*");
+    expect(portal).toMatch(/encode @compressible zstd gzip/);
   });
 });

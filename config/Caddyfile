@@ -36,7 +36,13 @@
 
 # ── Public API ──────────────────────────────────────────────────────
 {$CADDY_SCHEME:}{$API_DOMAIN} {
-	encode zstd gzip
+	# SSE must not be compressed: the encoder holds bytes until its block
+	# fills, so a token stream is delivered in ~10x larger gaps and the first
+	# token arrives later (PERFORMANCE-AUDIT.md §3). Exclude by request path —
+	# the three streaming endpoints only. /v1/models, /v1/embeddings,
+	# /v1/rerank and /v1/messages/count_tokens still compress (they are JSON).
+	@compressible not path /v1/chat/completions /v1/messages /v1/responses
+	encode @compressible zstd gzip
 
 	# ── Public-surface enforcement: MODEL PATHS ONLY (DESIGN.md §6.2 #5) ─
 	# This host exists for exactly one job — authenticate a customer key and
@@ -155,7 +161,12 @@
 # reachable here ONLY because caddy runs with host networking — see the
 # network_mode comment in docker-compose.yml.
 {$CADDY_SCHEME:}{$PORTAL_DOMAIN} {
-	encode zstd gzip
+	# Same exclusion for the product's own streams. The path set matches the
+	# existing `@streaming` route below (/api/chat*, /api/share/*); keeping
+	# `flush_interval -1` there AND skipping compression here is what makes a
+	# token arrive the moment it is written.
+	@compressible not path /api/chat* /api/share/*
+	encode @compressible zstd gzip
 
 	# D17 proof submissions carry an OPTIONAL screenshot. SCREENSHOT_MAX_BYTES
 	# is 3MB (lib/billing/d17-config.ts) and the customer-facing copy in
