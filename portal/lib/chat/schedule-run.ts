@@ -202,3 +202,78 @@ async function runOne(job: {
     throw e;
   }
 }
+
+/** The codes a "run now" route can map onto an HTTP status. */
+export type RunNowCode = 'payment_required' | 'forbidden' | 'not_found' | 'upstream';
+
+export interface RunNowResult {
+  ok: boolean;
+  error?: string;
+  code?: RunNowCode;
+}
+
+/**
+ * Run one schedule on demand, scoped to the caller's org AND user.
+ *
+ * WHY A WRAPPER, NOT `runDueSchedules`. The cron path claims rows by
+ * `next_run_at` and advances the interval clock; a manual run must do
+ * neither. It also needs a CUSTOMER-SHAPED answer: `runOne` throws an
+ * uncoded Error, which a route would turn into a generic 502. So this
+ * resolves the row (org + user, so another tenant's id is invisible),
+ * checks the same wall a manual turn hits and returns its exact code, then
+ * delegates to `runOne` — the one place a scheduled turn is executed, so
+ * the manual path cannot diverge from the automatic one.
+ *
+ * `last_run_at` is set here for the row's "last run" reading; `next_run_at`
+ * is deliberately left alone so a run-now does not push the next automatic
+ * run back.
+ */
+export async function runScheduleNow(input: {
+  organizationId: string;
+  userId: string;
+  id: string;
+}): Promise<RunNowResult> {
+  const rows = (await db.execute(sql`
+    SELECT id, organization_id, user_id, conversation_id, prompt, alias
+      FROM scheduled_prompts
+     WHERE id              = ${input.id}::uuid
+       AND organization_id = ${input.organizationId}::uuid
+       AND user_id         = ${input.userId}::uuid
+  `)) as unknown as {
+    id: string;
+    organization_id: string;
+    user_id: string;
+    conversation_id: string | null;
+    prompt: string;
+    alias: string;
+  }[];
+
+  const job = rows[0];
+  if (!job) return { ok: false, code: 'not_found', error: 'That schedule does not exist.' };
+
+  // Same wall the manual turn and the cron run hit. Checked BEFORE the call
+  // so a refused run returns 402/403 — the customer's own sentence — rather
+  // than a 502 from `runOne` throwing after the fact.
+  const refused = wallReason(await getAllowedModels(input.organizationId), job.alias);
+  if (refused) {
+    return {
+      ok: false,
+      code: refused.code as RunNowCode,
+      error: refused.message,
+    };
+  }
+
+  try {
+    await runOne(job);
+    await db.execute(sql`
+      UPDATE scheduled_prompts SET last_run_at = now() WHERE id = ${job.id}::uuid
+    `);
+    return { ok: true };
+  } catch (e) {
+    return {
+      ok: false,
+      code: 'upstream',
+      error: e instanceof Error ? e.message : 'The scheduled run failed.',
+    };
+  }
+}

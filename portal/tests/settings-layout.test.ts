@@ -31,6 +31,7 @@ const CARDS = [
   "components/settings/notifications-card.tsx",
   "components/chat/memory-panel.tsx",
   "components/chat/chat-settings.tsx",
+  "components/chat/schedule-panel.tsx",
 ];
 
 describe("settings — one layout grammar", () => {
@@ -85,6 +86,7 @@ describe("settings — behaviour lives on one tab", () => {
     const profile = panel.slice(panel.indexOf('value="profile"'), panel.indexOf('value="ai"'));
     expect(ai).toContain("<ChatSettings />");
     expect(ai).toContain("<InstructionsPanel />");
+    expect(ai).toContain("<SchedulePanel />");
     expect(profile).not.toContain("<ChatSettings />");
   });
 

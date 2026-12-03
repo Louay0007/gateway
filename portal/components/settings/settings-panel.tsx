@@ -10,6 +10,7 @@ import {
 } from "@/components/dashboard/settings-forms";
 import { ChatSettings } from "@/components/chat/chat-settings";
 import { InstructionsPanel, MemoryPanel } from "@/components/chat/memory-panel";
+import { SchedulePanel } from "@/components/chat/schedule-panel";
 
 /**
  * SettingsPanel — the one settings body, rendered by BOTH shells.
@@ -148,6 +149,7 @@ export function SettingsPanel({
           <InstructionsPanel />
           <ChatSettings />
           <MemoryPanel />
+          <SchedulePanel />
         </TabsContent>
 
         <TabsContent value="notifications" className="grid gap-4 sm:gap-5">
