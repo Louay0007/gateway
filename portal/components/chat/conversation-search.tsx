@@ -91,9 +91,9 @@ export function SidebarConversations({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col group-data-[collapsible=icon]:hidden">
-      <div className="relative px-2 pt-2 pb-1">
+      <div className="relative px-2 pt-1.5 pb-1">
         <Search
-          className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground/70"
+          className="pointer-events-none absolute top-1/2 left-4.5 size-4 -translate-y-1/2 text-muted-foreground/60"
           aria-hidden
         />
         <input
@@ -106,9 +106,9 @@ export function SidebarConversations({
             // `h-10` on touch, `h-9` on a pointer: this is a text field, so
             // it is the one control in the rail that has to clear the 44px
             // touch target without looking like a button.
-            "h-10 w-full rounded-lg border border-transparent bg-sidebar-accent/60 pr-9 pl-9 text-base sm:h-9 sm:text-[13.5px]",
-            "outline-none transition-colors placeholder:text-muted-foreground/70",
-            "hover:bg-sidebar-accent focus:bg-background focus-visible:ring-2 focus-visible:ring-ring",
+            "h-10 w-full rounded-lg border border-transparent bg-sidebar-accent/40 pr-9 pl-9 text-base sm:h-9 sm:text-[13.5px]",
+            "outline-none transition-colors placeholder:text-muted-foreground/60",
+            "hover:bg-sidebar-accent/60 focus:bg-background focus-visible:ring-2 focus-visible:ring-ring",
             "[&::-webkit-search-cancel-button]:hidden",
           )}
         />

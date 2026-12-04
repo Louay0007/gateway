@@ -67,7 +67,7 @@ export function ChatSidebar({ isStaff = false }: { isStaff?: boolean } = {}) {
 
   return (
     <Sidebar collapsible="icon" className="[&_[data-sidebar=sidebar]]:bg-chat-rail">
-      <SidebarHeader className="h-14 flex-row items-center px-4 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-2">
+      <SidebarHeader className="h-14 flex-row items-center px-3 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-2">
         <Link
           href="/chat"
           aria-label="Zaino AI chat"
@@ -75,12 +75,22 @@ export function ChatSidebar({ isStaff = false }: { isStaff?: boolean } = {}) {
         >
           <Logo wordmark={!collapsed} size={collapsed ? "sm" : "md"} />
         </Link>
+        {!collapsed ? (
+          <Link
+            href="/chat"
+            aria-label="Start a new chat"
+            title="New chat"
+            className="ml-auto flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-none"
+          >
+            <Plus className="size-4" />
+          </Link>
+        ) : null}
       </SidebarHeader>
 
       <SidebarContent>
-        <SidebarGroup className="px-2 pt-1 pb-0 group-data-[collapsible=icon]:px-1">
+        <SidebarGroup className="px-2 pt-1 pb-1 group-data-[collapsible=icon]:px-1">
           <SidebarGroupContent>
-            <SidebarMenu className="gap-0.5">
+            <SidebarMenu className="gap-1">
               <SidebarMenuItem>
                 {/* Never marked active. On /chat it would sit permanently
                     tinted, which reads as a selected row rather than an
@@ -144,11 +154,12 @@ export function ChatSidebar({ isStaff = false }: { isStaff?: boolean } = {}) {
           <ThemeToggle collapsed={collapsed} />
         </div>
       </SidebarFooter>
+
     </Sidebar>
   );
 }
 
-/** One rail row: no border, no shadow, 13px, active = tint. */
+/** One rail row: no border, no shadow, 13.5px, active = a calm tone step. */
 function Row({
   href,
   active = false,
@@ -170,18 +181,18 @@ function Row({
       title={tooltip}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "flex h-9 items-center gap-2.5 rounded-md px-2.5 text-[13.5px]",
-        "transition-colors duration-100",
-        "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+        "flex h-9 items-center gap-3 rounded-lg px-2.5 text-[13.5px]",
+        "transition-colors duration-150",
+        "focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-none",
         "group-data-[collapsible=icon]:size-9 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0",
         active
           ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
           : muted
-            ? "text-muted-foreground hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground"
-            : "text-sidebar-foreground/85 hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground",
+            ? "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground"
+            : "text-sidebar-foreground/90 hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground",
       )}
     >
-      <Icon className="size-4 shrink-0" />
+      <Icon className="size-[18px] shrink-0 opacity-80" />
       <span className="truncate group-data-[collapsible=icon]:hidden">{children}</span>
     </Link>
   );
@@ -238,7 +249,7 @@ function UserMenu({ collapsed, isStaff }: { collapsed: boolean; isStaff: boolean
           <button
             type="button"
             className={cn(
-              "flex w-full items-center gap-2.5 rounded-md p-1.5 text-left text-sm outline-none",
+              "flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left text-sm outline-none",
               "transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring",
               "aria-expanded:bg-sidebar-accent",
               "group-data-[collapsible=icon]:size-9 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0",
@@ -256,10 +267,15 @@ function UserMenu({ collapsed, isStaff }: { collapsed: boolean; isStaff: boolean
                 <span className="truncate text-[13.5px] font-medium">
                   {(user?.name || org?.name) ?? "Account"}
                 </span>
+                {user?.email ? (
+                  <span className="truncate text-[11px] text-muted-foreground">
+                    {user.email}
+                  </span>
+                ) : null}
               </span>
             ) : null}
             {!collapsed || isMobile ? (
-              <MoreHorizontal className="size-4 shrink-0 text-muted-foreground" />
+              <MoreHorizontal className="size-4 shrink-0 text-muted-foreground/70" />
             ) : null}
           </button>
         }

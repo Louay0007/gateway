@@ -114,7 +114,7 @@ export function ProjectList({
           variant="ghost"
           size="sm"
           onClick={() => setCreating(true)}
-          className="w-full justify-start gap-2 text-[13px] text-sidebar-foreground/60"
+          className="w-full justify-start gap-2.5 rounded-lg text-[13.5px] text-sidebar-foreground/70 hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground"
         >
           <FolderPlus className="size-4 shrink-0" />
           New project
@@ -126,7 +126,7 @@ export function ProjectList({
   return (
     <div className="px-2 group-data-[collapsible=icon]:hidden">
       <div className="flex items-center justify-between px-2 pt-3 pb-1">
-        <h3 className="text-[12px] font-medium text-muted-foreground/70">Projects</h3>
+        <h3 className="text-[11.5px] font-medium tracking-[0.01em] text-muted-foreground/70">Projects</h3>
         <Button
           type="button"
           variant="ghost"
@@ -225,10 +225,10 @@ export function ProjectList({
                   onClick={() => onSelect(active ? null : project.id)}
                   aria-pressed={active}
                   className={cn(
-                    "h-9 w-full justify-start gap-2.5 px-2.5 pr-9 text-left text-[13.5px]",
+                    "h-9 w-full justify-start gap-2.5 rounded-lg px-2.5 pr-9 text-left text-[13.5px] transition-colors",
                     active
                       ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
-                      : "text-sidebar-foreground/80",
+                      : "text-sidebar-foreground/80 hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground",
                   )}
                 >
                   <Folder className="size-4 shrink-0 text-muted-foreground" aria-hidden />

@@ -161,11 +161,11 @@ export function ConversationList({
         ) : (
           groups.map((rows, bucket) =>
             rows.length === 0 ? null : (
-              <section key={bucket} className="pt-3 first:pt-1">
-                <h3 className="px-2 pb-1 text-[12px] font-medium text-muted-foreground/70">
+              <section key={bucket} className="pt-4 first:pt-2">
+                <h3 className="px-2.5 pb-1.5 text-[11.5px] font-medium tracking-[0.01em] text-muted-foreground/70">
                   {BUCKET_LABELS[bucket]}
                 </h3>
-                <ul>
+                <ul className="grid gap-0.5">
                   {rows.map((c) => {
                     if (editing === c.id) {
                       return (
@@ -211,12 +211,12 @@ export function ConversationList({
                           href={`/chat/${c.id}`}
                           aria-current={active ? "page" : undefined}
                           className={cn(
-                            "flex h-9 items-center gap-2 rounded-md px-2.5 pr-9 text-[13.5px]",
-                            "transition-colors duration-100",
+                            "flex h-9 items-center gap-2 rounded-lg px-2.5 pr-9 text-[13.5px]",
+                            "transition-colors duration-150",
                             "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
                             active
                               ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
-                              : "text-sidebar-foreground/80 hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground",
+                              : "text-sidebar-foreground/80 hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground",
                           )}
                         >
                           {pinned ? (
