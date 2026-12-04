@@ -507,6 +507,12 @@ services:
       # The host dir is the single source of truth; the portal lists it
       # via its own ./data/downloads mount for /api/downloads.
       - ./data/downloads:/opt/gateway/data/downloads:ro
+      # The Zaino AI coding app: a static Next export served by the
+      # app.$CODE_DOMAIN vhost (root * /opt/gateway/data/code-app). Read-only
+      # because Caddy only ever reads these files; a deploy is an rsync, not a
+      # container write. Kept beside downloads so all "data the edge serves"
+      # lives under ./data.
+      - ./data/code-app:/opt/gateway/data/code-app:ro
       - caddydata:/data
       - caddyconfig:/config
     # HOST NETWORKING, and this is load-bearing rather than stylistic.
