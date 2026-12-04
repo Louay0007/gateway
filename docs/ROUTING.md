@@ -140,6 +140,21 @@ moved without the old one being retired.
   longer links them rather than shipping a 404 the copy promises.
 - A second marketing footer — one map, one place for a link to rot.
 
+## Hosts other than the portal
+
+The gateway edge serves three hostnames beyond the portal. Each has exactly one
+job; nothing else is published on it.
+
+| Host | Served by | Contents |
+|---|---|---|
+| `api.zaino.soon.it` | `edge/server.mjs` → LiteLLM/engine | The six model paths above; everything else 404 |
+| `admin.zaino.soon.it` | portal (`/admin`) | Staff console, IP-gated in the app |
+| `app.zaino.soon.it` | Caddy `file_server` | The Zaino AI coding app — a static Next export of the desktop webview, in `/opt/gateway/data/code-app`. No upstream, no Node: the app's backend is a WebSocket the browser dials to the user's own machine (or runner). Published so the desktop client is installable as a PWA. |
+
+`app.zaino.soon.it` is **not** an open execution surface: it serves only the
+static shell. Command execution stays on the user's sidecar, reached over WSS,
+never through this vhost.
+
 ---
 
 ## Rules this file is enforcing

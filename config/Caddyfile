@@ -330,11 +330,66 @@
 	}
 }
 
-# `code.` vhost REMOVED for this host.
-# It proxied to 127.0.0.1:4096, a systemd unit (`opencode-web`) that does
-# not exist on this box. Caddy would attempt ACME for a hostname with no
-# upstream and answer 502 to its allowlist, so the vhost was dropped
-# rather than shipped broken. CODE_DOMAIN is consequently unused.
+# The retired `code.` vhost proxied to 127.0.0.1:4096, a systemd unit
+# (`opencode-web`) that never existed on this box, so it was dropped rather
+# than shipped as a 502. `app.zaino.soon.it` below is its replacement: the
+# Zaino AI desktop webview, exported as a static bundle and served from this
+# host instead of a second process. The sidecar it talks to stays on the
+# user's own machine (or a per-user runner) over WSS — this vhost serves only
+# the shell, never command execution.
+
+# ── Zaino AI coding app (app.zaino.soon.it) ─────────────────────────
+# The static Next export of apps/examples/desktop-app/webview, published to
+# /opt/gateway/data/code-app. No server render, no Node: `output: "export"`
+# means these are plain files. The backend is a WebSocket the browser dials
+# on its own (wss:// to the user's sidecar), not an upstream of this vhost.
+#
+# It is INSTALLABLE (manifest + service worker), so the SW and manifest must
+# not be long-cached or an update would never reach an installed client:
+#   - /sw.js and /manifest.webmanifest: no-store, revalidated each load
+#   - /_next/static/*: content-hashed, so immutable for a year
+#   - everything else: short max-age with revalidation
+{$CADDY_SCHEME:}{$CODE_DOMAIN} {
+	root * /opt/gateway/data/code-app
+	encode zstd gzip
+
+	header {
+		# A coding agent must never be indexed, framed, or reflect a referrer
+		# to a third party.
+		X-Robots-Tag "noindex, nofollow"
+		X-Frame-Options "DENY"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		Permissions-Policy "camera=(), microphone=(self), geolocation=(), payment=()"
+		-Server
+	}
+
+	# Service worker + manifest: always revalidate so a new deploy installs.
+	@nocache path /sw.js /manifest.webmanifest
+	header @nocache Cache-Control "no-store, must-revalidate"
+
+	# Hashed build assets never change under one URL.
+	@immutable path /_next/static/*
+	header @immutable Cache-Control "public, max-age=31536000, immutable"
+
+	# Hashed Next data/route payloads (.txt) are also safe to cache hard.
+	@staticTxt path /_next/*.txt
+	header @staticTxt Cache-Control "public, max-age=31536000, immutable"
+
+	# App shell and icons: short cache, revalidate.
+	@shell not path /_next/static/* /_next/*.txt /sw.js /manifest.webmanifest
+	header @shell Cache-Control "public, max-age=300, must-revalidate"
+
+	file_server {
+		precompressed zstd gzip
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}
 
 # ── Operations console (admin.zaino.soon.it) ────────────────────────
 # The staff-facing Next.js console — suspend accounts, verify D17
