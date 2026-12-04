@@ -55,6 +55,7 @@ const columns = [
     links: [
       { label: 'Privacy Policy', href: '/privacy' },
       { label: 'Terms of Service', href: '/terms' },
+      { label: 'Refund & Cancellation', href: '/refund-policy' },
     ],
   },
 ];
@@ -108,16 +109,16 @@ export default function ZainoFooter() {
           </div>
 
           {/* Link columns */}
-          <nav className="grid grid-cols-2 gap-10 text-sm sm:grid-cols-4 lg:col-span-4">
+          <nav className="grid min-w-0 grid-cols-2 gap-10 text-sm sm:grid-cols-4 lg:col-span-4">
             {columns.map((col) => (
-              <div key={col.title}>
+              <div key={col.title} className="min-w-0">
                 <h3 className="font-semibold text-mkt-ink">{col.title}</h3>
                 <ul className="mt-4 flex flex-col gap-3">
                   {col.links.map((link) => (
                     <li key={link.label}>
                       <a
                         href={link.href}
-                        className="text-mkt-faint transition-colors hover:text-mkt-accent"
+                        className="break-words text-mkt-faint transition-colors hover:text-mkt-accent"
                       >
                         {link.label}
                       </a>
@@ -130,7 +131,7 @@ export default function ZainoFooter() {
         </div>
 
         {/* Bottom bar */}
-        <div className="flex flex-col items-center justify-between gap-3 border-t border-mkt-line pt-6 pb-2 text-xs text-mkt-faint sm:flex-row">
+        <div className="flex flex-col items-center justify-between gap-3 border-t border-mkt-line pt-6 pb-2 text-[13px] text-mkt-faint sm:flex-row">
           <span>© 2026 Zaino AI</span>
           <span className="flex items-center gap-2">
             <span className="size-1.5 rounded-full bg-mkt-accent" />

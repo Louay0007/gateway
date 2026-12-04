@@ -4,11 +4,14 @@ import Link from "next/link";
 import SiteNav from "@/components/marketing/site-nav";
 import ZainoFooter from "@/components/marketing/zaino-footer";
 import FaqSection from "@/components/marketing/faq-section";
+import { FAQ_ITEMS } from "@/lib/content/faq";
+import { faqPageJsonLd, jsonLdScript } from "@/lib/seo/json-ld";
 
 export const metadata: Metadata = {
-  title: "FAQ | Zaino AI",
+  title: "FAQ",
   description:
     "How Zaino bills, what the shared token pool means, which models each plan includes, and how to reach a human.",
+  alternates: { canonical: "/faq" },
 };
 
 /**
@@ -25,6 +28,13 @@ export const metadata: Metadata = {
 export default function FaqPage() {
   return (
     <>
+      {/* FAQPage — the answers, so an answer engine can quote them directly
+          instead of paraphrasing the page. Built from the same FAQ_ITEMS the
+          section renders. */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLdScript(faqPageJsonLd(FAQ_ITEMS)) }}
+      />
       <SiteNav active="FAQ" />
       <main className="pt-16">
         <FaqSection />

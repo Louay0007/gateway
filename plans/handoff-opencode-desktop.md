@@ -9,7 +9,7 @@
 
 `/Users/user/Workspace/opencode` is a **fork of opencode** (the open-source AI
 coding agent) rebranded as the **Zaino AI Agent**. It is a paid desktop client
-for the Zaino gateway — a commercial LLM gateway at `zaino.soon.it`, running at
+for the Zaino gateway — a commercial LLM gateway at `zaino-ai.com`, running at
 **197.5.133.66** in production.
 
 The fork adds a Zaino integration layer on top of upstream opencode:
@@ -250,8 +250,8 @@ find out what before adding to it.
 
 **Runtime check.** The app talks to a live gateway. To exercise it:
 
-- Gateway API: `https://api.zaino.soon.it` — alias-only, `zn-` keys
-- Portal: `https://zaino.soon.it` — a device key is minted by the device-code
+- Gateway API: `https://api.zaino-ai.com` — alias-only, `zn-` keys
+- Portal: `https://zaino-ai.com` — a device key is minted by the device-code
   flow (`POST /api/auth/device` → approve in a browser → poll for the token)
 - A spent pool returns a real 403 with the copy in `outOfTokensMessage`
 

@@ -17,7 +17,7 @@ YOUR EVALUATION ACCESS
   Models     smart, frontier, fable
   Card       Not required
 
-SIGN IN AT https://zaino.soon.it/sign-in
+SIGN IN AT https://zaino-ai.com/sign-in
   Email      {{LOGIN_EMAIL}}
   Password   {{LOGIN_PASSWORD}}
 
@@ -41,7 +41,7 @@ Reply to this email and you'll reach me directly.
 
 Louay Rjili
 Founder, Zaino AI
-https://zaino.soon.it
+https://zaino-ai.com
 ceo-louayrjili@sohabi.app
 
 --

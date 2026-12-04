@@ -11,49 +11,41 @@ import { AnthropicSection, OpenAISection } from "@/components/docs/docs-wire";
 import { CodexSection } from "@/components/docs/docs-codex";
 import { ClaudeCodeSection } from "@/components/docs/docs-claude";
 import { KeysLimitsSection } from "@/components/docs/docs-keys";
+import { MigrationSection } from "@/components/docs/docs-migration";
 import { PUBLIC_BASE_URL } from "@/components/docs/docs-data";
 import { DOCS_GRID, DOCS_SECTIONS, DOCS_WRAP } from "@/components/docs/docs-layout";
 
 /**
  * DocsContent — the shared body for public /docs and /dashboard/docs.
- * Same copy, same snippets, same anchors on both; only the CTA target and
- * canvas tone adapt via `dashboard`.
  *
- * THE GRID. A sticky 13–16rem rail and a content column that takes everything
- * else, inside a 1680px page rail. The content column is `minmax(0,1fr)` for
- * the reason recorded in docs-section.tsx: an `auto` track sizes to the longest
- * code line and grows the page past the viewport.
+ * THE GRID. A sticky rail and one content column inside a 1240px page rail. The
+ * content column is `minmax(0,1fr)` so a long code line scrolls inside its own
+ * block instead of widening the page (docs-section.tsx records the bug that
+ * taught this). Prose caps at DOCS_PROSE (68ch) inside every Section; code and
+ * tables use the full column — the split that lets the page be wide and
+ * readable at once.
  *
- * THE READING COLUMN IS NARROWER THAN THE CONTENT COLUMN, ON PURPOSE. Prose
- * caps at 68ch (DOCS_PROSE, applied inside every Section); code, tables and
- * figures take the column's full width. That split is the whole reason the page
- * can be this wide — a 120-character code line and a 400-character paragraph
- * never share a right edge, which is precisely what the old 1280px grid got
- * wrong in the opposite direction.
- *
- * ONE LIST DRIVES THE RAIL AND THE NUMBERS. `DOCS_SECTIONS` holds the order;
- * the rail renders it and each Section derives its numeral from its own
- * position in it. A section added here gets an anchor, a rail entry and the
- * right number, or it gets none of them — never a stale `index={5}`.
+ * ONE LIST DRIVES THE RAIL. `DOCS_SECTIONS` is the order; the rail renders it.
+ * A section is placed below in the same order, so a reader can work the page
+ * top to bottom and never need the rail.
  */
 export function DocsContent({ dashboard = false }: { dashboard?: boolean }) {
-  const [model, setModel] = React.useState("fast");
+  const [model, setModel] = React.useState("smart");
   const [base, setBase] = React.useState(PUBLIC_BASE_URL);
 
   return (
-    <div>
+    <div className="bg-mkt-bg">
       <DocsHero dashboard={dashboard} />
 
       <div className={DOCS_WRAP}>
         <div className={DOCS_GRID}>
           <DocsRail items={DOCS_SECTIONS} dashboard={dashboard} />
 
-          {/* `gap-14` between sections, `mt-3` inside one. Two values for two
-              different relationships: adjacent topics are separated generously,
-              a heading and its lede are bound tightly. Using one interval for
-              both is what made the old page a single undifferentiated scroll. */}
-          <article className="min-w-0 py-14 sm:py-16">
-            <div className="grid gap-14 sm:gap-16">
+          {/* Sections are separated by generous space, never a rule. `gap-24`
+              is the crafted rhythm the design law asks for: the gap between
+              sections is clearly larger than any gap inside one. */}
+          <article className="min-w-0 py-16 sm:py-20">
+            <div className="grid gap-24 sm:gap-28">
               <Quickstart model={model} setModel={setModel} base={base} setBase={setBase} />
               <ModelsSection />
               <EmbeddingsSection base={base} />
@@ -62,11 +54,10 @@ export function DocsContent({ dashboard = false }: { dashboard?: boolean }) {
               <CodexSection />
               <ClaudeCodeSection />
               <KeysLimitsSection dashboard={dashboard} />
+              <MigrationSection />
             </div>
 
-            <div className="mt-16">
-              <DocsCta dashboard={dashboard} />
-            </div>
+            <DocsCta dashboard={dashboard} />
           </article>
         </div>
       </div>

@@ -7,6 +7,7 @@ export const metadata: Metadata = {
   title: "Terms of Service",
   description:
     "The agreement between you and Zaino AI covering API access, spend ceilings, acceptable use, and D17 payments.",
+  alternates: { canonical: "/terms" },
 };
 
 export default function TermsPage() {
@@ -49,6 +50,8 @@ export default function TermsPage() {
                 model in that plan return a limit-reached error until the next billing period or until
                 you upgrade. Usage is billed monthly in US dollars; Tunisian accounts may pay via D17
                 transfer at La Poste at the published rate. Usage is non-refundable once consumed.
+                Cancellation and refunds are governed by our <a href="/refund-policy"
+                className="text-foreground underline-offset-4 hover:underline">Refund &amp; Cancellation Policy</a>.
               </p>
             </Section>
 

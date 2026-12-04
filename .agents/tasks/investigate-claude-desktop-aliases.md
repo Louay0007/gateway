@@ -101,17 +101,17 @@ Listed in the order they would break, with what breaks.
 
 | Item | Where | Content |
 |---|---|---|
-| `ANTHROPIC_BASE_URL` | `portal/components/docs/docs-data.ts:231-245` (`CLAUDE_ENV`, `CLAUDE_SETTINGS`) | `export ANTHROPIC_BASE_URL="https://api.zaino.soon.it/v1"`, `ANTHROPIC_AUTH_TOKEN="zn-…"`, `ANTHROPIC_MODEL="fast"`; the `~/.claude/settings.json` shape |
+| `ANTHROPIC_BASE_URL` | `portal/components/docs/docs-data.ts:231-245` (`CLAUDE_ENV`, `CLAUDE_SETTINGS`) | `export ANTHROPIC_BASE_URL="https://api.zaino-ai.com/v1"`, `ANTHROPIC_AUTH_TOKEN="zn-…"`, `ANTHROPIC_MODEL="fast"`; the `~/.claude/settings.json` shape |
 | `anthropic-version` | `portal/lib/connect/tools.ts:183-186,333-336` | the proving curl on `/v1/messages` with `x-api-key` + `anthropic-version: 2023-06-01` |
 | Claude Code traps | `portal/lib/connect/tools.ts:189` | `ANTHROPIC_API_KEY` must be empty string, or Claude Code sends it instead of the auth token → 401 |
 | Claude Code integration narrative | `portal/lib/changelog/entries.ts:136-138` | "zaino's Anthropic-compatible API … tool-use, extended thinking, multi-turn" |
 | Anthropic wire format rationale | `docs/opencode-desktop.md:64-70` | `frontier`/`fable` use `@opencode/ai/providers/anthropic-compatible` → `/v1/messages`, because `chat/completions` strips image parts |
 | **Claude Desktop specifically** | — | **Not documented.** `/connect` has a `claude-code` entry (`portal/lib/connect/tools.ts:49-54`) and an `anthropic-python` entry, but **no Claude Desktop entry**. `plans/linkedin-growth.md:510` is marketing copy, not setup docs. |
-| Edge credential behaviour for Anthropic clients | `docs/auth-edge.md:88-96` | `curl -H "Authorization: Bearer zn-…" https://api.zaino.soon.it/v1/models`; both header styles work |
+| Edge credential behaviour for Anthropic clients | `docs/auth-edge.md:88-96` | `curl -H "Authorization: Bearer zn-…" https://api.zaino-ai.com/v1/models`; both header styles work |
 
 ## Conclusions
 
-- **The plumbing is done.** Claude Desktop pointed at `https://api.zaino.soon.it` with a `zn-` key will authenticate, stream, and get `/v1/messages` service today. The only missing piece is the four names.
+- **The plumbing is done.** Claude Desktop pointed at `https://api.zaino-ai.com` with a `zn-` key will authenticate, stream, and get `/v1/messages` service today. The only missing piece is the four names.
 - **`claude-*` must be a gateway-side routing name, not a product alias.** Adding it to `plans.models` / `TIER_ALIASES` / `usage_records` costs a migration, four portal allowlists and six failing tests, and creates a fifth tier in every dashboard. Mapping it in `config/litellm.yaml` costs one YAML block per model and touches no customer-facing surface.
 - **1M is already live and already advertised on `/v1/models`.** The only gateway-side number that would actually stop a 1M-token request is Caddy's 10 MB body cap. Claude Desktop's own 200k assumption is not fixable from here.
 
@@ -144,13 +144,13 @@ Not implemented; the commands below are what a coder would run.
 2. `cd portal && npx vitest run tests/pricing-consistency.test.ts` — passes with the `reconcile.sh` entry, fails without it (this is the regression guard).
 3. `make deploy HOST=gateway@<VPS_IP>` then, with a real key:
    ```
-   curl -sS https://api.zaino.soon.it/v1/messages \
+   curl -sS https://api.zaino-ai.com/v1/messages \
      -H "x-api-key: zn-…" -H "anthropic-version: 2023-06-01" \
      -H "Content-Type: application/json" \
      -d '{"model":"claude-fast","max_tokens":8,"messages":[{"role":"user","content":"reply with: ok"}]}'
    ```
    Expect `200` and `"model":"claude-fast"` or `"model":"haiku-5.5"` in the body.
-4. `curl -sS https://api.zaino.soon.it/v1/models -H "Authorization: Bearer zn-…"` — confirm the `claude-*` entries carry `max_input_tokens: 1048576` and `max_output_tokens: 65536`.
+4. `curl -sS https://api.zaino-ai.com/v1/models -H "Authorization: Bearer zn-…"` — confirm the `claude-*` entries carry `max_input_tokens: 1048576` and `max_output_tokens: 65536`.
 5. After one request, confirm the ledger still reads `fast`: `make report USER=<slug> DAYS=1`, and `cd portal && npx vitest run tests/pricing-alias.test.ts` (asserts `toAlias` is idempotent on the four tier aliases).
 
 ## Open questions the investigation could not settle from the repo

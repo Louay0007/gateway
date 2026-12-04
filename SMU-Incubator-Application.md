@@ -402,8 +402,8 @@ it:
 ### Public hosting
 
 All three links must resolve without a login. A Google Drive folder with
-"anyone with the link" is fine. `zaino.soon.it` is live (200) and
-`api.zaino.soon.it/v1/models` correctly returns 401 — that is a feature, and worth
+"anyone with the link" is fine. `zaino-ai.com` is live (200) and
+`api.zaino-ai.com/v1/models` correctly returns 401 — that is a feature, and worth
 saying if asked.
 
 ---

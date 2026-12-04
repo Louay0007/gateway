@@ -338,12 +338,12 @@ matters more than which mailbox is nicer. But the two problems with it are real:
 
 1. The domain is `sohabi.app`, not `zaino`. On a *government* form about Zaino,
    a mismatched domain invites the question of whether Zaino is a real entity.
-   **But `zaino.soon.it` cannot send mail as it stands** (checked 19 Nov 2026):
+   **But `zaino-ai.com` cannot send mail as it stands** (checked 19 Nov 2026):
    the subdomain has no MX record, and `soon.it` publishes `v=spf1 -all`, which
    authorizes *no* sender at all. Creating the mailbox is not a DNS-only change —
    it needs a real mailbox on a provider plus SPF/DKIM/DMARC for the subdomain.
    For this filing, use `ceo-louayrjili@sohabi.app`, which has MX, SPF and DKIM
-   live, and state the website as `zaino.soon.it` separately.
+   live, and state the website as `zaino-ai.com` separately.
 2. **Location must be Rades Meliane**, not Tunis. Rades Meliane is in Ben Arous.
    The form asks where you physically are; answer accurately.
 
@@ -394,7 +394,7 @@ Objet : Pré-label Startup Act — Zaino AI (pré-immatriculation)
 > Louay Rjili
 > Fondateur, Zaino AI
 > ceo-louayrjili@sohabi.app · +216 24 267 363
-> zaino.soon.it
+> zaino-ai.com
 
 Three questions is the maximum for a reply. Question 1 is the one that decides
 whether you file now or wait — it is worth leading with inside the body.
@@ -424,7 +424,7 @@ Paste-ready. Verified against live infrastructure on 17 Nov 2026.
 |---|---|
 | **Nom du projet** | `Zaino AI` |
 | **Description (< 25 mots)** | `Zaino AI est une passerelle API par abonnement donnant aux développeurs tunisiens accès aux modèles d'IA de pointe, avec un paiement local en dinars.` (24 mots) |
-| **Lien site web** | `https://zaino.soon.it` |
+| **Lien site web** | `https://zaino-ai.com` |
 | **Industrie** | Technologies de l'information / Logiciel |
 | **Secteur d'activité** | TIC — services numériques / SaaS |
 | **Type de Technologie** | SaaS / Cloud / API |
@@ -449,8 +449,8 @@ the Label. Both are blocked on incorporation anyway, so the current sequence is
 consistent — but know that this field is the one place where a later equity
 decision can cost you the Label.
 
-Website check: `https://zaino.soon.it` → **200**, title *« Zaino AI — One API for
-Every Model »*. `https://api.zaino.soon.it/v1/models` → **401**, i.e. the auth
+Website check: `https://zaino-ai.com` → **200**, title *« Zaino AI — One API for
+Every Model »*. `https://api.zaino-ai.com/v1/models` → **401**, i.e. the auth
 wall is live and refusing anonymous calls. Both are demonstrable if asked.
 
 ---

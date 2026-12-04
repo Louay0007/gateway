@@ -60,10 +60,10 @@ honest pick.
 
 **One thing to think about before you submit.** Your email is on
 `sohabi.app`, but the product you are applying about is Zaino, and you own
-`zaino.soon.it`. A reviewer will notice the mismatch and wonder whether Zaino
+`zaino-ai.com`. A reviewer will notice the mismatch and wonder whether Zaino
 is a real thing or a side project of another company.
 
-If you can create `louay@zaino.soon.it` (or `ceo@zaino.soon.it`) in the next
+If you can create `louay@zaino-ai.com` (or `ceo@zaino-ai.com`) in the next
 few minutes, use it — you already control the domain, so it is a five-minute
 DNS/mailbox change, and it makes the application internally consistent. If that
 is not quick, send from `sohabi.app` as planned; it will not sink the

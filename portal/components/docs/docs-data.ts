@@ -19,7 +19,7 @@
  * table, because a docs page that contradicts `GET /v1/models` is how a
  * developer decides not to trust the meter.
  */
-export const PUBLIC_BASE_URL = "https://api.zaino.soon.it/v1";
+export const PUBLIC_BASE_URL = "https://api.zaino-ai.com/v1";
 
 export const CONTEXT_WINDOW = 1048576;
 export const MAX_OUTPUT_TOKENS = 65536;

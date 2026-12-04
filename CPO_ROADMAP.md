@@ -148,7 +148,7 @@ reaches anyone.
 
 ### 13. Mobile app pointed at us
 `mobile-app/zaino` is live on Play Store (`com.zainoai.app`) and App Store
-(`id6749840287`) and contains **no reference to `zaino.soon.it`**. Add a
+(`id6749840287`) and contains **no reference to `zaino-ai.com`**. Add a
 one-tap "Zaino" preset — base URL, `zn-` key, tier picker. Cheapest
 acquisition loop we own and it is disconnected.
 

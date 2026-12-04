@@ -31,7 +31,7 @@
 
 /** The page rail. Full width up to 1680px, generous gutters after that. */
 export const DOCS_WRAP =
-  "mx-auto w-full max-w-[1680px] px-5 sm:px-8 lg:px-12";
+  "mx-auto w-full max-w-[1240px] px-5 sm:px-8 lg:px-10";
 
 /** The reading measure. Anything a person reads line by line caps here. */
 export const DOCS_PROSE = "max-w-[68ch]";
@@ -86,7 +86,7 @@ export const DOCS_RULE = "border-t border-border";
  * separate `labels` record, while each section declared its id and its
  * `index={n}` by hand in seven files. Adding a section meant editing three
  * places, and forgetting one produced either a rail link that silently went
- * nowhere or — worse, because it is invisible — two sections numbered `05`
+ * nowhere or — worse, because it is invisible — two sections sharing a number
  * while the rail counted seven. Here the order IS the data: `sectionNumber()`
  * derives the numeral from a section's position, and the rail derives its
  * whole list from the same array.
@@ -105,6 +105,7 @@ export const DOCS_SECTIONS = [
   { id: "codex", label: "Codex" },
   { id: "claude-code", label: "Claude Code" },
   { id: "keys", label: "Keys & limits" },
+  { id: "migration", label: "Migrating the base URL" },
 ] as const;
 
 export interface DocsSectionItem {

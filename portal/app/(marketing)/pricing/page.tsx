@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import SiteNav from "@/components/marketing/site-nav";
+import { breadcrumbJsonLd, jsonLdScript } from "@/lib/seo/json-ld";
 import ZainoFooter from "@/components/marketing/zaino-footer";
 import { PricingPlans } from "@/components/marketing/pricing-plans";
 import { PricingFaq } from "@/components/marketing/pricing-faq";
@@ -9,7 +10,7 @@ import { PricingProof } from "@/components/marketing/pricing-proof";
 import { currentUser } from "@/lib/auth/authorize";
 
 export const metadata: Metadata = {
-  title: "Pricing Plans",
+  title: "Pricing",
   description:
     "Monthly plans with one shared token pool, priced in US dollars or Tunisian dinars. No per-model ceiling, failed requests never billed.",
   alternates: { canonical: "/pricing" },
@@ -50,6 +51,15 @@ export default async function PricingPage() {
 
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLdScript(
+          breadcrumbJsonLd([
+            { name: "Home", path: "/" },
+            { name: "Pricing", path: "/pricing" },
+          ]),
+        ) }}
+      />
       <SiteNav active="Pricing" />
       <main className="pt-16">
         <header className="relative overflow-hidden border-b border-border bg-background">

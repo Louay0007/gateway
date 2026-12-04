@@ -17,7 +17,6 @@ export function KeysLimitsSection({ dashboard = false }: { dashboard?: boolean }
   return (
     <Section
       id="keys"
-      kicker="Operate"
       title="Keys, headers, and limits"
       body={
         <>
@@ -33,7 +32,7 @@ export function KeysLimitsSection({ dashboard = false }: { dashboard?: boolean }
           a request fail?" — so they share a row on wide screens. */}
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-8 lg:grid-cols-2">
         <div className="min-w-0">
-          <h3 className="flex items-center gap-2 text-[0.6875rem] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
+          <h3 className="flex items-center gap-2 text-[0.8125rem] font-medium text-muted-foreground">
             <ShieldCheck className="size-3.5" aria-hidden />
             Auth headers
           </h3>
@@ -43,14 +42,14 @@ export function KeysLimitsSection({ dashboard = false }: { dashboard?: boolean }
             filename="auth"
             code={`Authorization: Bearer zn-…   # preferred\nx-api-key: zn-…              # equivalent`}
           />
-          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+          <p className="mt-2 text-[0.9375rem] leading-relaxed text-foreground/70">
             Both styles authenticate. Never log, commit, or embed a key in
             client-side code.
           </p>
         </div>
 
         <div className="min-w-0">
-          <h3 className="text-[0.6875rem] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
+          <h3 className="text-[0.8125rem] font-medium text-muted-foreground">
             When a call is refused
           </h3>
           <table className="mt-1 w-full border-collapse text-left text-sm">
@@ -62,11 +61,11 @@ export function KeysLimitsSection({ dashboard = false }: { dashboard?: boolean }
                 ["429", "Budget, RPM, or TPM ceiling hit"],
                 ["402", "No live subscription (dashboard)"],
               ].map(([code, meaning]) => (
-                <tr key={code} className="border-b border-border last:border-0">
+                <tr key={code} className="">
                   <th scope="row" className="w-16 py-2.5 align-top">
                     <code className="font-mono text-[13px] font-semibold text-foreground">{code}</code>
                   </th>
-                  <td className="py-2.5 align-top text-[0.8125rem] leading-relaxed text-muted-foreground">
+                  <td className="py-2.5 align-top text-[0.9375rem] leading-relaxed text-foreground/75">
                     {meaning}
                   </td>
                 </tr>
@@ -79,39 +78,39 @@ export function KeysLimitsSection({ dashboard = false }: { dashboard?: boolean }
       {/* The pool. Its own block, not a card: it is a definition followed by
           the evidence for it, and a border around both would separate them
           from each other less clearly than the rule above already does. */}
-      <div className="min-w-0 border-t border-border pt-6">
+      <div className="min-w-0 pt-2">
         <h3 className="text-sm font-medium text-foreground">One shared token pool</h3>
         <p className="mt-2 max-w-[68ch] text-sm leading-relaxed text-muted-foreground">{POOL_NOTE}</p>
 
-        <div className="mt-4 min-w-0 overflow-x-auto rounded-xl border border-border">
+        <div className="mt-4 min-w-0 overflow-x-auto rounded-xl bg-mkt-surface">
           <table className="w-full min-w-[34rem] border-collapse text-left text-sm">
             <caption className="sr-only">
               Each plan&apos;s monthly token pool, the models it can be spent on,
               and how many API keys the plan allows.
             </caption>
             <thead>
-              <tr className="border-b border-border bg-muted/50">
-                <th scope="col" className="px-4 py-2.5 text-[0.6875rem] font-semibold tracking-[0.1em] text-muted-foreground uppercase">
+              <tr className="bg-black/[0.03]">
+                <th scope="col" className="px-4 py-2.5 text-[0.8125rem] font-medium text-muted-foreground">
                   Plan
                 </th>
-                <th scope="col" className="px-4 py-2.5 text-[0.6875rem] font-semibold tracking-[0.1em] text-muted-foreground uppercase">
+                <th scope="col" className="px-4 py-2.5 text-[0.8125rem] font-medium text-muted-foreground">
                   Pool / month
                 </th>
-                <th scope="col" className="px-4 py-2.5 text-[0.6875rem] font-semibold tracking-[0.1em] text-muted-foreground uppercase">
+                <th scope="col" className="px-4 py-2.5 text-[0.8125rem] font-medium text-muted-foreground">
                   Spendable on
                 </th>
-                <th scope="col" className="px-4 py-2.5 text-right text-[0.6875rem] font-semibold tracking-[0.1em] text-muted-foreground uppercase">
+                <th scope="col" className="px-4 py-2.5 text-right text-[0.8125rem] font-medium text-muted-foreground">
                   Keys
                 </th>
               </tr>
             </thead>
             <tbody>
               {POOL_PLANS.map((plan) => (
-                <tr key={plan.code} className="border-b border-border last:border-0">
+                <tr key={plan.code} className="">
                   <th scope="row" className="px-4 py-3 align-middle font-medium text-foreground">
                     {plan.label}
                   </th>
-                  <td className="px-4 py-3 align-middle font-mono text-[13px] tabular-nums text-foreground">
+                  <td className="px-4 py-3 align-middle text-[13px] tabular-nums text-foreground">
                     {plan.tokensLabel}
                   </td>
                   <td className="px-4 py-3 align-middle text-[0.8125rem] text-muted-foreground">
@@ -125,7 +124,7 @@ export function KeysLimitsSection({ dashboard = false }: { dashboard?: boolean }
                       ))}
                     </span>
                   </td>
-                  <td className="px-4 py-3 align-middle text-right font-mono text-[13px] tabular-nums text-muted-foreground">
+                  <td className="px-4 py-3 align-middle text-right text-[13px] tabular-nums text-muted-foreground">
                     {plan.maxKeys}
                   </td>
                 </tr>
@@ -134,7 +133,7 @@ export function KeysLimitsSection({ dashboard = false }: { dashboard?: boolean }
           </table>
         </div>
 
-        <p className="mt-3 max-w-[68ch] text-xs leading-relaxed text-muted-foreground">
+        <p className="mt-3 max-w-[68ch] text-[0.9375rem] leading-relaxed text-foreground/70">
           Usage is summed over the billing period, not per day, and not per
           model. Cache reads and writes count toward the same pool. Failed
           requests are never billed.

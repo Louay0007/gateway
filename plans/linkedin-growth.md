@@ -213,7 +213,7 @@ Concrètement :
 
 Essai de 3 jours, sans carte.
 
-zaino.soon.it
+zaino-ai.com
 ```
 
 **EN — 1,276 / 2,600 characters.** Post this as the secondary language
@@ -240,7 +240,7 @@ Concretely:
 
 3-day trial, no card.
 
-zaino.soon.it
+zaino-ai.com
 ```
 
 ### 3.4 Featured section — three items, not five
@@ -249,8 +249,8 @@ Featured is the only place a visitor can click something without scrolling.
 Three strong items beat five, because the fourth and fifth never get seen.
 
 1. **The pitch deck** as a PDF document (§9) — it is already a LinkedIn-native format
-2. **`zaino.soon.it/pricing`** — the commercial answer, with the trial
-3. **`zaino.soon.it/docs`** — the developer answer, "configs that actually work"
+2. **`zaino-ai.com/pricing`** — the commercial answer, with the trial
+3. **`zaino-ai.com/docs`** — the developer answer, "configs that actually work"
 
 The changelog and the postmortem carousel go in later, once the changelog is
 actually current (`changelog-content.tsx` stops at 26 October — fix that
@@ -304,7 +304,7 @@ Virement D17 (La Poste Tunisienne) en Tunisie, facture sur demande ailleurs. Il 
 
 Essai de 3 jours, sans carte.
 
-zaino.soon.it
+zaino-ai.com
 ```
 
 | Field | Now | Set to |
@@ -316,7 +316,7 @@ zaino.soon.it
 | Headquarters | — | Tunis, Tunisia |
 | Type | — | Privately Held |
 | Specialties | — | LLM gateway, API, Claude, OpenAI, developer tools, metering, Rust |
-| Website | — | `zaino.soon.it` |
+| Website | — | `zaino-ai.com` |
 | Custom button | — | "Visiter le site" → `/pricing` |
 | Logo | set | keep — it already reads at 32px |
 | Cover | — | one dark banner, pitch in large type, same file as the personal profile |
@@ -435,7 +435,7 @@ Slide copy (one idea each):
 5. `Remis à zéro à minuit, heure de Tunis.` — `Pas de fenêtre glissante. Pas de reset sur demande.`
 6. `Un jour lourd ne détruit pas le mois.` — `Le lendemain repart à 100M.`
 7. `Comment on peut se le permettre :` — `Notre coût amont est fixe. Le vôtre devient prévisible.`
-8. `Une clé. Deux formats. 3 jours d'essai.` — `zaino.soon.it`
+8. `Une clé. Deux formats. 3 jours d'essai.` — `zaino-ai.com`
 
 Caption:
 
@@ -511,8 +511,8 @@ comparer. Il existe maintenant.
 
 Le même code, deux fournisseurs d'API.
 
-  OpenAI SDK    →  base_url: zaino.soon.it/v1
-  Anthropic SDK →  base_url: zaino.soon.it
+  OpenAI SDK    →  base_url: zaino-ai.com/v1
+  Anthropic SDK →  base_url: zaino-ai.com
 
 Pas de SDK intermédiaire. Pas de traduction à maintenir. Vos 40 lignes
 existantes fonctionnent, la clé change et rien d'autre.
@@ -627,7 +627,7 @@ Un flux n'est pas un document. Ne le compressez pas.
 
 Trois lignes pour brancher Claude Code :
 
-  export ANTHROPIC_BASE_URL="https://api.zaino.soon.it"
+  export ANTHROPIC_BASE_URL="https://api.zaino-ai.com"
   export ANTHROPIC_AUTH_TOKEN="zn-..."
   export ANTHROPIC_API_KEY=""      ← vide, et c'est important
 
@@ -680,7 +680,7 @@ croire à un agent que le modèle a répondu.
 5. `Donc nous donnons 100M tokens/jour.`
 6. `Un concurrent qui copie paie chaque token donné.`
 7. `C'est un avantage structurel, pas une promo.`
-8. `Une clé. Deux formats. zaino.soon.it`
+8. `Une clé. Deux formats. zaino-ai.com`
 
 Caption:
 
@@ -1011,7 +1011,7 @@ section. Same content.
 
 > # Zaino
 > ### Une clé. L'API Claude + OpenAI. 100M tokens par jour.
-> `zaino.soon.it`
+> `zaino-ai.com`
 
 ---
 
@@ -1116,7 +1116,7 @@ section. Same content.
 
 > ### Trois jours. Sans carte.
 >
-> `zaino.soon.it/pricing`
+> `zaino-ai.com/pricing`
 >
 > Ou écrivez-moi ici — je réponds moi-même.
 

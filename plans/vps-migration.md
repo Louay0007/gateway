@@ -725,8 +725,8 @@ Point Uptime Kuma at the *old* host first, so it proves itself before cutover.
 Run against the **new box's IP** with `--resolve`, not DNS:
 
 ```bash
-curl -sS --resolve api.zaino.soon.it:443:<NEW_IP> https://api.zaino.soon.it/health/liveliness
-curl -sS --resolve zaino.soon.it:443:<NEW_IP>    https://zaino.soon.it/api/health
+curl -sS --resolve api.zaino-ai.com:443:<NEW_IP> https://api.zaino-ai.com/health/liveliness
+curl -sS --resolve zaino-ai.com:443:<NEW_IP>    https://zaino-ai.com/api/health
 ```
 
 Gates, all must pass:

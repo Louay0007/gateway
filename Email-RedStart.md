@@ -34,7 +34,7 @@ Bien cordialement,
 Louay Rjili
 Fondateur, Zaino AI
 ceo-louayrjili@sohabi.app · +216 24 267 363
-zaino.soon.it
+zaino-ai.com
 
 ---
 

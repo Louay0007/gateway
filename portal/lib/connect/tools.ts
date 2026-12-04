@@ -162,7 +162,7 @@ export interface ToolSnippet {
  */
 export function snippetFor(tool: ToolId, model: string, key: string): ToolSnippet {
   const k = key || "zn-…";
-  const base = PUBLIC_BASE_URL; // https://api.zaino.soon.it/v1
+  const base = PUBLIC_BASE_URL; // https://api.zaino-ai.com/v1
   // The Anthropic wire format is served at the origin, without /v1.
   const anthropicBase = base.replace(/\/v1\/?$/, "");
 

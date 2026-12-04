@@ -39,8 +39,8 @@ interface Demo {
   html: string;
 }
 
-const HOUR_LINK = 'https://zaino.soon.it/verify-email?token=demo-token-abc123';
-const MIN_LINK = 'https://zaino.soon.it/reset-password?token=demo-token-xyz789';
+const HOUR_LINK = 'https://zaino-ai.com/verify-email?token=demo-token-abc123';
+const MIN_LINK = 'https://zaino-ai.com/reset-password?token=demo-token-xyz789';
 
 const demos: Demo[] = [
   {

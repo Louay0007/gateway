@@ -3,7 +3,7 @@
  *
  * WHY THIS EXISTS. `portal/lib/chat/identity.ts` already answers "what model
  * are you?" correctly, but only for the portal's own chat and playground. The
- * gateway's PUBLIC API — `api.zaino.soon.it`, the surface a customer integrates
+ * gateway's PUBLIC API — `api.zaino-ai.com`, the surface a customer integrates
  * against — had no identity layer at all. Measured on the live box
  * (2026-11-27), every tier through the edge with no system prompt:
  *

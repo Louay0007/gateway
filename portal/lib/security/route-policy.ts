@@ -186,12 +186,23 @@ export const PUBLIC_PAGES: readonly string[] = [
   // file with no effect.
   '/robots.txt',
   '/sitemap.xml',
+  // The rest of the crawler/social surface has to be fetchable by a bot with
+  // no cookie: a manifest, the OG/Twitter share images, and Next's hashed
+  // metadata routes. These still pass THROUGH the proxy (see the matcher),
+  // so omitting them here sent Googlebot, Slack and a PWA install to
+  // /sign-in — an unfurl with no picture and a manifest that 307s.
+  '/manifest.webmanifest',
+  '/opengraph-image',
+  '/twitter-image',
+  '/icon',
+  '/apple-icon',
   '/download',
   '/faq',
   '/contact',
   '/status',
   '/privacy',
   '/terms',
+  '/refund-policy',
   '/sign-in',
   '/sign-up',
   '/reset-password',
@@ -213,6 +224,14 @@ export const PUBLIC_PAGES: readonly string[] = [
 export function isPublicPage(pathname: string): boolean {
   if (pathname === '/') return true;
   return PUBLIC_PAGES.some(
-    (base) => base !== '/' && (pathname === base || pathname.startsWith(`${base}/`)),
+    (base) =>
+      base !== '/' &&
+      (pathname === base ||
+        pathname.startsWith(`${base}/`) ||
+        // A metadata route also answers with a file extension and an optional
+        // Next cache-busting hash: `/opengraph-image.png`, `/opengraph-image.png?x`.
+        // Those are the same public file, so match on the extension-free stem.
+        pathname === `${base}.png` ||
+        pathname === `${base}.json`),
   );
 }

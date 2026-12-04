@@ -10,6 +10,7 @@ export const metadata: Metadata = {
   // Advertise the feed so a reader (or a browser) discovers it without
   // being told the URL. This is the whole point of a changelog with RSS.
   alternates: {
+    canonical: '/changelog',
     types: {
       'application/rss+xml': '/changelog.xml',
     },

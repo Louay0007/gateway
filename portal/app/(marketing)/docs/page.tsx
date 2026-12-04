@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import SiteNav from '@/components/marketing/site-nav';
+import { breadcrumbJsonLd, jsonLdScript } from '@/lib/seo/json-ld';
 import ZainoFooter from "@/components/marketing/zaino-footer";
 import { DocsContent } from "@/components/docs/docs-content";
 
@@ -16,6 +17,7 @@ export const metadata: Metadata = {
   title: "API Documentation",
   description:
     "First request in two minutes: OpenAI- and Anthropic-compatible snippets, the three model tiers, and exact Codex and Claude Code configs for Zaino.",
+  alternates: { canonical: "/docs" },
 };
 
 /**
@@ -26,6 +28,15 @@ export const metadata: Metadata = {
 export default function DocsPage() {
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLdScript(
+          breadcrumbJsonLd([
+            { name: "Home", path: "/" },
+            { name: "Docs", path: "/docs" },
+          ]),
+        ) }}
+      />
       <SiteNav />
       <main>
         <DocsContent />

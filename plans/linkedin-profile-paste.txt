@@ -37,7 +37,7 @@ Concrètement :
 
 Essai de 3 jours, sans carte.
 
-zaino.soon.it
+zaino-ai.com
 
 
 ================================================================
@@ -45,7 +45,7 @@ zaino.soon.it
 ================================================================
 
 Location:     Tunis, Tunisia
-Website:      zaino.soon.it   (label: Zaino AI)
+Website:      zaino-ai.com   (label: Zaino AI)
 Public URL:   linkedin.com/in/zaino-ai-4a196a449
               → change to /in/zaino-ai  if available
 
@@ -60,7 +60,7 @@ Dark ground (#0A0A0F). Left 2/3 in large white type:
     Une clé.
     100M tokens par jour.
 
-Right side: zaino.soon.it in violet (#7C5CFF), small.
+Right side: zaino-ai.com in violet (#7C5CFF), small.
 No robots. No brains. No handshakes. No gradient except one.
 
 
@@ -69,18 +69,18 @@ No robots. No brains. No handshakes. No gradient except one.
 Where: profile → Add section → Featured → Add a link
 ================================================================
 
-1.  zaino.soon.it/pricing
+1.  zaino-ai.com/pricing
     Title:  Trois jours, sans carte
     Desc:   Starter 50 DT · Pro 90 DT · 100M tokens/jour
 
-2.  zaino.soon.it/docs
+2.  zaino-ai.com/docs
     Title:  Configs Claude Code et Codex qui marchent
     Desc:   Deux formats natifs. Les pièges documentés.
 
 3.  The pitch deck PDF (plans/linkedin-growth.md §9)
     Title:  Zaino — une clé, deux API, 100M tokens/jour
 
-Do NOT feature zaino.soon.it/changelog yet.
+Do NOT feature zaino-ai.com/changelog yet.
 It stops at 26 October. Feature it once it is current.
 
 
@@ -115,7 +115,7 @@ Until then, paste §3.6 of plans/linkedin-growth.md by hand:
   About:   1,981 / 2,000 characters — copy it from §3.6, do not retype.
   Industry: Software Development   Size: 1–10
   HQ: Tunis, Tunisia   Type: Privately Held
-  Website: zaino.soon.it   Button: Visiter le site → /pricing
+  Website: zaino-ai.com   Button: Visiter le site → /pricing
   Specialties: LLM gateway, API, Claude, OpenAI, developer tools,
                metering, Rust
   Language: French primary

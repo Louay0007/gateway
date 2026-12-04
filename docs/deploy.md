@@ -9,7 +9,7 @@ self-hosted runner that lives on the production box itself. There is no
 
 | | |
 |---|---|
-| Host | production box `event-toolbox-db`, `197.5.133.66` (`zaino.soon.it`, `api.zaino.soon.it`) |
+| Host | production box `event-toolbox-db`, `197.5.133.66` (`zaino-ai.com`, `api.zaino-ai.com`) |
 | Project root | `/opt/gateway` — owned by `ubuntu`, checked out on `main` |
 | Runner | `/opt/actions-runner`, systemd unit `actions.runner.Louay0007-gateway.gateway-db-prod` |
 | Runner label | `gateway-new` — carried ONLY by that runner |

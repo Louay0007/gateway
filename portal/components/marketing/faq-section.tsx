@@ -5,60 +5,11 @@ import gsap from 'gsap';
 import { ChevronDown } from 'lucide-react';
 import { Ambient } from "@/components/marketing/ambient";
 import { Button } from "@/components/ui/button";
+import { FAQ_ITEMS } from "@/lib/content/faq";
 
-interface FaqItem {
-  question: string;
-  answer: string;
-}
-
-const faqItems: FaqItem[] = [
-  {
-    question: 'What is Zaino AI?',
-    answer:
-      'Zaino AI is an LLM gateway for developers and teams in Tunisia and beyond. It gives you one API key and one shared token pool per plan, speaking the OpenAI and Anthropic wire formats natively so your existing tools work unchanged. Pricing is predictable, in local currency, with D17 payment support.',
-  },
-  {
-    question: 'How does usage-based billing work?',
-    answer:
-      'Each plan includes one pool of blended tokens per month, spendable on any model the plan covers — there is no per-model cap. A blended token is not a raw token: a cached re-read costs a tenth of one, an output token costs five, and the tier you use scales it (smart is the unit, frontier five times it). So a long conversation costs far less than its raw prompt size suggests, and a frontier call costs more than a smart one. Only successful inference calls are metered; failures never consume quota. Per-minute request limits apply and are listed on each plan.'
-  },
-  {
-    question: 'What happens when I reach my monthly token budget?',
-    answer:
-      'Your allowance is one shared pool with no per-model limit: a heavy month on one model still leaves the rest spendable on another. When the pool is spent, every model on the plan returns a clear "out of tokens for this period" error until the plan renews — or you upgrade for more allowance immediately.',
-  },
-  {
-    question: 'Who provides the models behind Zaino?',
-    answer:
-      "Zaino is an independent gateway built on Anthropic- and OpenAI-compatible wire formats. Compatibility means your existing SDKs and tools work unchanged against us — it does not imply any partnership with, endorsement by, or affiliation with those vendors, and we do not claim one. What we are responsible for is the layer you actually touch: the key, the quota, the meter and the billing.",
-  },
-
-  {
-    question: 'Which models are available?',
-    answer:
-      'Availability depends on your plan. Starter covers fast and smart. Pro adds frontier and fable, plus more API keys. Every model you are entitled to is served at full capability — no throttled variant, no smaller context window.',
-  },
-  {
-    question: 'Can I switch plans or cancel anytime?',
-    answer:
-      'Absolutely. You can upgrade, downgrade, or cancel your subscription at any time from your dashboard. Upgrades take effect immediately with prorated billing. Downgrades and cancellations apply at the end of your current billing cycle. There are no lock-in contracts or hidden fees.',
-  },
-  {
-    question: 'Is my data secure and private?',
-    answer:
-      'Every request is TLS-encrypted end to end, and we do not log prompt or response bodies: LiteLLM is configured with store_prompts_in_spend_logs off, so the spend ledger records token counts and cost, never content. We do not train on your data. The full policy is at /privacy.',
-  },
-  {
-    question: 'Can I sign in with Google or GitHub instead of a password?',
-    answer:
-      'Yes, when those providers are enabled on this deployment. Signing in with a provider you already use skips the password entirely, and if the address it returns has been verified by that provider it is matched to your existing account rather than creating a second one. Nothing is linked on an unverified address, and a provider email that differs from your account email never replaces it. You can keep using a password at any time — the two methods work side by side and neither is ever required.',
-  },
-  {
-    question: 'Why was I asked to confirm my email after signing in with a provider?',
-    answer:
-      'Because not every provider verifies the address it hands us. GitHub, for example, does not verify addresses it does not own. When the address was not verified by the provider, we create the account but require our own confirmation link before it can create keys, start a checkout, use chat, or redeem a trial. That is deliberate: those actions either cost real money or spend real tokens, and we will not spend them on an address nobody has proven they can receive mail at.',
-  },
-];
+// The answers live in `@/lib/content/faq` so the /faq page can build FAQPage
+// structured data from the identical text. Rendering reads that one array.
+const faqItems = FAQ_ITEMS;
 
 export default function FaqSection() {
   const containerRef = useRef<HTMLDivElement>(null);

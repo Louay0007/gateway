@@ -1,6 +1,6 @@
 # Zaino gateway — performance audit
 
-Endpoint audited: `https://api.zaino.soon.it` (15.224.52.176, AWS eu-west-3 Paris)
+Endpoint audited: `https://api.zaino-ai.com` (15.224.52.176, AWS eu-west-3 Paris)
 Upstream: `https://aipilot-weld.vercel.app/v1` (Vercel edge)
 Method: live measurement against production, plus paired A/B against the upstream
 directly so gateway cost is separated from inference cost. Dates: Nov 2, 2026.

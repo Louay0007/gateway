@@ -45,8 +45,8 @@ Measured on 17 Nov 2026 by running the test suite and reading the migrations.
 | Database tables | 36 |
 | API routes | 71 |
 | Pages | 41 |
-| Live product | `https://zaino.soon.it` → HTTP 200 |
-| API auth wall | `https://api.zaino.soon.it/v1/models` → HTTP 401 |
+| Live product | `https://zaino-ai.com` → HTTP 200 |
+| API auth wall | `https://api.zaino-ai.com/v1/models` → HTTP 401 |
 
 **Pricing (authoritative):**
 

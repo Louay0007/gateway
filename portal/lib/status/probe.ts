@@ -108,7 +108,7 @@ export async function probeAll(): Promise<ComponentStatus[]> {
     {
       id: 'api',
       name: 'API gateway',
-      what: 'api.zaino.soon.it — inference, auth and metering',
+      what: 'api.zaino-ai.com — inference, auth and metering',
       state: stateOf(gateway.history, gateway.medianMs),
       latencyMs: gateway.medianMs,
       history: gateway.history,
@@ -116,7 +116,7 @@ export async function probeAll(): Promise<ComponentStatus[]> {
     {
       id: 'portal',
       name: 'Portal',
-      what: 'zaino.soon.it — dashboard, checkout and docs',
+      what: 'zaino-ai.com — dashboard, checkout and docs',
       state: stateOf(database.history, database.medianMs),
       latencyMs: database.medianMs,
       history: database.history,

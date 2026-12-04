@@ -11,9 +11,12 @@ import CTA from '@/components/shadcn-space/blocks/cta-01/cta';
 import ZainoFooter from '@/components/marketing/zaino-footer';
 
 export const metadata: Metadata = {
-  title: 'Zaino AI — One API for Every Model',
+  // absolute: the homepage IS the brand line; the root template would
+  // otherwise append "| Zaino AI" to a title that already ends with it.
+  title: { absolute: 'Zaino AI — One API for Every Model' },
   description:
     'OpenAI- and Anthropic-compatible endpoints with spend ceilings, instant keys, and D17 payment.',
+  alternates: { canonical: "/" },
 };
 
 const logos = [

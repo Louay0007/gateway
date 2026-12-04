@@ -71,14 +71,14 @@ Nothing below works until these exist.
 4. **Credentials → Create OAuth client ID → Web application.**
    Authorised redirect URIs (exact, no trailing slash):
    ```
-   https://zaino.soon.it/api/auth/callback/google
+   https://zaino-ai.com/api/auth/callback/google
    http://localhost:3000/api/auth/callback/google
    ```
 
 ### 1.2 GitHub
 
 1. **Settings → Developer settings → OAuth Apps → New OAuth App.**
-2. Callback URL: `https://zaino.soon.it/api/auth/callback/github`
+2. Callback URL: `https://zaino-ai.com/api/auth/callback/github`
    (one URL per app — create a second OAuth App for localhost).
 3. Scope: `read:user user:email` — **`user:email` is required** to read a
    private primary address. Without it you get `null` email and cannot link.

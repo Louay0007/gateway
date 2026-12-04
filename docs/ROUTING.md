@@ -39,7 +39,7 @@ every path outside the model surface is a 404 and never reaches LiteLLM.
 
 ### The model surface, enumerated
 
-Six paths are public on `api.zaino.soon.it`. Four are chat (three wire formats
+Six paths are public on `api.zaino-ai.com`. Four are chat (three wire formats
 plus discovery), two are retrieval:
 
 | Path | Wire format | Served by |
@@ -147,11 +147,12 @@ job; nothing else is published on it.
 
 | Host | Served by | Contents |
 |---|---|---|
-| `api.zaino.soon.it` | `edge/server.mjs` → LiteLLM/engine | The six model paths above; everything else 404 |
-| `admin.zaino.soon.it` | portal (`/admin`) | Staff console, IP-gated in the app |
-| `app.zaino.soon.it` | Caddy `file_server` | The Zaino AI coding app — a static Next export of the desktop webview, in `/opt/gateway/data/code-app`. No upstream, no Node: the app's backend is a WebSocket the browser dials to the user's own machine (or runner). Published so the desktop client is installable as a PWA. |
+| `api.zaino-ai.com` | `edge/server.mjs` → LiteLLM/engine | The six model paths above; everything else 404 |
+| `www.zaino-ai.com` | Caddy `redir` | 301 to the apex. A Namecheap `www A` record exists, so without a vhost its TLS handshake would fail rather than redirect. |
+| `admin.zaino-ai.com` | portal (`/admin`) | Staff console, IP-gated in the app |
+| `app.zaino-ai.com` | Caddy `file_server` | The Zaino AI coding app — a static Next export of the desktop webview, in `/opt/gateway/data/code-app`. No upstream, no Node: the app's backend is a WebSocket the browser dials to the user's own machine (or runner). Published so the desktop client is installable as a PWA. |
 
-`app.zaino.soon.it` is **not** an open execution surface: it serves only the
+`app.zaino-ai.com` is **not** an open execution surface: it serves only the
 static shell. Command execution stays on the user's sidecar, reached over WSS,
 never through this vhost.
 

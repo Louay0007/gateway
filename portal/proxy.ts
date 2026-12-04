@@ -152,6 +152,6 @@ export const config = {
   // a matcher exclusion is an access-control decision, and
   // `tests/route-auth.test.ts` asserts `/api` is not one of them.
   matcher: [
-    '/((?!_next/static|_next/image|favicon\\.ico|icon\\.png|apple-icon\\.png|partnership\\.html|partnership-email\\.html|images/|logo/|logos/|hero/).*)',
+    '/((?!_next/static|_next/image|favicon\\.ico|icon\\.png|apple-icon\\.png|opengraph-image|twitter-image|partnership\\.html|partnership-email\\.html|images/|logo/|logos/|hero/).*)',
   ],
 };

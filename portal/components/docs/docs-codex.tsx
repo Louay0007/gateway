@@ -19,15 +19,14 @@ export function CodexSection() {
   return (
     <Section
       id="codex"
-      kicker="Agent CLI"
       title="Run Codex on Zaino"
       body="codex-cli 0.156 speaks the Responses API exclusively. The gateway translates it to chat before metering — reasoning deltas stay out of the answer text, streams always terminate, error statuses pass through."
     >
-      <div className="flex min-w-0 items-center gap-4 border-y border-border py-3">
+      <div className="flex min-w-0 items-center gap-4 rounded-xl bg-mkt-surface px-4 py-3">
         <OpenAILogo />
         <span className="min-w-0">
           <span className="block text-sm font-medium text-foreground">Codex</span>
-          <span className="mt-0.5 block font-mono text-xs break-words text-muted-foreground">
+          <span className="mt-0.5 block text-[13px] break-words text-muted-foreground">
             0.156.1 verified · wire_api = responses · OpenAI CLI
           </span>
         </span>
@@ -36,7 +35,7 @@ export function CodexSection() {
       <div className="min-w-0">
         <StepLabel n={1} text="Declare the provider and the tiers" />
         <CodeBlock language="toml" filename="~/.codex/config.toml" code={CODEX_TOML} />
-        <p className="mt-2 max-w-[68ch] text-xs leading-relaxed text-muted-foreground">
+        <p className="mt-2 max-w-[68ch] text-[0.9375rem] leading-relaxed text-foreground/70">
           Without <code className="font-mono">[models.*]</code> Codex warns
           “Model metadata not found”. Context {CONTEXT_WINDOW.toLocaleString()} ·
           max output {MAX_OUTPUT_TOKENS.toLocaleString()}.
@@ -46,7 +45,7 @@ export function CodexSection() {
       <div className="min-w-0">
         <StepLabel n={2} text="Export the key and run with the override" />
         <CodeBlock language="bash" filename="run-codex.sh" code={CODEX_RUN} />
-        <p className="mt-2 flex max-w-[68ch] items-start gap-2 text-xs leading-relaxed text-foreground" role="note">
+        <p className="mt-2 flex max-w-[68ch] items-start gap-2 text-[13px] leading-relaxed text-foreground" role="note">
           {/*
             `text-warning`, NOT `text-warning-foreground`, WAS WRONG HERE.
             --warning is a FILL colour (oklch 0.72 0.17 70 in light mode): fine
@@ -62,10 +61,10 @@ export function CodexSection() {
         </p>
       </div>
 
-      {/* Three capabilities, as rows. `divide-y` rather than a bordered card:
-          the list is one object, and its own rules say so without adding a
-          container that competes with the snippets above it. */}
-      <ul className="grid min-w-0 grid-cols-[minmax(0,1fr)] divide-y divide-border border-y border-border text-sm sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+      {/* Three capabilities as rows, separated by space rather than a rule so
+          the list reads as one object without a container competing with the
+          snippets above it. */}
+      <ul className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 text-sm sm:grid-cols-3">
         {["Prompt → tool call → answer", "Multi-step file read/write/exec", "Use max_output ≥ 1024"].map((item) => (
           <li key={item} className="flex items-start gap-2.5 px-0 py-3 text-[0.8125rem] sm:px-4">
             <Check className="mt-0.5 size-4 shrink-0 text-foreground" aria-hidden />
@@ -85,12 +84,8 @@ export function CodexSection() {
  */
 export function StepLabel({ n, text }: { n: number; text: string }) {
   return (
-    <p className="mb-2.5 flex items-center gap-2.5 text-sm">
-      <span className="font-mono text-[0.6875rem] tabular-nums text-muted-foreground">
-        {String(n).padStart(2, "0")}
-      </span>
+    <p className="mb-2.5 text-sm">
       <span className="font-medium text-foreground">{text}</span>
-      <span aria-hidden className="h-px flex-1 bg-border" />
     </p>
   );
 }

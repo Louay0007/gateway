@@ -156,6 +156,17 @@
 	}
 }
 
+# ── www → apex ──────────────────────────────────────────────────────
+# A `www A` record exists (Namecheap's default `ADD NEW RECORD` template),
+# so www must answer or any link that assumes it fails the TLS handshake —
+# Caddy had no vhost for it, which is a browser error, not a redirect.
+# ONE hop to https://$PORTAL_DOMAIN; the apex is the canonical origin (the
+# build, AUTH_URL and the OAuth redirect_uri all point there), so www is an
+# alias with no content of its own.
+{$CADDY_SCHEME:}www.{$PORTAL_DOMAIN} {
+	redir https://{$PORTAL_DOMAIN}{uri} 301
+}
+
 # ── Portal (customer dashboard) ─────────────────────────────────────
 # Next.js, published on 127.0.0.1:3000 by the `portal` container and
 # reachable here ONLY because caddy runs with host networking — see the
@@ -332,13 +343,13 @@
 
 # The retired `code.` vhost proxied to 127.0.0.1:4096, a systemd unit
 # (`opencode-web`) that never existed on this box, so it was dropped rather
-# than shipped as a 502. `app.zaino.soon.it` below is its replacement: the
+# than shipped as a 502. `app.$CODE_DOMAIN` below is its replacement: the
 # Zaino AI desktop webview, exported as a static bundle and served from this
 # host instead of a second process. The sidecar it talks to stays on the
 # user's own machine (or a per-user runner) over WSS — this vhost serves only
 # the shell, never command execution.
 
-# ── Zaino AI coding app (app.zaino.soon.it) ─────────────────────────
+# ── Zaino AI coding app (app.$CODE_DOMAIN) ─────────────────────────
 # The static Next export of apps/examples/desktop-app/webview, published to
 # /opt/gateway/data/code-app. No server render, no Node: `output: "export"`
 # means these are plain files. The backend is a WebSocket the browser dials
@@ -354,8 +365,6 @@
 	encode zstd gzip
 
 	header {
-		# A coding agent must never be indexed, framed, or reflect a referrer
-		# to a third party.
 		X-Robots-Tag "noindex, nofollow"
 		X-Frame-Options "DENY"
 		X-Content-Type-Options "nosniff"
@@ -365,24 +374,44 @@
 		-Server
 	}
 
-	# Service worker + manifest: always revalidate so a new deploy installs.
-	@nocache path /sw.js /manifest.webmanifest
-	header @nocache Cache-Control "no-store, must-revalidate"
+	# ── Backend relay (order matters) ──────────────────────────────────
+	# HTML served over HTTPS cannot open `ws://127.0.0.1` (mixed content),
+	# so the hosted app connects same-origin here and Caddy forwards to the
+	# machine running the backend over an SSH reverse tunnel:
+	#   ssh -N -R 127.0.0.1:40077:127.0.0.1:<sidecar> me@vps
+	# The tunnel port is loopback-only on this host, so the backend is never
+	# publicly reachable; the approval token is added on this last hop and
+	# never reaches the browser. `handle` blocks run in textual order, so
+	# these must stay ABOVE the file_server handle.
+	handle /transport* {
+		rewrite * /transport?approval_token={$CODE_APPROVAL_TOKEN:}
+		reverse_proxy {$CODE_BACKEND_UPSTREAM:127.0.0.1:40077} {
+			flush_interval -1
+		}
+	}
 
-	# Hashed build assets never change under one URL.
-	@immutable path /_next/static/*
-	header @immutable Cache-Control "public, max-age=31536000, immutable"
+	handle /telemetry/* {
+		reverse_proxy {$CODE_BACKEND_UPSTREAM:127.0.0.1:40077}
+	}
 
-	# Hashed Next data/route payloads (.txt) are also safe to cache hard.
-	@staticTxt path /_next/*.txt
-	header @staticTxt Cache-Control "public, max-age=31536000, immutable"
+	handle /api/marketplace/* {
+		reverse_proxy {$CODE_BACKEND_UPSTREAM:127.0.0.1:40077}
+	}
 
-	# App shell and icons: short cache, revalidate.
-	@shell not path /_next/static/* /_next/*.txt /sw.js /manifest.webmanifest
-	header @shell Cache-Control "public, max-age=300, must-revalidate"
+	# ── Static shell ──────────────────────────────────────────────────
+	handle {
+		@nocache path /sw.js /manifest.webmanifest
+		header @nocache Cache-Control "no-store, must-revalidate"
 
-	file_server {
-		precompressed zstd gzip
+		@immutable path /_next/static/* /_next/*.txt
+		header @immutable Cache-Control "public, max-age=31536000, immutable"
+
+		@shell not path /_next/static/* /_next/*.txt /sw.js /manifest.webmanifest
+		header @shell Cache-Control "public, max-age=300, must-revalidate"
+
+		file_server {
+			precompressed zstd gzip
+		}
 	}
 
 	log {
@@ -391,7 +420,7 @@
 	}
 }
 
-# ── Operations console (admin.zaino.soon.it) ────────────────────────
+# ── Operations console (admin.$CONSOLE_DOMAIN) ──────────────────────
 # The staff-facing Next.js console — suspend accounts, verify D17
 # payments, read revenue and margin, manage plans and staff.
 #
@@ -401,7 +430,7 @@
 # 127.0.0.1:4000, which is LiteLLM's Admin UI — a master-key-only surface
 # listing raw keys and spend. It is a different product from the portal's
 # operations console, it is far more powerful per request, and setting
-# ADMIN_DOMAIN=admin.zaino.soon.it sent staff to LiteLLM while the
+# ADMIN_DOMAIN=admin.$CONSOLE_DOMAIN sent staff to LiteLLM while the
 # console they actually needed stayed stranded on the portal domain.
 #
 # LiteLLM's management API is now reachable ONLY on 127.0.0.1:4000,

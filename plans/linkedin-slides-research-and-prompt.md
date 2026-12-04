@@ -177,7 +177,7 @@ earlier:
 | 09 | The meter | Trust | Counted once. Published our own bugs. |
 | 10 | Who it's for | Qualification | Developer, irregular usage, no sales call |
 | 11 | The price | Offer | Starter 50 DT, Pro 90 DT, 3 days free |
-| 12 | CTA | Act | zaino.soon.it/pricing |
+| 12 | CTA | Act | zaino-ai.com/pricing |
 
 Note the shape: the first four slides are all about *the reader's problem*.
 Zaino does not appear as a product until slide 6. That is deliberate and it is
@@ -250,7 +250,7 @@ Persistent elements — identical on all 12 slides:
               composited afterwards, so leave it blank.
   Wordmark    "Zaino" immediately right of the logo, 20 px gap,
               31 px, weight 600, letter-spacing -0.02em, colour #FAFAFA.
-  Footer      bottom-left: the text "zaino.soon.it", 27 px, #525252.
+  Footer      bottom-left: the text "zaino-ai.com", 27 px, #525252.
   Slide no.   bottom-right: two digits "01"–"12", 27 px. The current
               slide's number is #FAFAFA; on all others it would be
               #525252 — since each slide shows only its own number,
@@ -368,7 +368,7 @@ Panel (#0D0D0D, radius 20 px, 40 px padding), mono 31 px, line-height 1.65:
     api_key:  sk-...                           (colour #FAFAFA)
     1 px #262626 divider, 22 px above and below
     # après                                    (colour #525252)
-    base_url: api.zaino.soon.it                (underline the URL with a
+    base_url: api.zaino-ai.com                (underline the URL with a
                                                 2 px #FAFAFA border-bottom)
     api_key:  zn-...                           (underline the key likewise)
     26 px blank
@@ -463,7 +463,7 @@ Sub (34 px, #A1A1A1, centred):
     100M de tokens par jour.
     Remis à zéro à minuit.
 URL (36 px, #FAFAFA, weight 500, 56 px below):
-    zaino.soon.it/pricing
+    zaino-ai.com/pricing
 
 ════════════════════════════════════════════════════════════════
 D. SELF-CHECK BEFORE YOU RETURN ANYTHING
@@ -515,7 +515,7 @@ for the rest.
       let a generator draw your mark.
 - [ ] **Re-set body text by hand if the generator mis-accented French.** It
       will.
-- [ ] **Links are not clickable inside a PDF.** Put `zaino.soon.it/pricing` as
+- [ ] **Links are not clickable inside a PDF.** Put `zaino-ai.com/pricing` as
       visible text on slide 12, and in the first comment.
 - [ ] **Caption opens with the hook**, not "Voici notre nouveau carrousel".
       Add an explicit swipe instruction: *"Les 12 slides expliquent le calcul."*

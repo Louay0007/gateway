@@ -186,7 +186,7 @@ opaque.
 
 A `srcdoc` iframe inherits our origin for *CSP purposes of the embedding
 page* even though the sandbox makes it opaque. To get defence in depth, serve
-previews from a **separate origin** — `preview.zaino.soon.it`, a second Caddy
+previews from a **separate origin** — `preview.zaino-ai.com`, a second Caddy
 site with its own certificate — and use `src` instead of `srcdoc`.
 
 **Decision: `srcdoc` for v1, separate origin for v2.** Reasons:

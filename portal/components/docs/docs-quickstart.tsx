@@ -41,7 +41,6 @@ export function Quickstart({
   return (
     <Section
       id="quickstart"
-      kicker="Quickstart"
       title="Your first request"
       body="Set one environment variable, pick a tier, paste the snippet. Auth is a Bearer token — your zn-… key, shown once when minted."
     >
@@ -72,7 +71,7 @@ export function Quickstart({
                   size="xs"
                   onClick={() => setModel(m)}
                   aria-pressed={model === m}
-                  className="rounded-md px-2.5 font-mono text-xs aria-pressed:shadow-sm"
+                  className="rounded-md px-2.5 text-[13px] "
                 >
                   {m}
                 </Button>
@@ -112,7 +111,7 @@ export function Quickstart({
             </TabsContent>
             <TabsContent value="responses">
               <CodeBlock language="bash" filename="responses.sh" code={responsesSnippet(base, model)} />
-              <p className="mt-2 flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
+              <p className="mt-2 flex items-start gap-2 text-[0.9375rem] leading-relaxed text-foreground/70">
                 <FlaskConical className="mt-0.5 size-3.5 shrink-0" aria-hidden />
                 The Responses endpoint is translated to chat/completions inside
                 the gateway so metering stays on the priced shape.
@@ -136,16 +135,13 @@ export function Quickstart({
 function StepLabel({ n, text, detail }: { n: number; text: string; detail?: string }) {
   return (
     <p className="flex items-center gap-2.5 text-sm">
-      <span className="font-mono text-[0.6875rem] tabular-nums text-muted-foreground">
-        {String(n).padStart(2, "0")}
-      </span>
       <span className="font-medium text-foreground">{text}</span>
-      <span aria-hidden className="h-px flex-1 bg-border" />
+      <span aria-hidden className="flex-1" />
       {/* The tier is set off by its own label, not appended to the sentence.
           "03 Send it fast" reads as a typo when the tier is `fast`; "model:
           fast" reads as the parameter it is. */}
       {detail ? (
-        <span className="flex items-baseline gap-1.5 text-xs text-muted-foreground">
+        <span className="flex items-baseline gap-1.5 text-[0.8125rem] text-muted-foreground">
           model
           <code className="font-mono text-xs font-medium text-foreground">{detail}</code>
         </span>
@@ -172,7 +168,7 @@ function BaseToggle({
       size="xs"
       onClick={onClick}
       aria-pressed={active}
-      className="rounded-full px-3 py-1.5 text-xs font-medium"
+      className="rounded-full px-3 py-1.5 text-[13px] font-medium"
     >
       {icon}
       {label}

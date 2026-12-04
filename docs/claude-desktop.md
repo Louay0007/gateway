@@ -1,6 +1,6 @@
 # Claude Desktop against the gateway
 
-Claude Desktop connects to `api.zaino.soon.it` as a **custom inference
+Claude Desktop connects to `api.zaino-ai.com` as a **custom inference
 gateway** (3P mode). This is the same gateway the SDKs use — same keys, same
 quotas, same `/v1/messages` path — but the desktop app keeps its own profile
 file, and two fields there decide whether it honours the 1M context window.
@@ -57,7 +57,7 @@ API key through untouched. It never reads or prints the key.
 # the gateway side must answer for every name the picker offers
 for m in claude-frontier claude-smart claude-fast claude-fable \
          frontier smart fast fable; do
-  curl -sS -o /dev/null -w "$m %{http_code}\n" https://api.zaino.soon.it/v1/messages \
+  curl -sS -o /dev/null -w "$m %{http_code}\n" https://api.zaino-ai.com/v1/messages \
     -H "Authorization: Bearer zn-$KEY" -H 'Content-Type: application/json' \
     -H 'anthropic-version: 2023-06-01' \
     -d "{\"model\":\"$m\",\"max_tokens\":8,\"messages\":[{\"role\":\"user\",\"content\":\"ok\"}]}"

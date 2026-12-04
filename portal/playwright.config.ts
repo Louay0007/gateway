@@ -11,7 +11,7 @@ import { defineConfig, devices } from '@playwright/test';
  * noticed for a week.
  *
  * Against localhost, NOT production. The deleted spec hit
- * `https://zaino.soon.it`, which makes a red test mean "the internet is
+ * `https://zaino-ai.com`, which makes a red test mean "the internet is
  * down" as often as it means "the code is broken".
  *
  * `webServer` builds and starts the app itself, so a bare `npm run

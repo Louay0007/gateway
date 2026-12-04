@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Point Claude Desktop at api.zaino.soon.it with every alias and 1M context.
+"""Point Claude Desktop at api.zaino-ai.com with every alias and 1M context.
 
     python3 scripts/claude-desktop-configure.py            # write + apply
     python3 scripts/claude-desktop-configure.py --dry-run   # show the plan
@@ -39,7 +39,7 @@ APP_SUPPORT = Path.home() / "Library/Application Support/Claude-3p"
 LIB = APP_SUPPORT / "configLibrary"
 META = LIB / "_meta.json"
 
-BASE_URL = "https://api.zaino.soon.it"
+BASE_URL = "https://api.zaino-ai.com"
 
 # The gateway serves four tiers under two spellings each. `claude-*` comes
 # first because that is what Claude Desktop's own picker expects; the plain

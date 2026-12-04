@@ -7,9 +7,10 @@ import { Playground } from "@/components/playground/playground";
 import { currentUser } from "@/lib/auth/authorize";
 
 export const metadata: Metadata = {
-  title: "Playground | Zaino AI",
+  title: "Playground",
   description:
     "Send one prompt through the real Zaino gateway on your own key, and see the exact tokens and cost of the call. No demo key, no simulation.",
+  alternates: { canonical: "/playground" },
 };
 
 /**

@@ -2,7 +2,7 @@
 # probe-embeddings.sh — prove the retrieval surface works, end to end.
 #
 #   usage: ZAINO_API_KEY=zn-... ./scripts/probe-embeddings.sh
-#          BASE=https://api.zaino.soon.it/v1  (default)
+#          BASE=https://api.zaino-ai.com/v1  (default)
 #
 # What it answers, in order:
 #   1. Does the key reach /v1/embeddings, and is the vector 384 floats?
@@ -17,7 +17,7 @@
 
 set -uo pipefail
 
-BASE="${BASE:-https://api.zaino.soon.it/v1}"
+BASE="${BASE:-https://api.zaino-ai.com/v1}"
 KEY="${ZAINO_API_KEY:?set ZAINO_API_KEY to a zn- key}"
 BASE="${BASE%/}"
 

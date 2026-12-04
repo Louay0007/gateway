@@ -50,6 +50,11 @@ describe("docs — one list drives the rail and the numerals", () => {
       "codex",
       "claude-code",
       "keys",
+      // 2026-12: the gateway moved to api.zaino-ai.com and the old .soon.it
+      // host was retired, so a per-shell base-URL migration is appended last —
+      // it is a fix-up for an existing integration, not part of first
+      // onboarding, which reads top to bottom and never reaches this section.
+      "migration",
     ]);
   });
 

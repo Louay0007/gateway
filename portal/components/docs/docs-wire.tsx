@@ -24,7 +24,6 @@ export function OpenAISection({ model, base }: { model: string; base: string }) 
   return (
     <Section
       id="openai"
-      kicker="Wire format"
       title="OpenAI-compatible chat"
       body={
         <>
@@ -71,7 +70,6 @@ export function AnthropicSection({ model, base }: { model: string; base: string 
   return (
     <Section
       id="anthropic"
-      kicker="Wire format"
       title="Anthropic-compatible messages"
       body={
         <>
@@ -108,11 +106,11 @@ export function AnthropicSection({ model, base }: { model: string; base: string 
  */
 function CompatRow({ mark, name, note }: { mark: React.ReactNode; name: string; note: string }) {
   return (
-    <div className="flex min-w-0 items-center gap-4 border-y border-border py-3">
+    <div className="flex min-w-0 items-center gap-4 rounded-xl bg-mkt-surface px-4 py-3">
       {mark}
       <span className="min-w-0">
         <span className="block text-sm font-medium text-foreground">{name}-compatible</span>
-        <span className="mt-0.5 block text-[0.8125rem] leading-relaxed text-muted-foreground">
+        <span className="mt-0.5 block text-[0.9375rem] leading-relaxed text-foreground/75">
           {note}
         </span>
       </span>
@@ -134,11 +132,11 @@ function EndpointsTable({ rows }: { rows: [string, string][] }) {
       <caption className="sr-only">Endpoint and what it answers</caption>
       <tbody>
         {rows.map(([endpoint, meaning]) => (
-          <tr key={endpoint} className="border-b border-border last:border-0">
+          <tr key={endpoint} className="">
             <th scope="row" className="w-0 py-2.5 pr-6 align-top whitespace-nowrap">
               <code className="font-mono text-[13px] text-foreground">{endpoint}</code>
             </th>
-            <td className="py-2.5 align-top text-[0.8125rem] leading-relaxed text-muted-foreground">
+            <td className="py-2.5 align-top text-[0.9375rem] leading-relaxed text-foreground/75">
               {meaning}
             </td>
           </tr>

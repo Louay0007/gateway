@@ -500,6 +500,11 @@ services:
       CONSOLE_DOMAIN: ${CONSOLE_DOMAIN:?set in .env}
       CODE_DOMAIN: ${CODE_DOMAIN:?set in .env}
       PORTAL_DOMAIN: ${PORTAL_DOMAIN:?set in .env}
+      # app.$CODE_DOMAIN relay: the browser connects same-origin over wss://
+      # and Caddy forwards to the machine running the backend over an SSH
+      # reverse tunnel on this loopback port. The token is added here.
+      CODE_BACKEND_UPSTREAM: ${CODE_BACKEND_UPSTREAM:-127.0.0.1:40077}
+      CODE_APPROVAL_TOKEN: ${CODE_APPROVAL_TOKEN:-}
     volumes:
       - ./config/Caddyfile:/etc/caddy/Caddyfile:ro
       # Self-hosted desktop installers, served directly by the

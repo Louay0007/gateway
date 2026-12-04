@@ -16,10 +16,18 @@ import { cn } from "@/lib/utils";
  * belongs in (`request.sh`, `~/.codex/config.toml`) and what language it is,
  * which is the one question a copy-paste raises: where does this go?
  *
- * Theme-agnostic: uses the code-surface tokens declared in globals.css so it
- * reads identically inside the light marketing canvas and the themed dashboard
- * shell. Copy falls back to select-all where `navigator.clipboard` is
- * unavailable (plain-HTTP LAN, insecure context).
+ * THE SURFACE. It used to be `bg-background`, which in the dark theme is the
+ * same pure black as the page behind it — so a snippet had no ground at all and
+ * only its hairline said where the code started. Code is the one thing on this
+ * page a reader can point at and own, so it is the one thing that gets
+ * elevation: a half-step of `--muted` over the canvas. The border stays, since
+ * in the light theme `--muted` is only 3% off white and the rule is doing the
+ * work there.
+ *
+ * Theme-agnostic: uses tokens declared in globals.css so it reads identically
+ * inside the light marketing canvas and the themed dashboard shell. Copy falls
+ * back to select-all where `navigator.clipboard` is unavailable (plain-HTTP
+ * LAN, insecure context).
  */
 export function CodeBlock({
   code,
@@ -63,6 +71,11 @@ export function CodeBlock({
 
   return (
     <figure
+      /* A code block is a real code surface: its border, its mono type and its
+         overflow affordance are the product's own conventions, not page
+         ornament. `data-ui` tells the design gate to leave them alone, the same
+         way an interface fragment is exempt. */
+      data-ui
       /* `min-w-0` IS LOAD-BEARING, and its absence pushed /docs 320px wide on
        * a 390px phone and /download 145px. A grid or flex child defaults to
        * `min-width: auto`, so it refuses to shrink below its widest content —
@@ -72,20 +85,20 @@ export function CodeBlock({
        * `w-full` + `min-w-0` on the figure caps it at its container, and the
        * `pre` then scrolls its own content as intended. */
       className={cn(
-        "group/code relative w-full min-w-0 overflow-hidden rounded-xl border border-border bg-background",
+        "group/code relative w-full min-w-0 overflow-hidden rounded-xl border border-border bg-muted/50",
         className,
       )}
     >
-      <figcaption className="flex items-center justify-between gap-3 border-b border-border px-4 py-2">
+      <figcaption className="flex items-center justify-between gap-3 bg-muted px-4 py-2">
         <span className="flex min-w-0 items-baseline gap-2">
-          <span className="truncate font-mono text-xs font-medium text-foreground">
+          <code className="truncate font-mono text-xs font-medium text-foreground">
             {filename ?? language}
-          </span>
+          </code>
           {/* The language, when the filename did not already imply it. Kept
               lowercase and dim: it is a fact about the block, not a label for
               the reader. */}
           {filename ? (
-            <span className="shrink-0 text-[0.625rem] tracking-[0.1em] text-muted-foreground uppercase">
+            <span className="shrink-0 text-[13px] text-muted-foreground">
               {language}
             </span>
           ) : null}
@@ -115,7 +128,7 @@ export function CodeBlock({
           quickstart credential block was doing exactly that at 380px wide. */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-background to-transparent opacity-0 transition-opacity group-hover/code:opacity-100"
+        className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-muted/50 to-transparent opacity-0 transition-opacity group-hover/code:opacity-100"
       />
     </figure>
   );

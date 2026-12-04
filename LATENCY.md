@@ -568,7 +568,7 @@ already exists in this repo:
 
 ```bash
 ./scripts/measure-latency.sh \
-  --base https://api.zaino.soon.it \
+  --base https://api.zaino-ai.com \
   --key  sk-... \
   --model fast \
   --samples 50

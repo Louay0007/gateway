@@ -218,7 +218,7 @@ Emerald hairline 2.4 in wide at y = 5.72. No other graphics.
   **"Zaino AI sells the same frontier models every developer wants — on the payment rail North African engineers already use."**
 - Eyebrow, 10.5 pt bold caps, tracking 1.3, `#8A8A90`, y = 5.94:
   **"CO-FOUNDER BRIEFING"**
-- Bottom line, 12 pt `#C8C8CC`, y = 6.28: **"November 2026  ·  zaino.soon.it"**
+- Bottom line, 12 pt `#C8C8CC`, y = 6.28: **"November 2026  ·  zaino-ai.com"**
 - Right-aligned, same baseline, 12 pt `#8A8A90`: **"Tunis, Tunisia"**
 
 Notes: "This is a payments story that happens to sell AI. Everything else follows from that one sentence. Do not open with market size or 'AI is changing everything' — open with the payment gap."
@@ -527,7 +527,7 @@ hairline 2.4 in at y = 4.55.
   **"The infrastructure is built.\nThe customers are not here yet."**
 - Body 16 pt `#B4B4B8` 1.45 line, y = 4.85, width 7.4:
   **"What I need from you is not capital. It is the three things I cannot do alone: written approval from the upstream, a card rail that clears without a human, and the first twenty paying companies."**
-- Right-aligned at the same baseline, 13 pt emerald bold: **"zaino.soon.it"**; under it
+- Right-aligned at the same baseline, 13 pt emerald bold: **"zaino-ai.com"**; under it
   12 pt `#8A8A90`: **"Tunis, Tunisia"**
 - Footer line `#2E2E33` at 6.86; left 8 pt `#6A6A70`: **"Zaino AI · Co-founder briefing · November 2026"**; right `12`.
 

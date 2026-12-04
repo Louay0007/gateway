@@ -35,6 +35,14 @@ export interface EmailMessage {
   text: string;
   html?: string;
   attachments?: EmailAttachment[];
+  /**
+   * Where a reply should land. Defaults to MAIL_FROM when unset, but a
+   * marketing or reply thread must point at the monitored team mailbox so
+   * "reply" does not bounce off a no-reply sender.
+   */
+  replyTo?: string;
+  /** Optional extra headers, e.g. in-thread `In-Reply-To` / `References`. */
+  headers?: Record<string, string>;
 }
 
 export interface EmailResult {

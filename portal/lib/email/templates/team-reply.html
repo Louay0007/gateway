@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<!--
+  Zaino AI — team reply.
+
+  A REPLY, not a cold pitch: it answers someone who wrote to us. So it reads
+  as a person on the team answering a person, not as a campaign. Short, one
+  clear next step, and every way to reach us points at team@zaino-ai.com.
+
+  Email-safe by construction: table layout, inline CSS only, 600px card that
+  goes full-width on mobile, a dark-mode block for clients that honour it.
+  No oklch(), no flexbox, no external stylesheet — Gmail, Outlook and Apple
+  Mail strip or ignore all three.
+
+  LOGO IS A CID ATTACHMENT, not a remote URL. A remote <img> renders broken
+  wherever the portal is not publicly reachable and shows an empty box for
+  most recipients on a first contact (images blocked by default). The
+  <img src="cid:zaino-logo"> is attached as portal/public/logo/
+  zaino-lockup-white.png by send-reply.ts and by lib/email/layout.ts. The
+  alt text is styled so the wordmark survives image blocking as text.
+
+  TOKENS: {{RECIPIENT_NAME}}, {{REPLY_BODY}}, {{SENDER_NAME}}, {{SENDER_ROLE}}.
+  If you send through lib/email (wrapEmail + content), the shell in that file
+  already carries the same logo, colours and team@ contact; this standalone
+  file exists for the outreach/marketing path that sends raw SMTP.
+-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="x-apple-disable-message-reformatting">
+<meta name="format-detection" content="telephone=no,address=no,email=no,date=no,url=no">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>Zaino AI</title>
+<style>
+  html, body { margin: 0 !important; padding: 0 !important; width: 100% !important; }
+  * { -ms-text-size-adjust: 100%; -webkit-text-size-adjust: 100%; }
+  table, td { mso-table-lspace: 0pt !important; mso-table-rspace: 0pt !important; border-collapse: collapse !important; }
+  img { border: 0; height: auto; line-height: 100%; outline: none; text-decoration: none; -ms-interpolation-mode: bicubic; }
+  a { text-decoration: none; }
+  a[x-apple-data-detectors] { color: inherit !important; text-decoration: none !important; font-size: inherit !important; font-family: inherit !important; font-weight: inherit !important; }
+
+  @media screen and (max-width: 620px) {
+    .wrap { padding: 0 !important; }
+    .card { border-radius: 0 !important; }
+    .pad  { padding-left: 22px !important; padding-right: 22px !important; }
+    .h1   { font-size: 22px !important; line-height: 30px !important; }
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .dm-body  { background-color: #050507 !important; }
+    .dm-card  { background-color: #0b0b0f !important; }
+    .dm-ink   { color: #f5f5f5 !important; }
+    .dm-body-text { color: #c9c9cf !important; }
+    .dm-soft  { color: #a3a3ad !important; }
+    .dm-link  { color: #a558fb !important; }
+    .dm-rule  { border-top-color: #1f1f28 !important; border-bottom-color: #1f1f28 !important; }
+    .dm-panel { background-color: #13131a !important; border-color: #23232d !important; }
+    .dm-panel-label { color: #a3a3ad !important; }
+  }
+  [data-ogsc] .dm-body  { background-color: #050507 !important; }
+  [data-ogsc] .dm-card  { background-color: #0b0b0f !important; }
+  [data-ogsc] .dm-ink   { color: #f5f5f5 !important; }
+  [data-ogsc] .dm-body-text { color: #c9c9cf !important; }
+  [data-ogsc] .dm-soft  { color: #a3a3ad !important; }
+  [data-ogsc] .dm-link  { color: #a558fb !important; }
+</style>
+</head>
+
+<body class="dm-body" style="margin:0;padding:0;width:100%;background-color:#f4f4f5;" bgcolor="#f4f4f5">
+
+  <!-- Inbox preview line -->
+  <div style="display:none;font-size:1px;color:#f4f4f5;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all;">
+    A note from the Zaino AI team.&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;
+  </div>
+
+  <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" class="dm-body" style="background-color:#f4f4f5;" bgcolor="#f4f4f5">
+    <tr>
+      <td align="center" class="wrap dm-body" style="padding:32px 16px;">
+
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="600" class="card dm-card" style="width:100%;max-width:600px;background-color:#ffffff;border-radius:14px;overflow:hidden;box-shadow:0 1px 3px rgba(10,10,11,0.08);">
+
+          <!-- Header: the lockup is white-on-transparent, so it sits on near-black. -->
+          <tr>
+            <td style="background-color:#0a0a0a;padding:22px 32px;" bgcolor="#0a0a0a">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td align="left" valign="middle">
+                    <a href="https://zaino-ai.com" target="_blank" style="text-decoration:none;">
+                      <img src="cid:zaino-logo" alt="Zaino AI" width="150" height="36"
+                           style="display:block;width:150px;height:36px;border:0;color:#ffffff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:16px;font-weight:600;letter-spacing:-0.2px;">
+                    </a>
+                  </td>
+                  <td align="right" valign="middle" style="padding-left:24px;">
+                    <span style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:#8a8a93;white-space:nowrap;">Reply</span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Body -->
+          <tr>
+            <td class="pad" style="padding:36px 32px 8px 32px;">
+
+              <h1 class="h1 dm-ink" style="margin:0 0 20px 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:25px;line-height:33px;font-weight:650;letter-spacing:-0.02em;color:#0a0a0b;">
+                Thanks for reaching out, {{RECIPIENT_NAME}}.
+              </h1>
+
+              <!-- The reply itself. Keep it personal; {{REPLY_BODY}} is the
+                   writer's own paragraphs, each already wrapped in a <p>. -->
+              <div class="dm-body-text" style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:16px;line-height:26px;color:#3f3f46;">
+                {{REPLY_BODY}}
+              </div>
+
+            </td>
+          </tr>
+
+          <!-- Signature -->
+          <tr>
+            <td class="pad" style="padding:8px 32px 32px 32px;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-top:1px solid #eeeeee;" class="dm-rule">
+                <tr>
+                  <td style="padding-top:20px;">
+                    <p class="dm-ink" style="margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:15px;line-height:22px;font-weight:600;color:#0a0a0b;">
+                      {{SENDER_NAME}}
+                    </p>
+                    <p class="dm-soft" style="margin:2px 0 0 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:14px;line-height:22px;color:#6b6b76;">
+                      {{SENDER_ROLE}}, Zaino AI
+                    </p>
+                    <p style="margin:8px 0 0 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:14px;line-height:22px;color:#6b6b76;">
+                      <a class="dm-link" href="mailto:team@zaino-ai.com" style="color:#4922e5;text-decoration:none;font-weight:500;">team@zaino-ai.com</a>
+                      &nbsp;&middot;&nbsp;
+                      <a class="dm-link" href="https://zaino-ai.com" style="color:#4922e5;text-decoration:none;font-weight:500;">zaino-ai.com</a>
+                    </p>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- What Zaino is — one quiet panel, so a reply to a cold thread
+               still answers "what is this" without turning into a pitch. -->
+          <tr>
+            <td class="pad" style="padding:0 32px 32px 32px;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" class="dm-panel" style="background-color:#fafafa;border:1px solid #eeeeee;border-radius:10px;">
+                <tr>
+                  <td style="padding:18px 20px;">
+                    <p class="dm-panel-label" style="margin:0 0 6px 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:#9a9aa3;font-weight:600;">What Zaino AI is</p>
+                    <p class="dm-body-text" style="margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:14px;line-height:22px;color:#52525b;">
+                      One gateway to every model — <strong class="dm-ink" style="color:#0a0a0b;font-weight:600;">fast, smart, frontier</strong> and <strong class="dm-ink" style="color:#0a0a0b;font-weight:600;">fable</strong> — through a single API key, priced in dinars and paid by D17. OpenAI- and Anthropic-compatible, so it drops into code you already have.
+                    </p>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td class="pad dm-rule" style="border-top:1px solid #eeeeee;padding:20px 32px 24px 32px;">
+              <p style="margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:12px;line-height:19px;color:#9a9aa3;">
+                You are receiving this because you wrote to Zaino AI. Reply to this email and it reaches the whole team at
+                <a href="mailto:team@zaino-ai.com" style="color:#9a9aa3;text-decoration:underline;">team@zaino-ai.com</a>.
+              </p>
+              <p style="margin:8px 0 0 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:12px;line-height:19px;color:#b3b3ba;">
+                &copy; 2026 Zaino AI &nbsp;&middot;&nbsp; Tunis, Tunisia
+              </p>
+            </td>
+          </tr>
+
+        </table>
+
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

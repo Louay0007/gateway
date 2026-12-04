@@ -284,7 +284,7 @@ Removing work is part of a plan:
   in `CPO_ROADMAP.md`; still right.
 - **No blog engine.** RSS on the existing changelog gets 90% of the value for
   5% of the work.
-- **No separate `app.zaino.soon.it` host.** Claude splits app from console
+- **No separate `app.zaino-ai.com` host.** Claude splits app from console
   because it has two products; we have one app shell and one console already
   separated by `/admin`. Splitting hosts now would be churn.
 - **No 3D/marketing animation work** until Phases 0–3 are shipped.

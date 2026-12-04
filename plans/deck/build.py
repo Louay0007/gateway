@@ -276,7 +276,7 @@ rect(s, ML, 5.72, 2.4, 0.012, fill=EMERALD)
 
 tb(s, ML, 5.94, 5.2, 0.24, "Investor overview", 10.5, bold=True,
    color=RGBColor(0x8A, 0x8A, 0x90), spc=130, caps=True)
-tb(s, ML, 6.28, 6.0, 0.28, "November 2026  ·  zaino.soon.it", 12,
+tb(s, ML, 6.28, 6.0, 0.28, "November 2026  ·  zaino-ai.com", 12,
    color=RGBColor(0xC8, 0xC8, 0xCC))
 tb(s, W - ML - 3.6, 6.28, 3.6, 0.28, "Tunis, Tunisia", 12,
    color=RGBColor(0x8A, 0x8A, 0x90), align=PP_ALIGN.RIGHT)
@@ -1030,7 +1030,7 @@ tb(s, ML, 5.28, 7.4, 1.0,
    "and then to repeat it across the Maghreb.",
    16, color=RGBColor(0xB4, 0xB4, 0xB8), line=1.45)
 
-tb(s, W - ML - 4.2, 5.28, 4.2, 0.28, "zaino.soon.it", 13, bold=True,
+tb(s, W - ML - 4.2, 5.28, 4.2, 0.28, "zaino-ai.com", 13, bold=True,
    color=EMERALD, align=PP_ALIGN.RIGHT)
 tb(s, W - ML - 4.2, 5.62, 4.2, 0.28, "Tunis, Tunisia", 12,
    color=RGBColor(0x8A, 0x8A, 0x90), align=PP_ALIGN.RIGHT)

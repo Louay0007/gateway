@@ -27,7 +27,7 @@ jobs:
   deploy:
     # PINNED TO THE ONE PRODUCTION BOX: `event-toolbox-db` = 197.5.133.66.
     #
-    # That is the host serving zaino.soon.it / api.zaino.soon.it / the portal,
+    # That is the host serving zaino-ai.com / api.zaino-ai.com / the portal,
     # and the only box in the estate with a registered runner
     # (`gateway-db-prod`, labels: self-hosted, Linux, X64, production,
     # gateway-new). The boxes previously named in this comment

@@ -1,61 +1,47 @@
 import Link from "next/link";
-import { ArrowRight, ChevronRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { DOCS_PROSE, DOCS_WRAP } from "@/components/docs/docs-layout";
-import { PUBLIC_BASE_URL } from "@/components/docs/docs-data";
+import { DOCS_WRAP } from "@/components/docs/docs-layout";
+import { RequestConsole } from "@/components/docs/docs-console";
 
 /**
- * DocsHero — the first viewport of /docs.
+ * DocsHero — the first screen, built on "the product performs".
  *
- * WHAT THIS REPLACED, and why the replacement is a hierarchy change rather
- * than a restyle. The previous hero was a heading, a lede, a three-chip step
- * list and three equal fact tiles — four stacked containers before a reader
- * reached anything they could copy. Every element had the same weight, so the
- * eye had nowhere to land; and the two values the page exists to deliver (base
- * URL, auth header) sat at the bottom of it, in boxes the same size as the
- * decoration around them.
- *
- * NOW the endpoint is the visual. For a developer, `api.zaino.soon.it/v1` IS
- * the product — it is the string they paste — so it is set as the largest
- * monospace type on the page, after the h1, and everything else ranks below
- * it. Nothing is boxed: one hairline separates the claim from the facts, which
- * is the same hairline every section below uses.
- *
- * No gradient, no eyebrow badge, no icon row. The h1 carries its own weight.
+ * The claim is short and left-aligned; under it the real call sits at true
+ * interface size, because that IS the product a developer came to judge. No
+ * eyebrow, no numbered step list, no fact tiles — the values a reader needs
+ * (base URL, auth, tier) are inside the console where they are used, not
+ * enumerated in boxes above it.
  */
 export function DocsHero({ dashboard = false }: { dashboard?: boolean }) {
   return (
-    <header className={cn("border-b border-border", dashboard ? "bg-background" : "bg-card")}>
-      {/* CONSOLE SCALE. In the signed-in shell this hero sits under a sticky
-          header that already names the page, so a 68px marketing masthead
-          there is a second title at four times the size of every other
-          console heading. `dashboard` keeps the same structure — claim,
-          promise, three steps — at the scale the rest of the console uses. */}
-      <div className={cn(DOCS_WRAP, dashboard ? "py-8" : "py-16 sm:py-20 lg:py-24")}>
-        {/* The claim and its promise, side by side on wide screens so the h1 is
-            not fighting a narrow column on a 2560px monitor. `items-start`
-            keeps the step list aligned with the first heading line. */}
-        <div className="flex flex-col gap-8 xl:flex-row xl:items-start xl:justify-between xl:gap-16">
+    <header className="bg-mkt-bg">
+      <div
+        className={cn(
+          DOCS_WRAP,
+          dashboard
+            ? "py-8"
+            : "pt-[6.25rem] pb-16 sm:pt-[6.5rem] sm:pb-20 lg:pt-[7.5rem] lg:pb-24",
+        )}
+      >
+        <div className={cn("grid gap-10", dashboard ? "" : "lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-center lg:gap-16")}>
           <div className="min-w-0">
             <h1
               className={cn(
-                "text-balance font-semibold text-foreground",
+                "text-balance font-semibold tracking-[-0.035em] text-foreground",
                 dashboard
-                  ? "max-w-[30ch] text-2xl leading-tight tracking-tight"
-                  : "max-w-[22ch] text-[2.5rem] leading-[0.98] tracking-[-0.035em] sm:text-6xl lg:text-[4.25rem]",
+                  ? "max-w-[30ch] text-2xl leading-tight"
+                  : "max-w-[15ch] text-[2.75rem] leading-[0.95] sm:text-6xl lg:text-[4.25rem]",
               )}
             >
               One API for every model.
             </h1>
             <p
               className={cn(
-                DOCS_PROSE,
-                "text-muted-foreground",
-                dashboard
-                  ? "mt-2 text-sm leading-normal"
-                  : "mt-6 text-base leading-relaxed sm:text-lg",
+                "text-pretty text-foreground/75",
+                dashboard ? "mt-2 max-w-[52ch] text-sm leading-normal" : "mt-5 max-w-[46ch] text-[1.0625rem] leading-relaxed sm:text-lg",
               )}
             >
               {dashboard ? (
@@ -63,108 +49,82 @@ export function DocsHero({ dashboard = false }: { dashboard?: boolean }) {
                   Your key, your plan&apos;s tiers, and the exact configs for
                   Codex and Claude Code — everything below works with the keys
                   on your{" "}
-                  <Link
-                    href="/dashboard/keys"
-                    className="font-medium text-foreground underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground"
-                  >
+                  <Link href="/dashboard/keys" className="font-medium text-foreground underline decoration-mkt-line-strong underline-offset-4 hover:decoration-mkt-ink">
                     keys page
                   </Link>
                   .
                 </>
               ) : (
                 <>
-                  A single OpenAI- and Anthropic-compatible endpoint, four model
-                  tiers, and one shared token pool per plan. Grab a key, paste
-                  one snippet, and you&apos;re calling.
+                  A single OpenAI- and Anthropic-compatible endpoint with four
+                  model tiers and one shared token pool per plan. Point any SDK
+                  at it, paste one snippet, and you are calling.
                 </>
               )}
             </p>
+
+            {!dashboard && (
+              <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
+                <Button
+                  size="lg"
+                  nativeButton={false}
+                  render={<Link href="/sign-up" />}
+                  className="h-12 rounded-full bg-foreground px-6 text-[15px] font-medium text-background hover:bg-foreground/90"
+                >
+                  Get an API key
+                  <ArrowRight className="size-4" />
+                </Button>
+                <Link
+                  href="#quickstart"
+                  className="text-[15px] font-medium text-foreground underline decoration-foreground/30 underline-offset-4 hover:decoration-foreground"
+                >
+                  Jump to the first request
+                </Link>
+              </div>
+            )}
           </div>
 
-          {/* Three steps, inline. A promise of brevity, not a second container:
-              the page says "two minutes" and this is the receipt for it. */}
-          <ol
-            aria-label="Three steps"
-            className="flex shrink-0 flex-col gap-2 text-sm text-muted-foreground xl:w-64 xl:pt-1"
-          >
-            {["Get a key", "Pick a tier", "Send a request"].map((step, i, all) => (
-              <li key={step} className="flex items-center gap-2.5">
-                <span className="font-mono text-[0.6875rem] tabular-nums text-foreground/40">
-                  {i + 1}
-                </span>
-                <span className={i === all.length - 1 ? "text-foreground" : undefined}>
-                  {step}
-                </span>
-                {i < all.length - 1 ? (
-                  <ChevronRight className="size-3.5 shrink-0 text-muted-foreground/30" aria-hidden />
-                ) : null}
-              </li>
-            ))}
-          </ol>
+          {/* The artifact. On desktop it sits beside the claim; on a phone it
+              follows, full width. `min-w-0` so the code scrolls inside it. */}
+          <div className="min-w-0">
+            <RequestConsole />
+          </div>
         </div>
-
-        {/* THE FACTS. These are the values a reader came for, so they are set in
-            mono and given the largest type in the block instead of being boxed
-            into three equal cards that read as decoration. `border-t` is the
-            page's only separator; there is no card here to compete with it. */}
-        <dl className="mt-12 grid gap-x-10 gap-y-3 border-t border-border pt-6 sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1.2fr)] sm:items-baseline sm:pt-7">
-          <div className="min-w-0">
-            <dt className="text-[0.6875rem] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
-              Base URL
-            </dt>
-            <dd className="mt-2 truncate font-mono text-lg font-medium tracking-[-0.02em] text-foreground sm:text-xl">
-              {PUBLIC_BASE_URL.replace(/^https:\/\//, "")}
-            </dd>
-          </div>
-          <div className="min-w-0">
-            <dt className="text-[0.6875rem] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
-              Auth
-            </dt>
-            <dd className="mt-2 truncate font-mono text-sm text-foreground">Bearer zn-…</dd>
-          </div>
-          <div className="min-w-0">
-            <dt className="text-[0.6875rem] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
-              Models
-            </dt>
-            <dd className="mt-2 font-mono text-sm text-foreground">
-              fast · smart · frontier · fable
-            </dd>
-          </div>
-        </dl>
       </div>
     </header>
   );
 }
 
 /**
- * DocsCta — the closing action, kept out of the sections.
+ * DocsCta — the closing ask, as one band.
  *
- * A single band at the foot of the article rather than a card inside the last
- * section: it is the one place the page asks for something, and burying the
- * ask inside "Keys & limits" made it read as one more fact in a table.
+ * Kept out of the sections on purpose: it is the single place the page asks for
+ * something, and burying it in the last section made it read as one more fact.
  */
 export function DocsCta({ dashboard = false }: { dashboard?: boolean }) {
   return (
-    <div className="flex flex-col gap-5 border-t border-border pt-8 sm:flex-row sm:items-center sm:justify-between">
-      <div className={DOCS_PROSE}>
-        <p className="text-xl font-semibold tracking-[-0.02em] text-foreground">
-          Ready to make your first call?
-        </p>
-        <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-          {dashboard
-            ? "Mint a key on the keys page — it inherits your plan's tiers and limits."
-            : "Create an account, pick Starter or Pro, pay by D17 — your first key is seconds away."}
-        </p>
+    <div className="mt-20 rounded-2xl bg-muted px-6 py-10 sm:px-10 sm:py-12">
+      <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+        <div className="max-w-[46ch]">
+          <p className="text-2xl font-semibold tracking-[-0.02em] text-foreground sm:text-[1.75rem]">
+            Ready to make your first call?
+          </p>
+          <p className="mt-2 text-[15px] leading-relaxed text-foreground/75">
+            {dashboard
+              ? "Mint a key on the keys page — it inherits your plan's tiers and limits."
+              : "Create an account, pick Starter or Pro, pay by card or D17 — your first key is seconds away."}
+          </p>
+        </div>
+        <Button
+          size="lg"
+          nativeButton={false}
+          render={<Link href={dashboard ? "/dashboard/keys" : "/sign-up"} />}
+          className="h-12 shrink-0 rounded-full bg-foreground px-6 text-[15px] font-medium text-background hover:bg-foreground/90"
+        >
+          {dashboard ? "Manage keys" : "Get an API key"}
+          <ArrowRight className="size-4" />
+        </Button>
       </div>
-      <Button
-        size="lg"
-        nativeButton={false}
-        render={<Link href={dashboard ? "/dashboard/keys" : "/sign-up"} />}
-        className="shrink-0 rounded-full bg-foreground px-6 text-background hover:bg-foreground/90"
-      >
-        {dashboard ? "Manage keys" : "Get an API key"}
-        <ArrowRight className="size-4" />
-      </Button>
     </div>
   );
 }

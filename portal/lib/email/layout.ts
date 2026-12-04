@@ -23,18 +23,30 @@ import { join } from 'node:path';
 import type { EmailAttachment } from './types';
 import { log } from '@/lib/log';
 
-const PORTAL_URL = 'https://zaino.soon.it';
-export const SUPPORT_EMAIL = 'contact.zaino.ai@gmail.com';
+const PORTAL_URL = 'https://zaino-ai.com';
+export const SUPPORT_EMAIL = 'team@zaino-ai.com';
+/** The team mailbox replies should reach; also the visible contact. */
+export const TEAM_EMAIL = 'team@zaino-ai.com';
 
 /** CID referenced by the header <img>. Must match the attachment's contentId. */
 export const LOGO_CID = 'zaino-logo';
 
+/**
+ * The white horizontal lockup, transparent, 360×87 (2× a 180px display).
+ * Generated from brand/01-logo/png/zaino-lockup-horizontal-white-1920.png
+ * by brand/tools/email-logo.py — the mark plus the "Zaino AI" wordmark, which is
+ * the lockup the brand pack specifies for "website nav, deck title, email
+ * signature". The PNG is transparent (not baked onto black) so the same
+ * file works on the black header here and on any light surface a template
+ * chooses, which the previous white-on-transparent square could not.
+ */
+const LOGO_FILE = 'public/logo/zaino-lockup-white.png';
+
 let cachedLogo: EmailAttachment | null = null;
 
 /**
- * The white curved-Z logo as an inline (CID) attachment. The file is
- * 22 KB — small enough to embed in every mail without bloating it.
- * Result is cached for the life of the process.
+ * The transparent white lockup as an inline (CID) attachment. Result is
+ * cached for the life of the process.
  *
  * RETURNS NULL, NEVER THROWS, when the file is absent. This used to
  * readFileSync() straight into the send, and nine call sites pass it into
@@ -45,14 +57,15 @@ let cachedLogo: EmailAttachment | null = null;
  * with one log line as the only trace. A decoration must not be able to
  * veto a payment receipt, so it degrades to an unstyled header instead.
  *
- * The Dockerfile now ships the file, so this should never fire in a
- * correct build — which is why it is worth making quiet rather than fatal.
+ * The Dockerfile now ships generated public/logo files, so this should
+ * never fire in a correct build — which is why it is worth making quiet
+ * rather than fatal.
  */
 export function logoAttachment(): EmailAttachment | null {
   if (cachedLogo) return cachedLogo;
   try {
     const content = readFileSync(
-      join(process.cwd(), 'public/logo/zaino-curved-z-white.png'),
+      join(process.cwd(), LOGO_FILE),
     ).toString('base64');
     cachedLogo = {
       filename: 'zaino-logo.png',
@@ -117,12 +130,15 @@ export function wrapEmail(
         <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;width:100%;background-color:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,0.08);">
           <!-- Header -->
           <tr>
-            <td style="background-color:#000000;padding:24px 32px;">
+            <td style="background-color:#0a0a0a;padding:22px 32px;">
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                 <tr>
                   <td style="text-align:${align};">
                     <a href="${PORTAL_URL}" target="_blank" style="text-decoration:none;">
-                      <img src="cid:${LOGO_CID}" alt="Zaino AI" width="32" height="32" style="display:block;border:0;outline:none;text-decoration:none;" />
+                      <!-- The lockup is white-on-transparent. alt text is styled so a
+                           client that blocks images still shows the wordmark instead of
+                           an empty box: most recipients on a cold mail block images. -->
+                      <img src="cid:${LOGO_CID}" alt="Zaino AI" width="150" height="36" style="display:block;width:150px;height:36px;border:0;outline:none;text-decoration:none;color:#ffffff;font-size:16px;font-weight:600;letter-spacing:-0.2px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;" />
                     </a>
                   </td>
                 </tr>
@@ -143,9 +159,9 @@ export function wrapEmail(
                   <td style="text-align:${textAlign};color:#888888;font-size:13px;line-height:1.5;">
                     <p style="margin:0 0 8px 0;">&copy; ${new Date().getFullYear()} Zaino AI. All rights reserved.</p>
                     <p style="margin:0;">
-                      Need help? <a href="mailto:${SUPPORT_EMAIL}" style="color:#000000;text-decoration:underline;">${SUPPORT_EMAIL}</a>
+                      <a href="mailto:${TEAM_EMAIL}" style="color:#000000;text-decoration:underline;">${TEAM_EMAIL}</a>
                       &nbsp;&middot;&nbsp;
-                      <a href="${PORTAL_URL}" style="color:#000000;text-decoration:underline;">Dashboard</a>
+                      <a href="${PORTAL_URL}" style="color:#000000;text-decoration:underline;">zaino-ai.com</a>
                     </p>
                   </td>
                 </tr>

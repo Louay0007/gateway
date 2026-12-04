@@ -10,9 +10,10 @@ import ZainoFooter from '@/components/marketing/zaino-footer';
 import { CodeBlock } from '@/components/docs/code-block';
 
 export const metadata: Metadata = {
-  title: 'Download the Zaino AI extension for VS Code',
+  title: 'Download Zaino AI — desktop app and VS Code extension',
   description:
-    'The official Zaino AI extension for VS Code is available. Install it, sign in with your Zaino account, and start coding.',
+    'Download Zaino AI APP for macOS, or the official Zaino AI extension for VS Code. Sign in with your Zaino account and start coding.',
+  alternates: { canonical: "/download" },
 };
 
 /**
@@ -47,14 +48,40 @@ const DOWNLOADS_DIR = process.env.DOWNLOADS_DIR || '/app/data/downloads';
  * DOWNLOADS_DIR) the size is simply not claimed, rather than printing a
  * number nobody verified.
  */
-async function extensionSize(): Promise<string | null> {
+async function bytesOrZero(path: string): Promise<number> {
   try {
-    const { size } = await stat(join(DOWNLOADS_DIR, 'zaino-1.0.1.vsix'));
-    return `${(size / 1_000_000).toFixed(1)} MB`;
+    return (await stat(path)).size;
   } catch {
-    return null;
+    return 0;
   }
 }
+
+/**
+ * A size label, or null when the file is absent.
+ *
+ * Every path passed here is a literal `join(DOWNLOADS_DIR, '…')` at the call
+ * site. That matters: a dynamic segment in the join makes Turbopack trace the
+ * whole project into the standalone bundle, and the Docker image carries the
+ * cost on every deploy.
+ */
+async function sizeLabel(path: string): Promise<string | null> {
+  const size = await bytesOrZero(path);
+  return size > 0 ? `${(size / 1_000_000).toFixed(1)} MB` : null;
+}
+
+/** The two macOS installers, named exactly as /api/downloads classifies them. */
+const MAC_DOWNLOADS = [
+  {
+    label: 'Apple Silicon',
+    detail: 'M1 and later',
+    href: '/downloads/zaino-desktop-mac-arm64.dmg',
+  },
+  {
+    label: 'Intel',
+    detail: 'Macs before 2021',
+    href: '/downloads/zaino-desktop-mac-x64.dmg',
+  },
+] as const;
 
 const INSTALL_STEPS = [
   {
@@ -74,7 +101,7 @@ const INSTALL_STEPS = [
 const REQUIREMENTS = [
   { label: 'Editor', value: `VS Code ${VS_CODE_VERSION}` },
   { label: 'Platforms', value: 'macOS, Windows, Linux' },
-  { label: 'Network', value: 'api.zaino.soon.it' },
+  { label: 'Network', value: 'api.zaino-ai.com' },
   { label: 'Account', value: 'Any active Zaino plan (or the 3-day trial)' },
 ] as const;
 
@@ -83,7 +110,18 @@ const INSTALL_COMMAND = `code --install-extension ~/Downloads/zaino-1.0.1.vsix`;
 const verifyCommand = `code --list-extensions | grep zaino`;
 
 export default async function DownloadPage() {
-  const size = await extensionSize();
+  const extensionPath = join(DOWNLOADS_DIR, 'zaino-1.0.1.vsix');
+  const [size, armSize, intelSize] = await Promise.all([
+    sizeLabel(extensionPath),
+    sizeLabel(join(DOWNLOADS_DIR, 'zaino-desktop-mac-arm64.dmg')),
+    sizeLabel(join(DOWNLOADS_DIR, 'zaino-desktop-mac-x64.dmg')),
+  ]);
+  // Resolved before render: an async map inside JSX would emit promises as
+  // children.
+  const macDownloads = [
+    { ...MAC_DOWNLOADS[0], size: armSize },
+    { ...MAC_DOWNLOADS[1], size: intelSize },
+  ];
 
   return (
     <div className="flex min-h-screen flex-col bg-mkt-bg text-mkt-ink">
@@ -100,39 +138,110 @@ export default async function DownloadPage() {
             Available now
           </span>
           <h1 className="mt-5 text-balance text-4xl font-semibold leading-[1.05] tracking-[-0.03em] text-mkt-ink sm:text-5xl">
-            The official Zaino AI extension for VS Code
+            Download Zaino AI
           </h1>
           <p className="mt-4 text-base leading-relaxed text-mkt-muted">
-            Zaino AI now runs inside your editor. Pick a tier, sign in once, and
-            the agent reads your codebase, edits files and runs commands — with
-            your approval at every step. Billing is the same Zaino plan you
-            already have.
+            The desktop app for macOS, or the extension for VS Code. Either way
+            you pick a tier and sign in once — the agent reads your codebase,
+            edits files and runs commands with your approval at every step.
+            Billing is the same Zaino plan you already have.
           </p>
 
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <a
-              href={EXTENSION_FILE}
-              download
+              href="#desktop"
               className="inline-flex h-11 items-center gap-2 rounded-xl bg-mkt-ink px-5 text-sm font-medium text-mkt-bg transition-opacity hover:opacity-90"
             >
               <Download className="size-4" aria-hidden />
-              Download for VS Code
+              Download for macOS
             </a>
-            <span className="text-[13px] text-mkt-muted">
-              v{EXTENSION_VERSION}
-              {size ? ` · ${size}` : ''} · .vsix
-            </span>
+            <a
+              href="#vs-code"
+              className="inline-flex h-11 items-center gap-2 rounded-xl border border-mkt-line-strong px-5 text-sm font-medium text-mkt-ink transition-colors hover:bg-mkt-surface"
+            >
+              VS Code extension
+            </a>
           </div>
         </header>
 
-        {/* ── Install: three steps, each with the value it needs ───────── */}
-        <section aria-labelledby="install" className="mt-16">
+        {/* ── Desktop app ───────────────────────────────────────────────── */}
+        <section aria-labelledby="desktop" className="mt-16 scroll-mt-24">
+          <h2
+            id="desktop"
+            className="border-b border-mkt-line pb-3 text-lg font-semibold tracking-tight text-mkt-ink"
+          >
+            Zaino AI APP for macOS
+          </h2>
+          <p className="mt-4 max-w-[62ch] text-sm leading-relaxed text-mkt-muted">
+            The full workspace in a window: chat, files and terminal for the
+            Zaino Gateway, on your own machine. Requires macOS 10.13 or later.
+          </p>
+
+          <div className="mt-6 grid gap-3 sm:grid-cols-2">
+            {macDownloads.map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                download
+                className="group flex items-center justify-between gap-4 rounded-xl border border-mkt-line p-4 transition-colors hover:border-mkt-line-strong hover:bg-mkt-surface"
+              >
+                <span className="min-w-0">
+                  <span className="block text-sm font-medium text-mkt-ink">
+                    {item.label}
+                  </span>
+                  <span className="mt-0.5 block text-[12px] text-mkt-muted">
+                    {item.detail}
+                    {item.size ? ` · ${item.size}` : ''} · .dmg
+                  </span>
+                </span>
+                <Download
+                  className="size-4 shrink-0 text-mkt-muted transition-colors group-hover:text-mkt-ink"
+                  aria-hidden
+                />
+              </a>
+            ))}
+          </div>
+
+          <div className="mt-4 rounded-xl border border-mkt-line bg-mkt-surface p-4">
+            <div className="flex items-start gap-2 text-[13px] leading-relaxed text-mkt-muted">
+              <ShieldCheck className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+              {/* One text block: a <strong> directly under a flex row becomes a
+                  third column, which split the sentence into stripes. */}
+              <p>
+                These builds are not notarized by Apple yet, so the first launch
+                shows “Apple could not verify … is free of malware”. Open System
+                Settings → Privacy &amp; Security and choose{' '}
+                <strong className="font-semibold text-mkt-ink">Open Anyway</strong>;
+                you only need to do this once. If you see “is damaged and can’t
+                be opened” instead, you have an older build — download again from
+                this page.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* ── The extension: the original product, kept below the app ──── */}
+        <section id="vs-code" aria-labelledby="install" className="mt-16 scroll-mt-24">
           <h2
             id="install"
             className="border-b border-mkt-line pb-3 text-lg font-semibold tracking-tight text-mkt-ink"
           >
-            Install
+            Or install the VS Code extension
           </h2>
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            <a
+              href={EXTENSION_FILE}
+              download
+              className="inline-flex h-10 items-center gap-2 rounded-xl bg-mkt-ink px-4 text-sm font-medium text-mkt-bg transition-opacity hover:opacity-90"
+            >
+              <Download className="size-4" aria-hidden />
+              Download .vsix
+            </a>
+            <span className="text-[13px] text-mkt-muted">
+              v{EXTENSION_VERSION}
+              {size ? ` · ${size}` : ''}
+            </span>
+          </div>
           <ol className="mt-6 grid gap-6">
             {INSTALL_STEPS.map((step, i) => (
               <li key={step.title} className="grid grid-cols-[1.75rem_1fr] gap-4">

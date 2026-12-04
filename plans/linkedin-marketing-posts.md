@@ -103,7 +103,7 @@ variants — repetition is what makes a startup memorable.
 
 **Layer 3 — the offer (closing slide only)**
 
-> 3 jours. Sans carte. → `zaino.soon.it/pricing`
+> 3 jours. Sans carte. → `zaino-ai.com/pricing`
 
 ### The one-line pitch, frozen
 
@@ -153,7 +153,7 @@ Reuse these instead of inventing layouts, so the feed learns your look.
 |---|---|---|
 | Zaino logo | top-left, 66 × 66 px, 88 px from left, 92 from top | `portal/public/logo/zaino-curved-z-white.png` — white on transparent, reads at 32 px, so 66 is generous |
 | Wordmark | 20 px right of logo, 31 px, weight 600, `-0.02em` | "Zaino" |
-| Footer | bottom-left | `zaino.soon.it`, 27 px, `#525252` |
+| Footer | bottom-left | `zaino-ai.com`, 27 px, `#525252` |
 | Slide number | bottom-right | `01`…`08`, 27 px, `#525252`, current slide in `#FAFAFA` |
 
 **Never:** stock photos, robots, brains, handshakes, gradients, drop shadows,
@@ -219,7 +219,7 @@ existantes fonctionnent : seule la base URL et la clé changent.
 
 3 jours d'essai. Sans carte.
 
-zaino.soon.it — lien en commentaire.
+zaino-ai.com — lien en commentaire.
 
 #LLM #API #DevTools
 ```
@@ -245,7 +245,7 @@ Under the rule, two lines of muted grey (#A1A1A1) type, 34 px, line-height 1.4:
 "Par modèle. Pas de plafond mensuel."
 "Pas de limite par minute."
 
-Bottom-left, 27 px, colour #525252: "zaino.soon.it"
+Bottom-left, 27 px, colour #525252: "zaino-ai.com"
 Bottom-right, 27 px, colour #525252: "01"
 
 Style: Swiss editorial, extreme restraint, generous negative space, no
@@ -305,7 +305,7 @@ Panel B, 40 px below, same size, background #171717, rounded 20 px:
 Below both, one line centred, white, 34 px:
 "Un jour lourd ne détruit pas le mois."
 
-Footer left 27 px #525252 "zaino.soon.it", right "02".
+Footer left 27 px #525252 "zaino-ai.com", right "02".
 
 Style: data-visualisation minimalism, flat, no shadows, strictly
 monochrome except the single #FF6467 fill. No 3D, no perspective.
@@ -322,7 +322,7 @@ monochrome except the single #FF6467 fill. No 3D, no perspective.
 ```
 Ce que vous changez pour passer à Zaino :
 
-  base_url   →  https://api.zaino.soon.it
+  base_url   →  https://api.zaino-ai.com
   api_key    →  zn-...
 
 Ce que vous ne changez pas :
@@ -363,7 +363,7 @@ a blank line
 another #525252 comment:  "# apres"
 two lines in #FAFAFA with the value highlighted by a 2 px #FAFAFA
 underline under the new text:
-  "base_url: api.zaino.soon.it"
+  "base_url: api.zaino-ai.com"
   "api_key:  zn-..."
 a blank line
 a final #525252 comment: "# le reste du code: inchange"
@@ -372,7 +372,7 @@ A thin 1 px #262626 divider separates the before and after blocks.
 
 Above the panel, white 64 px weight 600: "Deux lignes. Pas un SDK."
 
-Footer left #525252 27 px "zaino.soon.it", right "03".
+Footer left #525252 27 px "zaino-ai.com", right "03".
 
 Style: high-fidelity terminal aesthetic, monospace must be perfectly
 legible and evenly spaced, no syntax rainbows, monochrome only,
@@ -430,7 +430,7 @@ row 3 — label left "Payé pour rien",       figure #FF6467 "2 550 000"
 Under the rows, a single line 34 px #FAFAFA:
 "Un quota journalier ne laisse pas de reste."
 
-Footer left #525252 27 px "zaino.soon.it", right "04".
+Footer left #525252 27 px "zaino-ai.com", right "04".
 
 Style: annual-report minimalism, precise tabular numerals, flat panels,
 no chart, no icons, no gradient. Monochrome plus one #FF6467 figure.
@@ -462,7 +462,7 @@ Ce que vous obtenez pendant 3 jours :
   · les deux formats natifs, sans SDK
   · 1M de contexte, 64k de sortie
 
-zaino.soon.it/pricing — lien en commentaire.
+zaino-ai.com/pricing — lien en commentaire.
 
 #LLM #API
 ```
@@ -483,9 +483,9 @@ Line 3, #A1A1A1, 34 px, line-height 1.5, two lines:
 "100M de tokens par jour."
 "Remis à zéro à minuit."
 Line 4, white, 36 px, weight 500, 60 px below:
-"zaino.soon.it/pricing"
+"zaino-ai.com/pricing"
 
-Footer left #525252 27 px "zaino.soon.it", right "05".
+Footer left #525252 27 px "zaino-ai.com", right "05".
 
 Style: gallery poster, maximum whitespace, perfectly optically centred,
 no border, no button shape, no gradient, monochrome only.
@@ -549,7 +549,7 @@ RIGHT panel label: "COÛT FIXE"
 Under the panels, one centred line white 34 px:
 "Une promotion se copie. Pas une structure."
 
-Footer left #525252 27 px "zaino.soon.it", right "06".
+Footer left #525252 27 px "zaino-ai.com", right "06".
 
 Style: editorial infographic, strictly flat, no 3D, no shadows,
 monochrome plus one #FF6467 bar.
@@ -610,7 +610,7 @@ inside each row, 40 px tall, vertically centred.
 Below the list, a note 26 px #525252:
 "Aucun nom de fournisseur n'apparaît sur cette page."
 
-Footer left #525252 27 px "zaino.soon.it", right "07".
+Footer left #525252 27 px "zaino-ai.com", right "07".
 
 Style: typographic table, strict baseline grid, flat, monochrome,
 no icons, no logos, no badges.
@@ -676,7 +676,7 @@ pointing into and out of the stack, labelled 24 px #525252 "client" and
 At the bottom, a 1 px #262626 rule, then one line 26 px #A1A1A1:
 "Trois sauts sur la même machine."
 
-Footer left #525252 27 px "zaino.soon.it", right "08".
+Footer left #525252 27 px "zaino-ai.com", right "08".
 
 Style: system architecture diagram, geometric, perfectly aligned,
 no icons, no colours, no gradients, no shadows, monochrome.
@@ -735,7 +735,7 @@ A 2 px white horizontal rule under the table, full width.
 Below the rule, one line 30 px #FAFAFA:
 "Une addition. Une colonne. Aucun lecteur divergent."
 
-Footer left #525252 27 px "zaino.soon.it", right "09".
+Footer left #525252 27 px "zaino-ai.com", right "09".
 
 Style: accounting ledger, tabular numerals perfectly aligned to the
 right edge, hairline rules only, no boxes, no fills, monochrome.
@@ -758,7 +758,7 @@ De zéro à un 200, en dix minutes, sans parler à personne.
 
 Le chemin, en entier :
 
-1. zaino.soon.it/pricing → 3 jours, sans carte
+1. zaino-ai.com/pricing → 3 jours, sans carte
 2. vous copiez la clé zn-
 3. vous changez la base URL dans votre éditeur
 4. vous envoyez une requête
@@ -803,7 +803,7 @@ Under the list, a panel background #0D0D0D, rounded 14 px, padding 32 px,
 containing a monospace 28 px line in #FF6467:
 "ANTHROPIC_API_KEY="""  followed by a #A1A1A1 comment "# laisser vide"
 
-Footer left #525252 27 px "zaino.soon.it", right "10".
+Footer left #525252 27 px "zaino-ai.com", right "10".
 
 Style: instruction sheet, strict left alignment, tabular numerals,
 flat, monochrome plus one #FF6467 line.
@@ -867,7 +867,7 @@ each preceded by a small 8 px hollow square outlined in #525252.
 Under both, one centred line 32 px #FAFAFA:
 "Dire non tôt coûte moins cher que dire oui tard."
 
-Footer left #525252 27 px "zaino.soon.it", right "11".
+Footer left #525252 27 px "zaino-ai.com", right "11".
 
 Style: two-column editorial layout, strict grid, flat panels,
 monochrome, no icons, no ticks, no crosses.
@@ -901,7 +901,7 @@ Et 3 jours d'essai, sans carte, pour vérifier avant de payer.
 Le paiement est un virement D17, en Tunisie. Ailleurs, écrivez-moi — je
 préfère savoir combien vous êtes plutôt que de prétendre que c'est réglé.
 
-zaino.soon.it/pricing — lien en commentaire.
+zaino-ai.com/pricing — lien en commentaire.
 
 #LLM #API #Tunisia
 ```
@@ -928,7 +928,7 @@ Below the cards, one centred line 30 px #FAFAFA:
 "3 jours d'essai. Sans carte."
 And beneath it 26 px #525252: "Virement D17 · facture sur demande ailleurs"
 
-Footer left #525252 27 px "zaino.soon.it", right "12".
+Footer left #525252 27 px "zaino-ai.com", right "12".
 
 Style: pricing comparison, severe grid, no badge, no ribbon, no
 gradient, no shadow, monochrome, prices in tabular numerals.
@@ -964,7 +964,7 @@ The copy is half of it. This is the other half, and it matters more.
 |---|---|---|
 | **First 60 minutes** | Reply to every comment, immediately | Distribution is decided early |
 | **First 2 lines** | The hook, under 140 characters | Mobile truncates there |
-| **No link in the body** | Put `zaino.soon.it` in the first comment | External links cut reach |
+| **No link in the body** | Put `zaino-ai.com` in the first comment | External links cut reach |
 | **Comment before you post** | 10 real comments, then publish | Primes your own reach |
 | **3 allies** | Two people comment within the hour | Manufacture the early signal |
 | **5 posts/week** | Mon–Fri, batched Sunday | Rhythm beats bursts |

@@ -115,11 +115,11 @@ the Gmail account.** Checked 19 Nov 2026:
 | domain | MX | SPF | can it send? |
 |---|---|---|---|
 | `sohabi.app` | `mx1/mx2.privateemail.com` | `include:spf.privateemail.com ~all` | **yes** |
-| `zaino.soon.it` | none | none | would be unauthenticated |
+| `zaino-ai.com` | none | none | would be unauthenticated |
 | `soon.it` | none | `v=spf1 -all` | **no** — that record explicitly forbids it |
 
 `soon.it`'s SPF is `-all`, which tells every receiver "nothing may send as this
-domain". A `louay@zaino.soon.it` address does not exist as a mailbox and could
+domain". A `louay@zaino-ai.com` address does not exist as a mailbox and could
 not pass SPF if it did, so mail from it lands in spam or is rejected outright.
 Creating it properly means buying a mailbox on `sohabi.app`'s provider and
 moving the `zaino` subdomain's records with it — an afternoon, not five minutes.
@@ -172,11 +172,11 @@ Subject: `API tuning for [Company] — 3 days, no card`
 > signups who never send a second request.
 >
 > The code is `ZAINO-PARTNER-3D` and it works right now. Sign up at
-> zaino.soon.it, then paste it at `/dashboard/redeem` — the balance shows up
+> zaino-ai.com, then paste it at `/dashboard/redeem` — the balance shows up
 > on the same screen.
 >
 > Louay Rjili
-> Zaino AI — zaino.soon.it
+> Zaino AI — zaino-ai.com
 > contact.zaino.ai@gmail.com
 
 **Why it is written this way:** it names a real thing they built (so it isn't a

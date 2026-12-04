@@ -23,7 +23,7 @@
     },
     {
       "parameters": {
-        "url": "=https://zaino.soon.it/api/agent/d17/queue?limit=10",
+        "url": "=https://zaino-ai.com/api/agent/d17/queue?limit=10",
         "authentication": "none",
         "sendHeaders": true,
         "headerParameters": {
@@ -68,7 +68,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://api.zaino.soon.it/v1/messages",
+        "url": "https://api.zaino-ai.com/v1/messages",
         "authentication": "none",
         "sendHeaders": true,
         "headerParameters": {
@@ -127,7 +127,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://zaino.soon.it/api/agent/d17/verify",
+        "url": "https://zaino-ai.com/api/agent/d17/verify",
         "authentication": "none",
         "sendHeaders": true,
         "headerParameters": {

@@ -7,9 +7,10 @@ import { ConnectPicker } from "@/components/connect/connect-picker";
 import { currentUser } from "@/lib/auth/authorize";
 
 export const metadata: Metadata = {
-  title: "Connect | Zaino AI",
+  title: "Connect",
   description:
     "Pick your tool, pick a tier, paste your key — one block that ends in a 200. Claude Code, Codex, Cursor, Zed, Continue, Aider, the OpenAI and Anthropic SDKs, LangChain, LlamaIndex, n8n, Open WebUI, or plain curl.",
+  alternates: { canonical: "/connect" },
 };
 
 /**

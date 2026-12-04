@@ -45,6 +45,8 @@ export const smtpTransport: EmailTransport = {
       subject: message.subject,
       text: message.text,
       ...(message.html ? { html: message.html } : {}),
+      ...(message.replyTo ? { replyTo: message.replyTo } : {}),
+      ...(message.headers ? { headers: message.headers } : {}),
       ...(message.attachments?.length
         ? {
             attachments: message.attachments.map((a) => ({

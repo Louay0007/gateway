@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import SiteNav from "@/components/marketing/site-nav";
+import { breadcrumbJsonLd, jsonLdScript, modelCatalogJsonLd } from "@/lib/seo/json-ld";
+import { TIERS } from "@/components/docs/docs-data";
 import ZainoFooter from "@/components/marketing/zaino-footer";
 import { ModelCard } from "@/components/models/model-card";
 import { formatTokens } from "@/lib/models/format";
@@ -9,9 +11,10 @@ import { buildCatalog } from "@/lib/models/catalog";
 import { POOL_PLANS } from "@/components/docs/docs-data";
 
 export const metadata: Metadata = {
-  title: "Models | Zaino AI",
+  title: "Models",
   description:
     "Four tiers — fast, smart, frontier, fable — with per-million token rates and the volume each actually served in the last seven days.",
+  alternates: { canonical: "/models" },
 };
 
 /**
@@ -45,6 +48,19 @@ export default async function ModelsPage() {
 
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLdScript(
+          breadcrumbJsonLd([
+            { name: "Home", path: "/" },
+            { name: "Models", path: "/models" },
+          ]),
+        ) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLdScript(modelCatalogJsonLd(TIERS)) }}
+      />
       <SiteNav active="Models" />
       <main className="pt-16">
         <header className="border-b border-border bg-background">

@@ -7,7 +7,7 @@
 **One API for every model.** OpenAI- and Anthropic-compatible endpoints, one
 key, one shared token pool, priced in dinars.
 
-[zaino.soon.it](https://zaino.soon.it) · [API](https://api.zaino.soon.it/v1) · [Docs](https://zaino.soon.it/docs) · [Status](https://zaino.soon.it/status)
+[zaino-ai.com](https://zaino-ai.com) · [API](https://api.zaino-ai.com/v1) · [Docs](https://zaino-ai.com/docs) · [Status](https://zaino-ai.com/status)
 
 </div>
 
@@ -33,7 +33,7 @@ between a paying customer and inference.
                         │        │ usage        │ entitlements (REST)    │
                         ▼        ▼              │                        │
                         └──────────────── DATA PLANE ────────────────────┘
-   your client ──zn-key──▶ api.zaino.soon.it ──sk-key──▶ upstream
+   your client ──zn-key──▶ api.zaino-ai.com ──sk-key──▶ upstream
                              Caddy → auth-edge → LiteLLM
 ```
 
@@ -53,7 +53,7 @@ at roughly $5/month; with the portal, about $12.
 ## Quick start
 
 ```bash
-curl https://api.zaino.soon.it/v1/chat/completions \
+curl https://api.zaino-ai.com/v1/chat/completions \
   -H "Authorization: Bearer zn-your-key" \
   -H "Content-Type: application/json" \
   -d '{"model": "smart", "messages": [{"role": "user", "content": "Hello"}]}'
@@ -62,20 +62,20 @@ curl https://api.zaino.soon.it/v1/chat/completions \
 ```python
 from openai import OpenAI
 
-client = OpenAI(api_key="zn-…", base_url="https://api.zaino.soon.it/v1")
+client = OpenAI(api_key="zn-…", base_url="https://api.zaino-ai.com/v1")
 client.chat.completions.create(model="smart", messages=[{"role": "user", "content": "Hello"}])
 ```
 
 ```python
 from anthropic import Anthropic
 
-client = Anthropic(api_key="zn-…", base_url="https://api.zaino.soon.it")
+client = Anthropic(api_key="zn-…", base_url="https://api.zaino-ai.com")
 client.messages.create(model="smart", max_tokens=1024, messages=[{"role": "user", "content": "Hello"}])
 ```
 
 ```bash
 # Claude Code — ANTHROPIC_API_KEY must be empty, or the SDK prefers it
-export ANTHROPIC_BASE_URL=https://api.zaino.soon.it
+export ANTHROPIC_BASE_URL=https://api.zaino-ai.com
 export ANTHROPIC_AUTH_TOKEN=zn-your-key
 export ANTHROPIC_API_KEY=""
 ```

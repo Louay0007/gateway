@@ -43,40 +43,40 @@ export function EmbeddingsSection({ base = PUBLIC_BASE_URL }: { base?: string })
     >
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-8 lg:grid-cols-2">
         <div className="min-w-0">
-          <h3 className="font-mono text-[0.8125rem] font-medium text-foreground">embed</h3>
+          <h3 className="text-[0.9375rem] font-semibold text-foreground"><code>embed</code></h3>
           <p className="mt-1.5 max-w-[52ch] text-sm leading-relaxed text-muted-foreground">
             {embed.tagline}
           </p>
           <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-[13px]">
             <dt className="text-muted-foreground">Dimensions</dt>
-            <dd className="font-mono tabular-nums">{EMBED_DIMENSIONS}</dd>
+            <dd className="tabular-nums">{EMBED_DIMENSIONS}</dd>
             <dt className="text-muted-foreground">Query alias</dt>
-            <dd className="font-mono">embed-query</dd>
+            <dd><code>embed-query</code></dd>
             <dt className="text-muted-foreground">Per text</dt>
-            <dd className="font-mono tabular-nums">≤ {embed.maxInputTokensPerText} tokens</dd>
+            <dd className="tabular-nums">≤ {embed.maxInputTokensPerText} tokens</dd>
             <dt className="text-muted-foreground">Per request</dt>
-            <dd className="font-mono tabular-nums">≤ {embed.maxBatch} inputs</dd>
+            <dd className="tabular-nums">≤ {embed.maxBatch} inputs</dd>
             <dt className="text-muted-foreground">Rate</dt>
-            <dd className="font-mono tabular-nums">{embed.inputPerMtok} / Mtok</dd>
+            <dd className="tabular-nums">{embed.inputPerMtok} / Mtok</dd>
             <dt className="text-muted-foreground">Plans</dt>
             <dd>{embed.plans}</dd>
           </dl>
         </div>
 
         <div className="min-w-0">
-          <h3 className="font-mono text-[0.8125rem] font-medium text-foreground">rerank</h3>
+          <h3 className="text-[0.9375rem] font-semibold text-foreground"><code>rerank</code></h3>
           <p className="mt-1.5 max-w-[52ch] text-sm leading-relaxed text-muted-foreground">
             {rerank.tagline}
           </p>
           <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-[13px]">
             <dt className="text-muted-foreground">Scores</dt>
-            <dd className="font-mono tabular-nums">0 – 1, sorted</dd>
+            <dd className="tabular-nums">0 – 1, sorted</dd>
             <dt className="text-muted-foreground">Per text</dt>
-            <dd className="font-mono tabular-nums">≤ {rerank.maxInputTokensPerText} tokens</dd>
+            <dd className="tabular-nums">≤ {rerank.maxInputTokensPerText} tokens</dd>
             <dt className="text-muted-foreground">Per request</dt>
-            <dd className="font-mono tabular-nums">≤ {rerank.maxBatch} documents</dd>
+            <dd className="tabular-nums">≤ {rerank.maxBatch} documents</dd>
             <dt className="text-muted-foreground">Rate</dt>
-            <dd className="font-mono tabular-nums">{rerank.inputPerMtok} / Mtok</dd>
+            <dd className="tabular-nums">{rerank.inputPerMtok} / Mtok</dd>
             <dt className="text-muted-foreground">Plans</dt>
             <dd>{rerank.plans}</dd>
           </dl>
@@ -85,7 +85,7 @@ export function EmbeddingsSection({ base = PUBLIC_BASE_URL }: { base?: string })
 
       <div className="mt-8 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-8 lg:grid-cols-2">
         <div className="min-w-0">
-          <h3 className="text-[0.6875rem] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
+          <h3 className="text-[0.8125rem] font-medium text-muted-foreground">
             Embed a batch
           </h3>
           <CodeBlock
@@ -100,9 +100,9 @@ export function EmbeddingsSection({ base = PUBLIC_BASE_URL }: { base?: string })
     "input": ["first passage", "second passage"]
   }'`}
           />
-          <p className="mt-2 max-w-[52ch] text-xs leading-relaxed text-muted-foreground">
+          <p className="mt-2 max-w-[52ch] text-[0.9375rem] leading-relaxed text-foreground/70">
             For the string you search WITH, call{" "}
-            <code className="rounded bg-muted px-1 py-0.5 font-mono text-[12px]">embed-query</code>{" "}
+            <code className="rounded bg-muted px-1 py-0.5 font-mono text-[13px]">embed-query</code>{" "}
             instead. E5 is trained with different prefixes for a query and a
             passage, and using one for the other costs recall — so the alias
             applies the right one for you.
@@ -110,7 +110,7 @@ export function EmbeddingsSection({ base = PUBLIC_BASE_URL }: { base?: string })
         </div>
 
         <div className="min-w-0">
-          <h3 className="text-[0.6875rem] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
+          <h3 className="text-[0.8125rem] font-medium text-muted-foreground">
             Rerank a shortlist
           </h3>
           <CodeBlock
@@ -134,7 +134,7 @@ r = requests.post(
 for hit in r["results"]:
     print(hit["index"], hit["relevance_score"])`}
           />
-          <p className="mt-2 max-w-[52ch] text-xs leading-relaxed text-muted-foreground">
+          <p className="mt-2 max-w-[52ch] text-[0.9375rem] leading-relaxed text-foreground/70">
             Rerank is the step that decides whether retrieval is useful.
             Dimensions, chunking and a worked RAG recipe are in the{" "}
             <span className="text-foreground">Embeddings</span> section of the
@@ -144,26 +144,26 @@ for hit in r["results"]:
       </div>
 
       <div className="mt-8 rounded-lg border border-border bg-muted/40 p-4">
-        <h3 className="text-[0.6875rem] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
+        <h3 className="text-[0.8125rem] font-medium text-muted-foreground">
           Chunking that works with a 512-token window
         </h3>
         <ul className="mt-2 max-w-[68ch] space-y-1.5 text-[13px] leading-relaxed text-muted-foreground">
           <li>Split on structure first — headings, paragraphs, rows — not on a character count.</li>
           <li>Aim for ~400 tokens per chunk with 10–15% overlap, so a sentence split by a boundary survives in one of its two chunks.</li>
-          <li>Embed chunks with <code className="rounded bg-muted px-1 font-mono text-[12px]">embed</code>; embed the search text with <code className="rounded bg-muted px-1 font-mono text-[12px]">embed-query</code>. Mixing the two is the most common retrieval regression.</li>
+          <li>Embed chunks with <code className="rounded bg-muted px-1 font-mono text-[13px]">embed</code>; embed the search text with <code className="rounded bg-muted px-1 font-mono text-[13px]">embed-query</code>. Mixing the two is the most common retrieval regression.</li>
           <li>Store the model name and the 384 dimensions beside every vector. Re-embedding after a model change is required — vectors from two models are not comparable.</li>
           <li>Compare with cosine similarity (vectors are already unit-length) and rerank the top 30–50 before answering.</li>
         </ul>
       </div>
 
       <div className="mt-8">
-        <h3 className="text-[0.6875rem] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
+        <h3 className="text-[0.8125rem] font-medium text-muted-foreground">
           Errors these endpoints return
         </h3>
-        <div className="mt-2.5 overflow-x-auto">
+        <div data-ui className="mt-2.5 overflow-x-auto">
           <table className="w-full min-w-[36rem] border-collapse text-left text-[13px]">
             <thead>
-              <tr className="border-b border-border text-muted-foreground">
+              <tr className="text-muted-foreground">
                 <th className="py-2 pr-4 font-medium">Status</th>
                 <th className="py-2 pr-4 font-medium">Code</th>
                 <th className="py-2 font-medium">Meaning</th>
@@ -171,33 +171,33 @@ for hit in r["results"]:
             </thead>
             <tbody className="[&_td]:border-b [&_td]:border-border/60 [&_td]:py-2 [&_td]:pr-4">
               <tr>
-                <td className="font-mono tabular-nums">400</td>
-                <td className="font-mono">unknown_model</td>
+                <td className="tabular-nums">400</td>
+                <td><code>unknown_model</code></td>
                 <td>The model is not <code className="font-mono">embed</code> / <code className="font-mono">rerank</code>.</td>
               </tr>
               <tr>
-                <td className="font-mono tabular-nums">400</td>
-                <td className="font-mono">unsupported_dimensions</td>
+                <td className="tabular-nums">400</td>
+                <td><code>unsupported_dimensions</code></td>
                 <td>Requested a width other than 384. Vectors cannot be truncated.</td>
               </tr>
               <tr>
-                <td className="font-mono tabular-nums">413</td>
-                <td className="font-mono">batch_too_large</td>
+                <td className="tabular-nums">413</td>
+                <td><code>batch_too_large</code></td>
                 <td>More than 64 inputs / 50 documents, or more than 32,768 tokens in one request.</td>
               </tr>
               <tr>
-                <td className="font-mono tabular-nums">429</td>
-                <td className="font-mono">rate_limited</td>
+                <td className="tabular-nums">429</td>
+                <td><code>rate_limited</code></td>
                 <td>Two requests from this key are already running. Honour <code className="font-mono">Retry-After</code>.</td>
               </tr>
               <tr>
-                <td className="font-mono tabular-nums">403</td>
-                <td className="font-mono">—</td>
+                <td className="tabular-nums">403</td>
+                <td className="tabular-nums">—</td>
                 <td>Out of pool for this period, or the plan does not include <code className="font-mono">rerank</code>.</td>
               </tr>
               <tr>
-                <td className="font-mono tabular-nums">503</td>
-                <td className="font-mono">engine_busy</td>
+                <td className="tabular-nums">503</td>
+                <td><code>engine_busy</code></td>
                 <td>The inference queue is full. Retry with backoff; do not fan out.</td>
               </tr>
             </tbody>

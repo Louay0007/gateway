@@ -4,7 +4,7 @@
  *
  * WHY THIS FILE EXISTS. Found live in production, not by reading:
  *
- *   curl https://zaino.soon.it/api/oauth/google/start
+ *   curl https://zaino-ai.com/api/oauth/google/start
  *   → 307 https://0.0.0.0:3000/sign-in?social=unavailable
  *
  * `new URL(path, request.url)` uses the origin the Node server sees, which
@@ -33,14 +33,14 @@ function setEnv(authUrl?: string, appUrl?: string) {
 
 describe('canonicalOrigin', () => {
   it('prefers AUTH_URL over the request origin (the production case)', () => {
-    setEnv('https://zaino.soon.it');
+    setEnv('https://zaino-ai.com');
     // The bridge address is what the request actually carries.
-    expect(canonicalOrigin(BRIDGE_URL)).toBe('https://zaino.soon.it');
+    expect(canonicalOrigin(BRIDGE_URL)).toBe('https://zaino-ai.com');
   });
 
   it('falls back to NEXT_PUBLIC_APP_URL when AUTH_URL is unset', () => {
-    setEnv(undefined, 'https://zaino.soon.it');
-    expect(canonicalOrigin(BRIDGE_URL)).toBe('https://zaino.soon.it');
+    setEnv(undefined, 'https://zaino-ai.com');
+    expect(canonicalOrigin(BRIDGE_URL)).toBe('https://zaino-ai.com');
   });
 
   it('falls back to the request origin when neither is set (local dev)', () => {
@@ -51,36 +51,36 @@ describe('canonicalOrigin', () => {
   });
 
   it('strips a trailing slash so the origin never becomes "//path"', () => {
-    setEnv('https://zaino.soon.it/');
-    expect(canonicalOrigin(BRIDGE_URL)).toBe('https://zaino.soon.it');
-    setEnv('https://zaino.soon.it///');
-    expect(canonicalOrigin(BRIDGE_URL)).toBe('https://zaino.soon.it');
+    setEnv('https://zaino-ai.com/');
+    expect(canonicalOrigin(BRIDGE_URL)).toBe('https://zaino-ai.com');
+    setEnv('https://zaino-ai.com///');
+    expect(canonicalOrigin(BRIDGE_URL)).toBe('https://zaino-ai.com');
   });
 
   it('trims whitespace from a copy-pasted env value', () => {
-    setEnv('  https://zaino.soon.it  ');
-    expect(canonicalOrigin(BRIDGE_URL)).toBe('https://zaino.soon.it');
+    setEnv('  https://zaino-ai.com  ');
+    expect(canonicalOrigin(BRIDGE_URL)).toBe('https://zaino-ai.com');
   });
 
   it('ignores a blank env value rather than producing an empty origin', () => {
     setEnv('   ', '   ');
-    expect(canonicalOrigin('https://zaino.soon.it/x')).toBe('https://zaino.soon.it');
+    expect(canonicalOrigin('https://zaino-ai.com/x')).toBe('https://zaino-ai.com');
   });
 });
 
 describe('callbackUrlFor', () => {
   it('builds the exact path each provider console must be given', () => {
-    setEnv('https://zaino.soon.it');
+    setEnv('https://zaino-ai.com');
     expect(callbackUrlFor(BRIDGE_URL, 'google')).toBe(
-      'https://zaino.soon.it/api/oauth/google/callback',
+      'https://zaino-ai.com/api/oauth/google/callback',
     );
     expect(callbackUrlFor(BRIDGE_URL, 'github')).toBe(
-      'https://zaino.soon.it/api/oauth/github/callback',
+      'https://zaino-ai.com/api/oauth/github/callback',
     );
   });
 
   it('has NO trailing slash — providers compare the string exactly', () => {
-    setEnv('https://zaino.soon.it');
+    setEnv('https://zaino-ai.com');
     expect(callbackUrlFor(BRIDGE_URL, 'google').endsWith('/callback')).toBe(true);
     expect(callbackUrlFor(BRIDGE_URL, 'google')).not.toMatch(/\/$/);
   });
@@ -89,7 +89,7 @@ describe('callbackUrlFor', () => {
     // The property that matters. `start` builds it from its own request,
     // `callback` from its own, and the two requests arrive on different
     // paths — if either used its raw origin they would disagree.
-    setEnv('https://zaino.soon.it');
+    setEnv('https://zaino-ai.com');
     const fromStart = callbackUrlFor('http://0.0.0.0:3000/api/oauth/google/start', 'google');
     const fromCallback = callbackUrlFor('http://0.0.0.0:3000/api/oauth/google/callback', 'google');
     expect(fromStart).toBe(fromCallback);
@@ -104,9 +104,9 @@ describe('callbackUrlFor', () => {
 
   it('never produces a 0.0.0.0 origin when AUTH_URL is set', () => {
     // The exact production failure, pinned.
-    setEnv('https://zaino.soon.it');
+    setEnv('https://zaino-ai.com');
     const url = callbackUrlFor(BRIDGE_URL, 'google');
     expect(url).not.toContain('0.0.0.0');
-    expect(url.startsWith('https://zaino.soon.it/')).toBe(true);
+    expect(url.startsWith('https://zaino-ai.com/')).toBe(true);
   });
 });

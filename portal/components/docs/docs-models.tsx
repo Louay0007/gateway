@@ -31,7 +31,6 @@ export function ModelsSection() {
   return (
     <Section
       id="models"
-      kicker="Models"
       title="Four names. That's the whole catalog."
       body={
         <>
@@ -43,30 +42,30 @@ export function ModelsSection() {
         </>
       }
     >
-      <div className="min-w-0 overflow-x-auto rounded-xl border border-border">
+      <div className="min-w-0 overflow-x-auto rounded-xl bg-mkt-surface">
         <table className="w-full min-w-[56rem] border-collapse text-left text-sm">
           <caption className="sr-only">
             The four Zaino model tiers with their rates per million tokens, the
             plans that include each one, and the workloads each is best for.
           </caption>
           <thead>
-            <tr className="border-b border-border bg-muted/50">
-              <th scope="col" className="px-4 py-3 text-[0.6875rem] font-semibold tracking-[0.1em] text-muted-foreground uppercase">
+            <tr className="bg-black/[0.03]">
+              <th scope="col" className="px-4 py-3 text-[0.8125rem] font-medium text-muted-foreground">
                 Alias
               </th>
-              <th scope="col" className="px-4 py-3 text-[0.6875rem] font-semibold tracking-[0.1em] text-muted-foreground uppercase">
+              <th scope="col" className="px-4 py-3 text-[0.8125rem] font-medium text-muted-foreground">
                 Input
               </th>
-              <th scope="col" className="px-4 py-3 text-[0.6875rem] font-semibold tracking-[0.1em] text-muted-foreground uppercase">
+              <th scope="col" className="px-4 py-3 text-[0.8125rem] font-medium text-muted-foreground">
                 Output
               </th>
-              <th scope="col" className="px-4 py-3 text-[0.6875rem] font-semibold tracking-[0.1em] text-muted-foreground uppercase">
+              <th scope="col" className="px-4 py-3 text-[0.8125rem] font-medium text-muted-foreground">
                 Cache read
               </th>
-              <th scope="col" className="px-4 py-3 text-[0.6875rem] font-semibold tracking-[0.1em] text-muted-foreground uppercase">
+              <th scope="col" className="px-4 py-3 text-[0.8125rem] font-medium text-muted-foreground">
                 Included in
               </th>
-              <th scope="col" className="px-4 py-3 text-[0.6875rem] font-semibold tracking-[0.1em] text-muted-foreground uppercase">
+              <th scope="col" className="px-4 py-3 text-[0.8125rem] font-medium text-muted-foreground">
                 Best for
               </th>
             </tr>
@@ -75,7 +74,7 @@ export function ModelsSection() {
             {TIERS.map((tier) => (
               <tr
                 key={tier.alias}
-                className="border-b border-border transition-colors last:border-0 hover:bg-muted/30"
+                className="transition-colors hover:bg-black/[0.03]"
               >
                 <th scope="row" className="px-4 py-4 align-top">
                   <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
@@ -84,11 +83,11 @@ export function ModelsSection() {
                     </code>
                     {/* The badge is the tier's position in the ladder, which is
                         the one thing a name like "fast" does not say. */}
-                    <span className="text-[0.6875rem] font-medium tracking-wide text-muted-foreground">
+                    <span className="text-[0.8125rem] font-medium tracking-wide text-muted-foreground">
                       {tier.badge}
                     </span>
                   </span>
-                  <span className="mt-1.5 block max-w-[26ch] text-xs leading-relaxed text-muted-foreground">
+                  <span className="mt-1.5 block max-w-[26ch] text-[0.9375rem] leading-relaxed text-foreground/70">
                     {tier.tagline}
                   </span>
                 </th>
@@ -103,7 +102,7 @@ export function ModelsSection() {
                     {tier.bestFor.map((use) => (
                       <li
                         key={use}
-                        className="rounded-full border border-border px-2.5 py-1 text-[0.6875rem] leading-none text-muted-foreground"
+                        className="rounded-full bg-mkt-surface px-2.5 py-1 text-[0.8125rem] leading-none text-foreground/70"
                       >
                         {use}
                       </li>
@@ -119,7 +118,7 @@ export function ModelsSection() {
       {/* The footnote is prose, so it keeps the reading measure and loses the
           tinted box it used to sit in — a box here competed with the table it
           was annotating, which is backwards. */}
-      <p className="max-w-[68ch] text-xs leading-relaxed text-muted-foreground">
+      <p className="max-w-[68ch] text-[0.9375rem] leading-relaxed text-foreground/70">
         Rates are per 1M blended tokens, listed on the alias. Your plan&apos;s
         multiplier (Starter ×1.30, Pro ×1.25) applies on top. Cache reads are
         billed separately at the rate shown. Every alias serves 1M context and
@@ -139,10 +138,10 @@ export function ModelsSection() {
 function RateCell({ value }: { value: string }) {
   return (
     <td className="px-4 py-4 align-top">
-      <span className="font-mono text-[0.9375rem] font-medium tabular-nums text-foreground">
+      <span className="text-[0.9375rem] font-medium tabular-nums text-foreground">
         {value}
       </span>
-      <span className="mt-0.5 block text-[0.6875rem] text-muted-foreground">per 1M</span>
+      <span className="mt-0.5 block text-[0.8125rem] text-muted-foreground">per 1M</span>
     </td>
   );
 }

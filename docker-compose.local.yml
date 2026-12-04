@@ -52,7 +52,7 @@ services:
       - "80:80"
     environment:
       # The public API vhost, localised. .env carries the REAL
-      # api.zaino.soon.it, so without this line the local Caddy would be
+      # api.zaino-ai.com, so without this line the local Caddy would be
       # configured for a public hostname and a browser would resolve it to
       # the internet instead of to this machine — the one failure mode
       # where "it works" is actually production answering. Basic names

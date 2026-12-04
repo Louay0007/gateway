@@ -261,7 +261,7 @@ describe('googleAdapter.authorizationUrl — PKCE and account chooser', () => {
     const url = new URL(
       googleAdapter.authorizationUrl({
         clientId: 'cid',
-        redirectUri: 'https://zaino.soon.it/api/oauth/google/callback',
+        redirectUri: 'https://zaino-ai.com/api/oauth/google/callback',
         state: 'st',
         codeChallenge: 'chal',
       }),
@@ -276,7 +276,7 @@ describe('googleAdapter.authorizationUrl — PKCE and account chooser', () => {
     expect(url.searchParams.get('prompt')).toBe('select_account');
     // No trailing slash, and the exact path the console entry must match.
     expect(url.searchParams.get('redirect_uri')).toBe(
-      'https://zaino.soon.it/api/oauth/google/callback',
+      'https://zaino-ai.com/api/oauth/google/callback',
     );
   });
 

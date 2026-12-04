@@ -115,3 +115,6 @@ plans/linkedin-assets/
 plans/deck/*.pptx
 plans/deck/*.pdf
 plans/deck/.no-motion.py.bak
+
+# design-taste inspection artifacts (local only)
+.taste-skill/

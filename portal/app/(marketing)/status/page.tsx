@@ -7,7 +7,7 @@ import { overall, probeAll, type ComponentState } from "@/lib/status/probe";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
-  title: "Status | Zaino AI",
+  title: "Status",
   description:
     "Live reachability and round-trip latency for the Zaino API gateway, portal and credential edge.",
   alternates: { canonical: "/status" },

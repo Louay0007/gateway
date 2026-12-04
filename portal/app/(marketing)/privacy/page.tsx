@@ -7,6 +7,7 @@ export const metadata: Metadata = {
   title: "Privacy Policy",
   description:
     "How Zaino AI collects, uses, and protects your data when you use our API gateway and portal.",
+  alternates: { canonical: "/privacy" },
 };
 
 export default function PrivacyPage() {

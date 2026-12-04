@@ -348,3 +348,71 @@ export const dodoBillingProvider: BillingProvider = {
     }
   },
 };
+
+// ───────────────────────────────────────────────────────────────────────
+//  Reconciliation — the backstop for a webhook that never arrived
+// ───────────────────────────────────────────────────────────────────────
+//
+// WHY THIS EXISTS. Dodo is the source of truth for whether a subscription is
+// paid, and the ONLY signal we listened to was its webhook. When the delivery
+// failed (a retired endpoint host, a 5xx, a firewall), the payment succeeded
+// on Dodo's side and the portal never learned: the customer was charged, kept
+// an `incomplete` row, and saw no membership. A hosted checkout returning the
+// browser to us is not proof of payment and must not be trusted as one.
+//
+// So once an hour (and on demand) we ask Dodo directly. A subscription that is
+// `active` there while our row is not active is activated through the SAME
+// `applyCallback` path the webhook uses — deduped by a synthetic event id, so
+// running beside a real webhook is idempotent, not a double-charge. This makes
+// a lost webhook a delay of at most one tick, never a lost sale.
+
+export interface DodoSubscriptionSnapshot {
+  subscriptionId: string;
+  status: string;
+  productId: string | null;
+  organizationId: string | null;
+  localSubscriptionId: string | null;
+  periodEnd: string | null;
+}
+
+/** List every subscription Dodo knows about, following pagination. */
+export async function listDodoSubscriptions(): Promise<DodoSubscriptionSnapshot[]> {
+  const PAGE = 100;
+  const out: DodoSubscriptionSnapshot[] = [];
+  // Dodo's API is 0-INDEXED: `page_number=1` returns an empty page, which is
+  // how an earlier version of this listed nothing and the backstop silently
+  // "saw" zero subscriptions. It also returns no `has_more`; a short page is
+  // the end of the list. Bounded at 100 pages (10k subs) so a page that never
+  // shortens cannot loop forever.
+  for (let page = 0; page < 100; page++) {
+    const res = await dodoFetch(`/subscriptions?page_size=${PAGE}&page_number=${page}`, {
+      method: 'GET',
+    });
+    if (!res.ok) {
+      throw new Error(`dodo: list subscriptions failed (${res.status})`);
+    }
+    const body = (await res.json()) as {
+      items?: Array<{
+        subscription_id?: string;
+        status?: string;
+        product_id?: string;
+        next_billing_date?: string;
+        metadata?: Record<string, string>;
+      }>;
+    };
+    const items = body.items ?? [];
+    for (const item of items) {
+      if (!item.subscription_id) continue;
+      out.push({
+        subscriptionId: item.subscription_id,
+        status: (item.status ?? '').toLowerCase(),
+        productId: item.product_id ?? null,
+        organizationId: item.metadata?.organization_id ?? null,
+        localSubscriptionId: item.metadata?.subscription_id ?? null,
+        periodEnd: item.next_billing_date ?? null,
+      });
+    }
+    if (items.length < PAGE) break;
+  }
+  return out;
+}

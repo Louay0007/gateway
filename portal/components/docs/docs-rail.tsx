@@ -5,6 +5,8 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { DOCS_STICKY } from "@/components/docs/docs-layout";
 import { promoView } from "@/lib/billing/promo";
 import { formatPlanPrice } from "@/lib/dashboard/format";
 
@@ -44,7 +46,6 @@ export function DocsRail({
   dashboard?: boolean;
 }) {
   const [active, setActive] = React.useState<string>(items[0]?.id ?? "");
-  const [progress, setProgress] = React.useState(0);
 
   /**
    * Mark the section occupying the reading line.
@@ -94,83 +95,41 @@ export function DocsRail({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items]);
 
-  /** Progress through the article, as a 0..1 fraction of scrollable height. */
-  React.useEffect(() => {
-    const onScroll = () => {
-      const doc = document.documentElement;
-      const scrollable = doc.scrollHeight - doc.clientHeight;
-      setProgress(scrollable > 0 ? Math.min(1, Math.max(0, doc.scrollTop / scrollable)) : 0);
-    };
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-    };
-  }, []);
-
   return (
     <nav aria-label="On this page" className="hidden lg:block">
-      {/* `top-16` clears the marketing navbar, which is `fixed` at h-16. */}
-      <div className="sticky top-16 flex max-h-[calc(100dvh-6rem)] flex-col gap-6">
+      {/* The offset comes from DOCS_STICKY; `top-16` here sat the first link
+          behind the 73px navbar. The height cap is the same number twice. */}
+      <div className={cn("sticky flex max-h-[calc(100dvh-7rem)] flex-col gap-6", DOCS_STICKY)}>
         <div>
-          <p className="text-xs font-semibold tracking-[0.14em] text-muted-foreground uppercase">
-            On this page
-          </p>
+          <p className="text-[13px] font-medium text-muted-foreground">On this page</p>
 
-          <ol className="mt-3 grid gap-px">
-            {items.map((item, i) => {
+          <ul className="mt-3 grid gap-0.5">
+            {items.map((item) => {
               const current = item.id === active;
               return (
                 <li key={item.id}>
                   <a
                     href={`#${item.id}`}
                     aria-current={current ? "true" : undefined}
-                    className="group/nav flex items-baseline gap-2.5 rounded-md py-1.5 text-sm transition-colors"
+                    className={
+                      current
+                        ? "block rounded-md py-1.5 text-sm font-medium text-mkt-ink"
+                        : "block rounded-md py-1.5 text-sm text-mkt-muted transition-colors hover:text-mkt-ink"
+                    }
                   >
-                    {/* The numeral is the page's own structure — the sections
-                        are a sequence a reader works through — so it is set in
-                        tabular mono and dimmed rather than removed. */}
-                    <span
-                      className={
-                        current
-                          ? "font-mono text-[0.6875rem] tabular-nums text-foreground"
-                          : "font-mono text-[0.6875rem] tabular-nums text-muted-foreground/50"
-                      }
-                    >
-                      {String(i + 1).padStart(2, "0")}
-                    </span>
-                    <span
-                      className={
-                        current
-                          ? "font-medium text-foreground"
-                          : "text-muted-foreground transition-colors group-hover/nav:text-foreground"
-                      }
-                    >
-                      {item.label}
-                    </span>
+                    {item.label}
                   </a>
                 </li>
               );
             })}
-          </ol>
-
-          {/* Progress: a hairline, not a progress ring. It answers "how much
-              is left" in one pixel of ink and cannot be mistaken for content. */}
-          <div className="mt-4 h-px w-full bg-border" aria-hidden>
-            <div
-              className="h-px bg-foreground transition-[width] duration-150 ease-out"
-              style={{ width: `${Math.round(progress * 100)}%` }}
-            />
-          </div>
+          </ul>
         </div>
 
         <div className="rounded-xl border border-border bg-card p-4">
           <p className="text-sm font-medium text-foreground">
             {dashboard ? "Your keys" : "Need a key?"}
           </p>
-          <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+          <p className="mt-1.5 text-[0.9375rem] leading-relaxed text-foreground/70">
             {dashboard ? (
               "Mint one on the keys page — it inherits your plan's tiers and limits."
             ) : (

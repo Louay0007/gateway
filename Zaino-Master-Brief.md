@@ -147,7 +147,7 @@ still say 1,500.
 **5.4 Contact details disagree, including across the two documents written the
 same day.** `Emergent-Ventures-Answers.md` instructs
 `ceo-louayrjili@sohabi.app` / `+21624267363` / City "Tunis", and suggests
-creating `louay@zaino.soon.it`. `Emergent-Ventures-FINAL.md` lists the CV's
+creating `louay@zaino-ai.com`. `Emergent-Ventures-FINAL.md` lists the CV's
 `louay.rjili@gmail.com` / `+216 51 803 706` / Rades Meliane, and says to use
 those. Both are dated 13 November. The PDF footer and CV must match whichever
 is chosen.

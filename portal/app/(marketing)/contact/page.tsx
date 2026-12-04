@@ -7,9 +7,10 @@ import ZainoFooter from "@/components/marketing/zaino-footer";
 import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = {
-  title: "Contact | Zaino AI",
+  title: "Contact",
   description:
     "Reach the person who runs Zaino — by email, WhatsApp or phone. No ticket queue, no chatbot.",
+  alternates: { canonical: "/contact" },
 };
 
 /**

@@ -33,7 +33,7 @@ export ZAINO_API_KEY='zn-...'
       "package": "aisdk:@ai-sdk/openai-compatible",
       "name": "Zaino Gateway",
       "settings": {
-        "baseURL": "https://api.zaino.soon.it/v1",
+        "baseURL": "https://api.zaino-ai.com/v1",
         "apiKey": "{env:ZAINO_API_KEY}"
       },
       "models": {
@@ -70,8 +70,8 @@ Two per-model exceptions to the shape above, both load-bearing:
 
 ## Endpoints
 
-- Gateway (OpenAI-compatible): `https://api.zaino.soon.it/v1`
-- Portal: `https://zaino.soon.it`
+- Gateway (OpenAI-compatible): `https://api.zaino-ai.com/v1`
+- Portal: `https://zaino-ai.com`
 
 ## Notes
 

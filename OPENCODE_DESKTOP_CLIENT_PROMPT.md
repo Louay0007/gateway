@@ -69,7 +69,7 @@ client (OpenCode Desktop)
   → upstream https://api.howtofix.id/v1
 ```
 
-- Base URL for clients: `https://api.zaino.soon.it` (prod) / the sslip.io host
+- Base URL for clients: `https://api.zaino-ai.com` (prod) / the sslip.io host
   in staging. Anthropic-style clients use the host root; OpenAI-style clients
   use `/v1`.
 - Credential: `zn-<43-char base64url body>`. The edge rewrites the leading
@@ -119,7 +119,7 @@ Full spec: `docs/device-code-flow.md`. Summary:
   `interval` seconds. Responses: granted (200, one-time) / pending (400
   `authorization_pending`) / slow_down / expired_token / invalid_grant /
   access_denied.
-- Portal host: `https://portal.zaino.soon.it` (or sslip.io staging).
+- Portal host: `https://portal.zaino-ai.com` (or sslip.io staging).
   Verification URL returned by the API is absolute and must be opened in the
   system browser, not the app webview.
 
@@ -205,7 +205,7 @@ has two tiers:
       "npm": "@ai-sdk/openai-compatible",
       "name": "Zaino Gateway",
       "options": {
-        "baseURL": "https://api.zaino.soon.it/v1",
+        "baseURL": "https://api.zaino-ai.com/v1",
         "apiKey": "{env:ZAINO_API_KEY}",
         "timeout": 300000,
         "headerTimeout": 300000,

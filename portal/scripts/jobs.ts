@@ -33,6 +33,7 @@ import { collectUsage, rollupUsage } from '@/lib/jobs/collect-usage';
 import { enforcePromptLimits } from '@/lib/jobs/enforce-prompt-limits';
 import { reconcileEntitlements } from '@/lib/jobs/reconcile-entitlements';
 import { expireSubscriptions } from '@/lib/jobs/expire-subscriptions';
+import { reconcileDodo } from '@/lib/jobs/reconcile-dodo';
 import { sendOpsAlerts } from '@/lib/jobs/send-alerts';
 import { runCustomerQuotaAlerts } from '@/lib/jobs/customer-quota-alerts';
 import { detectAnomalies } from '@/lib/jobs/anomaly-alerts';
@@ -117,6 +118,15 @@ const JOBS: readonly Job[] = [
     name: 'expire_subscriptions',
     everyMs: 5 * 60_000,
     run: () => expireSubscriptions(),
+  },
+  {
+    // Every 15 minutes. The webhook is the primary path; this closes the
+    // window where Dodo says "paid" and our row still says "incomplete"
+    // because a delivery was missed. Idempotent (billing_events dedupe), so a
+    // frequent tick costs one API read, not a risk of double activation.
+    name: 'reconcile_dodo',
+    everyMs: 15 * 60_000,
+    run: () => reconcileDodo(),
   },
   {
     name: 'send_alerts',

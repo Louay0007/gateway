@@ -266,8 +266,8 @@ export function ConnectPicker({
         </div>
 
         <div className="mt-6 grid gap-3 sm:grid-cols-3">
-          <Fact label="Base URL" value="api.zaino.soon.it/v1" />
-          <Fact label="Anthropic format" value="api.zaino.soon.it" />
+          <Fact label="Base URL" value="api.zaino-ai.com/v1" />
+          <Fact label="Anthropic format" value="api.zaino-ai.com" />
           <Fact label="Auth" value="Bearer zn-…" />
         </div>
 

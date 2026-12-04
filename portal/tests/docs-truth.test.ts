@@ -193,7 +193,7 @@ describe('docs technical constants', () => {
   });
 
   it('the documented base URL is the production edge', () => {
-    expect(PUBLIC_BASE_URL).toBe('https://api.zaino.soon.it/v1');
+    expect(PUBLIC_BASE_URL).toBe('https://api.zaino-ai.com/v1');
   });
 });
 

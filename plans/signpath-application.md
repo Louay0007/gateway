@@ -33,7 +33,7 @@ integration layer (~2,059 lines across `main/zaino/`, `renderer/zaino/`,
 ## Homepage URL
 
 ```
-https://zaino.soon.it
+https://zaino-ai.com
 ```
 
 Live. Public pages: overview, pricing, docs, models, playground, connect,
@@ -42,7 +42,7 @@ changelog, status.
 ## Download URL
 
 ```
-https://zaino.soon.it/download
+https://zaino-ai.com/download
 ```
 
 ⚠️ **This page does not yet mention SignPath Foundation.** SignPath requires it
@@ -51,7 +51,7 @@ to. Add one line before submitting — see "Before you submit" below.
 ## Privacy Policy URL
 
 ```
-https://zaino.soon.it/privacy
+https://zaino-ai.com/privacy
 ```
 
 Live, in the public footer. Covers the portal and the gateway; the desktop client
@@ -119,10 +119,10 @@ The honest answer:
 The project is three weeks old and has no stars or forks yet. What can be
 evidenced today:
 
-- A live production service at https://zaino.soon.it, running continuously since
+- A live production service at https://zaino-ai.com, running continuously since
   November 2026 with public status probes at /status and a documented changelog
   at /changelog.
-- A public API gateway (api.zaino.soon.it) serving the OpenAI and Anthropic wire
+- A public API gateway (api.zaino-ai.com) serving the OpenAI and Anthropic wire
   formats, with an open integration guide covering 14 tools.
 - The desktop client has shipped two releases (v1.1.5, v1.1.6) to macOS, Windows
   and Linux from this repository's release pipeline.
