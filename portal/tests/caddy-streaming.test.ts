@@ -96,7 +96,7 @@ describe("the SSE route matcher", () => {
 /**
  * SSE must not be compressed. Caddy's encoder holds bytes until its block
  * fills, which batches a token stream into ~10x larger gaps and delays the
- * first token (PERFORMANCE-AUDIT.md §3). The exclusion is a REQUEST-path
+ * first token. The exclusion is a REQUEST-path
  * matcher on `encode` — the reliable form, because the response `header`
  * matcher cannot say "text/* except event-stream".
  */

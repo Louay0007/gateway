@@ -21,7 +21,7 @@
  * WHAT THIS IS NOT. It is not authorization. Proving a caller HOLDS a
  * session says nothing about which org, which role, or whose rows — that
  * stays in `lib/auth/authorize.ts`, re-read from Postgres on every
- * protected action (docs/ROUTING.md, DESIGN.md §6.2). This layer only
+ * protected action (docs/ROUTING.md §6.2). This layer only
  * decides whether the request reaches that code at all.
  */
 

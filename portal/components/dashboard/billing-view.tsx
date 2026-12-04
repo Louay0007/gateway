@@ -61,7 +61,7 @@ import { cn } from "@/lib/utils";
  *
  * LABELS ARE ALIAS-ONLY. They used to read "Fast (Haiku 5.5)", "Frontier
  * (Opus 5.5)", "Fable (GPT-6 Astra)" — the upstream vendor's model names,
- * rendered straight to customers. `CONTEXT.md` §1 makes the alias the
+ * rendered straight to customers. The product makes the alias the
  * whole surface: it is what makes swapping the engine behind a tier a
  * config change instead of a breaking change, and it is why a customer's
  * invoice never has to be re-explained. Naming the engine also tells a
