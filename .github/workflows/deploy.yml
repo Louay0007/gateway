@@ -97,15 +97,67 @@ jobs:
       # A tracked file edited by hand on the VPS would make `git pull`
       # refuse (good), but refusing AFTER the pull has already moved some
       # files is the confusing failure. Fail early, with an explanation.
+      #
+      # ONE BENIGN CASE IS RECONCILED RATHER THAN FAILED. When the local edit
+      # is byte-for-byte the content the target commit already carries, the
+      # edit is not work in progress — it is the same change, made twice: a
+      # hotfix applied by hand on the box, then committed upstream. It is
+      # common with config/Caddyfile. Refusing here would mean the box can
+      # never take its own fix, and a human would be told to run
+      # `git checkout -- <file>` on a file that is already correct.
+      #
+      # So: for each dirty tracked file, compare the working-tree blob to the
+      # blob at origin/main. If EVERY one matches, check those exact paths out
+      # of the target commit — the working copy is unchanged, no local work is
+      # lost — and continue. Anything that does not match still refuses, and
+      # still names the files. `--` keeps the path list out of option parsing.
       - name: Refuse to deploy a dirty tree
         run: |
           dirty=$(git status --porcelain --untracked-files=no)
-          if [ -n "$dirty" ]; then
-            echo "::error::Tracked files on the VPS differ from git. Refusing to deploy:"
-            echo "$dirty"
-            echo "Fix on the VPS (git checkout -- <file>) or commit the change, then re-run."
+          if [ -z "$dirty" ]; then
+            echo "tree is clean"
+            exit 0
+          fi
+
+          echo "dirty   :"
+          echo "$dirty"
+
+          if ! git fetch --quiet origin main; then
+            echo "::error::Could not fetch origin/main to compare the local edits."
             exit 1
           fi
+
+          # Arrays, not space-joined strings: a path containing a space would
+          # otherwise split into two bogus pathspecs.
+          reconcile=()
+          blocking=()
+          while IFS= read -r line; do
+            [ -z "$line" ] && continue
+            path=${line:3}
+            local_blob=$(git hash-object -- "$path" 2>/dev/null || echo missing)
+            target_blob=$(git rev-parse "origin/main:$path" 2>/dev/null || echo absent)
+            if [ "$local_blob" = "$target_blob" ]; then
+              reconcile+=("$path")
+            else
+              blocking+=("$path")
+            fi
+          done <<< "$dirty"
+
+          if [ ${#blocking[@]} -gt 0 ]; then
+            echo "::error::Tracked files on the VPS differ from origin/main. Refusing to deploy: ${blocking[*]}"
+            echo "Inspect them, then commit the change or run: git checkout -- <file>"
+            exit 1
+          fi
+
+          echo "local edits already match origin/main (same blobs): ${reconcile[*]}"
+          # SAFE BECAUSE OF THE LOOP ABOVE. Every dirty tracked file is
+          # hash-identical to origin/main's copy, so discarding the working
+          # tree cannot lose content — it only clears the "modified" flag.
+          # `checkout --` would leave the files STAGED, and a staged change
+          # makes the later `merge --ff-only` refuse; taking the tree from
+          # origin/main outright leaves a clean tree that fast-forwards.
+          git reset --hard origin/main
+          git status --porcelain --untracked-files=no
           echo "tree is clean"
 
       - name: Fast-forward to the pushed commit
