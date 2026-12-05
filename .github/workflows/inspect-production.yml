@@ -1,0 +1,53 @@
+name: Inspect production checkout
+
+# READ-ONLY. Manual only.
+#
+# The deploy job refuses to run while a tracked file on the VPS differs from
+# git, and that is correct — but the box accepts no SSH from outside, so there
+# is no way to read the difference before deciding whether it is safe to
+# discard. This workflow exists only to print that difference on the runner
+# that can see it. It writes nothing: no pull, no checkout, no stash, no
+# build. Delete it once the tree is reconciled.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  inspect:
+    runs-on: [self-hosted, linux, x64, gateway-new]
+    timeout-minutes: 5
+
+    defaults:
+      run:
+        working-directory: /opt/gateway
+
+    steps:
+      - name: Assert the deploy target
+        run: |
+          echo "runner    : ${RUNNER_NAME:-unknown}"
+          echo "hostname  : $(hostname)"
+          echo "addresses : $(hostname -I)"
+          if ! hostname -I | tr ' ' '\n' | grep -Fxq "197.5.133.66"; then
+            echo "::error::Not on production (197.5.133.66)."
+            exit 1
+          fi
+
+      - name: Position
+        run: |
+          echo "HEAD   : $(git rev-parse HEAD)"
+          echo "branch : $(git rev-parse --abbrev-ref HEAD)"
+          echo "upstream: $(git rev-parse --abbrev-ref --symbolic-full-name @{u} 2>/dev/null || echo none)"
+          echo "--- status ---"
+          git status --porcelain --untracked-files=no
+
+      - name: Local modifications
+        run: |
+          echo "=== diff (tracked) ==="
+          git --no-pager diff
+          echo "=== staged ==="
+          git --no-pager diff --cached
+          echo "=== stashes ==="
+          git stash list || true
+
+      - name: Recent history
+        run: git --no-pager log --oneline -5
