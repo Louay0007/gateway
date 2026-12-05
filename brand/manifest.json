@@ -1,0 +1,66 @@
+{
+  "name": "Zaino AI",
+  "version": "1.0.0",
+  "generated": "2026-11-28",
+  "generatedBy": [
+    "brand/tools/build.py",
+    "brand/tools/export.mjs"
+  ],
+  "source": {
+    "mark": "portal/public/logo/zaino-icon.svg",
+    "tokens": "portal/app/globals.css",
+    "wordmarkFont": "Inter SemiBold (SIL OFL), outlined to paths"
+  },
+  "brand": {
+    "tagline": "One gateway. Every model.",
+    "ink": "#0A0A0A",
+    "paper": "#FFFFFF",
+    "canvas": "#050507",
+    "accentOnLight": "#4922E5",
+    "accentOnDark": "#A558FB",
+    "accentRule": "#A558FB fails AA (3.90:1) as text on white — decorative only"
+  },
+  "geometry": {
+    "glyphInkBounds": {
+      "x": 309.86,
+      "y": 321.41,
+      "w": 1301.8,
+      "h": 1317.5
+    },
+    "masterGrid": 1920,
+    "appIconGlyphScale": 0.62,
+    "lockupMarkToCapRatio": 1.74,
+    "lockupGapRatio": 0.26,
+    "lockupPaddingRatio": 0.16,
+    "squircleCornerRadius": 390
+  },
+  "clearSpace": "half the mark height on all sides",
+  "minimumWidths": {
+    "zaino-app-icon": 24,
+    "zaino-glyph": 16,
+    "zaino-lockup-horizontal": 120,
+    "zaino-lockup-stacked": 96,
+    "zaino-lockup-tagline": 220,
+    "zaino-wordmark": 88
+  },
+  "assets": [
+    "01-logo/svg/zaino-app-icon-light.svg",
+    "01-logo/svg/zaino-app-icon-violet.svg",
+    "01-logo/svg/zaino-app-icon.svg",
+    "01-logo/svg/zaino-glyph-black.svg",
+    "01-logo/svg/zaino-glyph-violet.svg",
+    "01-logo/svg/zaino-glyph-white.svg",
+    "01-logo/svg/zaino-glyph.svg",
+    "01-logo/svg/zaino-lockup-horizontal-violet.svg",
+    "01-logo/svg/zaino-lockup-horizontal-white.svg",
+    "01-logo/svg/zaino-lockup-horizontal.svg",
+    "01-logo/svg/zaino-lockup-mono-black.svg",
+    "01-logo/svg/zaino-lockup-mono-white.svg",
+    "01-logo/svg/zaino-lockup-stacked-white.svg",
+    "01-logo/svg/zaino-lockup-stacked.svg",
+    "01-logo/svg/zaino-lockup-tagline.svg",
+    "01-logo/svg/zaino-wordmark-black.svg",
+    "01-logo/svg/zaino-wordmark-white.svg",
+    "01-logo/svg/zaino-wordmark.svg"
+  ]
+}

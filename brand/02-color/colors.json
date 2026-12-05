@@ -1,0 +1,38 @@
+{
+  "$schema": "https://design-tokens.org/schema.json",
+  "name": "Zaino AI",
+  "version": "1.0.0",
+  "source": "portal/app/globals.css",
+  "color": {
+    "ink":        { "value": "#0A0A0A", "comment": "--foreground (light)" },
+    "paper":      { "value": "#FFFFFF", "comment": "--background (light)" },
+    "canvas":     { "value": "#050507", "comment": "--mkt-bg dark; footer and OG ground" },
+    "surface":    { "value": "#FAF9FB", "comment": "--mkt-surface (light)" },
+    "surfaceDark":{ "value": "#0B0714", "comment": "--mkt-surface (dark)" },
+    "body":       { "value": "#3F3F46", "comment": "--mkt-body" },
+    "muted":      { "value": "#52525B", "comment": "--mkt-muted" },
+    "faint":      { "value": "#6B6B76", "comment": "--mkt-faint" },
+    "accent":     { "value": "#4922E5", "comment": "--mkt-accent on white, 7.94:1" },
+    "accentDark": { "value": "#A558FB", "comment": "--mkt-accent on black, 5.23:1" },
+    "accentGlow": { "value": "#A558FB", "comment": "decorative fills only, fails AA as text on white" },
+    "accentDeep": { "value": "#6D28D9", "comment": "--mkt-fill-2, gradient end" },
+    "success":    { "value": "#00A45C" },
+    "warning":    { "value": "#E68D00" },
+    "danger":     { "value": "#CE0000" }
+  },
+  "contrast": {
+    "onWhite": {
+      "ink": "19.79:1",
+      "body": "10.44:1",
+      "muted": "7.73:1",
+      "faint": "5.26:1",
+      "accent": "7.94:1",
+      "accentGlow": "3.90:1 — decorative only, never text"
+    },
+    "onBlack": {
+      "paper": "20.7:1",
+      "accentDark": "5.23:1",
+      "accent": "2.56:1 — fails, never use on dark"
+    }
+  }
+}

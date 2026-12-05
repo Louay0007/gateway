@@ -1,0 +1,49 @@
+/*
+ * Zaino AI — brand colour tokens.
+ *
+ * TRANSCRIBED, NOT INVENTED. Every value below exists in
+ * portal/app/globals.css; the oklch originals are noted so a future editor
+ * can grep for the token rather than a hex that appears nowhere else.
+ *
+ * The accent flips VALUE by theme because #4922E5 and #A558FB have opposite
+ * legibility on white and black. Neither is theme-agnostic, so `--accent`
+ * carries whichever one is readable on the current canvas and
+ * `--accent-glow` carries the other one for decorative fills only
+ * (gradients, rings, glows) where no text sits on the colour.
+ */
+
+:root {
+  /* ── Core neutrals ───────────────────────────────────────────────── */
+  --brand-ink:            #0A0A0A;  /* --foreground, light          */
+  --brand-paper:          #FFFFFF;  /* --background, light          */
+  --brand-canvas:         #050507;  /* --mkt-bg, dark; footer ground */
+  --brand-surface:        #FAF9FB;  /* --mkt-surface, light         */
+  --brand-surface-dark:   #0B0714;  /* --mkt-surface, dark          */
+  --brand-card-dark:      #171717;  /* --card, dark                 */
+  --brand-muted:          #F5F5F5;  /* --muted, light               */
+  --brand-muted-dark:     #262626;  /* --muted, dark                */
+  --brand-muted-ink:      #6F6F6F;  /* --muted-foreground, light    */
+  --brand-muted-ink-dark: #A1A1A1;  /* --muted-foreground, dark     */
+  --brand-border:         #E5E5E5;  /* --border, light              */
+
+  /* ── Body copy, on the landing page ──────────────────────────────── */
+  --brand-body:          #3F3F46;  /* --mkt-body                   */
+  --brand-body-muted:    #52525B;  /* --mkt-muted                  */
+  --brand-body-faint:    #6B6B76;  /* --mkt-faint                  */
+
+  /* ── Accent — the one chromatic colour in the system ──────────────── */
+  --brand-accent:        #4922E5;  /* --mkt-accent, light · 7.94:1  */
+  --brand-accent-glow:   #A558FB;  /* --mkt-accent-glow · decorative */
+  --brand-accent-dark:   #A558FB;  /* --mkt-accent, dark  · 5.23:1  */
+  --brand-accent-deep:   #6D28D9;  /* --mkt-fill-2                  */
+
+  /* ── Status ──────────────────────────────────────────────────────── */
+  --brand-success:       #00A45C;
+  --brand-warning:       #E68D00;
+  --brand-danger:        #CE0000;
+}
+
+.dark {
+  --brand-accent:        #A558FB;
+  --brand-accent-glow:   #4922E5;
+}
