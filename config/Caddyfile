@@ -375,27 +375,28 @@
 	}
 
 	# ── Backend relay (order matters) ──────────────────────────────────
-	# HTML served over HTTPS cannot open `ws://127.0.0.1` (mixed content),
-	# so the hosted app connects same-origin here and Caddy forwards to the
-	# machine running the backend over an SSH reverse tunnel:
-	#   ssh -N -R 127.0.0.1:40077:127.0.0.1:<sidecar> me@vps
-	# The tunnel port is loopback-only on this host, so the backend is never
-	# publicly reachable; the approval token is added on this last hop and
-	# never reaches the browser. `handle` blocks run in textual order, so
-	# these must stay ABOVE the file_server handle.
+	# A page served over HTTPS cannot open `ws://127.0.0.1` (mixed content),
+	# so the browser connects same-origin here and Caddy forwards to the
+	# relay broker on 127.0.0.1:4096. The broker routes each browser to the
+	# user's OWN machine: `/agent` is the outbound socket that machine opens,
+	# `/transport?agent=<secret>` is the browser end. Nothing runs here on a
+	# user's behalf, and one user cannot reach another's backend.
+	# `handle` blocks run in textual order, so these must stay ABOVE the
+	# static file_server handle.
 	handle /transport* {
-		rewrite * /transport?approval_token={$CODE_APPROVAL_TOKEN:}
-		reverse_proxy {$CODE_BACKEND_UPSTREAM:127.0.0.1:40077} {
+		reverse_proxy {$CODE_BACKEND_UPSTREAM:127.0.0.1:4096} {
 			flush_interval -1
 		}
 	}
 
-	handle /telemetry/* {
-		reverse_proxy {$CODE_BACKEND_UPSTREAM:127.0.0.1:40077}
+	handle /agent {
+		reverse_proxy {$CODE_BACKEND_UPSTREAM:127.0.0.1:4096} {
+			flush_interval -1
+		}
 	}
 
-	handle /api/marketplace/* {
-		reverse_proxy {$CODE_BACKEND_UPSTREAM:127.0.0.1:40077}
+	handle /health {
+		reverse_proxy {$CODE_BACKEND_UPSTREAM:127.0.0.1:4096}
 	}
 
 	# ── Static shell ──────────────────────────────────────────────────
