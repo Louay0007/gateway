@@ -421,14 +421,33 @@
   --mkt-line:          rgb(20 36 47 / 0.13);
   --mkt-line-strong:   rgb(20 36 47 / 0.24);
   --mkt-accent:        #8f1a00;
-  --mkt-accent-glow:   #d94a2b;
+  /*
+   * NO COLOURED BLOOM ON THIS PAGE. `accent-glow` is the decorative-only
+   * variant: it paints blurred circles, beam gradients and card aura, never
+   * text. On the snow canvas a warm red bloom read as a red light spilled
+   * across the sections, so the decorative slot carries cool white and the
+   * page keeps only the snow. The wordmark red is still `--mkt-accent`,
+   * which is what the buttons and prices use.
+   */
+  --mkt-accent-glow:   #eaf4fc;
   --mkt-accent-ink:    #fff5e8;
   --mkt-fill-1:        #8f1a00;
   --mkt-fill-2:        #a8290c;
   --mkt-glass:         rgb(203 227 244 / 0.82);
-  --mkt-dot:           rgb(20 36 47 / 0.10);
-  --mkt-glow-1:        rgb(217 74 43 / 0.12);
-  --mkt-glow-2:        rgb(143 26 0 / 0.07);
+  /* The dot grid is off for the same reason as the orbs: <Ambient> is per
+     section and masks its grid with a radial ellipse, so the dots faded out
+     at every section boundary and drew the seam back in. The snow layer is a
+     single element spanning the whole page, so it is the one texture that
+     can cross a section edge without leaving a mark. */
+  --mkt-dot:           transparent;
+  /* NO ORBS ON THIS PAGE. `glow-1/2` paint the two large blurred circles in
+     <Ambient>, which is mounted per section with `inset-0`. Any fill there
+     ends exactly at its section's edge, so a visible orb drew a straight
+     horizontal seam across the blue where one section's wash stopped and the
+     next began. Transparent removes the fill; the dot grid and the snow
+     layer carry the texture continuously across the whole page instead. */
+  --mkt-glow-1:        transparent;
+  --mkt-glow-2:        transparent;
   --mkt-horizon:       #ffffff;
   --mkt-horizon-halo:  rgb(255 255 255 / 0.7);
 }
@@ -1029,11 +1048,19 @@ a:not([class]) {
   border-radius: 100%;
   z-index: -1;
   filter: blur(64px);
+  /*
+   * FROST, NOT EMBERS. This used to mix `accent-glow` into `accent`, which
+   * on the shared violet-on-black theme reads as a faint brand aura. On the
+   * snow palette the same two stops resolved to orange and deep red, so the
+   * panel looked like it was lit from within. The glow is now built from the
+   * surface white and the canvas only — no accent in the mix at all — so it
+   * is identical in shape and reads as a lightening of the snow.
+   */
   background: linear-gradient(
     to right,
     var(--mkt-bg) 15%,
-    color-mix(in oklab, var(--mkt-accent-glow) 55%, var(--mkt-bg)) 55%,
-    color-mix(in oklab, var(--mkt-accent) 45%, var(--mkt-bg)) 90%
+    color-mix(in oklab, var(--mkt-surface) 70%, white) 55%,
+    color-mix(in oklab, var(--mkt-surface) 40%, var(--mkt-bg)) 90%
   );
 }
 
