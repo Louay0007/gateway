@@ -8,6 +8,7 @@ import { ArrowRight, Download, ShieldCheck } from 'lucide-react';
 import SiteNav from '@/components/marketing/site-nav';
 import ZainoFooter from '@/components/marketing/zaino-footer';
 import { CodeBlock } from '@/components/docs/code-block';
+import { EXTENSION_FILE, EXTENSION_VERSION } from '@/lib/content/clients';
 
 export const metadata: Metadata = {
   title: 'Download Zaino AI — desktop app and VS Code extension',
@@ -28,9 +29,8 @@ export const metadata: Metadata = {
  * page gives them in that order, with the download above the fold.
  */
 
-/** Served by Caddy (`handle_path /downloads/*`) from data/downloads. */
-const EXTENSION_FILE = '/downloads/zaino-1.0.1.vsix';
-const EXTENSION_VERSION = '1.0.1';
+/** Minimum editor version. The .vsix path and version live in
+ *  lib/content/clients so the landing page cannot print a different one. */
 const VS_CODE_VERSION = '1.101 or newer';
 
 /** The same directory /api/downloads lists, so both agree on what shipped. */

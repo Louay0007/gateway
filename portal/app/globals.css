@@ -372,6 +372,67 @@
   --mkt-horizon-halo:  rgb(255 255 255 / 0.71);
 }
 
+/*
+ * Landing palette — the seasonal artwork.
+ *
+ * ONE SCOPE FOR THE WHOLE HOMEPAGE. The hero plate is cream watercolour
+ * (#FFF5E8) whose bottom edge is packed snow; the page below continues in
+ * the snow's own blue so the artwork ends without a seam. The hero keeps
+ * the cream locally (see hero.tsx); these tokens are the blue ground the
+ * rest of the page reads on.
+ *
+ * The artwork's wordmark red (#8F1A00) stays the accent so the buttons,
+ * links and prices belong to the same illustration.
+ *
+ * Contrast on the snow-blue canvas (#CBE3F4):
+ *   ink    #14242F  11.97:1
+ *   body   #2F4654   7.45:1
+ *   muted  #3C5566   5.90:1
+ *   faint  #4A6273   4.82:1
+ *   accent #8F1A00   6.84:1
+ * Cards sit on #E9F3FB, a half-step lighter, so they lift off the canvas
+ * without a shadow — ink is 14.1:1 on them.
+ */
+.mkt-christmas {
+  --background:        #cbe3f4;
+  --foreground:        #14242f;
+  --card:              #e9f3fb;
+  --card-foreground:   #14242f;
+  --popover:           #e9f3fb;
+  --popover-foreground:#14242f;
+  --primary:           #8f1a00;
+  --primary-foreground:#fff5e8;
+  --secondary:         #dcecf9;
+  --secondary-foreground:#14242f;
+  --muted:             #dcecf9;
+  --muted-foreground:  #3c5566;
+  --accent:            #dcecf9;
+  --accent-foreground: #14242f;
+  --border:            rgb(20 36 47 / 0.13);
+  --input:             rgb(20 36 47 / 0.18);
+  --ring:              #8f1a00;
+
+  --mkt-bg:            #cbe3f4;
+  --mkt-surface:       #e9f3fb;
+  --mkt-ink:           #14242f;
+  --mkt-body:          #2f4654;
+  --mkt-muted:         #3c5566;
+  --mkt-faint:         #4a6273;
+  --mkt-line:          rgb(20 36 47 / 0.13);
+  --mkt-line-strong:   rgb(20 36 47 / 0.24);
+  --mkt-accent:        #8f1a00;
+  --mkt-accent-glow:   #d94a2b;
+  --mkt-accent-ink:    #fff5e8;
+  --mkt-fill-1:        #8f1a00;
+  --mkt-fill-2:        #a8290c;
+  --mkt-glass:         rgb(203 227 244 / 0.82);
+  --mkt-dot:           rgb(20 36 47 / 0.10);
+  --mkt-glow-1:        rgb(217 74 43 / 0.12);
+  --mkt-glow-2:        rgb(143 26 0 / 0.07);
+  --mkt-horizon:       #ffffff;
+  --mkt-horizon-halo:  rgb(255 255 255 / 0.7);
+}
+
 @theme inline {
   /*
    * The whole-app type stack.

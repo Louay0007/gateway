@@ -92,23 +92,24 @@ const Navbar = ({
     const signinRight = nav.querySelector<HTMLElement>("[data-signin-right]");
 
     const applyColors = () => {
-      // Home landing only (tone="light"): black glass throughout. The old
-      // orange tint matched the Halloween hero artwork, which is gone; the
-      // hero is now a violet glow on near-black, so a dark navbar already
-      // sits on it and no scroll state is needed.
+      // Home landing only (tone="light"): the hero plate is cream
+      // (#FFF5E8), so the bar is cream glass above it — a black bar would
+      // cut the artwork in half. The bar carries the artwork's wordmark
+      // ink, and once the page scrolls onto the snow blue the cream glass
+      // still reads as the same sky rather than a dark stripe.
       if (isLanding) {
         nav.style.background = "";
-        nav.style.backgroundColor = "rgba(0, 0, 0, 0.55)";
+        nav.style.backgroundColor = "rgba(255, 245, 232, 0.86)";
         nav.style.backdropFilter = "blur(16px)";
         (nav.style as any).webkitBackdropFilter = "blur(16px)";
-        nav.style.borderBottom = "1px solid rgba(255,255,255,0.08)";
+        nav.style.borderBottom = "1px solid rgba(20, 36, 47, 0.10)";
 
-        if (wordmark) wordmark.style.color = "#ffffff";
-        if (sep) sep.style.backgroundColor = "rgba(255,255,255,0.2)";
-        if (signinRight) signinRight.style.color = "#ffffff";
+        if (wordmark) wordmark.style.color = "#14242f";
+        if (sep) sep.style.backgroundColor = "rgba(20, 36, 47, 0.2)";
+        if (signinRight) signinRight.style.color = "#8f1a00";
 
         links.forEach((link) => {
-          link.style.color = "rgba(255,255,255,0.7)";
+          link.style.color = "rgba(20, 36, 47, 0.70)";
           link.style.backgroundColor = "transparent";
         });
         return;

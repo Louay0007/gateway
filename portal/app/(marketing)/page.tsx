@@ -5,6 +5,7 @@ import Hero33 from '@/components/shadcn-space/blocks/hero-33/hero';
 import { LogoCloud } from '@/components/ui/logo-cloud-3';
 import AnimatedBeamSection from '@/components/marketing/animated-beam-section';
 import DevicesSection from '@/components/marketing/devices-section';
+import ProductsSection from '@/components/marketing/products-section';
 import PricingComponent from '@/components/ui/interactive-pricing-component';
 import FaqSection from '@/components/marketing/faq-section';
 import CTA from '@/components/shadcn-space/blocks/cta-01/cta';
@@ -55,17 +56,20 @@ const logos = [
 ];
 
 /**
- * Force dark mode on the landing page only.
+ * Force light mode on the landing page only.
  *
- * Runs before first paint so the Sections below never flash a light theme
- * over a black canvas. Other marketing routes respect the saved preference.
+ * The page's palette now comes from the artwork (see `.mkt-christmas` in
+ * globals.css), which is a light surface. The script runs before first
+ * paint so a visitor whose saved preference is dark never sees dark-mode
+ * form fields or popovers flash inside the cream page. Other marketing
+ * routes keep respecting the saved preference.
  */
-const forceDarkScript = `
+const forceLightScript = `
 (function(){
   var h = document.documentElement;
-  h.classList.remove('light');
-  h.classList.add('dark');
-  try { localStorage.setItem('theme', 'dark'); } catch(e){}
+  h.classList.add('light');
+  h.classList.remove('dark');
+  try { localStorage.setItem('theme', 'light'); } catch(e){}
 })();
 `;
 
@@ -81,16 +85,16 @@ const forceDarkScript = `
 export default function LandingPage() {
   return (
     <>
-      <script dangerouslySetInnerHTML={{ __html: forceDarkScript }} />
-      <div className="dark bg-[#050507] text-white">
+      <script dangerouslySetInnerHTML={{ __html: forceLightScript }} />
+      <div className="mkt-christmas min-h-dvh bg-mkt-bg text-mkt-ink">
         <SiteNav tone="light" />
-        <main className="bg-[#050507]">
+        <main className="bg-mkt-bg">
           <Hero33 />
 
           <section className="relative overflow-hidden px-4 py-16 sm:px-6 lg:px-8">
             <Ambient />
             <div className="mx-auto max-w-7xl">
-              <p className="mx-auto max-w-md text-center text-sm text-white/50">
+              <p className="mx-auto max-w-md text-center text-sm text-mkt-faint">
                 Trusted by people shipping with models from
               </p>
               <div className="mt-6">
@@ -101,10 +105,11 @@ export default function LandingPage() {
 
           <AnimatedBeamSection />
           <DevicesSection />
+          <ProductsSection />
           <PricingComponent />
           <FaqSection />
           <CTA />
-          <ZainoFooter />
+          <ZainoFooter onDark={false} />
         </main>
       </div>
     </>

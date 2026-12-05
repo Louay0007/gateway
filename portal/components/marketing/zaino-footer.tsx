@@ -60,7 +60,7 @@ const columns = [
   },
 ];
 
-export default function ZainoFooter() {
+export default function ZainoFooter({ onDark = true }: { onDark?: boolean }) {
   return (
     /*
      * `.mkt-on-dark` PINS THE DARK PALETTE FOR THIS SUBTREE.
@@ -76,9 +76,17 @@ export default function ZainoFooter() {
      * near-BLACK text on this near-black footer. Pinning `--mkt-ink` inside
      * the scope is what makes `tone="light"` (fixed black) unnecessary and
      * `tone="auto"` correct again — the token it reads is white here.
+     *
+     * THE LANDING CARRIES THE PLINTH IN SNOW INSTEAD (`onDark={false}`): it
+     * is the one page already committed to the artwork's palette, and a
+     * black footer would end that palette on a hard cut.
      */
     <RuixenGradientFooter
-      className="mkt-on-dark relative overflow-hidden bg-mkt-bg"
+      className={
+        onDark
+          ? "mkt-on-dark relative overflow-hidden bg-mkt-bg"
+          : "relative overflow-hidden bg-mkt-bg"
+      }
     >
       <Ambient />
       <div className="relative z-10 mx-auto w-full max-w-6xl px-6 pt-16">
@@ -101,7 +109,7 @@ export default function ZainoFooter() {
               <Button
                 type="button"
                 size="sm"
-                className="shrink-0 bg-mkt-ink text-mkt-bg hover:opacity-90 cursor-pointer"
+                className="shrink-0 bg-mkt-accent text-mkt-accent-ink hover:opacity-90 cursor-pointer"
               >
                 Join
               </Button>

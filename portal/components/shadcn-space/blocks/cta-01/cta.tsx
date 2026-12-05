@@ -63,14 +63,14 @@ const CTA = ({ className }: CTAProps) => {
                 ref={btnRef}
                 onMouseEnter={handleMouseEnter}
                 onMouseLeave={handleMouseLeave}
-                className="relative text-sm font-medium rounded-full h-12 p-1 ps-6 pe-14 w-fit overflow-hidden bg-mkt-ink text-mkt-bg hover:opacity-90 cursor-pointer border-0"
+                className="relative text-sm font-medium rounded-full h-12 p-1 ps-6 pe-14 w-fit overflow-hidden bg-mkt-accent text-mkt-accent-ink hover:opacity-90 cursor-pointer border-0 shadow-[0_14px_30px_-18px_rgba(20,36,47,0.8)]"
               >
                 <span ref={textRef} className="relative z-10">
                   Get an API key
                 </span>
                 <div
                   ref={iconRef}
-                  className="absolute right-1 w-10 h-10 bg-mkt-bg text-mkt-ink rounded-full flex items-center justify-center"
+                  className="absolute right-1 w-10 h-10 bg-mkt-bg text-mkt-accent rounded-full flex items-center justify-center"
                 >
                   <ArrowUpRight size={16} />
                 </div>

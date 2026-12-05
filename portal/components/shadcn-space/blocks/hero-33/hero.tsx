@@ -1,61 +1,67 @@
-import GlowHorizonFM from "@/components/ui/glow-horizon";
 import Link from "next/link";
 
 /**
  * The landing hero.
  *
- * The composition is live markup, not an image: a violet horizon glow, the
- * wordmark, and one call to action. The canvas is #050507 so the horizon's
- * black arc has something to blend into.
+ * The artwork is supplied as a single 2880×1620 render of the seasonal
+ * illustration (lossless WebP, so it is pixel-identical to the source SVG)
+ * rather than rebuilt in markup: the piece is a watercolour collage of
+ * fourteen masked plates, and any attempt to reproduce it in CSS lost the
+ * brush edges. The wordmark and tagline are painted inside the artwork.
+ *
+ * TWO GROUNDS, ONE SEAM. The plate's own canvas is cream (#FFF5E8), so the
+ * plate sits on cream. Its bottom edge is packed snow (#CBE0F2), and the
+ * page below is that same snow blue (#CBE3F4) — so the invite row is on the
+ * blue and the image gets a short fade into it, which removes the hard cream
+ * line without painting over the snow.
+ *
+ * The invites sit below the poster rather than on top of it: every central
+ * band of the illustration already carries Santa, the truck or the lockup,
+ * so an overlay would cover the art it is meant to decorate.
  */
 export default function Hero33() {
   return (
-    <section
-      id="hero"
-      data-hero=""
-      className="relative w-full overflow-hidden bg-[#050507]"
-    >
-      {/* Extra bottom padding lifts the copy clear of the horizon arc, which
-          rests across the middle of the section. */}
-      <div className="relative z-10 flex min-h-[calc(100svh-72px)] flex-col items-center justify-center px-4 pt-[72px] pb-40 text-center">
-        {/* Pushed down so the arc's crest sits below the copy instead of
-            cutting across the headline. */}
-        <div className="pointer-events-none absolute inset-0 translate-y-[26%] scale-x-[1.9] sm:scale-x-100">
-          <GlowHorizonFM variant="top" />
-        </div>
+    <section id="hero" data-hero="" className="relative w-full">
+      <div className="relative bg-[#fff5e8] pt-[72px]">
+        {/* 2× source, so it stays crisp on retina and when the browser
+            upscales the 16:9 plate for wide screens. */}
+        <img
+          src="/hero/christmas-hero.webp"
+          srcSet="/hero/christmas-hero-1440.webp 1440w, /hero/christmas-hero.webp 2880w"
+          sizes="100vw"
+          width={2880}
+          height={1620}
+          alt="Zaino AI — a watercolour Christmas street: two snow-covered houses, Santa, a red pickup carrying a tree, and the Zaino AI wordmark with “One API for every model”."
+          fetchPriority="high"
+          decoding="async"
+          draggable={false}
+          className="block w-full select-none"
+        />
 
-        <div className="relative z-10 flex max-w-3xl flex-col items-center">
-          <h1 className="font-sans text-5xl font-semibold leading-[1.05] tracking-tight text-white sm:text-6xl md:text-7xl lg:text-8xl">
-            Zaino AI
-          </h1>
-
-          <p className="mt-6 max-w-xl text-balance text-base leading-relaxed text-white/60 sm:text-lg">
-            One API for every model. OpenAI- and Anthropic-compatible
-            endpoints, spend ceilings, and instant keys.
-          </p>
-
-          <div className="mt-10 flex flex-col items-center gap-3 sm:flex-row">
-            <Link
-              href="/sign-up"
-              className="inline-flex h-12 items-center justify-center rounded-full bg-white px-7 text-sm font-semibold text-black transition-colors hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A558FB]"
-            >
-              Get an API key
-            </Link>
-            <Link
-              href="/docs"
-              className="inline-flex h-12 items-center justify-center rounded-full border border-white/20 px-7 text-sm font-semibold text-white transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A558FB]"
-            >
-              Read the docs
-            </Link>
-          </div>
-        </div>
+        {/* Snow to snow: the plate's last rows average #cbe0f2, so this
+            lands on --mkt-bg with no visible edge. */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[9%] bg-gradient-to-b from-transparent to-[#cbe3f4]"
+        />
       </div>
 
-      {/* Violet fade so the glow dissolves into the next section */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-[18%] bg-gradient-to-b from-transparent to-[#050507]"
-      />
+      <div className="relative z-10 bg-[#cbe3f4]">
+        <div className="mx-auto flex w-full max-w-3xl flex-col items-center gap-3 px-4 pb-10 pt-3 text-center sm:flex-row sm:justify-center sm:gap-4 sm:pb-14">
+          <Link
+            href="/sign-up"
+            className="inline-flex h-12 w-full items-center justify-center rounded-full bg-[#8f1a00] px-7 text-sm font-semibold text-[#fff5e8] shadow-[0_10px_24px_-14px_rgba(20,36,47,0.7)] transition-colors hover:bg-[#a51f00] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8f1a00] sm:w-auto"
+          >
+            Get an API key
+          </Link>
+          <Link
+            href="/docs"
+            className="inline-flex h-12 w-full items-center justify-center rounded-full border border-[#14242f]/20 bg-white/45 px-7 text-sm font-semibold text-[#14242f] transition-colors hover:border-[#14242f]/35 hover:bg-white/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8f1a00] sm:w-auto"
+          >
+            Read the docs
+          </Link>
+        </div>
+      </div>
     </section>
   );
 }
