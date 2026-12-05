@@ -8,25 +8,26 @@ import { ArrowRight, Download, ShieldCheck } from 'lucide-react';
 import SiteNav from '@/components/marketing/site-nav';
 import ZainoFooter from '@/components/marketing/zaino-footer';
 import { CodeBlock } from '@/components/docs/code-block';
-import { EXTENSION_FILE, EXTENSION_VERSION } from '@/lib/content/clients';
+import { CLI, EXTENSION_FILE, EXTENSION_VERSION } from '@/lib/content/clients';
 
 export const metadata: Metadata = {
-  title: 'Download Zaino AI — desktop app and VS Code extension',
+  title: 'Download Zaino AI — CLI, desktop app and VS Code extension',
   description:
-    'Download Zaino AI APP for macOS, or the official Zaino AI extension for VS Code. Sign in with your Zaino account and start coding.',
+    'Install the Zaino AI CLI with npm, or download Zaino AI APP for macOS, or the official extension for VS Code. One key, one plan, the same agent in your terminal, your editor and a window.',
   alternates: { canonical: "/download" },
 };
 
 /**
- * /download — the official VS Code extension.
+ * /download — the official clients, the CLI first.
  *
  * This page used to be a "not yet" page for a CLI, with Claude Desktop
  * instructions and curl diagnostics standing in for a shipped product. The
- * extension is now the product: one file, one install command, one sign-in.
+ * CLI is now the primary product: one npm package, one sign-in, and the same
+ * agent the desktop app and extension run.
  *
  * The layout is deliberately short. A visitor arriving here wants three
  * answers — is it ready, how do I install it, what happens next — and the
- * page gives them in that order, with the download above the fold.
+ * page gives them in that order, with the install above the fold.
  */
 
 /** Minimum editor version. The .vsix path and version live in
@@ -109,6 +110,63 @@ const INSTALL_COMMAND = `code --install-extension ~/Downloads/zaino-1.0.1.vsix`;
 
 const verifyCommand = `code --list-extensions | grep zaino`;
 
+/**
+ * The CLI install, in the order a new user hits it: install, trust the key,
+ * prove it works. Each block is copy-pasteable and none of them require a
+ * second package manager — the launcher runs on Node and the agent binary
+ * embeds Bun, which is the question this section exists to answer.
+ */
+const CLI_STEPS = [
+  {
+    title: `Install from npm`,
+    body: `One package, ${CLI.binary} on your PATH. Needs Node ${CLI.node} or newer — no Bun, no separate agent download.`,
+    language: 'bash',
+    filename: 'terminal',
+    code: CLI.install,
+  },
+  {
+    title: 'Sign in once',
+    body: 'Prints a short code. Approve it in the browser and the CLI stores the key it minted for you — there is nothing to paste.',
+    language: 'bash',
+    filename: 'terminal',
+    code: CLI.signIn,
+  },
+  {
+    title: 'Prove the path',
+    body: 'A one-shot against your own key. If this prints “ready”, the gateway, the key and the model alias all work.',
+    language: 'bash',
+    filename: 'terminal',
+    code: CLI.smoke,
+  },
+] as const;
+
+/** The commands a reader actually types, at the width a page can show. */
+const CLI_COMMANDS = [
+  { command: 'zaino', what: 'Interactive session in the current directory' },
+  { command: 'zaino "refactor this function"', what: 'One-shot; exits when the task is done' },
+  { command: 'zaino -p "plan the migration"', what: 'Plan mode — read-only reasoning, no edits' },
+  { command: 'zaino --auto-approve false "fix the build"', what: 'Act mode with an approval prompt per tool' },
+  { command: 'zaino --json "find TODO comments"', what: 'NDJSON stream, for scripts and jq' },
+  { command: 'zaino --worktree "try a rewrite"', what: 'Runs in a throwaway git worktree' },
+  { command: 'zaino --id <session-id>', what: 'Resume an earlier session' },
+  { command: 'zaino history', what: 'List past sessions; add --json to script it' },
+] as const;
+
+const CLI_REQUIREMENTS = [
+  { label: 'Runtime', value: `Node.js ${CLI.node} or newer (Bun is not needed)` },
+  { label: 'Package', value: `npm: ${CLI.package} · current v${CLI.version}` },
+  { label: 'Platforms', value: 'macOS (Apple Silicon, Intel), Linux, Windows — arm64 and x64' },
+  { label: 'Account', value: 'Any active Zaino plan (or the 3-day trial)' },
+] as const;
+
+/** The four chat aliases. The alias IS the model id — never a vendor name. */
+const TIER_ROWS = [
+  { tier: 'fast', use: 'Quick edits and small questions', price: '$1.00 in · $5.00 out' },
+  { tier: 'smart', use: 'Everyday coding — the default', price: '$3.00 in · $15.00 out' },
+  { tier: 'frontier', use: 'Architecture and hard debugging', price: '$15.00 in · $75.00 out' },
+  { tier: 'fable', use: 'Long-horizon and creative work', price: '$15.00 in · $75.00 out' },
+] as const;
+
 export default async function DownloadPage() {
   const extensionPath = join(DOWNLOADS_DIR, 'zaino-1.0.1.vsix');
   const [size, armSize, intelSize] = await Promise.all([
@@ -141,19 +199,25 @@ export default async function DownloadPage() {
             Download Zaino AI
           </h1>
           <p className="mt-4 text-base leading-relaxed text-mkt-muted">
-            The desktop app for macOS, or the extension for VS Code. Either way
-            you pick a tier and sign in once — the agent reads your codebase,
+            The CLI for your terminal, the extension for VS Code, or the desktop
+            app for macOS. All three run the same agent against the same Zaino
+            plan — you pick a tier and sign in once, and it reads your codebase,
             edits files and runs commands with your approval at every step.
-            Billing is the same Zaino plan you already have.
           </p>
 
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <a
-              href="#desktop"
+              href="#cli"
               className="inline-flex h-11 items-center gap-2 rounded-xl bg-mkt-ink px-5 text-sm font-medium text-mkt-bg transition-opacity hover:opacity-90"
             >
               <Download className="size-4" aria-hidden />
-              Download for macOS
+              Install the CLI
+            </a>
+            <a
+              href="#desktop"
+              className="inline-flex h-11 items-center gap-2 rounded-xl border border-mkt-line-strong px-5 text-sm font-medium text-mkt-ink transition-colors hover:bg-mkt-surface"
+            >
+              Desktop app for macOS
             </a>
             <a
               href="#vs-code"
@@ -163,6 +227,142 @@ export default async function DownloadPage() {
             </a>
           </div>
         </header>
+
+        {/* ── The CLI: the primary product, first on the page ───────────── */}
+        <section id="cli" aria-labelledby="cli-heading" className="mt-16 scroll-mt-24">
+          <h2
+            id="cli-heading"
+            className="border-b border-mkt-line pb-3 text-lg font-semibold tracking-tight text-mkt-ink"
+          >
+            Zaino AI CLI
+          </h2>
+          <p className="mt-4 max-w-[62ch] text-sm leading-relaxed text-mkt-muted">
+            The agent in your shell, versioned with the gateway. It reads the
+            repository you are in, proposes diffs and waits for approval before
+            anything is written. The command is{' '}
+            <code className="rounded bg-mkt-surface px-1.5 py-0.5 font-mono text-[12px] text-mkt-ink">
+              {CLI.binary}
+            </code>
+            ; the package is{' '}
+            <code className="rounded bg-mkt-surface px-1.5 py-0.5 font-mono text-[12px] text-mkt-ink">
+              {CLI.package}
+            </code>
+            .
+          </p>
+
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            <span className="rounded-full border border-mkt-line px-2.5 py-1 font-mono text-[11px] text-mkt-muted">
+              npm install -g {CLI.package}
+            </span>
+            <span className="text-[13px] text-mkt-muted">
+              v{CLI.version} · Node {CLI.node}+ · no Bun
+            </span>
+          </div>
+
+          <ol className="mt-8 grid gap-7">
+            {CLI_STEPS.map((step, i) => (
+              <li key={step.title} className="grid grid-cols-[1.75rem_1fr] gap-4">
+                <span className="mt-0.5 flex size-7 items-center justify-center rounded-full border border-mkt-line-strong text-xs font-semibold tabular-nums text-mkt-muted">
+                  {i + 1}
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-mkt-ink">{step.title}</p>
+                  <p className="mt-1 max-w-[62ch] text-sm leading-relaxed text-mkt-muted">
+                    {step.body}
+                  </p>
+                  <CodeBlock
+                    className="mt-3"
+                    language={step.language}
+                    filename={step.filename}
+                    code={step.code}
+                  />
+                </div>
+              </li>
+            ))}
+          </ol>
+
+          <div className="mt-6 rounded-xl border border-mkt-line bg-mkt-surface p-4">
+            <div className="flex items-start gap-2 text-[13px] leading-relaxed text-mkt-muted">
+              <ShieldCheck className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+              {/* The allowScripts notice is the most common install scare, so it
+                  is answered here rather than left to a support thread. */}
+              <p>
+                npm may print an <code className="font-mono text-[12px] text-mkt-ink">allowScripts</code>{' '}
+                notice about the postinstall step. It is harmless — the step only
+                pre-caches the binary for a faster first start, and the launcher
+                finds it without the script. To hide the notice:{' '}
+                <code className="font-mono text-[12px] text-mkt-ink">
+                  npm config set allow-scripts={CLI.package} --location=user
+                </code>
+                .
+              </p>
+            </div>
+          </div>
+
+          <h3 className="mt-10 text-sm font-semibold tracking-tight text-mkt-ink">
+            The commands you will actually type
+          </h3>
+          <dl className="mt-4 grid gap-0 overflow-hidden rounded-xl border border-mkt-line">
+            {CLI_COMMANDS.map((row) => (
+              <div
+                key={row.command}
+                className="grid gap-1 border-b border-mkt-line px-4 py-3 last:border-0 sm:grid-cols-[minmax(0,20rem)_1fr] sm:gap-4"
+              >
+                <dt className="min-w-0">
+                  <code className="block overflow-x-auto whitespace-nowrap font-mono text-[12px] text-mkt-ink">
+                    {row.command}
+                  </code>
+                </dt>
+                <dd className="text-[13px] leading-relaxed text-mkt-muted">
+                  {row.what}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-3 text-[12px] leading-relaxed text-mkt-muted">
+            Inside a session, slash commands cover the rest: <code className="font-mono">/model</code>,{' '}
+            <code className="font-mono">/settings</code>, <code className="font-mono">/mcp</code>,{' '}
+            <code className="font-mono">/compact</code>, <code className="font-mono">/fork</code>,{' '}
+            <code className="font-mono">/undo</code>, <code className="font-mono">/history</code>.{' '}
+            <code className="font-mono">zaino doctor</code> diagnoses local trouble and{' '}
+            <code className="font-mono">zaino update</code> upgrades in place.
+          </p>
+
+          <h3 className="mt-10 text-sm font-semibold tracking-tight text-mkt-ink">
+            Before you install
+          </h3>
+          <dl className="mt-4 grid gap-0 overflow-hidden rounded-xl border border-mkt-line">
+            {CLI_REQUIREMENTS.map((row) => (
+              <div
+                key={row.label}
+                className="grid gap-1 border-b border-mkt-line px-4 py-3 last:border-0 sm:grid-cols-[9rem_1fr] sm:gap-4"
+              >
+                <dt className="text-[10px] tracking-[0.1em] text-mkt-muted uppercase sm:pt-0.5">
+                  {row.label}
+                </dt>
+                <dd className="text-[13px] leading-relaxed text-mkt-ink">{row.value}</dd>
+              </div>
+            ))}
+          </dl>
+
+          <h3 className="mt-10 text-sm font-semibold tracking-tight text-mkt-ink">
+            Signing in without a browser
+          </h3>
+          <p className="mt-3 max-w-[62ch] text-sm leading-relaxed text-mkt-muted">
+            For CI or a remote box, export a key instead of running{' '}
+            <code className="rounded bg-mkt-surface px-1.5 py-0.5 font-mono text-[12px] text-mkt-ink">
+              zaino auth
+            </code>{' '}
+            — the CLI reads it and skips the device flow. Every Zaino key begins
+            with <code className="font-mono text-[12px] text-mkt-ink">zn-</code>.
+          </p>
+          <CodeBlock
+            className="mt-3"
+            language="bash"
+            filename="ci.sh"
+            code={`${CLI.ciExport}\n${CLI.smoke}`}
+          />
+        </section>
 
         {/* ── Desktop app ───────────────────────────────────────────────── */}
         <section aria-labelledby="desktop" className="mt-16 scroll-mt-24">
@@ -220,7 +420,7 @@ export default async function DownloadPage() {
           </div>
         </section>
 
-        {/* ── The extension: the original product, kept below the app ──── */}
+        {/* ── The extension, below the app ─────────────────────────────── */}
         <section id="vs-code" aria-labelledby="install" className="mt-16 scroll-mt-24">
           <h2
             id="install"
@@ -282,16 +482,12 @@ export default async function DownloadPage() {
             Four tiers, one key
           </h2>
           <p className="mt-4 max-w-[62ch] text-sm leading-relaxed text-mkt-muted">
-            Switch tiers from the model picker at any time. Usage counts against
-            your plan&rsquo;s token pool.
+            The same four ids in the CLI (<code className="font-mono text-[12px] text-mkt-ink">--model fast</code>),
+            in the extension&rsquo;s picker and over the API. Switch any time;
+            usage counts against your plan&rsquo;s token pool.
           </p>
           <dl className="mt-6 grid gap-0 overflow-hidden rounded-xl border border-mkt-line">
-            {[
-              { tier: 'fast', use: 'Quick edits and small questions', price: '$1.00 in · $5.00 out' },
-              { tier: 'smart', use: 'Everyday coding — the default', price: '$3.00 in · $15.00 out' },
-              { tier: 'frontier', use: 'Architecture and hard debugging', price: '$15.00 in · $75.00 out' },
-              { tier: 'fable', use: 'Long-horizon and creative work', price: '$15.00 in · $75.00 out' },
-            ].map((row) => (
+            {TIER_ROWS.map((row) => (
               <div
                 key={row.tier}
                 className="grid grid-cols-[1fr_auto] items-baseline gap-x-4 gap-y-0.5 border-b border-mkt-line px-4 py-3 last:border-0 sm:grid-cols-[8rem_1fr_auto] sm:gap-x-4 sm:gap-y-0"
@@ -369,7 +565,7 @@ export default async function DownloadPage() {
           <div className="flex flex-wrap items-center justify-between gap-4">
             <p className="max-w-[46ch] text-sm leading-relaxed text-mkt-muted">
               No plan yet? The trial is three days, needs no card, and works in
-              the extension.
+              all three clients.
             </p>
             <Link
               href="/sign-up"

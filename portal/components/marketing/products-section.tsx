@@ -6,9 +6,9 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Ambient } from '@/components/marketing/ambient';
 import {
+  CLI,
   EXTENSION_FILE,
   EXTENSION_VERSION,
-  WEB_APP_URL,
 } from '@/lib/content/clients';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -17,22 +17,22 @@ gsap.registerPlugin(ScrollTrigger);
  * The two clients, side by side, directly above pricing.
  *
  * WHY THIS EXISTS. The products were scattered: the extension lived at the
- * bottom of /download and the browser app was linked from nowhere at all, so
- * a visitor reading the landing page learned the API existed but not that
- * there was anything to open. Two panels answer the question pricing raises —
- * "and where do I actually use this?" — one section before it is asked.
+ * bottom of /download and the CLI was documented nowhere on the marketing
+ * site, so a visitor reading the landing page learned the API existed but not
+ * that there was a terminal to install. Two panels answer the question
+ * pricing raises — "and where do I actually use this?" — one section before
+ * it is asked.
  *
- * WHAT IT MAY CLAIM. The browser panel says the app opens in a tab and the
- * coding happens on the visitor's own machine. It does NOT say it works with
- * nothing installed: the hosted shell serves static files, and the sidecar
- * that executes commands runs locally. Promising otherwise would be a lie
- * that breaks on first click.
+ * WHAT IT MAY CLAIM. Both panels describe the same thing: the agent runs on
+ * the visitor's machine against the Zaino gateway. Neither says it works
+ * with nothing installed, because that is not true — the extension needs VS
+ * Code and the CLI needs Node 22+.
  *
  * THE MOTION is one orchestrated moment, not four hover effects. Each panel
- * owns a terminal surface; on entering the viewport the two of them "run" the
- * same prompt, one completing inside the editor and one in the browser. The
- * caret, the streaming text and the file tree are one timeline so the panels
- * read as two views of one product rather than two cards.
+ * owns a terminal surface; on entering the viewport the two of them "run",
+ * one inside the editor and one in the shell. The caret, the streaming text
+ * and the file tree are one timeline so the panels read as two views of one
+ * product rather than two cards.
  */
 
 /** The two panel faces. Kept here rather than inline so the GSAP selectors
@@ -50,11 +50,18 @@ const EXTENSION_LINES: Line[] = [
   { kind: 'out', text: '+ per-key sliding window, 429 with Retry-After' },
 ];
 
-const WEB_LINES: Line[] = [
-  { kind: 'prompt', text: 'add a rate limit to the keys route' },
-  { kind: 'think', text: 'running on your machine' },
-  { kind: 'think', text: 'editing 2 files' },
-  { kind: 'out', text: '+ per-key sliding window, 429 with Retry-After' },
+/**
+ * The CLI panel's transcript.
+ *
+ * It shows the install line, not a fabricated session: the shipped command is
+ * `npm install -g zaino-ai`, and a card that shows a prompt before the tool
+ * exists teaches nothing. The two lines under it are the real first run —
+ * sign in, then the one-shot smoke test from the CLI's own docs.
+ */
+const CLI_LINES: Line[] = [
+  { kind: 'prompt', text: 'npm install -g zaino-ai' },
+  { kind: 'think', text: 'zaino auth · approve in the browser' },
+  { kind: 'out', text: 'zaino "reply with the single word: ready"' },
 ];
 
 function Terminal({ lines }: { lines: Line[] }) {
@@ -238,8 +245,8 @@ export default function ProductsSection({ className }: { className?: string }) {
             <span className="mt-1 block text-mkt-muted">One key in both.</span>
           </h2>
           <p className="mkt-product-head mt-4 text-sm leading-relaxed text-mkt-muted">
-            The same gateway answers from a VS Code panel and from a tab. No
-            config to copy, no second account.
+            The same gateway answers from a VS Code panel and from a terminal.
+            No config to copy, no second account.
           </p>
         </div>
 
@@ -303,7 +310,7 @@ export default function ProductsSection({ className }: { className?: string }) {
             className="mkt-product-spine hidden bg-mkt-line lg:block"
           />
 
-          {/* ── Browser ────────────────────────────────────────────── */}
+          {/* ── CLI ─────────────────────────────────────────────────── */}
           <article className={`${PANEL} group relative`}>
             <div className="relative flex h-full flex-col overflow-hidden rounded-2xl border border-mkt-line bg-mkt-surface p-6 sm:p-7 lg:ml-px">
               <div className="flex items-center gap-3">
@@ -325,29 +332,29 @@ export default function ProductsSection({ className }: { className?: string }) {
                   />
                 </span>
                 <h3 className="text-base font-semibold tracking-tight text-mkt-ink">
-                  Web app
+                  Zaino CLI
                 </h3>
                 <span className="ml-auto rounded-full border border-mkt-line px-2 py-0.5 font-mono text-[10px] text-mkt-faint">
-                  no install
+                  v{CLI.version}
                 </span>
               </div>
 
               <p className="mt-3 max-w-[40ch] text-sm leading-relaxed text-mkt-muted">
-                Opens in a tab and codes on your own computer — files, shell and
-                git stay on your machine, and the runtime that runs them is
-                yours, not a shared sandbox.
+                The same agent in your terminal. It reads the repo, proposes
+                diffs and waits for approval before anything is written — one
+                key, no editor or browser required.
               </p>
 
               <div className="mt-6 flex-1">
-                <Terminal lines={WEB_LINES} />
+                <Terminal lines={CLI_LINES} />
               </div>
 
               <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
-                <a
-                  href={WEB_APP_URL}
+                <Link
+                  href="/download#cli"
                   className="inline-flex h-10 items-center gap-2 rounded-xl border border-mkt-line-strong px-4 text-sm font-medium text-mkt-ink transition-colors hover:bg-mkt-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A558FB]"
                 >
-                  Open app.zaino-ai.com
+                  Install the CLI
                   <svg
                     aria-hidden
                     viewBox="0 0 12 12"
@@ -359,9 +366,9 @@ export default function ProductsSection({ className }: { className?: string }) {
                   >
                     <path d="M3.5 8.5 8.5 3.5M4.5 3.5h4v4" />
                   </svg>
-                </a>
-                <span className="text-[13px] text-mkt-muted">
-                  Needs the local runtime running
+                </Link>
+                <span className="font-mono text-[12px] text-mkt-muted">
+                  npm i -g zaino-ai
                 </span>
               </div>
             </div>
