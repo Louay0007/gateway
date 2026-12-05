@@ -57,8 +57,11 @@ const REPLY_TO = process.env.REPLY_TO ?? 'team@zaino-ai.com';
 const SUBJECTS: Record<string, string> = {
   default: 'Suite au forum ESAT — partenariat Zaino AI',
 };
+const DEFAULT_SUBJECT = SUBJECTS.default!;
+// `noUncheckedIndexedAccess` makes both lookups `string | undefined`; the
+// final literal is the floor, so the subject is always a string.
 const subjectFor = (p: Partner) =>
-  arg('subject') ?? SUBJECTS[p.societe] ?? SUBJECTS.default;
+  arg('subject') ?? SUBJECTS[p.societe] ?? SUBJECTS.default ?? DEFAULT_SUBJECT;
 
 const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -130,8 +133,11 @@ async function main(): Promise<void> {
   let sent = 0;
   let skipped = 0;
   for (const p of queue) {
-    const valid = p.emails.filter((e) => EMAIL_RE.test(e));
-    if (!valid.length) {
+    // `noUncheckedIndexedAccess` keeps `valid[0]` as `string | undefined` even
+    // after the length check, so it is pulled into a local once and narrowed
+    // here; every use below then reads a plain `string`.
+    const recipient = p.emails.find((e) => EMAIL_RE.test(e));
+    if (!recipient) {
       console.log(`—  ${p.societe.padEnd(42)} ignoré (aucun e-mail valide)`);
       skipped++;
       continue;
@@ -139,17 +145,17 @@ async function main(): Promise<void> {
     const { html, text } = render(p);
     try {
       const r = await sendEmail({
-        to: valid[0],
+        to: recipient,
         subject: subjectFor(p),
         text,
         html,
         attachments: logoAttachments(),
         replyTo: REPLY_TO,
       });
-      console.log(`✔  ${p.societe.padEnd(42)} → ${valid[0]}  (id ${r.id ?? 'n/a'})`);
+      console.log(`✔  ${p.societe.padEnd(42)} → ${recipient}  (id ${r.id ?? 'n/a'})`);
       sent++;
     } catch (e) {
-      console.error(`✘  ${p.societe.padEnd(42)} → ${valid[0]}  ${e instanceof Error ? e.message : e}`);
+      console.error(`✘  ${p.societe.padEnd(42)} → ${recipient}  ${e instanceof Error ? e.message : e}`);
     }
     if (DELAY_MS > 0) await new Promise((r) => setTimeout(r, DELAY_MS));
   }
