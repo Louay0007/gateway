@@ -89,38 +89,44 @@ export default function LandingPage() {
       <div className="mkt-christmas min-h-dvh bg-mkt-bg text-mkt-ink">
         <SiteNav tone="light" />
         <main className="relative bg-mkt-bg">
-          {/* Falling snow, as a tiling pattern rather than hundreds of animated
-              nodes: one background image the compositor can scroll for free.
-              It sits behind everything and ignores pointers, and it starts
-              below the hero so the artwork's own cream plate keeps its edge.
-              Masked to fade out before the footer so the plinth stays crisp. */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-[92svh] bottom-0 z-0 bg-[url('/hero/deco/snow.svg')] bg-[length:320px_320px] opacity-90 [mask-image:linear-gradient(to_bottom,transparent,black_6%,black_92%,transparent)]"
-          />
-
           <div className="relative z-10">
             <Hero33 />
 
-            <section className="relative overflow-hidden px-4 py-16 sm:px-6 lg:px-8">
-              <Ambient />
-              <div className="mx-auto max-w-7xl">
-                <p className="mx-auto max-w-md text-center text-sm text-mkt-faint">
-                  Trusted by people shipping with models from
-                </p>
-                <div className="mt-6">
-                  <LogoCloud logos={logos} />
-                </div>
-              </div>
-            </section>
+            <div className="relative">
+              {/* Falling snow, as a tiling pattern rather than hundreds of
+                  animated nodes: one background image the compositor scrolls
+                  for free. It is anchored to the block that FOLLOWS the hero,
+                  not to a `svh` multiple — the hero is ~2.4 screens tall on a
+                  phone, so any viewport-based offset left a bare band of blue
+                  under it. Masked at both ends so it fades in under the
+                  artwork's snow and out above the footer. */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 z-0 bg-[url('/hero/deco/snow.svg')] bg-[length:320px_320px] opacity-90 [mask-image:linear-gradient(to_bottom,transparent,black_5%,black_94%,transparent)]"
+              />
 
-            <AnimatedBeamSection />
-            <DevicesSection />
-            <ProductsSection />
-            <PricingComponent />
-            <FaqSection />
-            <CTA />
-            <ZainoFooter onDark={false} />
+              <div className="relative">
+                <section className="relative overflow-hidden px-4 py-16 sm:px-6 lg:px-8">
+                  <Ambient />
+                  <div className="mx-auto max-w-7xl">
+                    <p className="mx-auto max-w-md text-center text-sm text-mkt-faint">
+                      Trusted by people shipping with models from
+                    </p>
+                    <div className="mt-6">
+                      <LogoCloud logos={logos} />
+                    </div>
+                  </div>
+                </section>
+
+                <AnimatedBeamSection />
+                <DevicesSection />
+                <ProductsSection />
+                <PricingComponent />
+                <FaqSection />
+                <CTA />
+                <ZainoFooter onDark={false} />
+              </div>
+            </div>
           </div>
         </main>
       </div>
