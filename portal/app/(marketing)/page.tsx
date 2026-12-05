@@ -88,28 +88,40 @@ export default function LandingPage() {
       <script dangerouslySetInnerHTML={{ __html: forceLightScript }} />
       <div className="mkt-christmas min-h-dvh bg-mkt-bg text-mkt-ink">
         <SiteNav tone="light" />
-        <main className="bg-mkt-bg">
-          <Hero33 />
+        <main className="relative bg-mkt-bg">
+          {/* Falling snow, as a tiling pattern rather than hundreds of animated
+              nodes: one background image the compositor can scroll for free.
+              It sits behind everything and ignores pointers, and it starts
+              below the hero so the artwork's own cream plate keeps its edge.
+              Masked to fade out before the footer so the plinth stays crisp. */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-[92svh] bottom-0 z-0 bg-[url('/hero/deco/snow.svg')] bg-[length:320px_320px] opacity-90 [mask-image:linear-gradient(to_bottom,transparent,black_6%,black_92%,transparent)]"
+          />
 
-          <section className="relative overflow-hidden px-4 py-16 sm:px-6 lg:px-8">
-            <Ambient />
-            <div className="mx-auto max-w-7xl">
-              <p className="mx-auto max-w-md text-center text-sm text-mkt-faint">
-                Trusted by people shipping with models from
-              </p>
-              <div className="mt-6">
-                <LogoCloud logos={logos} />
+          <div className="relative z-10">
+            <Hero33 />
+
+            <section className="relative overflow-hidden px-4 py-16 sm:px-6 lg:px-8">
+              <Ambient />
+              <div className="mx-auto max-w-7xl">
+                <p className="mx-auto max-w-md text-center text-sm text-mkt-faint">
+                  Trusted by people shipping with models from
+                </p>
+                <div className="mt-6">
+                  <LogoCloud logos={logos} />
+                </div>
               </div>
-            </div>
-          </section>
+            </section>
 
-          <AnimatedBeamSection />
-          <DevicesSection />
-          <ProductsSection />
-          <PricingComponent />
-          <FaqSection />
-          <CTA />
-          <ZainoFooter onDark={false} />
+            <AnimatedBeamSection />
+            <DevicesSection />
+            <ProductsSection />
+            <PricingComponent />
+            <FaqSection />
+            <CTA />
+            <ZainoFooter onDark={false} />
+          </div>
         </main>
       </div>
     </>

@@ -176,11 +176,57 @@ export default function ProductsSection({ className }: { className?: string }) {
   }, []);
 
   return (
+    // `lg:px-36` reserves the two side rails the props sit in, so the
+    // decoration can never overlap the heading or the cards.
     <section
       aria-labelledby="clients-heading"
-      className={`relative mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:px-8 ${className ?? ''}`}
+      className={`relative mx-auto max-w-[78rem] overflow-x-clip px-4 py-20 sm:px-6 lg:px-36 ${className ?? ''}`}
     >
       <Ambient />
+
+      {/* Seasonal cut-outs. They sit in a fixed-width rail on each side of
+          the content column (see the `lg:px-36` on the wrapper below), so
+          they can never land on the copy — no negative offsets, no guessing
+          at breakpoints. `aria-hidden` and pointer-events-none: decoration. */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-y-0 left-0 hidden w-36 lg:block"
+      >
+        <img
+          src="/hero/deco/snowman.svg"
+          alt=""
+          width={168}
+          height={236}
+          className="absolute left-3 top-40 w-[132px] select-none drop-shadow-[0_18px_26px_rgba(20,36,47,0.10)]"
+        />
+        <img
+          src="/hero/deco/sock.svg"
+          alt=""
+          width={96}
+          height={96}
+          className="absolute left-8 top-16 w-[74px] -rotate-12 select-none"
+        />
+      </div>
+
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-y-0 right-0 hidden w-36 lg:block"
+      >
+        <img
+          src="/hero/deco/mitten.svg"
+          alt=""
+          width={104}
+          height={104}
+          className="absolute right-4 top-24 w-[84px] rotate-6 select-none"
+        />
+        <img
+          src="/hero/deco/sleigh.svg"
+          alt=""
+          width={2586}
+          height={260}
+          className="absolute right-0 top-[26rem] w-[230px] select-none opacity-55"
+        />
+      </div>
 
       <div ref={root} className="relative">
         <div className="max-w-[46ch]">
