@@ -10,3 +10,15 @@ dist/
 tsconfig.tsbuildinfo
 playwright-report/
 test-results/
+# State of the IEEE send (names recipients, not secrets)
+.ieee-send-state.json
+
+# ── Recipient lists (third-party data, never commit) ──────────────────
+# One file per outreach wave. These hold real people's addresses —
+# ieee-branches.json alone carries 51, partners.json 14 — and this
+# repository is PUBLIC. The templates and the send scripts are fine to
+# track; the lists they read are not. Same rule as
+# outreach/accounts.json at the repo root.
+scripts/ieee-branches.json
+scripts/partners.json
+

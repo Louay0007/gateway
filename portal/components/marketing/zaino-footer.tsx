@@ -148,6 +148,29 @@ export default function ZainoFooter({ onDark = true }: { onDark?: boolean }) {
           <span>Tunis · Remote</span>
         </div>
       </div>
+
+      {/*
+       * THE WORDMARK.
+       *
+       * Full-bleed and painted in `--mkt-ink` rather than a fixed colour:
+       * the footer has two grounds (black on ten routes, snow-blue on the
+       * landing), so the gradient that fades it into its own background is
+       * derived from whichever ink that ground declares. The glyphs are
+       * transparent fills clipped to text, so only that gradient is visible.
+       *
+       * Weight and tracking are the wordmark's: semibold with the same
+       * negative tracking the lockup uses above, so the watermark reads as
+       * the same logotype enlarged rather than a separate display face.
+       *
+       * Decorative only — the name is already read by the © line and the
+       * lockup above — so it is hidden from assistive tech and never
+       * selectable or clickable.
+       */}
+      <div aria-hidden="true" className="pointer-events-none select-none overflow-hidden">
+        <p className="mx-auto w-fit max-w-full -mb-[0.16em] bg-[linear-gradient(to_bottom,color-mix(in_oklch,var(--mkt-ink)_30%,transparent),transparent_78%)] bg-clip-text text-center text-[clamp(6rem,21vw,17rem)] leading-none font-semibold tracking-[-0.03em] text-transparent">
+          Zaino AI
+        </p>
+      </div>
     </RuixenGradientFooter>
   );
 }
