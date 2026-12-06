@@ -27,7 +27,7 @@ const columns = [
       { label: 'Models', href: '/models' },
       { label: 'Playground', href: '/playground' },
       { label: 'Docs', href: '/docs' },
-      { label: 'Desktop app', href: '/download' },
+      { label: 'CLI & extension', href: '/download' },
       { label: 'Changelog', href: '/changelog' },
       { label: 'FAQ', href: '/faq' },
     ],
