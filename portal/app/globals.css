@@ -1146,3 +1146,268 @@ a:not([class]) {
    */
   transition: background-color 600000s 0s, color 600000s 0s;
 }
+
+/* ─────────────────────────────────────────────────────────────────────
+ * Streak Field Stats (`components/ui/streak-field-stats.tsx`)
+ *
+ * A year of days as a field of squares plus two streak readouts. The
+ * markup is the upstream component verbatim; these styles are authored for
+ * this project, because the source imported a co-located `global.css` that
+ * does not exist here and the attachment shipped only the keyframes.
+ *
+ * PALETTE. `paper` is the landing's snow canvas and `night` is the dark
+ * plinth, both derived from the same `--mkt-*` tokens the rest of the
+ * marketing site uses, so the widget inherits the page rather than carrying
+ * its own colours. Levels run canvas → deep snow-blue, which reads as
+ * "more activity" without introducing a second accent next to the wordmark
+ * red that the page already uses for calls to action.
+ * ──────────────────────────────────────────────────────────────────── */
+.sfs {
+  --sfs-bg: var(--mkt-surface);
+  --sfs-ink: var(--mkt-ink);
+  --sfs-muted: var(--mkt-muted);
+  --sfs-line: var(--mkt-line);
+  --sfs-glow: var(--mkt-accent);
+  --sfs-empty: rgb(20 36 47 / 0.07);
+  --sfs-l1: rgb(20 36 47 / 0.14);
+  --sfs-l2: rgb(20 36 47 / 0.26);
+  --sfs-l3: rgb(20 36 47 / 0.42);
+  /*
+   * The top level is a snow-blue, not `--mkt-ink`. The landing's series is
+   * uniform by design (every day lit), so every square renders at level 4 —
+   * and at ink weight that turned a year of days into one near-black slab.
+   * A cool blue keeps "fully active" legible as a filled calendar while
+   * staying inside the page's palette; the legend's "More" then tops out on
+   * the same blue.
+   */
+  --sfs-l4: #4a7c9b;
+
+  display: grid;
+  grid-template-columns: minmax(0, 17rem) minmax(0, 1fr);
+  gap: clamp(1.25rem, 3vw, 2.5rem);
+  align-items: start;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border: 1px solid var(--sfs-line);
+  border-radius: 1.25rem;
+  background: var(--sfs-bg);
+  color: var(--sfs-ink);
+}
+
+.sfs--night {
+  --sfs-bg: #050507;
+  --sfs-ink: #ffffff;
+  --sfs-muted: rgb(255 255 255 / 0.6);
+  --sfs-line: rgb(255 255 255 / 0.12);
+  --sfs-empty: rgb(255 255 255 / 0.06);
+  --sfs-l1: rgb(255 255 255 / 0.16);
+  --sfs-l2: rgb(255 255 255 / 0.32);
+  --sfs-l3: rgb(255 255 255 / 0.58);
+  --sfs-l4: #ffffff;
+}
+
+.sfs__side { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
+
+.sfs__eyebrow {
+  margin: 0;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--sfs-muted);
+}
+
+.sfs__total {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--sfs-muted);
+}
+
+.sfs__big {
+  font-size: clamp(2rem, 4vw, 2.75rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  color: var(--sfs-ink);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.sfs__sub { margin: 0 0 0.5rem; font-size: 0.8125rem; color: var(--sfs-muted); }
+
+.sfs__runs { display: grid; gap: 0.5rem; margin-top: auto; }
+
+.sfs__run {
+  display: grid;
+  gap: 0.125rem;
+  width: 100%;
+  padding: 0.625rem 0.75rem;
+  text-align: left;
+  border: 1px solid var(--sfs-line);
+  border-radius: 0.75rem;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+.sfs__run:hover:not(:disabled) { border-color: var(--mkt-line-strong); }
+.sfs__run[aria-pressed="true"] { border-color: var(--sfs-glow); background: color-mix(in oklab, var(--sfs-glow) 6%, transparent); }
+.sfs__run:disabled { cursor: default; opacity: 0.55; }
+.sfs__run:focus-visible { outline: 2px solid var(--sfs-glow); outline-offset: 2px; }
+
+.sfs__run-k { font-size: 0.6875rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--sfs-muted); }
+.sfs__run-v { font-size: 1.125rem; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.sfs__run-v small { font-size: 0.75rem; font-weight: 500; color: var(--sfs-muted); }
+.sfs__run-d { font-size: 0.75rem; color: var(--sfs-muted); }
+
+.sfs__scroll { min-width: 0; overflow-x: auto; padding-bottom: 0.25rem; }
+
+.sfs__frame {
+  --cell: 0.875rem;
+  --gap: 0.1875rem;
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.75rem 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 0.375rem;
+  min-width: calc(var(--cols) * (var(--cell) + var(--gap)));
+}
+
+.sfs__months {
+  grid-column: 2;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), var(--cell));
+  column-gap: var(--gap);
+  height: 1.25rem;
+  font-size: 0.625rem;
+  color: var(--sfs-muted);
+  white-space: nowrap;
+}
+.sfs__months > span { grid-row: 1; }
+
+.sfs__days {
+  grid-column: 1;
+  grid-row: 2;
+  display: grid;
+  grid-template-rows: repeat(7, var(--cell));
+  row-gap: var(--gap);
+  font-size: 0.5625rem;
+  line-height: var(--cell);
+  color: var(--sfs-muted);
+  text-align: right;
+}
+
+.sfs__field {
+  grid-column: 2;
+  grid-row: 2;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), var(--cell));
+  grid-template-rows: repeat(7, var(--cell));
+  gap: var(--gap);
+}
+
+.sfs__row { display: contents; }
+
+.sfs__cell {
+  width: var(--cell);
+  height: var(--cell);
+  border: 0;
+  border-radius: 0.1875rem;
+  background: var(--sfs-empty);
+  padding: 0;
+  transition: background-color 160ms ease;
+}
+.sfs__cell[data-l="1"] { background: var(--sfs-l1); }
+.sfs__cell[data-l="2"] { background: var(--sfs-l2); }
+.sfs__cell[data-l="3"] { background: var(--sfs-l3); }
+.sfs__cell[data-l="4"] { background: var(--sfs-l4); }
+
+.sfs__cell:focus-visible { outline: 2px solid var(--sfs-glow); outline-offset: 1px; }
+
+.sfs__cell[data-run] { animation: sfs-lit 420ms ease both; animation-delay: calc(var(--s) * 18ms); }
+
+.sfs[data-motion="reduced"] .sfs__cell[data-run] { animation: none; box-shadow: 0 0 0 1.5px var(--sfs-glow); }
+
+.sfs__gap { display: block; }
+
+.sfs__legend {
+  grid-column: 2;
+  grid-row: 3;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin: 0.5rem 0 0;
+  font-size: 0.625rem;
+  color: var(--sfs-muted);
+}
+.sfs__cell--key { pointer-events: none; }
+
+.sfs__tip {
+  position: absolute;
+  /* Column origin excludes the 1.75rem day rail but the tooltip must clear
+     the month row too, so it is offset by that row's height as well —
+     otherwise it lands on the "Jan / Feb" labels. */
+  left: calc(1.75rem + 0.375rem + var(--tc) * (var(--cell) + var(--gap)));
+  top: calc(1.25rem + 0.375rem + var(--tr) * (var(--cell) + var(--gap)));
+  transform: translate(-50%, -100%) translateY(-0.25rem);
+  z-index: 3;
+  margin: 0;
+  padding: 0.3125rem 0.5rem;
+  border-radius: 0.375rem;
+  background: var(--sfs-ink);
+  color: var(--sfs-bg);
+  font-size: 0.6875rem;
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 6px 16px -6px rgb(10 20 28 / 0.45);
+}
+.sfs__tip[data-edge="start"] { transform: translate(-10%, -100%) translateY(-0.25rem); }
+.sfs__tip[data-edge="end"] { transform: translate(-90%, -100%) translateY(-0.25rem); }
+
+@media (max-width: 48rem) {
+  .sfs { grid-template-columns: minmax(0, 1fr); }
+  .sfs__runs { grid-template-columns: 1fr 1fr; margin-top: 0.25rem; }
+}
+
+/* The ripple: each square lifts a beat later than the one before it, and
+ * the beat is the square's distance from the day under the pointer
+ * (`--f`), so the wave visibly travels outward. Two identical keyframe
+ * names let the animation restart when `data-wave` flips between "a" and
+ * "b" — reusing one name would not replay on consecutive taps. */
+@keyframes sfs-wave-a {
+  0%, 100% { transform: none; filter: none; }
+  35% {
+    transform: translateY(calc(var(--f) * -3px)) scale(calc(1 + var(--f) * 0.45));
+    filter: brightness(calc(1 + var(--f) * 0.35));
+  }
+}
+@keyframes sfs-wave-b {
+  0%, 100% { transform: none; filter: none; }
+  35% {
+    transform: translateY(calc(var(--f) * -3px)) scale(calc(1 + var(--f) * 0.45));
+    filter: brightness(calc(1 + var(--f) * 0.35));
+  }
+}
+
+@keyframes sfs-lit {
+  0% { transform: scale(0.6); box-shadow: 0 0 0 0 var(--sfs-glow); }
+  50% { transform: scale(1.25); box-shadow: 0 0 0 2px var(--sfs-glow); }
+  100% { transform: none; box-shadow: 0 0 0 1.5px var(--sfs-glow); }
+}
+
+/* The component sets `--f` per square (0..1 by distance from the ripple
+ * origin) and the grid toggles `data-wave`; this is what actually plays the
+ * animation, and `data-motion="reduced"` opts out of both. */
+.sfs__field[data-wave="a"] .sfs__cell {
+  animation: sfs-wave-a 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--f, 0) * 90ms);
+}
+.sfs__field[data-wave="b"] .sfs__cell {
+  animation: sfs-wave-b 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--f, 0) * 90ms);
+}
+.sfs[data-motion="reduced"] .sfs__field[data-wave] .sfs__cell { animation: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sfs__field[data-wave] .sfs__cell { animation: none; }
+  .sfs__cell[data-run] { animation: none; box-shadow: 0 0 0 1.5px var(--sfs-glow); }
+}
