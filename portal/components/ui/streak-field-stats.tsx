@@ -39,8 +39,8 @@ type Props = {
   label: string;
   theme?: "paper" | "night";
   motion?: "full" | "reduced";
-  /** Hide the longest-streak readout, leaving only the current one. */
-  hideLongest?: boolean;
+  /** Short label for the series' start, e.g. "15 Nov". Shown under the figure. */
+  since?: string;
   className?: string;
 };
 
@@ -84,7 +84,7 @@ export function StreakFieldStats({
   label,
   theme = "paper",
   motion = "full",
-  hideLongest = false,
+  since,
   className = "",
 }: Props) {
   const n = values.length;
@@ -131,7 +131,6 @@ export function StreakFieldStats({
   const [wave, setWave] = useState<{ c: number; r: number; k: number } | null>(
     null,
   );
-  const [lit, setLit] = useState<"longest" | "current" | null>(null);
   const lastWave = useRef(0);
 
   // A new ripple from this day, but not more often than the last one can travel.
@@ -170,10 +169,6 @@ export function StreakFieldStats({
     cells.current[j]?.focus();
   };
 
-  const run = lit ? stats[lit] : null;
-  const span = (r: Run) => r.to - r.from + 1;
-  const range = (r: Run) =>
-    `${fmt(date(r.from), { day: "numeric", month: "short" })} – ${fmt(date(r.to), { day: "numeric", month: "short" })}`;
 
   // Month labels over the column where each month's first day falls.
   const months: { c: number; t: string }[] = [];
@@ -195,39 +190,22 @@ export function StreakFieldStats({
       aria-label={label}
     >
       <div className="sfs__side">
-        <p className="sfs__eyebrow">{label}</p>
-        <p className="sfs__total">
-          <span className="sfs__big">
-            {Math.round(stats.total).toLocaleString("en-US")}
-          </span>{" "}
-          {unit}
-        </p>
-        
-        <div className="sfs__runs">
-          {(hideLongest ? (["current"] as const) : (["longest", "current"] as const)).map((k) => {
-            const r = stats[k];
-            const len = Math.max(0, span(r));
-            return (
-              <button
-                key={k}
-                type="button"
-                className="sfs__run"
-                aria-pressed={lit === k}
-                disabled={len === 0}
-                onClick={() => setLit((v) => (v === k ? null : k))}
-              >
-                <span className="sfs__run-k">
-                  {k === "longest" ? "Longest streak" : "Current streak"}
-                </span>
-                <span className="sfs__run-v">
-                  {len} <small>days</small>
-                </span>
-                <span className="sfs__run-d">
-                  {len ? range(r) : "Not running"}
-                </span>
-              </button>
-            );
-          })}
+        {/* One figure leads. Everything else is supporting metadata, set
+            smaller — the upstream markup repeated the same count three times
+            (headline, "N active days", and the streak card), which made the
+            card read as noise rather than a claim. */}
+        <div className="sfs__head">
+          <p className="sfs__eyebrow">{label}</p>
+          <p className="sfs__total">
+            <span className="sfs__big">
+              {Math.round(stats.total).toLocaleString("en-US")}
+            </span>{" "}
+            <span className="sfs__unit">{unit}</span>
+          </p>
+          <p className="sfs__sub">
+            {stats.active} of {n} days
+            {since ? ` · since ${since}` : null}
+          </p>
         </div>
       </div>
 
@@ -251,7 +229,6 @@ export function StreakFieldStats({
             role="grid"
             aria-label={`${label}, one square per day`}
             data-wave={wave ? (wave.k % 2 ? "a" : "b") : undefined}
-            data-lit={lit || undefined}
             style={
               wave
                 ? ({ "--oc": wave.c, "--or": wave.r } as CSSProperties)
@@ -276,7 +253,6 @@ export function StreakFieldStats({
                   // but `noUncheckedIndexedAccess` cannot see through it, so the
                   // value is read once here with the guarantee made explicit.
                   const v = values[i]!;
-                  const inRun = run && i >= run.from && i <= run.to;
                   // Distance from the ripple's origin, normalised to 0..1.
                   // The stylesheet uses it as the animation delay and lift
                   // scale; CSS cannot compute a distance between two custom
@@ -297,13 +273,11 @@ export function StreakFieldStats({
                         tabIndex={i === focus ? 0 : -1}
                         className="sfs__cell"
                         data-l={level(v)}
-                        data-run={inRun || undefined}
                         style={
                           {
                             "--c": c,
                             "--r": r,
                             "--f": Math.min(1, f).toFixed(3),
-                            "--s": inRun ? i - run!.from : 0,
                           } as CSSProperties
                         }
                         aria-label={`${fmt(date(i), { weekday: "long", day: "numeric", month: "long" })}: ${v > 0 ? `${v} ${singular(unit, v)}` : "rest day"}`}                        onPointerEnter={() => show(i)}

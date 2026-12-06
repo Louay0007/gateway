@@ -37,6 +37,15 @@ function daysUp(end: Date): number {
   return Math.floor((end.getTime() - LAUNCHED) / DAY_MS) + 1;
 }
 
+/** "15 Nov" — derived from LAUNCHED so copy and data cannot disagree. */
+function fmtLaunched(): string {
+  return new Date(LAUNCHED).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  });
+}
+
 export default function UptimeSection() {
   /*
    * THE FIELD READS LEFT TO RIGHT FROM LAUNCH.
@@ -69,12 +78,10 @@ export default function UptimeSection() {
           className="font-sans text-3xl font-semibold leading-[1.1] tracking-[-0.025em] text-mkt-ink sm:text-4xl"
         >
           100% service up.
-          <span className="mt-1 block text-mkt-muted">Since 15 November, every day.</span>
+          <span className="mt-1 block text-mkt-muted">Every day since launch.</span>
         </h2>
         <p className="mt-4 text-sm leading-relaxed text-mkt-muted">
-          The Zaino AI operating system has answered every request since launch.
-          Each square below is one of those days; the row grows a square every
-          day it stays up.
+          One square per day of uptime — {days} so far, none missed.
         </p>
       </div>
 
@@ -83,9 +90,9 @@ export default function UptimeSection() {
           values={values}
           end={lastSquare}
           unit="days at 100%"
-          label="Zaino AI · the year since launch"
+          label="Zaino AI · uptime"
+          since={fmtLaunched()}
           theme="paper"
-          hideLongest
         />
       </div>
     </section>

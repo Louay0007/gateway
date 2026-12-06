@@ -1223,7 +1223,16 @@ a:not([class]) {
   --sfs-l4: #ffffff;
 }
 
-.sfs__side { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
+.sfs__side {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+/* The figure block: label, one number, one line of context. */
+.sfs__head { display: flex; flex-direction: column; gap: 0.375rem; }
 
 .sfs__eyebrow {
   margin: 0;
@@ -1249,32 +1258,22 @@ a:not([class]) {
   line-height: 1;
 }
 
-.sfs__sub { margin: 0 0 0.5rem; font-size: 0.8125rem; color: var(--sfs-muted); }
-
-.sfs__runs { display: grid; gap: 0.5rem; margin-top: auto; }
-
-.sfs__run {
-  display: grid;
-  gap: 0.125rem;
-  width: 100%;
-  padding: 0.625rem 0.75rem;
-  text-align: left;
-  border: 1px solid var(--sfs-line);
-  border-radius: 0.75rem;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-  transition: border-color 160ms ease, background-color 160ms ease;
+.sfs__unit {
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--sfs-muted);
+  white-space: nowrap;
 }
-.sfs__run:hover:not(:disabled) { border-color: var(--mkt-line-strong); }
-.sfs__run[aria-pressed="true"] { border-color: var(--sfs-glow); background: color-mix(in oklab, var(--sfs-glow) 6%, transparent); }
-.sfs__run:disabled { cursor: default; opacity: 0.55; }
-.sfs__run:focus-visible { outline: 2px solid var(--sfs-glow); outline-offset: 2px; }
 
-.sfs__run-k { font-size: 0.6875rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--sfs-muted); }
-.sfs__run-v { font-size: 1.125rem; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.sfs__run-v small { font-size: 0.75rem; font-weight: 500; color: var(--sfs-muted); }
-.sfs__run-d { font-size: 0.75rem; color: var(--sfs-muted); }
+/* "22 of 364 days · since 15 Nov" — context, not a third headline. */
+.sfs__sub {
+  margin: 0;
+  font-size: 0.78125rem;
+  line-height: 1.45;
+  color: var(--sfs-muted);
+  font-variant-numeric: tabular-nums;
+}
 
 .sfs__scroll { min-width: 0; overflow-x: auto; padding-bottom: 0.25rem; }
 
@@ -1392,7 +1391,6 @@ a:not([class]) {
 
 @media (max-width: 48rem) {
   .sfs { grid-template-columns: minmax(0, 1fr); }
-  .sfs__runs { grid-template-columns: 1fr 1fr; margin-top: 0.25rem; }
 }
 
 /*
@@ -1412,11 +1410,6 @@ a:not([class]) {
   flex-wrap: wrap;
   align-items: end;
   gap: 1.5rem;
-}
-.sfs[data-stack] .sfs__runs {
-  grid-template-columns: 1fr 1fr;
-  margin-top: 0;
-  flex: 1 1 20rem;
 }
 .sfs[data-stack] .sfs__frame {
   width: 100%;
