@@ -1162,7 +1162,17 @@ a:not([class]) {
  * "more activity" without introducing a second accent next to the wordmark
  * red that the page already uses for calls to action.
  * ──────────────────────────────────────────────────────────────────── */
+/*
+ * The card is as wide as its content. A 53-week field fills the frame, but a
+ * 3-week field (the launch window) would leave most of a fixed-width card
+ * empty — the widget looked broken rather than new. `width: fit-content`
+ * lets the card track the field, and `max-width` keeps a full year inside
+ * the column.
+ */
 .sfs {
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
   --sfs-bg: var(--mkt-surface);
   --sfs-ink: var(--mkt-ink);
   --sfs-muted: var(--mkt-muted);
@@ -1261,7 +1271,14 @@ a:not([class]) {
 .sfs__scroll { min-width: 0; overflow-x: auto; padding-bottom: 0.25rem; }
 
 .sfs__frame {
-  --cell: 0.875rem;
+  /*
+   * Squares size themselves to the field's length. At 0.875rem a 53-week
+   * field fills the card; a 3-week field (the launch window) would sit as a
+   * stamp in the corner of the same card. `--cell` therefore grows as the
+   * series shortens, capped so a very short field does not become boulders.
+   * 5.5rem is the width the frame has to work with at its narrowest.
+   */
+  --cell: clamp(0.875rem, calc(44rem / var(--cols) - 0.1875rem), 1.5rem);
   --gap: 0.1875rem;
   position: relative;
   display: grid;
