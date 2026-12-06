@@ -11,9 +11,9 @@ import { CodeBlock } from '@/components/docs/code-block';
 import { CLI, EXTENSION_FILE, EXTENSION_VERSION } from '@/lib/content/clients';
 
 export const metadata: Metadata = {
-  title: 'Download Zaino AI — CLI, desktop app and VS Code extension',
+  title: 'Download Zaino AI — CLI and VS Code extension',
   description:
-    'Install the Zaino AI CLI with npm, or download Zaino AI APP for macOS, or the official extension for VS Code. One key, one plan, the same agent in your terminal, your editor and a window.',
+    'Install the Zaino AI CLI with npm, or the official Zaino extension for VS Code. One key, one plan, the same agent in your terminal and in your editor.',
   alternates: { canonical: "/download" },
 };
 
@@ -23,7 +23,12 @@ export const metadata: Metadata = {
  * This page used to be a "not yet" page for a CLI, with Claude Desktop
  * instructions and curl diagnostics standing in for a shipped product. The
  * CLI is now the primary product: one npm package, one sign-in, and the same
- * agent the desktop app and extension run.
+ * agent the VS Code extension runs.
+ *
+ * THE macOS APP IS NOT LISTED, because no build exists. It had a section with
+ * two .dmg buttons and a Gatekeeper workaround for installers nobody could
+ * download; a download page that links a missing artifact is worse than one
+ * that omits it. Bring the section back the same day the .dmg files ship.
  *
  * The layout is deliberately short. A visitor arriving here wants three
  * answers — is it ready, how do I install it, what happens next — and the
@@ -69,20 +74,6 @@ async function sizeLabel(path: string): Promise<string | null> {
   const size = await bytesOrZero(path);
   return size > 0 ? `${(size / 1_000_000).toFixed(1)} MB` : null;
 }
-
-/** The two macOS installers, named exactly as /api/downloads classifies them. */
-const MAC_DOWNLOADS = [
-  {
-    label: 'Apple Silicon',
-    detail: 'M1 and later',
-    href: '/downloads/zaino-desktop-mac-arm64.dmg',
-  },
-  {
-    label: 'Intel',
-    detail: 'Macs before 2021',
-    href: '/downloads/zaino-desktop-mac-x64.dmg',
-  },
-] as const;
 
 const INSTALL_STEPS = [
   {
@@ -169,17 +160,7 @@ const TIER_ROWS = [
 
 export default async function DownloadPage() {
   const extensionPath = join(DOWNLOADS_DIR, 'zaino-1.0.1.vsix');
-  const [size, armSize, intelSize] = await Promise.all([
-    sizeLabel(extensionPath),
-    sizeLabel(join(DOWNLOADS_DIR, 'zaino-desktop-mac-arm64.dmg')),
-    sizeLabel(join(DOWNLOADS_DIR, 'zaino-desktop-mac-x64.dmg')),
-  ]);
-  // Resolved before render: an async map inside JSX would emit promises as
-  // children.
-  const macDownloads = [
-    { ...MAC_DOWNLOADS[0], size: armSize },
-    { ...MAC_DOWNLOADS[1], size: intelSize },
-  ];
+  const size = await sizeLabel(extensionPath);
 
   return (
     <div className="flex min-h-screen flex-col bg-mkt-bg text-mkt-ink">
@@ -199,10 +180,10 @@ export default async function DownloadPage() {
             Download Zaino AI
           </h1>
           <p className="mt-4 text-base leading-relaxed text-mkt-muted">
-            The CLI for your terminal, the extension for VS Code, or the desktop
-            app for macOS. All three run the same agent against the same Zaino
-            plan — you pick a tier and sign in once, and it reads your codebase,
-            edits files and runs commands with your approval at every step.
+            The CLI for your terminal, or the extension for VS Code. Both run the
+            same agent against the same Zaino plan — you pick a tier and sign in
+            once, and it reads your codebase, edits files and runs commands with
+            your approval at every step.
           </p>
 
           <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -212,12 +193,6 @@ export default async function DownloadPage() {
             >
               <Download className="size-4" aria-hidden />
               Install the CLI
-            </a>
-            <a
-              href="#desktop"
-              className="inline-flex h-11 items-center gap-2 rounded-xl border border-mkt-line-strong px-5 text-sm font-medium text-mkt-ink transition-colors hover:bg-mkt-surface"
-            >
-              Desktop app for macOS
             </a>
             <a
               href="#vs-code"
@@ -364,63 +339,7 @@ export default async function DownloadPage() {
           />
         </section>
 
-        {/* ── Desktop app ───────────────────────────────────────────────── */}
-        <section aria-labelledby="desktop" className="mt-16 scroll-mt-24">
-          <h2
-            id="desktop"
-            className="border-b border-mkt-line pb-3 text-lg font-semibold tracking-tight text-mkt-ink"
-          >
-            Zaino AI APP for macOS
-          </h2>
-          <p className="mt-4 max-w-[62ch] text-sm leading-relaxed text-mkt-muted">
-            The full workspace in a window: chat, files and terminal for the
-            Zaino Gateway, on your own machine. Requires macOS 10.13 or later.
-          </p>
-
-          <div className="mt-6 grid gap-3 sm:grid-cols-2">
-            {macDownloads.map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                download
-                className="group flex items-center justify-between gap-4 rounded-xl border border-mkt-line p-4 transition-colors hover:border-mkt-line-strong hover:bg-mkt-surface"
-              >
-                <span className="min-w-0">
-                  <span className="block text-sm font-medium text-mkt-ink">
-                    {item.label}
-                  </span>
-                  <span className="mt-0.5 block text-[12px] text-mkt-muted">
-                    {item.detail}
-                    {item.size ? ` · ${item.size}` : ''} · .dmg
-                  </span>
-                </span>
-                <Download
-                  className="size-4 shrink-0 text-mkt-muted transition-colors group-hover:text-mkt-ink"
-                  aria-hidden
-                />
-              </a>
-            ))}
-          </div>
-
-          <div className="mt-4 rounded-xl border border-mkt-line bg-mkt-surface p-4">
-            <div className="flex items-start gap-2 text-[13px] leading-relaxed text-mkt-muted">
-              <ShieldCheck className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-              {/* One text block: a <strong> directly under a flex row becomes a
-                  third column, which split the sentence into stripes. */}
-              <p>
-                These builds are not notarized by Apple yet, so the first launch
-                shows “Apple could not verify … is free of malware”. Open System
-                Settings → Privacy &amp; Security and choose{' '}
-                <strong className="font-semibold text-mkt-ink">Open Anyway</strong>;
-                you only need to do this once. If you see “is damaged and can’t
-                be opened” instead, you have an older build — download again from
-                this page.
-              </p>
-            </div>
-          </div>
-        </section>
-
-        {/* ── The extension, below the app ─────────────────────────────── */}
+        {/* ── The extension ─────────────────────────────────────────────── */}
         <section id="vs-code" aria-labelledby="install" className="mt-16 scroll-mt-24">
           <h2
             id="install"
