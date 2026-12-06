@@ -1178,7 +1178,15 @@ a:not([class]) {
   --sfs-muted: var(--mkt-muted);
   --sfs-line: var(--mkt-line);
   --sfs-glow: var(--mkt-accent);
-  --sfs-empty: rgb(20 36 47 / 0.07);
+  /*
+   * Empty cells are WHITE, not a grey tint. The landing's field is a year
+   * with only the days since launch filled, so most of the calendar is
+   * empty; at the old 7% ink tint those cells read as "low activity" rather
+   * than "not yet", and the whole grid looked mottled. White on the card's
+   * surface says "nothing here" cleanly, and the blue then only ever means
+   * a day it was up.
+   */
+  --sfs-empty: #ffffff;
   --sfs-l1: rgb(20 36 47 / 0.14);
   --sfs-l2: rgb(20 36 47 / 0.26);
   --sfs-l3: rgb(20 36 47 / 0.42);
@@ -1286,6 +1294,7 @@ a:not([class]) {
   grid-template-rows: auto auto;
   column-gap: 0.375rem;
   min-width: calc(var(--cols) * (var(--cell) + var(--gap)));
+  max-width: 100%;
 }
 
 .sfs__months {
@@ -1332,6 +1341,7 @@ a:not([class]) {
   padding: 0;
   transition: background-color 160ms ease;
 }
+.sfs__cell[data-l="0"] { box-shadow: inset 0 0 0 1px rgb(20 36 47 / 0.10); }
 .sfs__cell[data-l="1"] { background: var(--sfs-l1); }
 .sfs__cell[data-l="2"] { background: var(--sfs-l2); }
 .sfs__cell[data-l="3"] { background: var(--sfs-l3); }
@@ -1383,6 +1393,34 @@ a:not([class]) {
 @media (max-width: 48rem) {
   .sfs { grid-template-columns: minmax(0, 1fr); }
   .sfs__runs { grid-template-columns: 1fr 1fr; margin-top: 0.25rem; }
+}
+
+/*
+ * A LONG FIELD STACKS. Set by the component when the calendar needs more
+ * than ~30 columns: the readouts move above the grid and the grid takes the
+ * full card width, which is what a full year needs. Kept as a data attribute
+ * rather than a breakpoint because it is the DATA that is wide, not the
+ * viewport — a 52-week field is cramped on a desktop and a 3-week one is fine
+ * on a phone.
+ */
+.sfs[data-stack] {
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+}
+.sfs[data-stack] .sfs__side {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 1.5rem;
+}
+.sfs[data-stack] .sfs__runs {
+  grid-template-columns: 1fr 1fr;
+  margin-top: 0;
+  flex: 1 1 20rem;
+}
+.sfs[data-stack] .sfs__frame {
+  width: 100%;
+  min-width: 0;
 }
 
 /* The ripple: each square lifts a beat later than the one before it, and

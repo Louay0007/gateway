@@ -38,12 +38,25 @@ function daysUp(end: Date): number {
 }
 
 export default function UptimeSection() {
-  const end = todayUtc();
-  const days = daysUp(end);
+  /*
+   * THE FIELD READS LEFT TO RIGHT FROM LAUNCH.
+   *
+   * Day one is the first square on the left and the run fills rightward as
+   * the year goes on, the way a calendar is read. The blue block therefore
+   * grows from the left edge — 22 squares today — and everything past today
+   * stays white.
+   *
+   * `end` IS THE DATE OF THE LAST SQUARE, NOT OF TODAY. The widget derives
+   * its first date as `end − (length − 1) days`, so handing it today would
+   * shift every label earlier by the length of the field (that is what made
+   * the streak read "17 Nov – 8 Dec"). The series spans a year from launch,
+   * so the last square is launch + 363 days.
+   */
+  const YEAR = 364;
+  const days = daysUp(todayUtc());
 
-  // One entry per day, all equal. The widget colours by relative value, so a
-  // uniform series paints every square at the top level — which is the claim.
-  const values = Array.from({ length: days }, () => 1);
+  const lastSquare = new Date(LAUNCHED + (YEAR - 1) * DAY_MS);
+  const values = Array.from({ length: YEAR }, (_, i) => (i < days ? 1 : 0));
 
   return (
     <section
@@ -68,10 +81,11 @@ export default function UptimeSection() {
       <div className="mt-10">
         <StreakFieldStats
           values={values}
-          end={end}
+          end={lastSquare}
           unit="days at 100%"
-          label="Zaino AI · operating system"
+          label="Zaino AI · the year since launch"
           theme="paper"
+          hideLongest
         />
       </div>
     </section>

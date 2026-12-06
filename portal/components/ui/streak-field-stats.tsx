@@ -39,6 +39,8 @@ type Props = {
   label: string;
   theme?: "paper" | "night";
   motion?: "full" | "reduced";
+  /** Hide the longest-streak readout, leaving only the current one. */
+  hideLongest?: boolean;
   className?: string;
 };
 
@@ -82,6 +84,7 @@ export function StreakFieldStats({
   label,
   theme = "paper",
   motion = "full",
+  hideLongest = false,
   className = "",
 }: Props) {
   const n = values.length;
@@ -103,8 +106,19 @@ export function StreakFieldStats({
       (a, b) => (b.to - b.from > a.to - a.from ? b : a),
       all[0] ?? { from: 0, to: -1 },
     );
+    /*
+     * THE LAST RUN IS THE CURRENT ONE, even when the field continues past it.
+     *
+     * Upstream required the run to touch the final index, which assumed the
+     * series ends on today. A field that spans the whole year — launch on the
+     * left, the rest of the year still empty — ends in white cells, so the
+     * upstream rule reported "Not running" for a system that is up right now.
+     * The trailing run is the one in progress by definition; a run followed by
+     * empty days is still the most recent run, and the calendar shows where it
+     * stops.
+     */
     const last = all[all.length - 1];
-    const current = last && last.to === n - 1 ? last : { from: n, to: n - 1 };
+    const current = last ?? { from: n, to: n - 1 };
     const total = values.reduce((a, b) => a + b, 0);
     const active = values.filter((v) => v > 0).length;
     return { longest, current, total, active };
@@ -173,6 +187,11 @@ export function StreakFieldStats({
     <section
       className={`sfs sfs--${theme} ${className}`}
       data-motion={motion}
+      // A long field needs the full card width, so the side panel and the
+      // calendar stack instead of sitting in two columns. Decided from the
+      // data rather than a media query: 30 columns is where the calendar
+      // stops fitting beside the readouts at this card's max width.
+      data-stack={cols > 30 ? "" : undefined}
       aria-label={label}
     >
       <div className="sfs__side">
@@ -183,11 +202,9 @@ export function StreakFieldStats({
           </span>{" "}
           {unit}
         </p>
-        <p className="sfs__sub">
-          {stats.active} active days in the last {Math.round(n / 7)} weeks
-        </p>
+        
         <div className="sfs__runs">
-          {(["longest", "current"] as const).map((k) => {
+          {(hideLongest ? (["current"] as const) : (["longest", "current"] as const)).map((k) => {
             const r = stats[k];
             const len = Math.max(0, span(r));
             return (
@@ -289,7 +306,7 @@ export function StreakFieldStats({
                             "--s": inRun ? i - run!.from : 0,
                           } as CSSProperties
                         }
-                        aria-label={`${fmt(date(i), { weekday: "long", day: "numeric", month: "long" })}: ${v > 0 ? `${v} ${unit}` : "rest day"}`}                        onPointerEnter={() => show(i)}
+                        aria-label={`${fmt(date(i), { weekday: "long", day: "numeric", month: "long" })}: ${v > 0 ? `${v} ${singular(unit, v)}` : "rest day"}`}                        onPointerEnter={() => show(i)}
                         onFocus={() => {
                           setFocus(i);
                           show(i);
