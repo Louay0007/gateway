@@ -514,7 +514,11 @@ export async function POST(request: Request): Promise<Response> {
     // Which dialect the body above is written in. The gateway picks it, so
     // the relay must not guess: an image turn streams Anthropic frames and
     // the OpenAI parser reads none of them — a blank answer with no error.
-    anthropicWire: needsAnthropicWire(contextMessages),
+    // Read from the result, NOT recomputed: an image turn the upstream
+    // rejected is retried without its pictures, and the retried body is
+    // still Anthropic's dialect even though no image part is left to infer
+    // it from.
+    anthropicWire: upstream.wire === 'anthropic',
     // The pages this turn actually read. Emitted as a frame AND stored on
     // the row, so a reopened conversation shows the same citations as the
     // live one — a Sources panel that vanishes on reload is a footnote to

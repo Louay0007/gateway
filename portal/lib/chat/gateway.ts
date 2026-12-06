@@ -86,6 +86,17 @@ export interface GatewayStreamResult {
    * usage block is the fallback and arrives only on a clean finish.
    */
   costUsd: number | null;
+  /**
+   * Which dialect the BODY of this result speaks.
+   *
+   * The caller must not re-derive it from the messages it passed in: the
+   * image fallback in `streamChatCompletion` retries in Anthropic's dialect
+   * with the pictures removed, and in that case no image part remains to
+   * infer it from. Parsing those frames as chat completions yields a blank
+   * answer with no error — the worst possible failure, because it looks
+   * like the model said nothing.
+   */
+  wire: 'chat' | 'anthropic';
 }
 
 export class GatewayError extends Error {
@@ -151,6 +162,37 @@ export function needsAnthropicWire(messages: WireMessage[]): boolean {
   );
 }
 
+/** The text shown in place of a picture that had to be dropped. */
+const DROPPED_IMAGE_NOTE =
+  '[An image in this conversation could not be sent and is not visible to you.]';
+
+/**
+ * The same messages with every image replaced by a note.
+ *
+ * The LAST line of defence, used only when a request carrying images came
+ * back 400. A rejected image is a deterministic failure: the same body
+ * fails the same way forever, so retrying it unchanged (which is exactly
+ * what LiteLLM's `num_retries: 6` did) burns six attempts and then hands the
+ * customer "try again in a moment" — advice that can never work. Answering
+ * without the picture is a degraded answer; failing is no answer at all.
+ *
+ * The note is not decoration: a model shown a question about a picture and
+ * no picture will happily invent one, and "I cannot see it" is the only
+ * honest reply available.
+ */
+export function withoutImages(messages: WireMessage[]): WireMessage[] {
+  return messages.map((m) => {
+    if (!Array.isArray(m.content)) return m;
+    const hadImage = m.content.some((p) => p.type === 'image');
+    if (!hadImage) return m;
+    const text = m.content
+      .filter((p): p is { type: 'text'; text: string } => p.type === 'text')
+      .map((p) => p.text)
+      .join('\n\n');
+    return { role: m.role, content: `${text}\n\n${DROPPED_IMAGE_NOTE}`.trim() };
+  });
+}
+
 /**
  * Anthropic's `/v1/messages` body from our messages.
  *
@@ -199,9 +241,30 @@ export async function streamChatCompletion(
   input: GatewayStreamRequest,
 ): Promise<GatewayStreamResult> {
   if (needsAnthropicWire(input.messages)) {
-    return streamAnthropic(input);
+    try {
+      return await streamAnthropic(input);
+    } catch (e) {
+      // A 400 on the image path is the upstream refusing a PICTURE, not the
+      // user's words — a media type it will not read, an encoding it cannot
+      // decode, a dimension it rejects. It is deterministic, so the six
+      // retries LiteLLM already spent changed nothing and a seventh would
+      // not either. Answer the conversation without the pixels instead of
+      // handing back an error the customer can only retry into the same
+      // wall. Any other status propagates untouched.
+      if (!(e instanceof GatewayError) || e.status !== 400) throw e;
+      if (input.signal.aborted) throw e;
+      // Retried in the CHAT dialect, not Anthropic's: with the pictures
+      // gone there is nothing left that only Anthropic's wire can carry, and
+      // chat completions is the dialect every caller's SSE parser already
+      // reads. Re-sending in Anthropic's dialect would stream frames the
+      // playground cannot parse — a blank answer with no error.
+      return postChat({ ...input, messages: withoutImages(input.messages) });
+    }
   }
+  return postChat(input);
+}
 
+async function postChat(input: GatewayStreamRequest): Promise<GatewayStreamResult> {
   let res: Response;
   try {
     res = await fetch(`${input.gatewayBase ?? LITELLM_BASE}/v1/chat/completions`, {
@@ -255,7 +318,12 @@ export async function streamChatCompletion(
     throw new GatewayError('The gateway returned no stream. Try again in a moment.', res.status);
   }
 
-  return { body: res.body, requestId: headerFrom(res, CALL_ID_HEADERS), costUsd: costFrom(res) };
+  return {
+    body: res.body,
+    requestId: headerFrom(res, CALL_ID_HEADERS),
+    costUsd: costFrom(res),
+    wire: 'chat',
+  };
 }
 
 /**
@@ -310,7 +378,12 @@ async function streamAnthropic(
     throw new GatewayError('The gateway returned no stream. Try again in a moment.', res.status);
   }
 
-  return { body: res.body, requestId: headerFrom(res, CALL_ID_HEADERS), costUsd: costFrom(res) };
+  return {
+    body: res.body,
+    requestId: headerFrom(res, CALL_ID_HEADERS),
+    costUsd: costFrom(res),
+    wire: 'anthropic',
+  };
 }
 
 function headerFrom(res: Response, names: string[]): string | null {

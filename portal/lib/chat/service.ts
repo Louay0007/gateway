@@ -360,11 +360,18 @@ export async function historyForModel(
            -- any image refused at upload) contributes nothing here — its text
            -- is already inside content (buildUserTurn inlined it), so
            -- joining again would send the same PDF twice.
+           -- encode(..., 'base64') is MIME base64: it inserts a newline
+           -- every 76 characters. Base64 in an image block's data field
+           -- must be ONE line, so the wrapping is removed here as well as
+           -- at the wire boundary in ./history.ts. Both, not either: the
+           -- SQL is the source of truth for what a replay contains, and
+           -- the boundary is what makes a future encoding mistake
+           -- survivable instead of a permanent 400.
            COALESCE((
              SELECT jsonb_agg(jsonb_build_object(
                       'filename', a.filename,
                       'media_type', a.mime_type,
-                      'data', encode(a.content_bytes, 'base64'))
+                      'data', replace(encode(a.content_bytes, 'base64'), chr(10), ''))
                     ORDER BY ma.position)
                FROM message_attachments ma
                JOIN attachments a ON a.id = ma.attachment_id

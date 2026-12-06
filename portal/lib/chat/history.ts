@@ -10,7 +10,7 @@
  * The rule in one sentence: a user turn replays as content PARTS when it
  * carries sendable image bytes, and as a plain string otherwise.
  */
-import { imageMediaTypeFor, MAX_INLINE_IMAGE_BYTES, type ContentPart } from './vision';
+import { imageBlockFromBase64, imageMediaTypeFor, type ContentPart } from './vision';
 import type { ImageMediaType } from './attachments';
 import type { WireMessage } from './gateway';
 
@@ -63,11 +63,17 @@ export function buildHistoryMessages(rows: HistoryRow[]): WireMessage[] {
       // Drop an image the wire cannot carry rather than failing the turn:
       // the rest of the conversation is still answerable.
       if (!media) continue;
-      // Base64 inflates by a third, so the cap is compared on the ENCODED
-      // length. Over the ceiling the upstream would downscale anyway.
-      if (img.data.length > MAX_INLINE_IMAGE_BYTES * 1.4) continue;
-      if (img.data.length === 0) continue;
-      parts.push({ type: 'image', source: { type: 'base64', media_type: media, data: img.data } });
+      // NEVER hand `img.data` to the wire directly. It was encoded by the
+      // DATABASE, and `encode(bytea,'base64')` in Postgres is MIME base64 —
+      // it line-wraps every 76 characters into 668 newlines for one PNG.
+      // A base64 field with newlines is a hard 400 from the upstream on
+      // EVERY turn of the conversation, retried six times, surfaced to the
+      // customer as "try again in a moment" that never works. This gate
+      // strips the wrapping and drops anything that is not really base64,
+      // so no encoding mistake anywhere upstream of here can fail a chat.
+      const block = imageBlockFromBase64(media, img.data);
+      if (!block) continue;
+      parts.push(block);
     }
 
     // No usable image survived: fall back to the plain string, so a

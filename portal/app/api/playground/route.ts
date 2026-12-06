@@ -45,6 +45,8 @@ import { getAllowedModels } from '@/lib/entitlements/allowed-models';
 import { wallRefusal } from '@/lib/chat/wall';
 import { identityPrompt, isIdentityQuestion, repairIdentityAnswer } from '@/lib/chat/identity';
 import { isCodingTurn, ponytailPrompt } from '@/lib/chat/ponytail';
+import { splitAnthropicFrames, splitFrames } from '@/lib/chat/sse';
+import { imageBlockFromBase64 } from '@/lib/chat/vision';
 import {
   streamChatCompletion,
   GatewayError,
@@ -168,18 +170,33 @@ export async function POST(request: Request): Promise<Response> {
     // forwarded verbatim and the model sees pixels. On chat/completions the
     // same picture is stripped before it reaches the model — measured, not
     // assumed (`needsAnthropicWire` picks the path from the parts array).
-    const match = /^data:(image\/[a-z0-9.+-]+);base64,(.+)$/i.exec(image);
+    //
+    // The payload goes through the SAME gate the replayed history uses, so a
+    // line-wrapped base64, a media type the wire cannot declare, or bytes
+    // that are not an image are refused HERE with a sentence the visitor can
+    // act on — instead of a 400 six retries deep that reads as "try again".
+    const match = /^data:(image\/[a-z0-9.+-]+);base64,([\s\S]+)$/i.exec(image.trim());
     if (!match) {
       return jsonError('validation', 'Image must be a data URL: data:image/png;base64,…');
+    }
+    const declared = match[1]!.toLowerCase();
+    const block = imageBlockFromBase64(
+      declared === 'image/png' || declared === 'image/jpeg' || declared === 'image/webp' || declared === 'image/gif'
+        ? declared
+        : null,
+      match[2]!,
+    );
+    if (!block) {
+      return jsonError(
+        'validation',
+        'That image could not be read. Send a PNG, JPEG, WebP or GIF under 5MB.',
+      );
     }
     messages.push({
       role: 'user',
       content: [
         { type: 'text', text: prompt },
-        {
-          type: 'image',
-          source: { type: 'base64', media_type: match[1]!, data: match[2]! },
-        },
+        block,
       ] as unknown as WireMessage['content'],
     });
   } else {
@@ -260,51 +277,34 @@ export async function POST(request: Request): Promise<Response> {
             if (done) break;
             buffer += decoder.decode(value, { stream: true });
 
-            // Upstream frames are `data: {...}` lines separated by blank
-            // lines. Parse, never forward: the raw stream carries the
-            // upstream model name and a usage object the customer should
-            // not see verbatim.
-            let idx: number;
-            while ((idx = buffer.indexOf('\n\n')) !== -1) {
-              const chunk = buffer.slice(0, idx);
-              buffer = buffer.slice(idx + 2);
+            // Parse with the parser that matches the body the gateway ACTUALLY
+            // sent, never one assumed from the request. An image turn speaks
+            // Anthropic's dialect, and this route used to read every frame as
+            // a chat completion: an image prompt therefore streamed an EMPTY
+            // answer with no error, which is the worst kind of failure — it
+            // looks like the model chose to say nothing.
+            const { events, remainder } = upstream.wire === 'anthropic'
+              ? splitAnthropicFrames(buffer)
+              : splitFrames(buffer);
+            buffer = remainder;
 
-              for (const line of chunk.split('\n')) {
-                if (!line.startsWith('data:')) continue;
-                const payload = line.slice(5).trim();
-                if (payload === '[DONE]') continue;
-
-                let event: Record<string, unknown>;
-                try {
-                  event = JSON.parse(payload) as Record<string, unknown>;
-                } catch {
-                  continue;
-                }
-
-                // Reasoning is deliberately NOT streamed into the answer
-                // box: it is deliberation, not the reply, and mixing the
-                // two makes the output look like a model talking to itself.
-                const choices = event.choices as
-                  | { delta?: { content?: string } }[]
-                  | undefined;
-                const delta = choices?.[0]?.delta?.content;
-                if (typeof delta === 'string' && delta.length > 0) {
-                  answer += delta;
-                  if (!askedIdentity) controller.enqueue(frame({ delta }));
-                }
-
-                const usage = event.usage as
-                  | {
-                      prompt_tokens?: number;
-                      completion_tokens?: number;
-                      cost?: number;
-                    }
-                  | undefined;
-                if (usage) {
-                  if (typeof usage.prompt_tokens === 'number') inputTokens = usage.prompt_tokens;
-                  if (typeof usage.completion_tokens === 'number') outputTokens = usage.completion_tokens;
-                  if (typeof usage.cost === 'number') costUsd = usage.cost;
-                }
+            for (const event of events) {
+              if (event.error) {
+                controller.enqueue(frame({ error: { message: event.error } }));
+                controller.close();
+                return;
+              }
+              // Reasoning is deliberately NOT streamed into the answer box:
+              // it is deliberation, not the reply, and mixing the two makes
+              // the output look like a model talking to itself.
+              if (event.delta) {
+                answer += event.delta;
+                if (!askedIdentity) controller.enqueue(frame({ delta: event.delta }));
+              }
+              if (event.usage) {
+                if (event.usage.inputTokens !== null) inputTokens = event.usage.inputTokens;
+                if (event.usage.outputTokens !== null) outputTokens = event.usage.outputTokens;
+                if (event.usage.costUsd !== null) costUsd = event.usage.costUsd;
               }
             }
           }

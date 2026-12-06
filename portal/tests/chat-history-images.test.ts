@@ -95,11 +95,25 @@ describe('buildHistoryMessages — pixels replayed from the transcript', () => {
   });
 
   it('falls back to mime_type when the filename has no usable extension', () => {
+    // Bytes with no recognisable signature, so the declared type is all
+    // there is to go on. See the case below for when they disagree.
+    const noMagic = Buffer.from('not a picture, just bytes').toString('base64');
     const out = buildHistoryMessages([
-      row({ content: 'x', images: [{ filename: 'blob', media_type: 'image/jpeg', data: PNG_B64 }] }),
+      row({ content: 'x', images: [{ filename: 'blob', media_type: 'image/jpeg', data: noMagic }] }),
     ]);
     const parts = out[0]!.content as { type: string; source?: { media_type: string } }[];
     expect(parts.find((p) => p.type === 'image')!.source!.media_type).toBe('image/jpeg');
+  });
+
+  it('trusts the BYTES when they contradict the declared type', () => {
+    // A `.gif` name over PNG bytes. The upstream sniffs the payload, so a
+    // mismatch is a 400 that names no field — the same dead end as a bad
+    // encoding. The signature decides.
+    const out = buildHistoryMessages([
+      row({ content: 'x', images: [{ filename: 'shot.png', media_type: 'image/gif', data: PNG_B64 }] }),
+    ]);
+    const parts = out[0]!.content as { type: string; source?: { media_type: string } }[];
+    expect(parts.find((p) => p.type === 'image')!.source!.media_type).toBe('image/png');
   });
 
   it('never attaches images to an assistant turn', () => {
