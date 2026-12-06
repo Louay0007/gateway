@@ -63,7 +63,15 @@ const zainoPlans: PricingPlan[] = [
       { name: '35M shared tokens/month', included: true },
       { name: 'Spendable on Fast and Smart', included: true },
       { name: '2 API keys', included: true },
-      { name: '60 requests/min', included: true },
+      /*
+       * NO "60 requests/min". `resolveRateLimits` in lib/entitlements/policy.ts
+       * resolves rpm/tpm to null for every plan so LiteLLM can never block a
+       * request before the token wall does — the plan row stores the number
+       * for display only. Selling it as an included feature was both untrue
+       * and contradicted the landing page's own "no per-minute throttling"
+       * line two sections above this card.
+       */
+      { name: 'No per-minute throttling', included: true },
     ],
     buttonText: 'Get Started',
   },
@@ -78,7 +86,7 @@ const zainoPlans: PricingPlan[] = [
       { name: '50M shared tokens/month', included: true },
       { name: 'Spendable on Fast and Smart', included: true },
       { name: '3 API keys', included: true },
-      { name: '60 requests/min', included: true },
+      { name: 'No per-minute throttling', included: true },
     ],
     buttonText: 'Get Started',
   },

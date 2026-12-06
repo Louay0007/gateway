@@ -3,14 +3,14 @@ import { Check } from "lucide-react";
 import { PLAN_FACTS } from "@/lib/pricing/facts";
 
 /**
- * PricingProof — the "is this real" strip.
+ * The four claims that answer "is this real".
  *
- * WHERE IT SITS AND WHY. Between the price cards and the comparison table. A
- * buyer who has just read five prices is at the exact moment of doubt, and
- * the comparison table does not answer that doubt — it answers "which one".
- * This band answers the earlier question with facts that can be checked
- * rather than with adjectives, which is the only kind of trust copy that
- * survives a technical reader.
+ * ONE SOURCE, TWO SURFACES. These were written inside `PricingProof` and
+ * lived only on /pricing. The landing page needs the same four claims — a
+ * buyer who has just read five prices is at the exact moment of doubt — so
+ * they moved here rather than being copied. Two lists that say the same thing
+ * eventually disagree, which is precisely what happened to the plan numbers
+ * this file's neighbours exist to prevent.
  *
  * EVERY ITEM IS TRUE OF THIS CODEBASE, and each maps to something a customer
  * can verify:
@@ -28,7 +28,7 @@ import { PLAN_FACTS } from "@/lib/pricing/facts";
  * that would need a source we do not publish. An unverifiable claim on a
  * pricing page is the first thing a diligent buyer tests.
  */
-const PROOF: { title: string; body: string }[] = [
+export const METERING_PROOF: { title: string; body: string }[] = [
   {
     title: "Only successful calls are metered",
     body: "A timeout, a 429 or a refusal writes no ledger row, so it cannot spend your pool.",
@@ -47,13 +47,15 @@ const PROOF: { title: string; body: string }[] = [
   },
 ];
 
-export function PricingProof() {
-  // The cheapest and dearest entry points, derived rather than restated, so
-  // this line cannot drift from the ladder the cards render.
-  const byPrice = [...PLAN_FACTS].sort(
+/** The cheapest entry point, derived so it cannot drift from the ladder. */
+export function entryPlan() {
+  return [...PLAN_FACTS].sort(
     (a, b) => a.priceTndMillimes - b.priceTndMillimes,
-  );
-  const entry = byPrice[0]!;
+  )[0]!;
+}
+
+export function PricingProof() {
+  const entry = entryPlan();
 
   return (
     <section
@@ -84,7 +86,7 @@ export function PricingProof() {
           </div>
 
           <ul className="grid min-w-0 gap-x-8 gap-y-6 sm:grid-cols-2">
-            {PROOF.map((item) => (
+            {METERING_PROOF.map((item) => (
               <li key={item.title} className="flex items-start gap-3">
                 <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border border-border bg-card">
                   <Check className="size-3 text-foreground" aria-hidden />
