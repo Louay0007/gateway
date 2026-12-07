@@ -22,7 +22,12 @@ import Link from "next/link";
 export default function Hero33() {
   return (
     <section id="hero" data-hero="" className="relative w-full">
-      <div className="relative bg-[#fff5e8] pt-[72px]">
+      {/* 72px is the nav row; the second term is the announcement strip's
+          published height, which drops to 0px when the visitor dismisses it. */}
+      <div
+        className="relative bg-[#fff5e8]"
+        style={{ paddingTop: "calc(72px + var(--zaino-banner-h, 2.75rem))" }}
+      >
         {/* 2× source, so it stays crisp on retina and when the browser
             upscales the 16:9 plate for wide screens. */}
         <img

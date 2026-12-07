@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { MaintenanceBanner } from "@/components/marketing/maintenance-banner";
+import { Banner } from "@/components/ui/banner";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ChevronRight, Equal, X } from "lucide-react";
 
@@ -163,6 +164,31 @@ const Navbar = ({
       className="fixed inset-x-0 top-0 z-50 w-full transition-all duration-300"
       style={{ backgroundColor: "transparent" }}
     >
+      {/* Announcement strip, landing only: it sits above the nav row inside
+          the fixed header, and publishes its own height so the hero can
+          clear it (see components/ui/banner.tsx).
+
+          Cream ground with cyan waves rather than the library's magenta
+          rainbow: the navbar above the hero is cream glass (#FFF5E8), so a
+          same-family band keeps the strip reading as part of the header. */}
+      {isLanding ? (
+        <Banner
+          id="zaino-cli"
+          variant="rainbow"
+          height="2.75rem"
+          rainbowColors={[
+            "transparent",
+            "rgba(26, 168, 203, 0.55)",
+            "rgba(103, 216, 236, 0.72)",
+            "rgba(16, 136, 172, 0.46)",
+            "transparent",
+          ]}
+          className="border-b border-[#14242f]/10 bg-[#fff5e8] text-[#14242f]"
+          xColor="#14242f"
+        >
+          Official Zaino AI Cli is here !!!
+        </Banner>
+      ) : null}
       <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-4 py-4 lg:px-8 xl:px-16">
         <div className="flex items-center gap-4 lg:gap-6">
           <a href="/" className="shrink-0">

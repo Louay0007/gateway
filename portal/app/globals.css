@@ -1459,3 +1459,15 @@ a:not([class]) {
   .sfs__field[data-wave] .sfs__cell { animation: none; }
   .sfs__cell[data-run] { animation: none; box-shadow: 0 0 0 1.5px var(--sfs-glow); }
 }
+
+/* The announcement strip's travelling wash (components/ui/banner.tsx). It
+ * lives here rather than in an inline <style> so the keyframes are not
+ * rendered as text inside the banner's own DOM. */
+@keyframes banner-flow {
+  from { background-position: 0% 0; }
+  to { background-position: 100% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-banner-flow] { animation: none; }
+}
