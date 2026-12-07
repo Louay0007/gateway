@@ -301,3 +301,42 @@ describe('streamChatCompletion — a rejected image degrades, never fails', () =
     expect(result.wire).toBe('chat');
   });
 });
+
+describe('streamChatCompletion — an oversized image body degrades too', () => {
+  it('retries without pictures on a 413, not just a 400', async () => {
+    // Every past image is re-sent on every turn, so a conversation with a
+    // few of them can exceed the body limit. That is the same class of
+    // deterministic image rejection as a 400 and deserves the same answer.
+    const calls: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        calls.push(String(url));
+        if (String(url).includes('/v1/messages')) {
+          return {
+            ok: false,
+            status: 413,
+            headers: new Headers(),
+            text: async () => JSON.stringify({ error: { message: 'request too large' } }),
+          } as unknown as Response;
+        }
+        return {
+          ok: true,
+          status: 200,
+          headers: new Headers(),
+          body: new ReadableStream({ start(c) { c.close(); } }),
+        } as unknown as Response;
+      }),
+    );
+
+    const result = await streamChatCompletion({
+      alias: 'fast',
+      gatewayKey: 'sk-test',
+      messages: WITH_IMAGE,
+      signal: new AbortController().signal,
+    });
+    expect(calls).toHaveLength(2);
+    expect(calls[1]).toContain('/v1/chat/completions');
+    expect(result.wire).toBe('chat');
+  });
+});

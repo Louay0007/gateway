@@ -244,14 +244,15 @@ export async function streamChatCompletion(
     try {
       return await streamAnthropic(input);
     } catch (e) {
-      // A 400 on the image path is the upstream refusing a PICTURE, not the
-      // user's words — a media type it will not read, an encoding it cannot
-      // decode, a dimension it rejects. It is deterministic, so the six
-      // retries LiteLLM already spent changed nothing and a seventh would
-      // not either. Answer the conversation without the pixels instead of
-      // handing back an error the customer can only retry into the same
-      // wall. Any other status propagates untouched.
-      if (!(e instanceof GatewayError) || e.status !== 400) throw e;
+      // A 400 or a 413 on the image path is the upstream refusing a
+      // PICTURE, not the user's words — a media type it will not read, an
+      // encoding it cannot decode, a body too large because every past
+      // image is re-sent. It is deterministic, so the six retries LiteLLM
+      // already spent changed nothing and a seventh would not either.
+      // Answer the conversation without the pixels instead of handing back
+      // an error the customer can only retry into the same wall. Any other
+      // status propagates untouched.
+      if (!(e instanceof GatewayError) || (e.status !== 400 && e.status !== 413)) throw e;
       if (input.signal.aborted) throw e;
       // Retried in the CHAT dialect, not Anthropic's: with the pictures
       // gone there is nothing left that only Anthropic's wire can carry, and
