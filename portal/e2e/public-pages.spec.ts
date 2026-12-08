@@ -98,18 +98,22 @@ test.describe('public pages', () => {
     ).toBeGreaterThanOrEqual(4.5);
   });
 
-  test('pricing page shows all five tiers from the fallback, no DB', async ({ page }) => {
-    // The reason for this one: /api/plans failed with a 500 on a machine
-    // without Postgres, and the homepage's hardcoded fallback still listed
-    // an "Enterprise / Let's Talk" card that no longer exists and hid
-    // Solo, Team and Business. A visitor with a slow network sees exactly
-    // that fallback, so it is a customer surface and it has to be right.
+  test('pricing page shows the three tiers from the fallback, no DB', async ({ page }) => {
+    // The reason for this one: /api/plans fails with a 500 on a machine
+    // without Postgres, and whatever the fallback lists is what a visitor with
+    // a slow network sees. It is a customer surface and it has to be right.
+    //
+    // The catalogue is three tiers since 0061. Enterprise is one of them, and
+    // it prints "Let's talk" where a price would be — asserting its absence
+    // was the previous shape and would now hide a plan we sell.
     const res = await page.goto('/pricing');
     expect(res?.status()).toBe(200);
-    for (const tier of ['Solo', 'Starter', 'Pro', 'Team', 'Business']) {
+    for (const tier of ['Zaino Pro', 'Zaino Max', 'Enterprise']) {
       await expect(page.getByRole('heading', { name: tier, exact: true }).first()).toBeVisible();
     }
-    await expect(page.getByText("Let's Talk")).toHaveCount(0);
+    for (const retired of ['Solo', 'Starter', 'Team', 'Business']) {
+      await expect(page.getByRole('heading', { name: retired, exact: true })).toHaveCount(0);
+    }
   });
 
   test('pricing is two audience bands, and no card is orphaned', async ({ page }) => {
@@ -122,19 +126,15 @@ test.describe('public pages', () => {
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto('/pricing');
 
-    await expect(
-      page.getByRole('heading', { name: /for one person/i }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole('heading', { name: /for a team on one invoice/i }),
-    ).toBeVisible();
+    // One band of three, not two bands of three and two.
+    await expect(page.getByRole('heading', { name: /three plans/i })).toBeVisible();
 
     const widths = await page.evaluate(() =>
       Array.from(document.querySelectorAll('article')).map((el) =>
         Math.round(el.getBoundingClientRect().width),
       ),
     );
-    expect(widths).toHaveLength(5);
+    expect(widths).toHaveLength(3);
     for (const w of widths) expect(w).toBeGreaterThanOrEqual(300);
   });
 

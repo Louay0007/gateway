@@ -28,6 +28,10 @@ interface PricingPlan {
   priceLabel: string | null;
   /** Dinar ask, formatted ("90 DT"). Null when the plan has none. */
   priceTndLabel?: string | null;
+  /** The pre-sale dinar price, formatted. Null outside a promotion. */
+  priceTndWasLabel?: string | null;
+  /** "−20% until 31 December". Null outside a promotion. */
+  promoNote?: string | null;
   customPrice?: string;
   features: Feature[];
   popular?: boolean;
@@ -48,17 +52,20 @@ interface PricingComponentProps {
  * are a first paint, not a second source of truth.
  *
  * They still have to be RIGHT, because a visitor whose fetch fails sees
- * exactly this. The five tiers are the ladder migration 0046 writes; an
- * "Enterprise / Let's Talk" card lived here until then and advertised a
- * product nobody could buy while hiding Solo, Team and Business.
+ * exactly this — including during a sale. A stale `$16 / 40 DT` fallback in
+ * December quotes a price nobody is charged, which is why the promos below
+ * are written here too. The three tiers are the catalogue migration 0061
+ * writes.
  */
 const zainoPlans: PricingPlan[] = [
   {
     id: 'pro',
     name: 'Zaino Pro',
     description: 'Frontier reasoning with retrieval built in',
-    priceLabel: '$16',
-    priceTndLabel: '40 DT',
+    priceLabel: '$12.80',
+    priceTndLabel: '32 DT',
+    priceTndWasLabel: '40 DT',
+    promoNote: '−20% until 31 December',
     features: [
       { name: '500 prompts/month', included: true },
       { name: 'One message you send = one prompt', included: true },
@@ -74,8 +81,10 @@ const zainoPlans: PricingPlan[] = [
     id: 'max',
     name: 'Zaino Max',
     description: 'Every model, including Fable, for long agent runs',
-    priceLabel: '$29',
-    priceTndLabel: '70 DT',
+    priceLabel: '$23.20',
+    priceTndLabel: '56 DT',
+    priceTndWasLabel: '70 DT',
+    promoNote: '−20% until 31 December',
     features: [
       { name: '1,000 prompts/month', included: true },
       { name: 'One message you send = one prompt', included: true },
@@ -138,15 +147,33 @@ function fromCatalogPlan(p: PlanListResponse['plans'][number]): PricingPlan {
     { name: `${compact(p.tpmLimit ?? 0)} tokens/min`, included: true },
   );
 
+  // A plan with no dinar ask and no dollar price is a CONVERSATION, not a
+  // product: Enterprise is quoted. Rendering "$0 /month" for it invents a
+  // free tier, so it gets the words instead of a number.
+  const quoted = !p.priceTndMillimes && p.priceCents === 0;
+
+  // The dinar side is what a Tunisian customer reads, so the sale must land
+  // there. `p.promo.priceMillimes` comes from the server already discounted
+  // and rounded to whole dinars; without it this card showed "$12.80  40 DT",
+  // i.e. a dollar discount beside a full dinar price.
+  const dinarNow = p.promo?.priceMillimes ?? p.priceTndMillimes ?? null;
+  const dinarWas =
+    p.promo && p.priceTndMillimes && p.promo.priceMillimes !== p.priceTndMillimes
+      ? p.priceTndMillimes
+      : null;
+
   return {
     id: p.code,
     name: p.name,
     description: template?.description ?? p.description ?? '',
-    priceLabel: usdPrice(p.promo?.priceCents ?? p.priceCents),
-    priceTndLabel: p.priceTndMillimes ? tndPrice(p.priceTndMillimes) : null,
+    priceLabel: quoted ? "Let's talk" : usdPrice(p.promo?.priceCents ?? p.priceCents),
+    priceTndLabel: quoted ? null : dinarNow ? tndPrice(dinarNow) : null,
+    priceTndWasLabel: dinarWas ? tndPrice(dinarWas) : null,
+    promoNote: p.promo ? `−${p.promo.percentOff}% until 31 December` : null,
     features: template?.features ?? generatedFeatures,
     popular: p.code === 'pro',
-    buttonText: template?.buttonText ?? 'Get Started',
+    buttonText: quoted ? 'Talk to us' : template?.buttonText ?? 'Get Started',
+    customPrice: quoted ? "Let's talk" : undefined,
   };
 }
 
@@ -233,8 +260,9 @@ export default function PricingComponent({
             Choose Your Plan
           </h2>
           <p className="text-lg text-mkt-muted max-w-2xl mx-auto mb-8">
-            Every model, one API. Pay in dinars by D17 transfer anywhere in
-            Tunisia, or by card on Starter and Pro.
+            One message you send is one prompt. Pay in dinars by D17 transfer
+            anywhere in Tunisia; the key is issued as soon as the transfer
+            clears.
           </p>
 
           {/* Tab Navigation */}
@@ -263,7 +291,7 @@ export default function PricingComponent({
             out; the featured card's scale is dropped there for the same
             reason — at 1.06 it overlaps its neighbours at this width. */}
         {!showComparison || activeTab === 'pricing' ? (
-          <div className="grid gap-6 lg:gap-8 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 max-w-7xl mx-auto items-stretch">
+          <div className="grid gap-6 lg:gap-8 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 w-full items-stretch">
             {plans.map((plan) => (
               <div key={plan.id} className={`flex flex-col ${plan.popular ? 'relative z-10' : ''}`}>
                 {/* Outer wrapper for gradient border on popular card */}
@@ -295,22 +323,42 @@ export default function PricingComponent({
                         {/* Two currencies, two weights, one interval: one
                             string made "/month" hang off the dinars and the
                             two amounts read as a single figure. */}
-                        <div className="flex flex-wrap items-baseline gap-2">
-                          <span className="text-4xl font-bold tracking-tight text-mkt-ink">
+                        <div className="flex flex-wrap items-baseline gap-x-1.5">
+                          {/* text-3xl, not 4xl: at a quarter-width card the
+                              dollar figure alone measured 119px, so "$12.80
+                              32 DT 40 DT /month" could not sit on one line and
+                              /month wrapped under a struck-through price —
+                              which reads as a unit for the wrong number. */}
+                          <span className="text-3xl font-bold tracking-tight text-mkt-ink">
                             {formatPrice(plan)}
                           </span>
                           {!plan.customPrice && plan.priceTndLabel && (
-                            <span className="text-lg font-medium text-mkt-muted tabular-nums">
+                            <span className="text-base font-medium text-mkt-muted tabular-nums">
                               {plan.priceTndLabel}
                             </span>
                           )}
+                          {/* The list price stays visible and struck through: a
+                              sale a buyer cannot verify is one they do not
+                              believe. */}
+                          {plan.priceTndWasLabel && (
+                            <span className="text-sm text-mkt-faint tabular-nums line-through">
+                              {plan.priceTndWasLabel}
+                            </span>
+                          )}
                           {!plan.customPrice && (
-                            <span className="text-mkt-faint text-sm">/month</span>
+                            <span className="text-mkt-faint text-sm whitespace-nowrap">
+                              /month
+                            </span>
                           )}
                         </div>
+                        {plan.promoNote ? (
+                          <div className="text-sm font-medium text-mkt-accent mt-1">
+                            {plan.promoNote}
+                          </div>
+                        ) : null}
                         {plan.customPrice && (
                           <div className="text-sm text-mkt-faint mt-1">
-                            Custom pricing for your team
+                            Priced to your volume, on a contract
                           </div>
                         )}
                       </div>
@@ -440,8 +488,7 @@ export default function PricingComponent({
         {/* Footer */}
         <div className="text-center mt-12 pt-8 border-t border-mkt-line">
           <p className="text-sm text-mkt-faint">
-            Pay by D17 transfer (Tunisia), or by card on Starter and Pro.
-            Cancel anytime.
+            Pay by D17 transfer anywhere in Tunisia. Cancel anytime.
           </p>
         </div>
       </div>
