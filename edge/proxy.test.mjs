@@ -32,7 +32,7 @@ async function mockUpstream(handler) {
       } catch {
         body = raw;
       }
-      seen.push({ method: req.method, path: req.url, body, raw });
+      seen.push({ method: req.method, path: req.url, body, raw, headers: req.headers });
       handler(req, res, body);
     });
   });
@@ -276,4 +276,81 @@ test('a normal answer passes through byte-for-byte', async (t) => {
 
   assert.equal(response.status, 200);
   assert.equal(response.json.choices[0].message.content, answer);
+});
+
+
+/** The header the ledger reads the message count from. */
+const MSG_HEADER = 'x-litellm-spend-logs-metadata';
+
+test('one human message is counted as one prompt on the chat path', async (t) => {
+  const upstream = await mockUpstream((req, res) => {
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({
+      id: 'x',
+      choices: [{ index: 0, message: { role: 'assistant', content: 'ok' }, finish_reason: 'stop' }],
+    }));
+  });
+  const edge = await edgeAgainst(upstream.port);
+  t.after(() => { edge.server.close(); upstream.server.close(); });
+
+  const r = await post(edge.port, '/v1/chat/completions', {
+    model: 'fast',
+    messages: [{ role: 'user', content: 'Hello' }],
+  });
+
+  assert.equal(r.status, 200);
+  const sent = JSON.parse(upstream.seen[0].headers[MSG_HEADER]);
+  assert.equal(sent.zaino_user_messages, 1);
+});
+
+test('an agent tool round trip is forwarded as zero human messages', async (t) => {
+  const upstream = await mockUpstream((req, res) => {
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({
+      id: 'x',
+      choices: [{ index: 0, message: { role: 'assistant', content: 'ok' }, finish_reason: 'stop' }],
+    }));
+  });
+  const edge = await edgeAgainst(upstream.port);
+  t.after(() => { edge.server.close(); upstream.server.close(); });
+
+  // This is the production overcount: a tool result is role:'user' on the
+  // Anthropic wire, so a naive count bills it as a human message.
+  const r = await post(edge.port, '/v1/messages', {
+    model: 'smart',
+    max_tokens: 1024,
+    messages: [
+      { role: 'user', content: 'run ls' },
+      { role: 'assistant', content: [{ type: 'tool_use', id: 't1', name: 'bash', input: {} }] },
+      { role: 'user', content: [{ type: 'tool_result', tool_use_id: 't1', content: 'a.txt' }] },
+    ],
+  });
+
+  assert.equal(r.status, 200);
+  const sent = JSON.parse(upstream.seen[0].headers[MSG_HEADER]);
+  assert.equal(sent.zaino_user_messages, 0);
+});
+
+test('a client cannot claim its own message count', async (t) => {
+  const upstream = await mockUpstream((req, res) => {
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({
+      id: 'x',
+      choices: [{ index: 0, message: { role: 'assistant', content: 'ok' }, finish_reason: 'stop' }],
+    }));
+  });
+  const edge = await edgeAgainst(upstream.port);
+  t.after(() => { edge.server.close(); upstream.server.close(); });
+
+  // A request that tries to bill itself as zero.
+  const r = await post(
+    edge.port,
+    '/v1/chat/completions',
+    { model: 'fast', messages: [{ role: 'user', content: 'Hello' }] },
+    { [MSG_HEADER]: JSON.stringify({ zaino_user_messages: 0 }) },
+  );
+
+  assert.equal(r.status, 200);
+  const sent = JSON.parse(upstream.seen[0].headers[MSG_HEADER]);
+  assert.equal(sent.zaino_user_messages, 1, 'the edge must overwrite a client-supplied count');
 });

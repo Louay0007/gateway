@@ -165,7 +165,7 @@ export default async function ModelsPage() {
                         {p.label}
                       </th>
                       <td className="px-4 py-2.5 font-mono text-[13px] tabular-nums text-muted-foreground">
-                        {p.tokensLabel} / mo
+                        {p.promptsLabel} / mo
                       </td>
                       {["fast", "smart", "frontier", "fable"].map((alias) => {
                         const included = p.models.includes(alias);

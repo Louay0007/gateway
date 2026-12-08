@@ -44,39 +44,50 @@ const ladderSql = readFileSync(
  */
 const plan = (code: string) => PLAN_FACTS.find((p) => p.code === code)!;
 
-/** The pool each tier ships, keyed by code — the ladder's shape. */
-const EXPECTED_POOLS: Record<string, number> = {
-  solo: 35_000_000,
-  starter: 50_000_000,
-  pro: 50_000_000,
-  team: 150_000_000,
-  business: 400_000_000,
+/** The prompt allowance each tier ships (0061) — the ladder's shape now. */
+const EXPECTED_PROMPTS: Record<string, number> = {
+  pro: 500,
+  max: 1000,
 };
 
+const promptSql = readFileSync(
+  new URL('portal/db/migrations/0061_prompt_plan_ladder.sql', REPO),
+  'utf8',
+);
+
 describe('plan facts match the database', () => {
-  it('publishes exactly the five sellable tiers, in ladder order', () => {
+  it('publishes exactly the three sellable tiers, in price order', () => {
     expect(PLAN_FACTS.map((p) => p.code)).toEqual([...PLAN_CODES]);
     // Cheapest first. `listPlans()` sorts by `plans.sort_order`, and
     // 0046 numbers them in this order, so a mismatch here means somebody
     // reordered one list and not the other.
-    const prices = PLAN_FACTS.map((p) => p.priceTndMillimes);
+    // Every sellable tier is priced and ascending; Enterprise is unpriced and
+    // must sit LAST, not first, because a 0 would otherwise sort to the top
+    // and read as the cheapest plan on the page.
+    const priced = PLAN_FACTS.filter((p) => p.priceTndMillimes > 0);
+    const unpriced = PLAN_FACTS.filter((p) => p.priceTndMillimes === 0);
+    expect(unpriced.map((p) => p.code)).toEqual(['enterprise']);
+    const prices = priced.map((p) => p.priceTndMillimes);
     expect(prices).toEqual([...prices].sort((a, b) => a - b));
+    // And the unpriced tier is the last entry, so PLAN_FACTS order is render
+    // order.
+    expect(PLAN_FACTS.at(-1)!.code).toBe('enterprise');
   });
 
-  it('states the pool 0046 writes for each tier', () => {
-    for (const plan of PLAN_FACTS) {
-      expect(plan.poolTokens, plan.code).toBe(EXPECTED_POOLS[plan.code]);
+  it('states the prompt allowance 0061 writes for each tier', () => {
+    for (const [code, prompts] of Object.entries(EXPECTED_PROMPTS)) {
+      expect(plan(code).prompts, code).toBe(prompts);
+      // And the migration really writes it, so this file cannot drift into
+      // fiction while the database stays behind.
+      // The allowance is written once per tier. Pro is an UPDATE in place
+      // (18 subscriptions reference it); Max is an INSERT. Both must state the
+      // exact number the card shows.
+      expect(promptSql, code).toContain(`'{"all": ${prompts}}'::jsonb`);
+      expect(promptSql, code).toContain(`'${code}'`);
     }
-    // And the migrations really write those numbers, so this file cannot
-    // drift into fiction while the database stays behind. Starter and Pro
-    // were set by 0039 and are only re-stated by 0046's guards; the three
-    // new tiers are INSERTed by 0046. Between the two files every pool is
-    // written somewhere.
-    for (const [code, pool] of Object.entries(EXPECTED_POOLS)) {
-      const sql = code === 'starter' || code === 'pro' ? poolSql : ladderSql;
-      expect(sql, code).toContain(code);
-      expect(sql, code).toContain(`: ${pool}}`);
-    }
+    // Enterprise carries no published number, and the card prints
+    // "Let's talk" for exactly that reason.
+    expect(plan('enterprise').prompts).toBeNull();
   });
 
   it('the trial stays at 1M — it is not a sellable tier', () => {
@@ -88,51 +99,65 @@ describe('plan facts match the database', () => {
   });
 
   it('plan model lists match the catalog', () => {
-    expect(plan('solo').models).toEqual(['fast', 'smart']);
-    expect(plan('starter').models).toEqual(['fast', 'smart']);
-    expect(plan('pro').models).toEqual(['smart', 'frontier', 'fable']);
-    expect(plan('team').models).toEqual(['smart', 'frontier', 'fable']);
-    expect(plan('business').models).toEqual(['smart', 'frontier', 'fable']);
+    // Solo and Starter are retired: no longer public, no longer on any page.
+    // Zaino Pro adds Frontier; Zaino Max adds Fable. That split is the only
+    // thing separating the two tiers, so it is pinned.
+    expect(plan('pro').models).toEqual(['fast', 'smart', 'frontier', 'embed', 'embed-query', 'rerank']);
+    expect(plan('max').models).toEqual(['fast', 'smart', 'frontier', 'fable', 'embed', 'embed-query', 'rerank']);
+    expect(plan('pro').models).not.toContain('fable');
+    expect(plan('max').models).toContain('fable');
   });
 
-  it('prices match 0046 (the two rails are independent)', () => {
-    expect([plan('solo').priceUsdCents, plan('solo').priceTndMillimes]).toEqual([1300, 39000]);
-    expect([plan('starter').priceUsdCents, plan('starter').priceTndMillimes]).toEqual([1500, 50000]);
-    expect([plan('pro').priceUsdCents, plan('pro').priceTndMillimes]).toEqual([3000, 90000]);
-    expect([plan('team').priceUsdCents, plan('team').priceTndMillimes]).toEqual([8000, 250000]);
-    expect([plan('business').priceUsdCents, plan('business').priceTndMillimes]).toEqual([16000, 500000]);
+  it('prices match the ladder', () => {
+    expect([plan('pro').priceUsdCents, plan('pro').priceTndMillimes]).toEqual([1600, 40000]);
+    expect([plan('max').priceUsdCents, plan('max').priceTndMillimes]).toEqual([2900, 70000]);
+    // Enterprise is a conversation, not a price. A zero here is the honest
+    // encoding of "no published number", and the card reads it as such.
+    expect([plan('enterprise').priceUsdCents, plan('enterprise').priceTndMillimes]).toEqual([0, 0]);
   });
 
-  it('Pro keeps Starter’s pool; the ladder grows by volume after it', () => {
-    // The 0038 inversion decision is unchanged: Pro is the same 50M as
-    // Starter and differs by model class. The NEW tiers are the ones that
-    // scale volume.
-    expect(plan('pro').poolTokens).toBe(plan('starter').poolTokens);
-    expect(plan('team').poolTokens).toBeGreaterThan(plan('pro').poolTokens);
-    expect(plan('business').poolTokens).toBeGreaterThan(plan('team').poolTokens);
+  it('carries the key counts the founder specified', () => {
+    expect(plan('pro').maxKeys).toBe(5);
+    expect(plan('max').maxKeys).toBe(10);
+    expect(plan('enterprise').maxKeys).toBe(100);
+  });
+
+  it('Zaino Max is the larger allowance than Zaino Pro', () => {
+    expect(plan('max').prompts!).toBeGreaterThan(plan('pro').prompts!);
+    expect(plan('max').maxKeys).toBeGreaterThan(plan('pro').maxKeys);
   });
 });
 
 describe('the ladder is a ladder', () => {
-  it('Solo is strictly cheaper and smaller than Starter', () => {
-    // Fairness rule #2: two plans sharing models must not be near-equals,
-    // or they cannibalise each other.
-    expect(plan('solo').priceTndMillimes).toBeLessThan(plan('starter').priceTndMillimes);
-    expect(plan('solo').poolTokens).toBeLessThan(plan('starter').poolTokens);
-    expect(plan('solo').maxKeys).toBeLessThan(plan('starter').maxKeys);
+  it('Zaino Max is strictly bigger and better value than Zaino Pro', () => {
+    // The only two priced tiers, and the upgrade has to be rational on both
+    // counts: more prompts AND a lower price per prompt.
+    expect(plan('max').priceTndMillimes).toBeGreaterThan(plan('pro').priceTndMillimes);
+    expect(plan('max').prompts!).toBeGreaterThan(plan('pro').prompts!);
+    expect(plan('max').maxKeys).toBeGreaterThan(plan('pro').maxKeys);
   });
 
-  it('every step up raises pool-per-dinar', () => {
-    // The property that makes an upgrade rational. If a higher tier ever
-    // delivers less volume per dinar than a lower one, the whole page is a
-    // trick and a buyer will find it with a calculator.
-    const ratio = (code: string) => {
-      const p = plan(code);
-      return p.poolTokens / p.priceTndMillimes;
-    };
-    expect(ratio('starter')).toBeGreaterThan(ratio('solo'));
-    expect(ratio('team')).toBeGreaterThan(ratio('pro'));
-    expect(ratio('business')).toBeGreaterThan(ratio('team'));
+  it('Max is cheaper per prompt than Pro', () => {
+    // The property that makes an upgrade rational. 40/500 = 0.080 DT per
+    // prompt, 70/1000 = 0.070 — Max is 12.5% better per prompt and adds
+    // Fable, so nobody is asked to pay more for less.
+    const perPrompt = (code: 'pro' | 'max') =>
+      plan(code).priceTndMillimes / plan(code).prompts!;
+    expect(perPrompt('max')).toBeLessThan(perPrompt('pro'));
+  });
+
+  it('one prompt is one message on every self-serve tier', () => {
+    // The whole product claim. A tier that counted differently would make
+    // the comparison table a lie.
+    const usage = COMPARISON.find((g) => g.group === 'Usage')!;
+    const row = usage.rows.find((r) => r.label === 'One prompt is')!;
+    for (const code of PLAN_CODES) {
+      expect(row.values[code], code).toBe('1 message');
+    }
+    const toolRow = usage.rows.find((r) => r.label === 'Counts tool calls and retries')!;
+    for (const code of PLAN_CODES) {
+      expect(toolRow.values[code], code).toBe('No');
+    }
   });
 
   it('the featured plan is one we actually sell', () => {
@@ -145,7 +170,7 @@ describe('the comparison table', () => {
     expect(COMPARISON.map((g) => g.group)).toEqual([
       'Usage',
       'Models',
-      'Team',
+      'Account',
       'Payment',
     ]);
   });
@@ -169,16 +194,15 @@ describe('the comparison table', () => {
   });
 
   it('does not promise a card on a plan that has no card product', () => {
-    // 0040 mapped Starter and Pro to Dodo products. The three new tiers have
-    // no `provider_price_id`, so a "Yes" here is a checkout button that
-    // 500s — worse than an honest dash until the products exist.
+    // A plan with no `provider_price_id` has no Dodo product, so a "Yes" here
+    // is a checkout button that 500s — worse than an honest dash until the
+    // products exist. Zaino Pro and Max are the two paid tiers meant to carry
+    // a card; Enterprise is invoiced.
     const payment = COMPARISON.find((g) => g.group === 'Payment')!;
     const card = payment.rows.find((r) => r.label === 'Card')!;
-    expect(card.values.starter).toBe('Yes');
     expect(card.values.pro).toBe('Yes');
-    for (const code of ['solo', 'team', 'business'] as const) {
-      expect(card.values[code]).toBe('—');
-    }
+    expect(card.values.max).toBe('Yes');
+    expect(card.values.enterprise).toBe('—');
   });
 });
 
@@ -194,12 +218,16 @@ describe('the rates table', () => {
 });
 
 describe('the FAQ does the trust work', () => {
-  it('answers the aggregator questions in the negative', () => {
+  it('answers the trust questions in the negative', () => {
+    // The three things a buyer checks before paying: what a prompt is, that
+    // failures are free, and that tool traffic is not billed. Each must be an
+    // explicit NO, not an implication.
     const joined = PRICING_FAQ.map((f) => `${f.q} ${f.a}`).join(' ').toLowerCase();
-    expect(joined).toContain('mark up');
-    expect(joined).toMatch(/no\. the per-million rates/);
+    expect(joined).toContain('one message you send');
     expect(joined).toContain('failed requests');
-    expect(joined).toContain('never consumes your pool');
+    expect(joined).toContain('never consumes a prompt');
+    expect(joined).toContain('tool');
+    expect(joined).toMatch(/no\./);
   });
 
   it('has a "which plan" question with a named persona', () => {

@@ -47,15 +47,16 @@ async function main() {
       tpmLimit: 50000,
       maxConcurrentRequests: 2,
       maxKeys: 15,
-      // The only spend brake once token_limits is empty (0049).
-      dailyTokenCap: 15_000_000,
+      // 0061 replaced the per-day cap with a prompt allowance, and 0062
+      // dropped the column. The trial is bounded by its prompts and its
+      // token ceiling now — never by an empty map plus a daily number.
+      promptLimits: { all: 50 },
       rateMultiplierBps: 10000,
       models: ['smart', 'frontier', 'fable'],
       trialDays: 3,
-      // 0049: no pool at all. The empty map is how one UNLIMITED allowance is
-      // expressed — tokenPoolFromLimits() returns null for it. The daily cap
-      // set above is then the only spend brake, so it must stay non-zero.
-      tokenLimits: {},
+      // A REAL pool, not the empty map: with the daily cap gone, unlimited
+      // tokens plus no cap would be unbounded spend.
+      tokenLimits: { smart: 30_000_000 },
       features: {},
     });
     console.log('✓ Created trial plan');

@@ -14,7 +14,7 @@
  */
 
 /** Every plan a customer can buy. The hidden trial plan is not one. */
-export const PLAN_CODES = ["solo", "starter", "pro", "team", "business"] as const;
+export const PLAN_CODES = ["pro", "max", "enterprise"] as const;
 export type PlanCode = (typeof PLAN_CODES)[number];
 
 export interface PlanFacts {
@@ -24,8 +24,14 @@ export interface PlanFacts {
   forWhom: string;
   priceUsdCents: number;
   priceTndMillimes: number;
-  /** Shared monthly pool, in WEIGHTED units — not raw tokens. */
-  poolTokens: number;
+  /**
+   * Human messages per month. THIS is the product since the prompt ladder:
+   * one message the user sends = one prompt, whatever client sends it and
+   * however many tool round trips it takes. Null for Enterprise, which has
+   * no published number.
+   */
+  prompts: number | null;
+  /** The phrase the cards print. Derived, never hand-written twice. */
   poolLabel: string;
   models: string[];
   maxKeys: number;
@@ -35,68 +41,45 @@ export interface PlanFacts {
 
 export const PLAN_FACTS: PlanFacts[] = [
   {
-    code: "solo",
-    name: "Solo",
-    forWhom: "For one developer who wants the strong models without a company budget.",
-    priceUsdCents: 1300,
-    priceTndMillimes: 39000,
-    // 35M, not the 40M the pricing model proposed: 40M/39 DT is 1,026k per
-    // dinar against Starter's 1,000k, which makes Starter the irrational
-    // choice and kills the tier above. 35M is 897k — a real discount on
-    // entry price that is still visibly worse per dinar.
-    poolTokens: 35_000_000,
-    poolLabel: "35M",
-    models: ["fast", "smart"],
-    maxKeys: 2,
-    headline: "The cheapest way onto smart",
-  },
-  {
-    code: "starter",
-    name: "Starter",
-    forWhom: "For a developer shipping side projects and everyday agent work.",
-    priceUsdCents: 1500,
-    priceTndMillimes: 50000,
-    poolTokens: 50_000_000,
-    poolLabel: "50M",
-    models: ["fast", "smart"],
-    maxKeys: 3,
-    headline: "Everything you need to start",
-  },
-  {
     code: "pro",
-    name: "Pro",
-    forWhom: "For work that needs the strongest reasoning, on the frontier and fable models.",
-    priceUsdCents: 3000,
-    priceTndMillimes: 90000,
-    poolTokens: 50_000_000,
-    poolLabel: "50M",
-    models: ["smart", "frontier", "fable"],
-    maxKeys: 15,
-    headline: "The strongest models, and a team",
+    name: "Zaino Pro",
+    forWhom: "For work that needs the strong reasoning models, with retrieval built in.",
+    priceUsdCents: 1600,
+    priceTndMillimes: 40000,
+    prompts: 500,
+    poolLabel: "500 prompts",
+    // fast + smart + frontier, with retrieval. No fable: that is what Max
+    // sells, and it is the only thing that separates the two tiers.
+    models: ["fast", "smart", "frontier", "embed", "embed-query", "rerank"],
+    maxKeys: 5,
+    headline: "Fast, Smart and Frontier — 500 prompts",
   },
   {
-    code: "team",
-    name: "Team",
-    forWhom: "For a team that each needs the strongest models, on one invoice.",
-    priceUsdCents: 8000,
-    priceTndMillimes: 250000,
-    poolTokens: 150_000_000,
-    poolLabel: "150M",
-    models: ["smart", "frontier", "fable"],
-    maxKeys: 30,
-    headline: "Three times the pool, on one invoice",
+    code: "max",
+    name: "Zaino Max",
+    forWhom: "For agents and long sessions that need every model, including Fable.",
+    priceUsdCents: 2900,
+    priceTndMillimes: 70000,
+    prompts: 1000,
+    poolLabel: "1,000 prompts",
+    models: ["fast", "smart", "frontier", "fable", "embed", "embed-query", "rerank"],
+    maxKeys: 10,
+    headline: "All four models — 1,000 prompts",
   },
   {
-    code: "business",
-    name: "Business",
-    forWhom: "For a company rolling AI out across teams, with finance in the loop.",
-    priceUsdCents: 16000,
-    priceTndMillimes: 500000,
-    poolTokens: 400_000_000,
-    poolLabel: "400M",
-    models: ["smart", "frontier", "fable"],
+    code: "enterprise",
+    name: "Enterprise",
+    forWhom: "For a company that needs a contract, an invoice and a named contact.",
+    priceUsdCents: 0,
+    priceTndMillimes: 0,
+    // No published allowance: Enterprise is negotiated. `null` keeps that
+    // honest — a number here would be invented, and the cards print
+    // "Let's talk" for exactly this reason.
+    prompts: null,
+    poolLabel: "Custom",
+    models: ["fast", "smart", "frontier", "fable", "embed", "embed-query", "rerank"],
     maxKeys: 100,
-    headline: "Company-wide, with an audit trail",
+    headline: "Custom volume, on a contract",
   },
 ];
 
@@ -144,30 +127,44 @@ export const COMPARISON: {
     group: "Usage",
     rows: [
       {
-        label: "Shared token pool",
+        label: "Prompts per month",
         values: {
-          solo: "35M / month",
-          starter: "50M / month",
-          pro: "50M / month",
-          team: "150M / month",
-          business: "400M / month",
+          pro: "500",
+          max: "1,000",
+          enterprise: "Custom"
         },
       },
       {
-        label: "Spendable on any included model",
-        values: { solo: "Yes", starter: "Yes", pro: "Yes", team: "Yes", business: "Yes" },
+        label: "One prompt is",
+        values: {
+          pro: "1 message",
+          max: "1 message",
+          enterprise: "1 message"
+        },
       },
       {
-        label: "Per-model token ceiling",
-        values: { solo: "None", starter: "None", pro: "None", team: "None", business: "None" },
+        label: "Counts tool calls and retries",
+        values: {
+          pro: "No",
+          max: "No",
+          enterprise: "No"
+        },
       },
       {
         label: "Reset",
-        values: { solo: "Monthly", starter: "Monthly", pro: "Monthly", team: "Monthly", business: "Monthly" },
+        values: {
+          pro: "Monthly",
+          max: "Monthly",
+          enterprise: "Monthly"
+        },
       },
       {
         label: "Failed requests billed",
-        values: { solo: "Never", starter: "Never", pro: "Never", team: "Never", business: "Never" },
+        values: {
+          pro: "Never",
+          max: "Never",
+          enterprise: "Never"
+        },
       },
     ],
   },
@@ -176,40 +173,96 @@ export const COMPARISON: {
     rows: [
       {
         label: "Fast",
-        values: { solo: "Yes", starter: "Yes", pro: "—", team: "—", business: "—" },
+        values: {
+          pro: "Yes",
+          max: "Yes",
+          enterprise: "Yes"
+        },
       },
       {
         label: "Smart",
-        values: { solo: "Yes", starter: "Yes", pro: "Yes", team: "Yes", business: "Yes" },
+        values: {
+          pro: "Yes",
+          max: "Yes",
+          enterprise: "Yes"
+        },
       },
       {
         label: "Frontier",
-        values: { solo: "—", starter: "—", pro: "Yes", team: "Yes", business: "Yes" },
+        values: {
+          pro: "Yes",
+          max: "Yes",
+          enterprise: "Yes"
+        },
       },
       {
         label: "Fable",
-        values: { solo: "—", starter: "—", pro: "Yes", team: "Yes", business: "Yes" },
+        values: {
+          pro: "—",
+          max: "Yes",
+          enterprise: "Yes"
+        },
+      },
+      {
+        label: "Embeddings",
+        values: {
+          pro: "Yes",
+          max: "Yes",
+          enterprise: "Yes"
+        },
+      },
+      {
+        label: "Rerank",
+        values: {
+          pro: "Yes",
+          max: "Yes",
+          enterprise: "Yes"
+        },
       },
       {
         label: "Context window",
-        values: { solo: "1M", starter: "1M", pro: "1M", team: "1M", business: "1M" },
+        values: {
+          pro: "1M",
+          max: "1M",
+          enterprise: "1M"
+        },
       },
       {
         label: "Max output",
-        values: { solo: "64k", starter: "64k", pro: "64k", team: "64k", business: "64k" },
+        values: {
+          pro: "64k",
+          max: "64k",
+          enterprise: "64k"
+        },
       },
     ],
   },
   {
-    group: "Team",
+    group: "Account",
     rows: [
       {
         label: "API keys",
-        values: { solo: "2", starter: "3", pro: "15", team: "30", business: "100" },
+        values: {
+          pro: "15",
+          max: "30",
+          enterprise: "100"
+        },
       },
       {
         label: "Priority support",
-        values: { solo: "—", starter: "—", pro: "Yes", team: "Yes", business: "Yes" },
+        values: {
+          pro: "Yes",
+          max: "Yes",
+          enterprise: "Yes"
+        },
+      },
+      {
+        label: "Named contact",
+        values: {
+          pro: "—",
+          max: "—",
+          enterprise: "Yes"
+        },
       },
     ],
   },
@@ -218,23 +271,29 @@ export const COMPARISON: {
     rows: [
       {
         label: "D17 transfer (Tunisia)",
-        values: { solo: "Yes", starter: "Yes", pro: "Yes", team: "Yes", business: "Yes" },
+        values: {
+          pro: "Yes",
+          max: "Yes",
+          enterprise: "Yes"
+        },
       },
       {
-        // Honest, not aspirational: only Starter and Pro have a card product
-        // in the processor (migration 0040). A "Yes" here would be a broken
-        // checkout button, which is worse than a dash.
+        // Honest, not aspirational: only plans with a `provider_price_id` have
+        // a card product in the processor. A "Yes" here is a checkout button
+        // that fails, which is worse than a dash.
         label: "Card",
-        values: { solo: "—", starter: "Yes", pro: "Yes", team: "—", business: "—" },
+        values: {
+          pro: "Yes",
+          max: "Yes",
+          enterprise: "—"
+        },
       },
       {
         label: "Trial",
         values: {
-          solo: "3 days, no card",
-          starter: "3 days, no card",
-          pro: "3 days, no card",
-          team: "3 days, no card",
-          business: "3 days, no card",
+          pro: "7 days, no card",
+          max: "7 days, no card",
+          enterprise: "By arrangement"
         },
       },
     ],
@@ -248,39 +307,43 @@ export const COMPARISON: {
  */
 export const PRICING_FAQ: { q: string; a: string }[] = [
   {
-    q: "Do you mark up the token prices?",
-    a: "No. The per-million rates on this page are the rates you are charged. Our margin comes from buying capacity in bulk, not from padding your line items.",
+    q: "What is a prompt?",
+    a: "One message you send to the model. Not a request, not a tool call, not a retry. If you type one question in Claude Code and the agent makes twenty tool calls to answer it, that is one prompt. A retried request is also one prompt — we count the message, not the traffic.",
+  },
+  {
+    q: "Do tool calls or retries cost prompts?",
+    a: "No. The counter walks the conversation and counts the messages you wrote, so a tool round trip and a re-sent request both count zero. Your bill follows your work, not our plumbing.",
   },
   {
     q: "Are failed requests billed?",
-    a: "No. Only successful inference calls are metered. A timeout, a 429 or a refused request never consumes your pool.",
+    a: "No. A timeout, a 429 or a refused request never consumes a prompt.",
   },
   {
-    q: "What happens when I reach my pool?",
-    a: "Every model on the plan pauses until the period ends — there is no per-model ceiling to hit first. You see the reset date on the dashboard, and an upgrade takes effect immediately.",
+    q: "What happens when I run out?",
+    a: "Every model on the plan pauses until the period ends. There is no per-model ceiling to hit first, and the dashboard shows how many prompts are left and when they reset. An upgrade takes effect immediately.",
   },
   {
-    q: "Is the pool per model or in total?",
-    a: "In total, and it is counted in blended units rather than raw tokens: a fast token counts a third, a smart token one, a frontier or fable token five. So Starter's 50M is 150M fast tokens, 50M smart, or 10M frontier — spend it in any mix.",
+    q: "What is the difference between Zaino Pro and Zaino Max?",
+    a: "Pro is 500 prompts on Fast, Smart and Frontier, with embeddings and rerank, for 40 DT. Max is 1,000 prompts and adds Fable, the long-horizon agent model, plus more keys, for 70 DT. Everything else — the wire formats, the meter, the invoice — is identical.",
   },
   {
-    q: "Why do Starter and Pro cost different prices for the same pool?",
-    a: "Because the pool is the same but the models are not. Pro unlocks frontier and fable, which are the most expensive engines, and adds 15 API keys. Volume is not the difference and we would rather say so than invent a number.",
+    q: "Why does a Frontier prompt cost the same as a Fast one?",
+    a: "Because you bought prompts, not tokens. We absorb the difference between engines: a Frontier message costs us about fifteen times what a Fast one does, so the plans are priced for the heavy end and a Fast-heavy month is comfortable for both of us.",
   },
   {
     q: "Which plan should I pick?",
-    a: "One developer calling fast or smart: Solo at 39 DT, or Starter at 50 DT if you want the extra 10M and an extra key. You need frontier or fable: Pro. A team needing frontier-class models for several people: Team, which carries three times Pro's pool for one invoice.",
-  },
-  {
-    q: "Can I pay by card on every plan?",
-    a: "Card checkout is live for Starter and Pro. Solo, Team and Business are sold on the D17 rail for now — write to us and we will send a card link or a bank invoice by hand rather than leave a button that fails.",
+    a: "One developer on Fast and Smart: Solo at 39 DT, or Starter at 50 DT for more prompts and an extra key. Frontier with retrieval: Zaino Pro at 40 DT. Every model including Fable, or a team on one invoice: Zaino Max at 70 DT. Contract, invoice and a named contact: Enterprise.",
   },
   {
     q: "How do I pay from Tunisia?",
     a: "A D17 transfer at any La Poste counter, verified by a person — usually within hours. Prices in dinars are shown alongside the dollar price, and neither is derived from a floating rate at checkout.",
   },
   {
-    q: "Do you offer annual billing or invoices?",
-    a: "Monthly is what the product charges today. If you need a company invoice with your details, write to us and we will issue one by hand — that is honest about where we are.",
+    q: "Can I pay by card on every plan?",
+    a: "Card checkout is live for Starter, Zaino Pro and Zaino Max. Solo and Enterprise are sold on the D17 rail for now — write to us and we will send a card link or a bank invoice by hand rather than leave a button that fails.",
+  },
+  {
+    q: "Do you offer annual billing or a company invoice?",
+    a: "Monthly is what the product charges today. For a company invoice with your details, or an annual arrangement, write to us — Enterprise exists for exactly that conversation.",
   },
 ];

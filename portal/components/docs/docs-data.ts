@@ -38,61 +38,42 @@ export const MAX_OUTPUT_TOKENS = 65536;
 export const POOL_PLANS: {
   code: string;
   label: string;
-  tokens: number;
-  tokensLabel: string;
+  /** Human messages per month — one message you send is one prompt (0061). */
+  prompts: number;
+  promptsLabel: string;
   priceUsdCents: number;
   priceTndMillimes: number;
   models: string[];
   maxKeys: number;
 }[] = [
   {
-    code: "solo",
-    label: "Solo",
-    tokens: 35_000_000,
-    tokensLabel: "35M",
-    priceUsdCents: 1300,
-    priceTndMillimes: 39000,
-    models: ["fast", "smart"],
-    maxKeys: 2,
-  },
-  {
-    code: "starter",
-    label: "Starter",
-    tokens: 50_000_000,
-    tokensLabel: "50M",
-    priceUsdCents: 1500,
-    priceTndMillimes: 50000,
-    models: ["fast", "smart"],
-    maxKeys: 3,
-  },
-  {
     code: "pro",
-    label: "Pro",
-    tokens: 50_000_000,
-    tokensLabel: "50M",
-    priceUsdCents: 3000,
-    priceTndMillimes: 90000,
-    models: ["smart", "frontier", "fable"],
-    maxKeys: 15,
+    label: "Zaino Pro",
+    prompts: 500,
+    promptsLabel: "500 prompts",
+    priceUsdCents: 1600,
+    priceTndMillimes: 40000,
+    models: ["fast", "smart", "frontier", "embed", "embed-query", "rerank"],
+    maxKeys: 5,
   },
   {
-    code: "team",
-    label: "Team",
-    tokens: 150_000_000,
-    tokensLabel: "150M",
-    priceUsdCents: 8000,
-    priceTndMillimes: 250000,
-    models: ["smart", "frontier", "fable"],
-    maxKeys: 30,
+    code: "max",
+    label: "Zaino Max",
+    prompts: 1000,
+    promptsLabel: "1,000 prompts",
+    priceUsdCents: 2900,
+    priceTndMillimes: 70000,
+    models: ["fast", "smart", "frontier", "fable", "embed", "embed-query", "rerank"],
+    maxKeys: 10,
   },
   {
-    code: "business",
-    label: "Business",
-    tokens: 400_000_000,
-    tokensLabel: "400M",
-    priceUsdCents: 16000,
-    priceTndMillimes: 500000,
-    models: ["smart", "frontier", "fable"],
+    code: "enterprise",
+    label: "Enterprise",
+    prompts: 0,
+    promptsLabel: "Custom",
+    priceUsdCents: 0,
+    priceTndMillimes: 0,
+    models: ["fast", "smart", "frontier", "fable", "embed", "embed-query", "rerank"],
     maxKeys: 100,
   },
 ];
@@ -113,7 +94,7 @@ export const TRIAL = {
 
 /** What the ceiling looks like, stated once so every section can reuse it. */
 export const POOL_NOTE =
-  "One shared pool per plan. Spend it on any model your plan includes, in any proportion — 30M on one and 20M on another, or all of it on a single model. When the pool is spent, every model on that plan pauses until the next period.";
+  "One prompt is one message you send, whatever client sends it: a tool call, a retried request and a replayed history all count zero. Spend your prompts on any model your plan includes, in any proportion. When they run out, every model on that plan pauses until the next period.";
 
 /**
  * The inference aliases — `/v1/embeddings` and `/v1/rerank`.

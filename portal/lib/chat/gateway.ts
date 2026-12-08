@@ -22,6 +22,7 @@
  */
 
 import { LITELLM_BASE } from '@/lib/litellm/endpoint';
+import { userMessagesHeader, USER_MESSAGES_HEADER } from '@/lib/chat/prompt-id';
 import type { ContentPart } from '@/lib/chat/vision';
 
 /**
@@ -71,6 +72,14 @@ export interface GatewayStreamRequest {
    * takes. Omitted everywhere else, so the chat route keeps its direct hop.
    */
   gatewayBase?: string;
+  /**
+   * The `messages.id` row this turn wrote, when there is one.
+   *
+   * Carried so the prompt fingerprint survives the image fallback: the retry
+   * sends a DIFFERENT body (pictures stripped), so a body hash would bill a
+   * second prompt for one typed message. The row id does not change.
+   */
+  turnKey?: string | null;
   /** Aborted when the client disconnects, so a closed tab stops billing. */
   signal: AbortSignal;
 }
@@ -274,6 +283,14 @@ async function postChat(input: GatewayStreamRequest): Promise<GatewayStreamResul
         Authorization: `Bearer ${input.gatewayKey}`,
         'Content-Type': 'application/json',
         Accept: 'text/event-stream',
+        // The portal bypasses the edge, so it sets the same header the edge
+        // would. Identity is the typed message's row id, NOT a hash of this
+        // body: the image fallback re-enters here with pictures stripped, and
+        // a different body must still be the same prompt.
+        [USER_MESSAGES_HEADER]: userMessagesHeader(
+          { model: input.alias, messages: input.messages },
+          input.turnKey,
+        ),
       },
       body: JSON.stringify({
         model: input.alias,

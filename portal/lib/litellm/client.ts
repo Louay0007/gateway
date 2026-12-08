@@ -492,6 +492,29 @@ export interface SpendLogRow {
       error_budget_entity_id?: string | null;
       error_rate_limit_type?: string | null;
     } | null;
+    /**
+     * Key-value pairs carried in from the request's
+     * `x-litellm-spend-logs-metadata` header (verified against v1.103.1:
+     * pre_call_utils.py:1301 and :1542, and request metadata wins over key
+     * metadata at :1726).
+     *
+     * The edge writes `zaino_user_messages` here — how many HUMAN messages
+     * this request added, which is not the same as one request = one prompt.
+     * The spend log stores no request bodies (`proxy_server_request` and
+     * `messages` are empty on every row), so this header is the only way a
+     * message count reaches the ledger. See edge/user-messages.mjs.
+     */
+    spend_logs_metadata?: {
+      /** Human messages this request added. 0 for a tool continuation. */
+      zaino_user_messages?: unknown;
+      /**
+       * Fingerprint of the human turn — identical on a retry, different on a
+       * new message. The ledger counts DISTINCT prompt ids, so a retry that
+       * re-sends the same body cannot bill a second prompt.
+       */
+      zaino_prompt_id?: unknown;
+      [key: string]: unknown;
+    } | null;
   } | null;
   cache_hit_rate?: number;
   startTimeSeconds?: number;
@@ -512,8 +535,10 @@ export interface SpendLogRow {
    */
   messages?: Array<{ role?: string; content?: unknown }>;
   /**
-   * Full proxy server request body (JSON). Always present in spend logs.
-   * Contains the original request including `messages` array.
+   * The original request body — populated only when proxy logging is enabled.
+   * MEASURED 2026-12-08 on 11,673 production rows: empty on every one, so no
+   * code may depend on it. The message count travels in
+   * `metadata.spend_logs_metadata` instead.
    */
   proxy_server_request?: Record<string, unknown> | string;
 }

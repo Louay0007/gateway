@@ -21,6 +21,40 @@ import {
 } from '@/lib/entitlements/quota';
 import { effectForStatus, type Effect } from '@/lib/entitlements/policy';
 
+/**
+ * The pinned terms of a subscription, when they still cover `now`.
+ *
+ * Set by migration 0060 for every live subscription, so a paying customer
+ * finishes the period on the plan they bought. `pinnedUntil` is their
+ * `current_period_end`; once it passes this returns null and the live plan row
+ * applies, which is how the renewal switch happens with no job and no flag.
+ *
+ * Deliberately tolerant of a malformed snapshot: an unreadable pin falls back
+ * to the plan rather than cutting access, because the failure mode of "no
+ * pin" is a customer on new terms, not a customer locked out.
+ */
+export interface GrandfatheredTerms {
+  source?: string;
+  tokenLimits?: Record<string, number>;
+  dailyTokenCap?: number | string | null;
+  models?: string[];
+  maxKeys?: number;
+  pinnedUntil?: string;
+}
+
+export function activeGrandfather(
+  terms: GrandfatheredTerms | null | undefined,
+  now: Date = new Date(),
+): GrandfatheredTerms | null {
+  if (!terms || typeof terms !== 'object') return null;
+  const until = terms.pinnedUntil ? Date.parse(terms.pinnedUntil) : Number.NaN;
+  if (!Number.isFinite(until)) return null;
+  if (now.getTime() >= until) return null;
+  if (!Array.isArray(terms.models) || terms.models.length === 0) return null;
+  if (!terms.tokenLimits || Object.keys(terms.tokenLimits).length === 0) return null;
+  return terms;
+}
+
 export interface AllowedModelsResult {
   effect: Effect;
   entitled: string[];
@@ -29,6 +63,10 @@ export interface AllowedModelsResult {
   tokenLimits: Record<string, number>;
   /** Blended tokens used per alias in the window. 0023. */
   usedTokensBy: Record<string, number>;
+  /** Human messages used, counted once each (0059). Null when no prompt wall. */
+  promptsUsed: number | null;
+  /** The plan's prompt allowance, or null for a pinned pre-0061 subscription. */
+  promptLimit: number | null;
   period: { start: Date; end: Date } | null;
   planCode: string | null;
 }
@@ -38,9 +76,18 @@ export async function getAllowedModels(
 ): Promise<AllowedModelsResult> {
   const rows = (await db.execute(sql`
     SELECT s.status, s.current_period_start, s.current_period_end,
-           s.daily_quota,
-           p.code AS plan_code, p.models, p.daily_token_cap,
-           COALESCE(p.token_limits, '{}'::jsonb) AS token_limits
+           s.daily_quota, s.grandfathered_terms,
+           p.code AS plan_code, p.models,
+           -- 0061 DROPS daily_token_cap, and the deploy runs migrations
+           -- BEFORE the new code is up. Selecting the column by name would
+           -- make every wall read fail against the migrated schema while the
+           -- previous image is still serving — a total outage on the upgrade.
+           -- Reading it out of to_jsonb(p) yields NULL instead of erroring,
+           -- so this code works against BOTH schemas and the deploy is not
+           -- ordered by luck.
+           (to_jsonb(p)->>'daily_token_cap')::bigint AS daily_token_cap,
+           COALESCE(p.token_limits, '{}'::jsonb) AS token_limits,
+           COALESCE(p.prompt_limits, '{}'::jsonb) AS prompt_limits
       FROM subscriptions s
       JOIN plans p ON p.id = s.plan_id
      WHERE s.organization_id = ${organizationId}::uuid
@@ -56,6 +103,8 @@ export async function getAllowedModels(
     models: string[];
     token_limits: Record<string, number>;
     daily_token_cap: string | number | null;
+    grandfathered_terms: GrandfatheredTerms | null;
+    prompt_limits: Record<string, number>;
   }[];
 
   const row = rows[0];
@@ -66,16 +115,23 @@ export async function getAllowedModels(
       allowed: [],
       tokenLimits: {},
       usedTokensBy: {},
+      promptsUsed: null,
+      promptLimit: null,
       period: null,
       planCode: null,
     };
   }
 
   const effect = effectForStatus(row.status);
-  const entitled: string[] = Array.isArray(row.models) ? row.models : [];
+  // A paying customer finishes the period on the terms they bought (0060).
+  // The snapshot wins while it covers now; after the period ends it is inert
+  // and the plan row applies, which is how the switch happens without a job.
+  const pinned = activeGrandfather(row.grandfathered_terms);
+  const entitled: string[] = pinned?.models ?? (Array.isArray(row.models) ? row.models : []);
   // Token budgets. Missing = unlimited, enforced inside
   // computeTokenAllowedModels — NOT normalized to deny.
-  const rawTokenLimits = (row as { token_limits?: unknown }).token_limits as Record<string, number> | undefined;
+  const rawTokenLimits = (pinned?.tokenLimits ??
+    (row as { token_limits?: unknown }).token_limits) as Record<string, number> | undefined;
   const tokenLimits: Record<string, number> = {};
   for (const [k, v] of Object.entries(rawTokenLimits ?? {})) {
     if (typeof v === 'number' && Number.isFinite(v)) tokenLimits[k] = v;
@@ -94,6 +150,8 @@ export async function getAllowedModels(
       allowed: [],
       tokenLimits: {},
       usedTokensBy: {},
+      promptsUsed: null,
+      promptLimit: null,
       period: window,
       planCode: row.plan_code,
     };
@@ -116,8 +174,42 @@ export async function getAllowedModels(
     usedTokensBy[r.model] = Number(r.tokens ?? 0);
   }
 
-  // Token-only wall (0023): the only usage signal is blended tokens.
-  const allowed = computeTokenAllowedModels(entitled, tokenLimits, usedTokensBy);
+  // ── Prompt allowance (0061) ─────────────────────────────────────────
+  //
+  // The visible quota for a plan bought after 0061. A pinned (pre-0061)
+  // subscription carries no prompt allowance, and must NOT be cut by one it
+  // never agreed to — its terms are the token pool above.
+  //
+  // Counted DISTINCT on `prompt_id` so a retried request cannot bill a second
+  // prompt (0059), plus the rows with no id via `prompt_count` so a missing id
+  // never reads as "unused". `null` allowance = no prompt wall.
+  const rawPromptLimit = pinned
+    ? null
+    : Number((row.prompt_limits as Record<string, unknown>)?.all ?? 0);
+  const promptLimit =
+    Number.isFinite(rawPromptLimit) && (rawPromptLimit as number) > 0
+      ? (rawPromptLimit as number)
+      : null;
+  let promptsUsed = 0;
+  if (promptLimit !== null) {
+    const promptRows = (await db.execute(sql`
+      SELECT COALESCE(COUNT(DISTINCT u.prompt_id), 0)
+           + COALESCE(SUM(CASE WHEN u.prompt_id IS NULL THEN u.prompt_count ELSE 0 END), 0) AS prompts
+        FROM usage_records u
+       WHERE u.organization_id = ${organizationId}::uuid
+         AND u.occurred_at >= ${window.start.toISOString()}::timestamptz
+         AND u.occurred_at <  ${window.end.toISOString()}::timestamptz
+    `)) as unknown as { prompts: string | number }[];
+    promptsUsed = Number(promptRows[0]?.prompts ?? 0);
+  }
+
+  // Two walls, both must allow. The token pool is the backstop (0023/0061);
+  // the prompt allowance is the visible quota for a plan sold after 0061.
+  // Enforcing the stricter one means a bug in the prompt counter cannot grant
+  // unlimited access, and a bug in the token sum cannot either.
+  const tokenAllowed = computeTokenAllowedModels(entitled, tokenLimits, usedTokensBy);
+  const promptsExhausted = promptLimit !== null && promptsUsed >= promptLimit;
+  const allowed = promptsExhausted ? [] : tokenAllowed;
   // ── Daily cap (0043). ────────────────────────────────────────────────
   // The pool is monthly, so without this one good day can spend the whole
   // allowance and the customer sits cut off until the period ends. The cap
@@ -127,7 +219,12 @@ export async function getAllowedModels(
   // A second query, not a UNION: the windows differ and a row can count in
   // both. NULL/0 cap = no daily limit, so a plan that never sets one
   // behaves exactly as before.
-  const dailyCap = Number(row.daily_token_cap ?? 0);
+  // Pinned terms carry their own cap. A customer on a pre-0060 Pro had NO
+  // daily cap; reading the new plan's cap here would throttle them the moment
+  // the plan row changed, which is the mid-period switch we are preventing.
+  const dailyCap = Number(
+    pinned ? pinned.dailyTokenCap ?? 0 : row.daily_token_cap ?? 0,
+  );
   let dailyExhausted = false;
   if (dailyCap > 0) {
     const today = tunisDayWindow();
@@ -144,5 +241,7 @@ export async function getAllowedModels(
     effect, entitled,
     allowed: dailyExhausted ? [] : allowed,
     tokenLimits, usedTokensBy, period: window, planCode: row.plan_code,
+    promptsUsed: promptLimit === null ? null : promptsUsed,
+    promptLimit,
   };
 }

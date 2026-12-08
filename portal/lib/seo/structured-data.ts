@@ -30,7 +30,7 @@ export function structuredDataGraph(): Record<string, unknown> {
   const offers = POOL_PLANS.map((plan) => ({
     '@type': 'Offer',
     name: `${plan.label} plan`,
-    description: `${plan.tokensLabel} blended tokens per month, ${plan.maxKeys} API keys, models: ${plan.models.join(', ')}.`,
+    description: `${plan.promptsLabel} per month (one message you send is one prompt), ${plan.maxKeys} API keys, models: ${plan.models.join(', ')}.`,
     price: (plan.priceUsdCents / 100).toFixed(2),
     priceCurrency: 'USD',
     availability: 'https://schema.org/InStock',

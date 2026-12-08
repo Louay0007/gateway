@@ -111,7 +111,7 @@ export function KeysLimitsSection({ dashboard = false }: { dashboard?: boolean }
                     {plan.label}
                   </th>
                   <td className="px-4 py-3 align-middle text-[13px] tabular-nums text-foreground">
-                    {plan.tokensLabel}
+                    {plan.promptsLabel}
                   </td>
                   <td className="px-4 py-3 align-middle text-[0.8125rem] text-muted-foreground">
                     {/* `·`-joined in a table cell wraps mid-token at narrow

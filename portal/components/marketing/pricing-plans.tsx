@@ -53,20 +53,28 @@ import {
  * them. Card order is PLAN_FACTS order, which is price order.
  */
 
-/** The two audiences. Everything about the layout follows from this split. */
+/**
+ * The two audiences.
+ *
+ * Was three-then-two before the prompt ladder; now the ladder is four
+ * self-serve tiers plus a contact-us card. Enterprise sits in its own band
+ * because it is not a price — it is a conversation, and standing it in a row
+ * of dinar prices invites a comparison it cannot answer.
+ */
 const BANDS: { id: string; title: string; blurb: string; codes: PlanCode[] }[] = [
   {
-    id: "person",
-    title: "For one person",
-    blurb: "One developer, one invoice. The pool is yours alone.",
-    codes: ["solo", "starter", "pro"],
+    id: "selfserve",
+    title: "Buy now, in dinars",
+    blurb:
+      "One message you send is one prompt. Pay by D17 transfer and the key is issued as soon as the transfer clears.",
+    codes: ["pro", "max"],
   },
   {
-    id: "team",
-    title: "For a team on one invoice",
+    id: "enterprise",
+    title: "For a company",
     blurb:
-      "Bigger pools and the keys to share them. Still a single line on finance's sheet.",
-    codes: ["team", "business"],
+      "Contract, invoice and a named contact. Volume beyond the published ladder.",
+    codes: ["enterprise"],
   },
 ];
 
@@ -171,24 +179,39 @@ function PlanCard({ plan, signedIn }: { plan: PlanFacts; signedIn: boolean }) {
       {/* The price is the one element allowed to shout. Two currencies, two
           weights, one interval — the dinar figure is the ask, the dollar is
           the reference, so they must not share an optical size. */}
-      <p className="mt-5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-        <span className="text-[2rem] leading-none font-semibold tracking-[-0.03em] tabular-nums text-foreground">
-          {tndPrice(plan.priceTndMillimes)}
-        </span>
-        <span className="text-sm font-medium text-muted-foreground">/mo</span>
-        <span className="w-full text-[13px] tabular-nums text-muted-foreground">
-          {usdPrice(plan.priceUsdCents)} at today's rate
-        </span>
-      </p>
+      {/* Enterprise has no published price — it is a contract. Printing "0 DT"
+          or hiding the block would both be wrong, so the slot carries the
+          words the buyer needs instead of a number we would have to invent. */}
+      {plan.priceTndMillimes > 0 ? (
+        <p className="mt-5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+          <span className="text-[2rem] leading-none font-semibold tracking-[-0.03em] tabular-nums text-foreground">
+            {tndPrice(plan.priceTndMillimes)}
+          </span>
+          <span className="text-sm font-medium text-muted-foreground">/mo</span>
+          <span className="w-full text-[13px] tabular-nums text-muted-foreground">
+            {usdPrice(plan.priceUsdCents)} at today's rate
+          </span>
+        </p>
+      ) : (
+        <p className="mt-5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+          <span className="text-[2rem] leading-none font-semibold tracking-[-0.03em] text-foreground">
+            Let&rsquo;s talk
+          </span>
+          <span className="w-full text-[13px] text-muted-foreground">
+            Priced to your volume, on a contract
+          </span>
+        </p>
+      )}
 
       <div className="my-5 h-px bg-border" />
 
       <ul className="grid gap-2.5 text-[13px]">
         <Li>
           <strong className="font-medium text-foreground">
-            {plan.poolLabel} tokens
+            {plan.poolLabel}
           </strong>{" "}
-          per month, one shared pool
+          {plan.prompts === null ? "allowance" : "per month"} — one message you
+          send is one prompt
         </Li>
         <Li>
           Spendable on{" "}
@@ -204,18 +227,32 @@ function PlanCard({ plan, signedIn }: { plan: PlanFacts; signedIn: boolean }) {
         <Button
           size="lg"
           nativeButton={false}
-          render={<Link href={signedIn ? "/dashboard/billing" : "/sign-up"} />}
+          render={
+            <Link
+              href={
+                plan.prompts === null
+                  ? "/contact"
+                  : signedIn
+                    ? "/dashboard/billing"
+                    : "/sign-up"
+              }
+            />
+          }
           className={cn(
             "w-full justify-between rounded-xl",
             featured ? "" : "border-border",
           )}
           variant={featured ? "default" : "outline"}
         >
-          {signedIn ? `Switch to ${plan.name}` : `Start with ${plan.name}`}
+          {plan.prompts === null
+            ? "Talk to us"
+            : signedIn
+              ? `Switch to ${plan.name}`
+              : `Start with ${plan.name}`}
           <ArrowRight />
         </Button>
         <p className="mt-2.5 text-center text-[11px] text-muted-foreground">
-          3-day trial, no card
+          {plan.prompts === null ? "A reply within one working day" : "7-day trial, no card"}
         </p>
       </div>
     </article>
@@ -343,8 +380,9 @@ function Comparison() {
           against the badge next to it. The pool sizes stay in the table above,
           where the reader can compare them without being told what they mean.
 
-          tests/pricing-facts.test.ts asserts only starter>solo, team>pro and
-          business>team for exactly this reason. */}
+          tests/pricing-facts.test.ts asserts the ladder by PRICE order —
+          solo < pro < starter < max in prompts per dinar — because Zaino Pro
+          is cheaper than Starter and delivers more per dinar. */}
     </section>
   );
 }

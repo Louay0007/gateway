@@ -222,15 +222,33 @@ export const plans = pgTable('plans', {
    */
   tokenLimits:           jsonb('token_limits').notNull().default({}),
   /**
+   * Human messages per month, one key: `{ all: 500 }` (0061).
+   *
+   * The visible quota since the prompt ladder. One prompt is one message a
+   * customer sends — not a request, a tool call or a retry. An EMPTY map
+   * means "no prompt wall", which is how Enterprise and a pinned pre-0061
+   * subscription are expressed, so it is never read as zero.
+   */
+  promptLimits:          jsonb('prompt_limits').notNull().default({}),
+  /**
+   * Blended tokens per Tunis day (0043). NULL or 0 = no daily cap.
+   *
+   * DEPRECATED by 0061 and dropped by 0062. Still declared because the deploy
+   * runs migrations before it rebuilds: the image that lands WITH 0061 must
+   * not select a column 0062 has not dropped yet, and drizzle selects every
+   * column this file declares. 0062's commit deletes this line.
+   */
+  dailyTokenCap:         bigint('daily_token_cap', { mode: 'number' }),
+  /** Display-only cadence marker (0025). Dropped alongside the cap in 0062. */
+  quotaCadence:          text('quota_cadence').notNull().default('monthly'),
+  /**
    * Blended tokens per Tunis day (0043). NULL or 0 = no daily cap.
    *
    * The monthly pool remains the ceiling; this bounds how fast it can be
    * spent, so a runaway loop costs one day of margin instead of one month
    * and the customer is not cut off for the rest of the period.
    */
-  dailyTokenCap:         bigint('daily_token_cap', { mode: 'number' }),
   /** Display/documentation marker: 'monthly' since 0038. Enforcement reads subscriptions.daily_quota. */
-  quotaCadence:          text('quota_cadence').notNull().default('monthly'),
   createdAt:             timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt:             timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
@@ -256,6 +274,16 @@ export const subscriptions = pgTable('subscriptions', {
    * quota; no plan ships that way.
    */
   dailyQuota:           boolean('daily_quota').notNull().default(false),
+  /**
+   * Pinned plan terms for the current period (0060).
+   *
+   * A paying customer finishes the month on the terms they bought. Set by the
+   * migration for every live row, read while `pinnedUntil > now()` by
+   * `getAllowedModels()` and `syncOrganizationEntitlements()`, and cleared at
+   * renewal — which is what makes the switch happen per user on their own
+   * date instead of for everyone at a deploy.
+   */
+  grandfatheredTerms:   jsonb('grandfathered_terms'),
   lastProviderEventId:  text('last_provider_event_id'),
   lastProviderEventAt:  timestamp('last_provider_event_at', { withTimezone: true }),
   /**

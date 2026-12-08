@@ -54,87 +54,51 @@ interface PricingComponentProps {
  */
 const zainoPlans: PricingPlan[] = [
   {
-    id: 'solo',
-    name: 'Solo',
-    description: 'Cheapest way onto the strong models',
-    priceLabel: '$13',
-    priceTndLabel: '39 DT',
-    features: [
-      { name: '35M shared tokens/month', included: true },
-      { name: 'Spendable on Fast and Smart', included: true },
-      { name: '2 API keys', included: true },
-      /*
-       * NO "60 requests/min". `resolveRateLimits` in lib/entitlements/policy.ts
-       * resolves rpm/tpm to null for every plan so LiteLLM can never block a
-       * request before the token wall does — the plan row stores the number
-       * for display only. Selling it as an included feature was both untrue
-       * and contradicted the landing page's own "no per-minute throttling"
-       * line two sections above this card.
-       */
-      { name: 'No per-minute throttling', included: true },
-    ],
-    buttonText: 'Get Started',
-  },
-  {
-    id: 'starter',
-    name: 'Starter',
-    description: 'For side projects and everyday agent work',
-    priceLabel: '$15',
-    priceTndLabel: '50 DT',
-    features: [
-      // 0039: ONE shared pool — the split is the customer's to choose.
-      { name: '50M shared tokens/month', included: true },
-      { name: 'Spendable on Fast and Smart', included: true },
-      { name: '3 API keys', included: true },
-      { name: 'No per-minute throttling', included: true },
-    ],
-    buttonText: 'Get Started',
-  },
-  {
     id: 'pro',
-    name: 'Pro',
-    description: 'For work that needs the strongest reasoning',
-    priceLabel: '$30',
-    priceTndLabel: '90 DT',
+    name: 'Zaino Pro',
+    description: 'Frontier reasoning with retrieval built in',
+    priceLabel: '$16',
+    priceTndLabel: '40 DT',
     features: [
-      // 0039: 50M shared. Pro differs by model class and key count —
-      // deliberately NOT by token volume — so it must not claim more here.
-      { name: '50M shared tokens/month', included: true },
-      { name: 'Spendable on Smart, Frontier and Fable', included: true },
-      { name: '15 API keys', included: true },
+      { name: '500 prompts/month', included: true },
+      { name: 'One message you send = one prompt', included: true },
+      { name: 'Fast, Smart and Frontier', included: true },
+      { name: 'Embeddings and rerank', included: true },
+      { name: '5 API keys', included: true },
       { name: 'Priority support', included: true },
     ],
     popular: true,
     buttonText: 'Get Started',
   },
   {
-    id: 'team',
-    name: 'Team',
-    description: 'Three times the pool, on one invoice',
-    priceLabel: '$80',
-    priceTndLabel: '250 DT',
+    id: 'max',
+    name: 'Zaino Max',
+    description: 'Every model, including Fable, for long agent runs',
+    priceLabel: '$29',
+    priceTndLabel: '70 DT',
     features: [
-      { name: '150M shared tokens/month', included: true },
-      { name: 'Spendable on Smart, Frontier and Fable', included: true },
-      { name: '30 API keys', included: true },
+      { name: '1,000 prompts/month', included: true },
+      { name: 'One message you send = one prompt', included: true },
+      { name: 'Fast, Smart, Frontier and Fable', included: true },
+      { name: 'Embeddings and rerank', included: true },
+      { name: '10 API keys', included: true },
       { name: 'Priority support', included: true },
     ],
     buttonText: 'Get Started',
   },
   {
-    id: 'business',
-    name: 'Business',
-    description: 'Company-wide rollout with finance in the loop',
-    priceLabel: '$160',
-    priceTndLabel: '500 DT',
+    id: 'enterprise',
+    name: 'Enterprise',
+    description: 'Contract, invoice and a named contact',
+    priceLabel: "Let's talk",
+    priceTndLabel: '',
     features: [
-      { name: '400M shared tokens/month', included: true },
-      { name: 'Spendable on Smart, Frontier and Fable', included: true },
-      { name: '100 API keys', included: true },
+      { name: 'Custom prompt volume', included: true },
+      { name: 'All four models, embeddings and rerank', included: true },
       { name: 'SSO and audit API', included: true },
       { name: 'Priority support', included: true },
     ],
-    buttonText: 'Get Started',
+    buttonText: 'Talk to us',
   },
 ];
 

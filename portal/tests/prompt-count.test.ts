@@ -9,6 +9,7 @@ import { describe, it, expect } from 'vitest';
 import {
   isInferenceRoute,
   promptCountForRow,
+  promptCountForSpendRow,
   routeForCallType,
 } from '@/lib/pricing/alias';
 
@@ -70,5 +71,37 @@ describe('promptCountForRow — the single rule', () => {
     // A chat client resends its whole history every turn, but that is still
     // one gateway request, so still 1 prompt. No per-key memory, no diffing.
     expect(promptCountForRow('chat', 200)).toBe(1);
+  });
+});
+
+
+describe('promptCountForSpendRow — the measured count wins', () => {
+  it('uses the human-message count the edge supplied', () => {
+    // One typed message, eight tool round trips: the edge sends 1.
+    expect(promptCountForSpendRow('messages', 200, { zaino_user_messages: 1 })).toBe(1);
+    // A tool continuation with no human message is 0, and 0 must be honoured.
+    expect(promptCountForSpendRow('messages', 200, { zaino_user_messages: 0 })).toBe(0);
+    // Several batched turns.
+    expect(promptCountForSpendRow('chat', 200, { zaino_user_messages: 3 })).toBe(3);
+  });
+
+  it('falls back to one-per-request when the header is absent', () => {
+    expect(promptCountForSpendRow('messages', 200, undefined)).toBe(1);
+    expect(promptCountForSpendRow('messages', 200, null)).toBe(1);
+    expect(promptCountForSpendRow('chat', 200, {})).toBe(1);
+    expect(promptCountForSpendRow('chat', 200, { some_other_key: 9 })).toBe(1);
+  });
+
+  it('falls back on a malformed value rather than writing nonsense', () => {
+    expect(promptCountForSpendRow('messages', 200, { zaino_user_messages: 'abc' })).toBe(1);
+    expect(promptCountForSpendRow('messages', 200, { zaino_user_messages: -1 })).toBe(1);
+    expect(promptCountForSpendRow('messages', 200, { zaino_user_messages: 1.5 })).toBe(1);
+    expect(promptCountForSpendRow('messages', 200, { zaino_user_messages: null })).toBe(1);
+  });
+
+  it('never bills a prompt for a non-inference route or a failure', () => {
+    expect(promptCountForSpendRow('models', 200, { zaino_user_messages: 2 })).toBe(2);
+    expect(promptCountForSpendRow('models', 200, undefined)).toBe(0);
+    expect(promptCountForSpendRow('chat', 429, undefined)).toBe(0);
   });
 });

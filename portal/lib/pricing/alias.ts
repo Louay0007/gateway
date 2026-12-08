@@ -177,6 +177,80 @@ export function promptCountForRow(
   return isInferenceRoute(route) && statusCode === 200 ? 1 : 0;
 }
 
+/**
+ * Prompts used in a window, counting each human turn ONCE.
+ *
+ * `SUM(prompt_count)` double-counts a retry: the portal's image fallback
+ * re-sends the same turn in the chat dialect, and every SDK retries on a
+ * dropped connection. Measured on production 2026-12-08, 8.8% of rows were
+ * identical rapid retries.
+ *
+ * So: count DISTINCT prompt ids (the edge fingerprints the human turn, and a
+ * retry produces the identical fingerprint), then add the rows with NO id —
+ * pre-0059 rows and traffic that bypasses the edge — so a missing id can never
+ * make a plan read as unused.
+ *
+ * Two aggregates over the same window, not a correlated subquery: this runs in
+ * the enforcement loop and must not scan per row.
+ */
+export const PROMPTS_USED_SQL = `
+  COALESCE(COUNT(DISTINCT u.prompt_id), 0)
+  + COALESCE(SUM(CASE WHEN u.prompt_id IS NULL THEN u.prompt_count ELSE 0 END), 0)
+`;
+
+/**
+ * Prompts used per organisation for a window, as `[{ organization_id, prompts }]`.
+ *
+ * A separate grouped query rather than an expression folded into the token
+ * sum: `COUNT(DISTINCT ...)` and `SUM(...)` combine correctly only when the
+ * grouping is exactly the org, and the existing usage query groups by MODEL
+ * (one row per alias). Mixing them there would count each org's prompts once
+ * per alias it used.
+ */
+export const PROMPTS_USED_BY_ORG_SQL = `
+  SELECT u.organization_id AS organization_id,
+         COALESCE(COUNT(DISTINCT u.prompt_id), 0)
+         + COALESCE(SUM(CASE WHEN u.prompt_id IS NULL THEN u.prompt_count ELSE 0 END), 0) AS prompts
+    FROM usage_records u
+   WHERE u.organization_id = :org_id
+     AND u.occurred_at >= :window_start
+     AND u.occurred_at <  :window_end
+   GROUP BY u.organization_id
+`;
+
+/**
+ * Prompts for a spend row: the measured human-message count when the edge
+ * supplied one, else the request rule above.
+ *
+ * WHY THE MEASURED VALUE WINS. `promptCountForRow` returns 1 per REQUEST, but
+ * an agent client (Claude Code, Desktop, Codex, OpenCode) issues one request
+ * per tool round trip, so one typed message becomes many requests. The edge
+ * counts the human messages actually sent and carries the number in
+ * `x-litellm-spend-logs-metadata` (edge/user-messages.mjs). Measured on
+ * production 2026-12-08: 6,075 billed against 155 typed.
+ *
+ * WHY THE FALLBACK STAYS. Rows written before the edge change, and any request
+ * that bypasses the edge, carry no header. A billing column that drops to zero
+ * on a deploy is worse than one that is occasionally generous, so an absent
+ * or malformed value keeps the old rule. A measured `0` is honoured — it means
+ * the client replayed history or continued a tool loop and sent nobody.
+ */
+export function promptCountForSpendRow(
+  route: string | null | undefined,
+  statusCode: number | null | undefined,
+  spendLogsMetadata: Record<string, unknown> | null | undefined,
+): number {
+  const raw = spendLogsMetadata?.zaino_user_messages;
+  // Reject anything that is not a count. `Number(null)` and `Number('')` are
+  // both 0, which would silently bill a missing value as "no messages" — the
+  // opposite of the fail-generous rule this fallback exists for.
+  if (typeof raw === 'number' || (typeof raw === 'string' && raw.trim() !== '')) {
+    const measured = Number(raw);
+    if (Number.isInteger(measured) && measured >= 0) return measured;
+  }
+  return promptCountForRow(route, statusCode);
+}
+
 export function routeForCallType(callType: string | null | undefined, endpoint?: string | null): string {
   const ct = (callType ?? '').trim();
 

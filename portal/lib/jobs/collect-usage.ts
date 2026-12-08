@@ -19,7 +19,7 @@ import { db } from '@/db';
 import { log } from '@/lib/log';
 import { getSpendLogs, extractUsage, statusCodeForRow, type SpendLogRow } from '@/lib/litellm/client';
 import { priceUsage, loadPriceTable, type PriceTable } from '@/lib/pricing';
-import { loadAliasMap, toAlias, aliasForRow, routeForCallType, promptCountForRow, UNKNOWN_ALIAS, type AliasMap } from '@/lib/pricing/alias';
+import { loadAliasMap, toAlias, aliasForRow, routeForCallType, promptCountForSpendRow, UNKNOWN_ALIAS, type AliasMap } from '@/lib/pricing/alias';
 
 const PRICE_VERSION = '2026-10-15';   // bump when prices/models.yaml changes
 
@@ -36,6 +36,20 @@ function dedupeHash(r: SpendLogRow): string {
     r.request_id ?? '',
   ];
   return createHash('sha256').update(parts.join('|')).digest('hex');
+}
+
+/**
+ * The fingerprint of the human turn this row belongs to, or null.
+ *
+ * A retry re-sends the identical body, so the edge gives it the same
+ * `zaino_prompt_id`. The ledger stores it and counts DISTINCT ids, which is
+ * what makes "one message = one prompt" true even when a request is retried.
+ * Null on rows that predate the edge change, and on tool continuations (which
+ * carry count 0 and so never contribute a prompt regardless).
+ */
+function promptIdOf(row: SpendLogRow): string | null {
+  const raw = row.metadata?.spend_logs_metadata?.zaino_prompt_id;
+  return typeof raw === 'string' && raw.length > 0 ? raw : null;
 }
 
 /** Map a LiteLLM `team_id` back to our organization. */
@@ -202,7 +216,14 @@ export async function collectUsage(opts?: {
     // Failures (429, rejected `__not_allowed__`, NULL status) are 0 — only
     // a 200 counts. Idempotent: depends only on this row, no per-key memory.
     const statusCode = statusCodeForRow(row);
-    const promptCount = promptCountForRow(route, statusCode);
+    // The edge counts the human messages in the request and carries the
+    // number in x-litellm-spend-logs-metadata; fall back to one-per-request
+    // for rows that predate it or bypass the edge. See promptCountForSpendRow.
+    const promptCount = promptCountForSpendRow(
+      route,
+      statusCode,
+      row.metadata?.spend_logs_metadata,
+    );
 
     // ── Latency. ──────────────────────────────────────────────────────
     //
@@ -229,7 +250,7 @@ export async function collectUsage(opts?: {
         cache_write_5m_tokens, cache_write_1h_tokens, cache_read_tokens,
         latency_ms, status_code,
         cost_upstream_usd, cost_customer_usd,
-        price_table_version, prompt_count, dedupe_hash, gateway_request_id
+        price_table_version, prompt_count, prompt_id, dedupe_hash, gateway_request_id
       )
       SELECT
         ${orgId}::uuid,
@@ -247,6 +268,7 @@ export async function collectUsage(opts?: {
         ${upstream}, ${customer},
         ${PRICE_VERSION},
         ${promptCount},
+        ${promptIdOf(row)},
         ${hash},
         ${row.litellm_call_id ?? null}
       ON CONFLICT (dedupe_hash) DO NOTHING

@@ -52,6 +52,7 @@ import {
 import { sanitizeRequest } from './upstream-guard.mjs';
 import { applyReasoningHeadroom } from './max-tokens.mjs';
 import { emptyAnswerFailure } from './empty-answer.mjs';
+import { countUserMessages, promptId, USER_MESSAGES_HEADER } from './user-messages.mjs';
 import {
   applyChatIdentity,
   applyMessagesIdentity,
@@ -725,6 +726,12 @@ export const server = http.createServer((req, res) => {
     }
   }
 
+  // A client must never supply its own message count. Drop any incoming
+  // value HERE, before any body parsing, so the guarantee holds on every
+  // path — including one whose body fails to parse and is forwarded as-is.
+  // The count is set again below from the parsed body.
+  delete headers[USER_MESSAGES_HEADER];
+
   let rewritten = false;
   let malformed = false;
 
@@ -886,6 +893,15 @@ export const server = http.createServer((req, res) => {
       // A prompt is a prior; the repair below is the guarantee, and it can
       // only fire if the text is still available when the stream ends.
       identityHold = askedIdentity ? { alias: requestedModel } : null;
+      // How many human messages this request adds. The ledger bills one
+      // "prompt" per REQUEST, which counts every tool round trip as a prompt;
+      // this carries the real number to the spend row. Set last, so the count
+      // is of what is actually forwarded, and OVERWRITTEN, so a client cannot
+      // claim its own number.
+      headers[USER_MESSAGES_HEADER] = JSON.stringify({
+        zaino_user_messages: countUserMessages(body),
+        zaino_prompt_id: promptId(body),
+      });
     }
     headers['content-length'] = bodyBuf.length;
   }
@@ -932,6 +948,10 @@ export const server = http.createServer((req, res) => {
         headers['content-length'] = bodyBuf.length;
       }
       identityHold = askedIdentity ? { alias: requestedModel } : null;
+      headers[USER_MESSAGES_HEADER] = JSON.stringify({
+        zaino_user_messages: countUserMessages(headroom.body),
+        zaino_prompt_id: promptId(headroom.body),
+      });
     }
   }
 
@@ -1551,6 +1571,14 @@ async function handleResponses(req, res, headers, started, rewritten, keyPrefix 
   // LiteLLM resolves the alias on chat/completions, which is what makes the
   // `fast` group and its metering work.
   outHeaders['x-gateway-route'] = 'responses-shim';
+  // Counted from the ORIGINAL Responses body, not the translated chat body:
+  // the translation drops reasoning items and rewrites function_call_output
+  // into a `tool` message, and the human's own items are what we are
+  // counting. See user-messages.mjs.
+  outHeaders[USER_MESSAGES_HEADER] = JSON.stringify({
+    zaino_user_messages: countUserMessages(parsed),
+    zaino_prompt_id: promptId(parsed),
+  });
 
   const upstreamReq = http.request(
     {

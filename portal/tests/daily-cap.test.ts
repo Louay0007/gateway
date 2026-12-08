@@ -17,7 +17,9 @@ describe('daily token cap', () => {
   it('is a no-op for a plan with no cap', () => {
     // The guard must be `> 0`, so NULL and 0 both mean unlimited.
     expect(src).toMatch(/if \(dailyCap > 0\)/);
-    expect(src).toContain('Number(row.daily_token_cap ?? 0)');
+    // 0060: a pinned subscription reads its own cap, so a pre-0061 customer
+    // keeps (or keeps lacking) the one they bought. The fallback is the plan.
+    expect(src).toContain('pinned ? pinned.dailyTokenCap ?? 0 : row.daily_token_cap ?? 0');
   });
 
   it('measures the day in the same unit as the pool', () => {

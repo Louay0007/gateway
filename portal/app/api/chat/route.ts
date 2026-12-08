@@ -484,6 +484,10 @@ export async function POST(request: Request): Promise<Response> {
       userId: ctx.userId,
       entitled: wall.entitled,
       messages: contextMessages,
+      // The typed message's row id: one prompt, even if this turn is retried
+      // without its images. Null on a regenerate, which starts no new message
+      // and so is the same prompt as the turn being regenerated.
+      turnKey: userMessageId,
       settings,
       signal: upstreamAbort.signal,
     });
@@ -578,6 +582,8 @@ async function openStream(input: {
     maxOutputTokens?: number;
     reasoningEffort?: string;
   };
+  /** The `messages.id` of the turn being answered — the prompt's identity. */
+  turnKey?: string | null;
   signal: AbortSignal;
 }): Promise<GatewayStreamResult> {
   const attempt = async (gatewayKey: string) =>
@@ -585,6 +591,8 @@ async function openStream(input: {
       alias: input.alias,
       gatewayKey,
       messages: input.messages,
+      // Stable across the image fallback, unlike the body.
+      turnKey: input.turnKey,
       temperature: input.settings.temperature,
       maxOutputTokens: input.settings.maxOutputTokens,
       // Absent means "the deployment's pinned floor" (config/litellm.yaml),

@@ -104,42 +104,35 @@ describe('docs plan mapping matches the plan table', () => {
 
   it('POOL_PLANS model lists agree with the same mapping', () => {
     const models = (code: string) => POOL_PLANS.find((p) => p.code === code)?.models;
-    expect(models('solo')).toEqual(['fast', 'smart']);
-    expect(models('starter')).toEqual(['fast', 'smart']);
-    expect(models('pro')).toEqual(['smart', 'frontier', 'fable']);
-    expect(models('team')).toEqual(['smart', 'frontier', 'fable']);
-    expect(models('business')).toEqual(['smart', 'frontier', 'fable']);
+    // Exactly three plans, and the only model difference between the two
+    // priced ones is Fable.
+    expect(POOL_PLANS.map((p) => p.code)).toEqual(['pro', 'max', 'enterprise']);
+    expect(models('pro')).toEqual(['fast', 'smart', 'frontier', 'embed', 'embed-query', 'rerank']);
+    expect(models('max')).toEqual(['fast', 'smart', 'frontier', 'fable', 'embed', 'embed-query', 'rerank']);
+    expect(models('pro')).not.toContain('fable');
   });
 });
 
-describe('docs allowances match migrations 0039 + 0046', () => {
-  it('the two legacy tiers still publish the 50M pool 0039 sets', () => {
-    expect(sql).toContain('{"fast": 50000000}');
-    expect(sql).toContain('{"smart": 50000000}');
-    for (const code of ['starter', 'pro']) {
-      const p = POOL_PLANS.find((x) => x.code === code)!;
-      expect(p.tokens, code).toBe(50_000_000);
-      expect(p.tokensLabel, code).toBe('50M');
-    }
-  });
-
-  it('the three ladder tiers publish the pools 0046 writes', () => {
-    // Solo was trimmed from the proposed 40M to 35M: at 40M/39 DT a customer
-    // got MORE volume per dinar than Starter's 50M/50 DT, which makes the
-    // tier above it the irrational choice.
-    const ladder = readFileSync('db/migrations/0046_plan_ladder.sql', 'utf8');
+describe('docs allowances match migration 0061', () => {
+  it('every sellable tier publishes the prompt allowance 0061 writes', () => {
+    // One message you send is one prompt. The docs must state THAT, not a
+    // token count — a reader who budgets in tokens would be planning against
+    // a number the wall no longer enforces.
+    const prompts = readFileSync('db/migrations/0061_prompt_plan_ladder.sql', 'utf8');
     const expected: Record<string, [number, string]> = {
-      solo: [35_000_000, '35M'],
-      team: [150_000_000, '150M'],
-      business: [400_000_000, '400M'],
+      pro: [500, '500 prompts'],
+      max: [1000, '1,000 prompts'],
     };
-    for (const [code, [tokens, label]] of Object.entries(expected)) {
+    for (const [code, [count, label]] of Object.entries(expected)) {
       const p = POOL_PLANS.find((x) => x.code === code);
       expect(p, code).toBeDefined();
-      expect(p!.tokens, code).toBe(tokens);
-      expect(p!.tokensLabel, code).toBe(label);
-      expect(ladder, code).toContain(`: ${tokens}}`);
+      expect(p!.prompts, code).toBe(count);
+      expect(p!.promptsLabel, code).toBe(label);
+      expect(prompts, code).toContain(`'{"all": ${count}}'::jsonb`);
     }
+    // Enterprise is a contract: no published allowance, and the docs say so.
+    const ent = POOL_PLANS.find((x) => x.code === 'enterprise');
+    expect(ent?.promptsLabel).toBe('Custom');
   });
 
   it('the trial publishes unlimited tokens, matching the plan row', () => {
@@ -172,16 +165,10 @@ describe('docs allowances match migrations 0039 + 0046', () => {
     expect(TRIAL.dailyTokenCap).toBe(15_000_000);
   });
 
-  it('every plan states the pool is SHARED, never per model', () => {
-    // A docs page that implies a per-model ceiling makes a developer stop
-    // at a number the wall never enforces.
-    expect(POOL_NOTE.toLowerCase()).toContain('shared pool');
-    expect(POOL_NOTE.toLowerCase()).toContain('any model');
-    for (const p of POOL_PLANS) {
-      expect(p.tokens).toBe(
-        (p as unknown as { perAlias?: number }).perAlias ?? p.tokens,
-      );
-    }
+  it('the note explains that one message is one prompt', () => {
+    // The product claim, in the docs. A reader must not have to infer it.
+    expect(POOL_NOTE.toLowerCase()).toContain('one message');
+    expect(POOL_NOTE.toLowerCase()).toContain('prompt');
   });
 });
 

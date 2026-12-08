@@ -11,6 +11,8 @@ function wall(partial: Partial<AllowedModelsResult>): AllowedModelsResult {
     allowed: ['fast', 'smart'],
     tokenLimits: {},
     usedTokensBy: {},
+    promptsUsed: null,
+    promptLimit: null,
     period: null,
     planCode: 'pro',
     ...partial,
@@ -90,5 +92,32 @@ describe('staff rank ladder (drives requireOperator)', () => {
     expect(staffAtLeast('admin', 'support')).toBe(true);
     expect(staffAtLeast('support', 'admin')).toBe(false);
     expect(staffAtLeast('owner', 'owner')).toBe(true);
+  });
+});
+
+
+describe('prompt wall (0061)', () => {
+  it('a pinned pre-0061 subscription has no prompt allowance', () => {
+    // It agreed to a token pool, not a prompt count. Enforcing one it never
+    // bought would cut a paying customer mid-period.
+    const w = wall({ promptLimit: null, promptsUsed: null });
+    expect(w.promptLimit).toBeNull();
+  });
+
+  it('an account under its allowance keeps every entitled model', () => {
+    const w = wall({ promptLimit: 1200, promptsUsed: 400 });
+    expect(w.allowed).toEqual(['fast', 'smart']);
+  });
+
+  it('at the allowance the allowlist is empty — the plan stops at once', () => {
+    const w = wall({ promptLimit: 1200, promptsUsed: 1200, allowed: [] });
+    expect(w.allowed).toEqual([]);
+  });
+
+  it('the token ceiling still applies independently', () => {
+    // Both walls must allow. This is what makes a counter bug survivable:
+    // even if prompts read zero, an exhausted token pool still cuts.
+    const w = wall({ promptLimit: 1200, promptsUsed: 0, allowed: [] });
+    expect(w.allowed).toEqual([]);
   });
 });

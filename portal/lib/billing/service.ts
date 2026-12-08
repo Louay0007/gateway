@@ -707,6 +707,12 @@ export async function applyCallback(event: ProviderEvent): Promise<{
           // daily quota; leaving that would re-break every renewal back to a
           // 50M-per-DAY allowance, which is 30x what the plan sells.
           dailyQuota: false,
+          // 0060: the new period starts on the CURRENT plan, so the pinned
+          // terms of the old one are retired here. This is the switch: the
+          // customer saw old terms until this instant and new ones after it.
+          // Clearing on renewal (not on a timer) means a late renewal keeps
+          // what it paid for instead of expiring early.
+          grandfatheredTerms: null,
           lastProviderEventId: event.id,
           lastProviderEventAt: new Date(),
           updatedAt: new Date(),

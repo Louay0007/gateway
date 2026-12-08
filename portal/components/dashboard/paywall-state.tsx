@@ -29,20 +29,6 @@ interface PaywallStateProps {
  * adding its feature keys here and in d17.ts.
  */
 const PLAN_FEATURES: Record<string, string[]> = {
-  solo: [
-    'd17.feat_pool_tokens',
-    'd17.feat_keys',
-    'd17.feat_rpm',
-    'd17.feat_tpm',
-  ],
-  starter: [
-    // 0039: ONE shared pool, stated once. The per-alias token keys that used
-    // to live here listed a split the customer was never actually held to.
-    'd17.feat_pool_tokens',
-    'd17.feat_keys',
-    'd17.feat_rpm',
-    'd17.feat_tpm',
-  ],
   pro: [
     'd17.feat_pool_tokens',
     'd17.feat_keys',
@@ -50,20 +36,17 @@ const PLAN_FEATURES: Record<string, string[]> = {
     'd17.feat_tpm',
     'd17.feat_support',
   ],
-  team: [
+  // Zaino Max: Pro plus Fable and double the prompts.
+  max: [
     'd17.feat_pool_tokens',
     'd17.feat_keys',
     'd17.feat_rpm',
     'd17.feat_tpm',
     'd17.feat_support',
   ],
-  business: [
-    'd17.feat_pool_tokens',
-    'd17.feat_keys',
-    'd17.feat_rpm',
-    'd17.feat_tpm',
-    'd17.feat_support',
-  ],
+  // Enterprise is quoted, not listed. It carries no per-account limits on
+  // this screen because there are none until a contract sets them.
+  enterprise: [],
 };
 
 /**
@@ -81,36 +64,19 @@ const PLAN_FEATURES: Record<string, string[]> = {
  * to state the same truth.
  */
 const DEFAULT_FEATURE_VALUES: Record<string, Record<string, string>> = {
-  solo: {
-    'd17.feat_pool_tokens': '35M',
-    'd17.feat_keys': '2',
-    'd17.feat_rpm': '60',
-    'd17.feat_tpm': '200,000',
-  },
-  starter: {
-    'd17.feat_pool_tokens': '50M',
-    'd17.feat_keys': '3',
-    'd17.feat_rpm': '60',
-    'd17.feat_tpm': '100,000',
-  },
   pro: {
-    'd17.feat_pool_tokens': '50M',
-    'd17.feat_keys': '15',
+    'd17.feat_pool_tokens': '500 prompts',
+    'd17.feat_keys': '5',
     'd17.feat_rpm': '300',
     'd17.feat_tpm': '500,000',
   },
-  team: {
-    'd17.feat_pool_tokens': '150M',
-    'd17.feat_keys': '30',
+  max: {
+    'd17.feat_pool_tokens': '1,000 prompts',
+    'd17.feat_keys': '10',
     'd17.feat_rpm': '600',
     'd17.feat_tpm': '4,000,000',
   },
-  business: {
-    'd17.feat_pool_tokens': '400M',
-    'd17.feat_keys': '100',
-    'd17.feat_rpm': '1,200',
-    'd17.feat_tpm': '8,000,000',
-  },
+  enterprise: {},
 };
 
 /**

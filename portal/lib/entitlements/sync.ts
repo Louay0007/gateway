@@ -30,6 +30,7 @@ import {
   resolveTokenLimits,
   type Effect,
 } from '@/lib/entitlements/policy';
+import { activeGrandfather, type GrandfatheredTerms } from '@/lib/entitlements/allowed-models';
 import { log } from '@/lib/log';
 
 // The rules (CUT_BUDGET, STATUS_EFFECT, resolveBudgetUsd) live in
@@ -66,7 +67,8 @@ export interface SyncResult {
  */
 async function resolveSubscription(orgId: string) {
   const rows = (await db.execute(sql`
-    SELECT s.id, s.status, p.id AS plan_id, p.code AS plan_code,
+    SELECT s.id, s.status, s.current_period_end, s.grandfathered_terms,
+           p.id AS plan_id, p.code AS plan_code,
            p.included_spend_cents, p.hard_cap_cents, p.rpm_limit,
            p.tpm_limit, p.max_concurrent_requests, p.models,
            p.max_keys, p.rate_multiplier_bps, p.trial_days,
@@ -84,6 +86,8 @@ async function resolveSubscription(orgId: string) {
     max_concurrent_requests: number | null; models: string[];
     max_keys: number; rate_multiplier_bps: number;
     trial_days: number; token_limits: unknown;
+    current_period_end: string | null;
+    grandfathered_terms: GrandfatheredTerms | null;
   }[];
   return rows[0] ?? null;
 }
@@ -146,8 +150,15 @@ export async function syncOrganizationEntitlements(
     effect,
   );
 
+  // A paying customer finishes the period on the terms they bought (0060).
+  // The pin is inert after `pinnedUntil`, so the fall-through below is the
+  // renewal switch: same code, no flag, no job.
+  const pinned = activeGrandfather(live.grandfathered_terms);
   const tokenLimits = resolveTokenLimits(
-    { tokenLimits: (live as { token_limits?: Record<string, number> | null }).token_limits ?? null },
+    {
+      tokenLimits: (pinned?.tokenLimits ??
+        (live as { token_limits?: Record<string, number> | null }).token_limits) ?? null,
+    },
     effect,
   );
 
