@@ -51,6 +51,14 @@ COMMENT ON COLUMN subscriptions.grandfathered_terms IS
 -- of this file afterwards would fail on a missing field. The value is looked
 -- up from the catalogue instead of named directly, which makes this migration
 -- re-runnable in either order — the same property 0022/0023 needed.
+-- A previous run of THIS file may have written pins and then aborted at the
+-- guard below, leaving rows that no longer match what it would pin now. Clear
+-- them first so the file is re-runnable — the same rule every other migration
+-- in this tree follows.
+UPDATE subscriptions SET grandfathered_terms = NULL
+ WHERE grandfathered_terms IS NOT NULL
+   AND grandfathered_terms->>'source' = 'pre-0060';
+
 UPDATE subscriptions s
    SET grandfathered_terms = jsonb_build_object(
          'source',        'pre-0060',
@@ -68,7 +76,13 @@ UPDATE subscriptions s
   FROM plans p
  WHERE p.id = s.plan_id
    AND s.status IN ('trialing', 'active', 'past_due', 'paused')
-   AND s.current_period_end IS NOT NULL;
+   AND s.current_period_end IS NOT NULL
+   -- NOT the trial plan. "Finish the month you paid for" is a promise to a
+   -- paying customer; a free trial runs for days, not a month, and 0061
+   -- replaces its empty token map with a real prompt allowance and pool. A
+   -- trial pinned to today's unlimited map would carry unbounded spend
+   -- through the very migration that bounds it.
+   AND p.code <> 'trial';
 
 -- ── 2. Guard ──────────────────────────────────────────────────────────
 -- If a live, in-period subscription ends up WITHOUT a snapshot, the plan
@@ -84,6 +98,7 @@ BEGIN
     JOIN plans p ON p.id = s.plan_id
    WHERE s.status IN ('trialing', 'active', 'past_due', 'paused')
      AND s.current_period_end IS NOT NULL
+     AND p.code <> 'trial'
      AND s.grandfathered_terms IS NULL;
 
   IF unpinned IS NOT NULL THEN

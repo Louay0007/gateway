@@ -54,6 +54,12 @@ UPDATE plans SET
  WHERE code = 'pro';
 
 -- ── 2. Zaino Max: the only tier with Fable ────────────────────────────
+-- `plans.code` carries no UNIQUE constraint (only the id is unique), so an
+-- INSERT ... ON CONFLICT has nothing to conflict ON. These two codes are new
+-- and reference no subscription, so DELETE-then-INSERT is the idempotent path
+-- — re-running the file replaces the row rather than failing.
+DELETE FROM plans WHERE code = 'max';
+
 INSERT INTO plans (
   code, name, description, public, sort_order,
   price_cents, price_tnd_millimes, interval,
@@ -73,15 +79,11 @@ INSERT INTO plans (
   '{"history_days":365,"exports":true,"priority_support":true}'::jsonb,
   '{"smart": 360000000}'::jsonb,
   '{"all": 1000}'::jsonb
-)
-ON CONFLICT (code) DO UPDATE SET
-  name = EXCLUDED.name, description = EXCLUDED.description, public = TRUE,
-  sort_order = EXCLUDED.sort_order, price_cents = EXCLUDED.price_cents,
-  price_tnd_millimes = EXCLUDED.price_tnd_millimes, max_keys = EXCLUDED.max_keys,
-  models = EXCLUDED.models, token_limits = EXCLUDED.token_limits,
-  prompt_limits = EXCLUDED.prompt_limits, updated_at = now();
+);
 
 -- ── 3. Enterprise: a conversation, not a price ────────────────────────
+DELETE FROM plans WHERE code = 'enterprise';
+
 INSERT INTO plans (
   code, name, description, public, sort_order,
   price_cents, price_tnd_millimes, interval,
@@ -104,13 +106,7 @@ INSERT INTO plans (
   -- Enterprise out of the ladder guards instead of inventing a number that
   -- would be quoted back at us.
   '{}'::jsonb
-)
-ON CONFLICT (code) DO UPDATE SET
-  name = EXCLUDED.name, description = EXCLUDED.description, public = TRUE,
-  sort_order = EXCLUDED.sort_order, price_cents = EXCLUDED.price_cents,
-  price_tnd_millimes = EXCLUDED.price_tnd_millimes, max_keys = EXCLUDED.max_keys,
-  models = EXCLUDED.models, token_limits = EXCLUDED.token_limits,
-  prompt_limits = EXCLUDED.prompt_limits, updated_at = now();
+);
 
 -- ── 4. The trial: bounded by prompts, not by a per-day number ─────────
 --
