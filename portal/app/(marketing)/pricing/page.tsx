@@ -74,19 +74,19 @@ export default async function PricingPage() {
                 "radial-gradient(ellipse 60% 100% at 50% 100%, var(--foreground) 0%, transparent 70%)",
             }}
           />
-          <div className="relative mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
+          <div className="relative w-full px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
             <p className="text-[11px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
               Pricing
             </p>
             <h1 className="mt-4 max-w-3xl text-balance text-4xl font-semibold leading-[1.05] tracking-[-0.03em] text-foreground sm:text-5xl">
-              Pay monthly, in dinars or dollars.
+              Pay monthly, in dinars.
             </h1>
             <p className="mt-5 max-w-[62ch] text-base leading-relaxed text-muted-foreground">
-              One shared token pool per plan and no per-model ceiling, so a
-              heavy week on one model does not lock the others. A cached
-              re-read costs a tenth of a token. Pay by D17 transfer at La Poste
-              in Tunisia, or by card anywhere — the key is issued the moment
-              payment clears.
+              You buy prompts, not tokens. One message you send is one prompt —
+              a tool call, a retried request and a replayed conversation all
+              count zero, so your bill follows your work rather than our
+              plumbing. Pay by D17 transfer at La Poste anywhere in Tunisia; the
+              key is issued as soon as the transfer clears.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
@@ -113,7 +113,7 @@ export default async function PricingPage() {
         </header>
 
         <section className="bg-background py-16 sm:py-20">
-          <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
+          <div className="w-full px-4 sm:px-6 lg:px-8">
             <PricingPlans signedIn={Boolean(user)} />
           </div>
         </section>
@@ -121,13 +121,13 @@ export default async function PricingPage() {
         <PricingProof />
 
         <section className="border-t border-border bg-background py-16 sm:py-20">
-          <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
+          <div className="w-full px-4 sm:px-6 lg:px-8">
             <PricingFaq />
           </div>
         </section>
 
         <section className="border-t border-border bg-muted/30 py-12">
-          <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-5 px-4 sm:px-6 lg:px-8">
+          <div className="flex w-full flex-wrap items-center justify-between gap-5 px-4 sm:px-6 lg:px-8">
             <div className="max-w-md">
               <p className="text-base font-semibold tracking-tight text-foreground">
                 Still deciding?

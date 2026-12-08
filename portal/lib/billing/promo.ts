@@ -27,12 +27,25 @@ export interface Promo {
   endsAt: string;
 }
 
-export const HALLOWEEN_PROMO: Promo = {
-  code: 'halloween-2026',
-  label: 'Halloween Special',
-  percentOff: 30,
-  startsAt: '2026-10-25T00:00:00+01:00',
-  endsAt: '2026-11-01T00:00:00+01:00',
+/**
+ * December 2026 — 20% off every plan, all month.
+ *
+ * `endsAt` is exclusive and written as 1 January 00:00, so the sale covers all
+ * of 31 December and closes exactly at Tunisian midnight going into the new
+ * year. Tunisia is UTC+1 year-round, so the offset is exact (same reasoning as
+ * the Tunis-day helpers in lib/entitlements/quota.ts).
+ *
+ * It applies to NEW checkouts only. An existing subscription renews on the
+ * terms 0060 pinned for it, which is what the grandfathering work exists for —
+ * re-pricing a live period would move the terms of a month somebody already
+ * paid for.
+ */
+export const DECEMBER_PROMO: Promo = {
+  code: 'december-2026',
+  label: 'December — 20% off',
+  percentOff: 20,
+  startsAt: '2026-12-01T00:00:00+01:00',
+  endsAt: '2027-01-01T00:00:00+01:00',
 };
 
 /** What a plan summary carries when the sale is live. */
@@ -44,26 +57,55 @@ export interface PromoView {
   originalPriceCents: number;
   /** The price the customer actually pays, in integer cents. */
   priceCents: number;
+  /** The catalog price before the discount, in dinars (millimes). */
+  originalPriceMillimes: number | null;
+  /** What the customer transfers, in dinars (millimes). */
+  priceMillimes: number | null;
   endsAt: string;
 }
 
 /** True while `now` is inside the sale window. `endsAt` is exclusive. */
-export function promoActive(now: Date = new Date(), promo: Promo = HALLOWEEN_PROMO): boolean {
+export function promoActive(now: Date = new Date(), promo: Promo = DECEMBER_PROMO): boolean {
   const t = now.getTime();
   return t >= Date.parse(promo.startsAt) && t < Date.parse(promo.endsAt);
 }
 
 /**
- * Apply the promotion to a list price.
+ * Apply the promotion to a list price, in DINARS (millimes).
  *
- * Zero and negative prices are returned untouched (the hidden trial plan is
- * free and must never acquire a negative price from rounding). The result is
- * rounded to the nearest cent so the displayed and charged amounts agree.
+ * WHY DINARS AND NOT CENTS. The price a Tunisian customer reads and pays is
+ * `plans.price_tnd_millimes`; `price_cents` is the dollar list price for the
+ * card rail. Discounting the cents and converting produced nonsense: at
+ * 3.1 TND/USD, 20% off $29 rounds back to 72 DT against a 70 DT list — the
+ * sale charged MORE than the list. The dinar ask is the number on the page, so
+ * it is the number the percentage comes off.
+ *
+ * Rounded to the nearest dinar: "32 DT" and "56 DT" are what a buyer can
+ * check, and a millime-level discount is not worth the arithmetic surprise.
+ */
+export function promoPriceMillimes(
+  listMillimes: number,
+  now: Date = new Date(),
+  promo: Promo = DECEMBER_PROMO,
+): number {
+  if (!Number.isFinite(listMillimes) || listMillimes <= 0) return listMillimes;
+  if (!promoActive(now, promo)) return listMillimes;
+  const discounted = (listMillimes * (100 - promo.percentOff)) / 100;
+  return Math.round(discounted / 1000) * 1000;
+}
+
+/**
+ * The USD side, kept for the card rail.
+ *
+ * It is derived FROM the discounted dinar price rather than from the list
+ * price, so the two rails cannot disagree about what the sale costs. Zero and
+ * negative prices are returned untouched — the hidden trial must never acquire
+ * a negative price from rounding.
  */
 export function promoPriceCents(
   listPriceCents: number,
   now: Date = new Date(),
-  promo: Promo = HALLOWEEN_PROMO,
+  promo: Promo = DECEMBER_PROMO,
 ): number {
   if (listPriceCents <= 0 || !promoActive(now, promo)) return listPriceCents;
   return Math.round((listPriceCents * (100 - promo.percentOff)) / 100);
@@ -78,7 +120,8 @@ export function promoPriceCents(
 export function promoView(
   listPriceCents: number,
   now: Date = new Date(),
-  promo: Promo = HALLOWEEN_PROMO,
+  promo: Promo = DECEMBER_PROMO,
+  listPriceMillimes: number | null = null,
 ): PromoView | null {
   if (listPriceCents <= 0 || !promoActive(now, promo)) return null;
   return {
@@ -87,6 +130,9 @@ export function promoView(
     percentOff: promo.percentOff,
     originalPriceCents: listPriceCents,
     priceCents: promoPriceCents(listPriceCents, now, promo),
+    originalPriceMillimes: listPriceMillimes,
+    priceMillimes:
+      listPriceMillimes !== null ? promoPriceMillimes(listPriceMillimes, now, promo) : null,
     endsAt: promo.endsAt,
   };
 }

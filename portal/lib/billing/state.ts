@@ -117,7 +117,9 @@ export function summarizePlan(row: {
     description: row.description,
     priceCents: row.priceCents,
     priceTndMillimes: row.priceTndMillimes ?? null,
-    promo: promoView(row.priceCents, now),
+    // The dinar ask is what a Tunisian customer reads, so the sale is
+    // projected onto it as well as the card price.
+    promo: promoView(row.priceCents, now, undefined, row.priceTndMillimes ?? null),
     interval: row.interval,
     includedSpendCents: row.includedSpendCents,
     hardCapCents: row.hardCapCents,

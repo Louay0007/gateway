@@ -138,8 +138,15 @@ describe('planPriceTndMillimes (whole-dinar transfer amount)', () => {
     expect(planPriceTndMillimes(3000, 3.1)).toBe(93_000);
   });
 
-  it('applies the Halloween price to the same round numbers', () => {
-    // 30% off the USD list, converted (promo path still converts).
+  it('is only the FALLBACK — a promotion never routes through it', () => {
+    // This helper converts USD cents to dinars, and doing that to a
+    // discounted price is what produced a "20% sale" that charged 72 DT
+    // against a 70 DT list. d17.begin applies the promotion to
+    // `price_tnd_millimes` instead (promoPriceMillimes) and only reaches this
+    // function when a plan has no exact dinar ask.
+    //
+    // The arithmetic is still pinned because Docker-era plans may have no
+    // local price; the point is that a promo must not depend on it.
     expect(planPriceTndMillimes(1050, 3.1)).toBe(33_000);
     expect(planPriceTndMillimes(2100, 3.1)).toBe(65_000);
   });

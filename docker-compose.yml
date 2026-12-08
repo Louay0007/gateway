@@ -276,7 +276,7 @@ services:
       D17_REVIEW_WINDOW_MINUTES: ${D17_REVIEW_WINDOW_MINUTES:-60}
       D17_MAX_PROOF_PER_HOUR: ${D17_MAX_PROOF_PER_HOUR:-5}
 
-      # Automatic proof verification (ops/n8n). All defaulted, not required,
+      # Automatic proof verification. All defaulted, not required,
       # on purpose: an operator who never sets the token gets the manual
       # queue exactly as before, and the agent routes answer 503 rather than
       # running unauthenticated. `D17_AGENT_TOKEN` must be >=32 chars or
@@ -284,7 +284,7 @@ services:
       # a policy.
       #
       # AUTO_APPROVE defaults to false. The switch is a deployment decision
-      # after two weeks of shadow mode (ops/n8n/README.md), never a default.
+      # after two weeks of shadow mode, never a default.
       D17_AGENT_TOKEN: ${D17_AGENT_TOKEN:-}
       D17_VERIFY_AUTO_APPROVE: ${D17_VERIFY_AUTO_APPROVE:-false}
       D17_VERIFY_MIN_SCORE: ${D17_VERIFY_MIN_SCORE:-85}

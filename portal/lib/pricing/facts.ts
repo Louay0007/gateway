@@ -13,6 +13,8 @@
  * tests/pricing-facts.test.ts checks it against the shipping migrations.
  */
 
+import { DECEMBER_PROMO, promoActive, promoPriceMillimes } from "@/lib/billing/promo";
+
 /** Every plan a customer can buy. The hidden trial plan is not one. */
 export const PLAN_CODES = ["pro", "max", "enterprise"] as const;
 export type PlanCode = (typeof PLAN_CODES)[number];
@@ -82,6 +84,32 @@ export const PLAN_FACTS: PlanFacts[] = [
     headline: "Custom volume, on a contract",
   },
 ];
+
+/**
+ * The December sale, projected onto a tier's dinar price.
+ *
+ * Returns null outside the window so a caller can use
+ * `promo ?? { priceMillimes: plan.priceTndMillimes }` without a second date
+ * check — the same contract `promoView` has, kept here because the cards read
+ * `PLAN_FACTS` directly and must not import the billing layer's DB-touching
+ * neighbours.
+ *
+ * NEW CHECKOUTS ONLY. An existing subscription renews on the terms 0060
+ * pinned for it; nothing here touches a live period.
+ */
+export function planPromo(
+  plan: PlanFacts,
+  now: Date = new Date(),
+): { priceMillimes: number; percentOff: number; label: string; endsAt: string } | null {
+  if (plan.priceTndMillimes <= 0) return null;
+  if (!promoActive(now, DECEMBER_PROMO)) return null;
+  return {
+    priceMillimes: promoPriceMillimes(plan.priceTndMillimes, now),
+    percentOff: DECEMBER_PROMO.percentOff,
+    label: DECEMBER_PROMO.label,
+    endsAt: DECEMBER_PROMO.endsAt,
+  };
+}
 
 /** The card the page emphasises. Pro carries the best margin per block. */
 export const FEATURED_PLAN: PlanCode = "pro";

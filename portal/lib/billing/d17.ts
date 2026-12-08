@@ -69,15 +69,14 @@ export const d17BillingProvider: BillingProvider = {
     // record, so the amount the customer is asked to transfer and the USD
     // cents we store as paid are both the discounted price. Approving the
     // proof later never re-prices the sale, even if the window has closed.
-    const promo = promoView(plan.priceCents);
+    const promo = promoView(plan.priceCents, new Date(), undefined, plan.priceTndMillimes ?? null);
     const chargedUsdCents = promo?.priceCents ?? plan.priceCents;
-    // The catalog's exact dinar ask wins (0037). Deriving it from USD
-    // cents would turn the $15 list price into 47 DT and quietly undercut
-    // the 50 DT the local price has always been — the same drift 0024 was
-    // written to stop, in reverse. The conversion stays as the fallback
-    // for any plan that has no local ask (a USD-only plan).
-    const unitMillimes = promo?.priceCents
-      ? planPriceTndMillimes(promo.priceCents, rate)
+    // The catalog's exact dinar ask wins (0037), and the promotion is applied
+    // to THAT number — not to the USD cents and then converted. Discounting
+    // the cents at 3.1 TND/USD produced a "sale" that charged 72 DT against a
+    // 70 DT list, which is why the dinar branch below comes first.
+    const unitMillimes = promo?.priceMillimes
+      ? promo.priceMillimes
       : plan.priceTndMillimes ?? planPriceTndMillimes(plan.priceCents, rate);
     const millimes = unitMillimes;
     const expiresAt = paymentDeadline();

@@ -7,6 +7,7 @@ import { ArrowRight, Check, Minus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { tndPrice, usdPrice } from "@/lib/dashboard/format";
+import { planPromo } from "@/lib/pricing/facts";
 import {
   COMPARISON,
   FEATURED_PLAN,
@@ -54,35 +55,60 @@ import {
  */
 
 /**
- * The two audiences.
+ * ONE band, three cards.
  *
- * Was three-then-two before the prompt ladder; now the ladder is four
- * self-serve tiers plus a contact-us card. Enterprise sits in its own band
- * because it is not a price — it is a conversation, and standing it in a row
- * of dinar prices invites a comparison it cannot answer.
+ * It was two bands while the ladder was five tiers. With three it is a single
+ * row: splitting Enterprise into its own band left the page with two unequal
+ * cards and a lonely third, and every gap read as a mistake rather than as
+ * hierarchy. Enterprise sits beside the others because the buyer comparing
+ * them is the right reader — the card says "Let's talk" where a price would
+ * be, which is the comparison answered rather than avoided.
  */
 const BANDS: { id: string; title: string; blurb: string; codes: PlanCode[] }[] = [
   {
-    id: "selfserve",
-    title: "Buy now, in dinars",
+    id: "all",
+    title: "Three plans",
     blurb:
       "One message you send is one prompt. Pay by D17 transfer and the key is issued as soon as the transfer clears.",
-    codes: ["pro", "max"],
-  },
-  {
-    id: "enterprise",
-    title: "For a company",
-    blurb:
-      "Contract, invoice and a named contact. Volume beyond the published ladder.",
-    codes: ["enterprise"],
+    codes: ["pro", "max", "enterprise"],
   },
 ];
 
 const planFor = (code: PlanCode) => PLAN_FACTS.find((p) => p.code === code)!;
 
+/**
+ * The sale banner, above the cards.
+ *
+ * ONE place says "20% off, until 31 December"; the cards carry the numbers.
+ * Repeating the percentage on every card makes a promotion look like a
+ * clearance, and a single banner is also the only element that can stop
+ * rendering when the window closes.
+ */
+function SaleBanner() {
+  const live = planPromo(PLAN_FACTS.find((p) => p.code === 'pro')!);
+  if (!live) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-foreground/15 bg-foreground/[0.04] px-5 py-3.5">
+      <span className="rounded-full bg-foreground px-2.5 py-1 text-[10px] font-semibold tracking-[0.08em] text-background uppercase">
+        December
+      </span>
+      <p className="text-sm text-foreground">
+        <strong className="font-semibold">{live.percentOff}% off every plan</strong>{" "}
+        <span className="text-muted-foreground">
+          — through 31 December, on new subscriptions. Pay by D17 transfer and
+          the key is issued as soon as the transfer clears.
+        </span>
+      </p>
+    </div>
+  );
+}
+
 export function PricingPlans({ signedIn }: { signedIn: boolean }) {
   return (
-    <div className="grid min-w-0 gap-20 sm:gap-24">
+    // One band now, not two: the old 64/80px gutter was sized for two
+    // stacked audiences and reads as a hole when there is only one.
+    <div className="grid min-w-0 gap-10 sm:gap-12">
+      <SaleBanner />
       {BANDS.map((band) => (
         <Band key={band.id} band={band} signedIn={signedIn} />
       ))}
@@ -103,15 +129,20 @@ function Band({
   band: (typeof BANDS)[number];
   signedIn: boolean;
 }) {
-  // Three cards are a third of the row. Two cards are deliberately NOT
-  // halves: at half-width the description sits alone on a very wide line and
-  // the pair reads as two unrelated panels. A third + two-thirds gives the
-  // row a subject and a supporting card, and it lines up with the three-up
-  // band above so the ladder reads as one system across both rows.
+  // Every band fills the row. The page no longer caps at 6xl, so a fixed
+  // three-up would leave the cards in a narrow strip with a dead gutter to
+  // their right — the exact thing this change is fixing.
+  //
+  // A single card (Enterprise) is deliberately NOT stretched edge to edge: at
+  // that width the description becomes one long line and the card reads as a
+  // banner rather than an offer. It takes two thirds and leaves the remaining
+  // third as air, which also keeps it from looking like the cheapest option.
   const cols =
-    band.codes.length === 2
-      ? "sm:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]"
-      : "sm:grid-cols-2 lg:grid-cols-3";
+    band.codes.length === 1
+      ? "sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]"
+      : band.codes.length === 2
+        ? "sm:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]"
+        : "sm:grid-cols-2 lg:grid-cols-3";
 
   return (
     <section aria-labelledby={`band-${band.id}`} className="min-w-0">
@@ -131,6 +162,9 @@ function Band({
         {band.codes.map((code) => (
           <PlanCard key={code} plan={planFor(code)} signedIn={signedIn} />
         ))}
+        {/* A one-card band reserves its trailing column so the card keeps the
+            two-thirds measure the grid asked for. */}
+        {band.codes.length === 1 ? <div aria-hidden className="hidden sm:block" /> : null}
       </div>
     </section>
   );
@@ -138,6 +172,9 @@ function Band({
 
 function PlanCard({ plan, signedIn }: { plan: PlanFacts; signedIn: boolean }) {
   const featured = plan.code === FEATURED_PLAN;
+  // Null outside the sale window, so the card renders the list price and no
+  // strikethrough — one branch, no date check scattered through the markup.
+  const promo = planPromo(plan);
 
   return (
     <article
@@ -185,11 +222,23 @@ function PlanCard({ plan, signedIn }: { plan: PlanFacts; signedIn: boolean }) {
       {plan.priceTndMillimes > 0 ? (
         <p className="mt-5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
           <span className="text-[2rem] leading-none font-semibold tracking-[-0.03em] tabular-nums text-foreground">
-            {tndPrice(plan.priceTndMillimes)}
+            {tndPrice(promo?.priceMillimes ?? plan.priceTndMillimes)}
           </span>
           <span className="text-sm font-medium text-muted-foreground">/mo</span>
+          {/* The list price stays visible, struck through: a sale a buyer
+              cannot verify is a sale they do not believe. The dollar figure is
+              the card-rail reference and is NOT discounted here — the dinar
+              price is the ask, and 20% of a converted dollar number is a
+              different amount. */}
+          {promo ? (
+            <span className="text-sm tabular-nums text-muted-foreground line-through">
+              {tndPrice(plan.priceTndMillimes)}
+            </span>
+          ) : null}
           <span className="w-full text-[13px] tabular-nums text-muted-foreground">
-            {usdPrice(plan.priceUsdCents)} at today's rate
+            {promo
+              ? `−${promo.percentOff}% until 31 December · ${usdPrice(plan.priceUsdCents)} at today's rate`
+              : `${usdPrice(plan.priceUsdCents)} at today's rate`}
           </span>
         </p>
       ) : (
@@ -280,9 +329,9 @@ function Comparison() {
           What actually differs
         </h2>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Every plan is one shared pool with no per-model ceiling. What changes
-          is the size of the pool, which models it can be spent on, and how
-          many keys can use it.
+          Every plan counts prompts the same way, one message to one prompt.
+          What changes is how many prompts you get, which models they can be
+          spent on, and how many keys can use them.
         </p>
         {/* The scroll hint is attached to the SCROLLER, not to the section, so
             it only appears at widths where the table genuinely overflows.
@@ -314,7 +363,22 @@ function Comparison() {
                 >
                   <span className="block text-[13px]">{plan.name}</span>
                   <span className="mt-0.5 block text-[11px] font-normal tabular-nums text-muted-foreground">
-                    {tndPrice(plan.priceTndMillimes)}
+                    {/* The header must agree with the card above it. Printing
+                        the list price during a sale makes the table look like
+                        a different offer, and printing "0 DT" for a plan that
+                        is quoted invents a number. */}
+                    {plan.priceTndMillimes > 0 ? (
+                      <>
+                        {tndPrice(planPromo(plan)?.priceMillimes ?? plan.priceTndMillimes)}
+                        {planPromo(plan) ? (
+                          <span className="ml-1 line-through opacity-60">
+                            {tndPrice(plan.priceTndMillimes)}
+                          </span>
+                        ) : null}
+                      </>
+                    ) : (
+                      "Let’s talk"
+                    )}
                   </span>
                 </th>
               ))}
