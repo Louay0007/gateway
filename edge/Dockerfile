@@ -11,7 +11,7 @@ WORKDIR /app
 # start, not at build, so the deploy would go green past the build step and
 # then die on the first request.
 COPY identity.mjs upstream-guard.mjs responses-shim.mjs \
-     max-tokens.mjs empty-answer.mjs server.mjs ./
+     max-tokens.mjs empty-answer.mjs user-messages.mjs server.mjs ./
 
 USER node
 
