@@ -11,7 +11,7 @@ import {
 import { Ambient } from "@/components/marketing/ambient";
 import { MagicCard } from "@/components/ui/magicui/magic-card";
 import { METERING_PROOF } from "@/components/marketing/pricing-proof";
-import { FEATURED_PLAN, PLAN_FACTS } from "@/lib/pricing/facts";
+import { FEATURED_PLAN, PLAN_FACTS, TRIAL_LABEL } from "@/lib/pricing/facts";
 import { TIERS } from "@/components/docs/docs-data";
 
 /**
@@ -157,7 +157,7 @@ export function WhatYouGet({ className }: { className?: string }) {
               </p>
               <p className="mt-1 max-w-[52ch] text-sm leading-relaxed text-mkt-muted">
                 {featured.poolLabel}, {featured.maxKeys} keys, fast through
-                frontier with retrieval. The trial needs no card.
+                frontier with retrieval. {TRIAL_LABEL}.
               </p>
             </div>
           </div>

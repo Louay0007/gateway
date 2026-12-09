@@ -83,7 +83,7 @@ export function PricingProof() {
               <span className="font-medium tabular-nums text-foreground">
                 {entry.name} at {Math.round(entry.priceTndMillimes / 1000)} DT
               </span>{" "}
-              a month, and the trial needs no card at all.
+              a month, and the trial — 3 days, no card — starts the moment you sign up.
             </p>
           </div>
 
