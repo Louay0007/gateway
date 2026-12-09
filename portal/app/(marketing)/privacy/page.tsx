@@ -29,7 +29,7 @@ export default function PrivacyPage() {
                 We collect the minimum data needed to operate an API gateway: your email address
                 and password hash for authentication, organisation name for billing, API key
                 metadata (alias, model access, budget ceiling), and request-level usage records
-                (model, token counts, cost) so spend ceilings can be enforced in real time.
+                (model, token counts, cost) so your prompt allowance can be counted and your usage reported.
               </p>
               <p className="mt-3">
                 We do not store the prompts or completions that pass through the gateway. Request
@@ -41,7 +41,7 @@ export default function PrivacyPage() {
             <Section title="2. How we use it">
               <ul className="list-disc space-y-2 pl-5">
                 <li>Authenticate you and scope keys to your organisation.</li>
-                <li>Enforce spend ceilings at the gateway before requests reach the upstream.</li>
+                <li>Enforce your monthly prompt allowance at the gateway before requests reach the upstream.</li>
                 <li>Generate usage reports and invoices for card and transfer payments.</li>
                 <li>Send transactional email (verification, password reset, payment receipt).</li>
               </ul>

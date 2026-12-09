@@ -186,7 +186,17 @@ const Navbar = ({
           className="border-b border-[#14242f]/10 bg-[#fff5e8] text-[#14242f]"
           xColor="#14242f"
         >
-          Official Zaino AI Cli is here !!!
+          {/* Copy, not an advert shout: proper caps, one sentence, and a
+              route to the thing it announces. It used to read "Official
+              Zaino AI Cli is here !!!" with no link at all — announcing a
+              product the reader had no way to reach, and reading as a draft
+              somebody forgot to finish. */}
+          <a
+            href="/download"
+            className="underline-offset-4 hover:underline"
+          >
+            The Zaino CLI and VS Code extension are available
+          </a>
         </Banner>
       ) : null}
       <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-4 py-4 lg:px-8 xl:px-16">

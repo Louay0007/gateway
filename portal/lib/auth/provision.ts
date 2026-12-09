@@ -30,6 +30,7 @@ import { createTeam } from '@/lib/litellm/client';
 import { CUT_BUDGET } from '@/lib/entitlements/policy';
 import { slugCandidates, slugify } from '@/lib/org/slug';
 import { log } from '@/lib/log';
+import { startSignupTrial } from '@/lib/trial/auto-start';
 
 // Re-exported so callers importing from provision keep working.
 export { slugify, slugCandidates } from '@/lib/org/slug';
@@ -158,8 +159,18 @@ export async function ensurePersonalOrg(userId: string): Promise<{
     log.error('provision: LiteLLM team creation failed', { organizationId: created.id, error: teamError });
   }
 
-  // No subscription, no entitlement, no sync: the account sits at the
-  // paywall until lib/billing activates a plan, which owns that push.
+  // Start the free trial the marketing page promises.
+  //
+  // ONLY on the `created` path: an existing member has already been here, and
+  // a trial must never overwrite a subscription they bought. The call is
+  // idempotent and swallows its own failures, so a trial misconfiguration
+  // leaves the account at the paywall rather than breaking sign-up.
+  //
+  // This replaces the old behaviour of leaving a brand-new account with no
+  // subscription at all — which meant a visitor who read "3-day trial, no
+  // card" landed on "Choose a plan", and the only route to the trial was a
+  // promo code published on no page.
+  await startSignupTrial(created.id);
 
   return { organizationId: created.id, created: true, liteLLMTeamError: teamError };
 }

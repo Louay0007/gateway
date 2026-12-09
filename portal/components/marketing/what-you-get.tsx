@@ -156,8 +156,8 @@ export function WhatYouGet({ className }: { className?: string }) {
                 Most buyers land on {featured.name}
               </p>
               <p className="mt-1 max-w-[52ch] text-sm leading-relaxed text-mkt-muted">
-                {featured.poolLabel} shared tokens, {featured.maxKeys} keys and
-                all four aliases. The trial needs no card.
+                {featured.poolLabel}, {featured.maxKeys} keys, fast through
+                frontier with retrieval. The trial needs no card.
               </p>
             </div>
           </div>
@@ -165,14 +165,19 @@ export function WhatYouGet({ className }: { className?: string }) {
             href="/pricing"
             className="inline-flex h-10 shrink-0 items-center gap-1.5 self-start rounded-xl bg-mkt-accent px-4 text-sm font-medium text-mkt-accent-ink transition-opacity hover:opacity-90 sm:self-auto"
           >
-            Compare the five plans
+            Compare the plans
             <ArrowRight aria-hidden className="size-3.5" />
           </Link>
         </div>
 
+        {/* The trade-off is real but it is only about Fable and the prompt
+            count — Pro reaches three of the four aliases, Max adds fable. The
+            old line asked "calling all four?" as if the choice were a
+            config exercise; this says what the choice actually costs. */}
         <p className="mt-4 text-xs leading-relaxed text-mkt-muted">
-          Calling all four aliases? {TIERS.map((t) => t.alias).join(", ")} —
-          every plan spends one pool across whichever it unlocks.
+          {TIERS.map((t) => t.alias).join(", ")} — Pro reaches the first three,
+          Zaino Max adds fable. Every prompt you send draws on one allowance,
+          whichever alias you send it to.
         </p>
       </div>
     </section>

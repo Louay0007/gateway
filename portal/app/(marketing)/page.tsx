@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   // otherwise append "| Zaino AI" to a title that already ends with it.
   title: { absolute: 'Zaino AI — One API for Every Model' },
   description:
-    'OpenAI- and Anthropic-compatible endpoints with spend ceilings, instant keys, and card or transfer payment.',
+    'OpenAI- and Anthropic-compatible endpoints, one monthly prompt allowance, instant keys, and card or transfer payment.',
   alternates: { canonical: "/" },
 };
 
@@ -112,7 +112,13 @@ export default function LandingPage() {
                   <Ambient />
                   <div className="mx-auto max-w-7xl">
                     <p className="mx-auto max-w-md text-center text-sm text-mkt-faint">
-                      Trusted by people shipping with models from
+                      {/* Not "trusted by": these are the vendors the stack is
+                          BUILT ON (and the model vendors this gateway speaks
+                          to), not customers who endorse it. The old line read
+                          as social proof that the logos cannot support — a
+                          claim about other companies' endorsement is not one
+                          to make loosely on a public front page. */}
+                      Speaks the same protocols as
                     </p>
                     <div className="mt-6">
                       <LogoCloud logos={logos} />

@@ -41,12 +41,12 @@ export const FAQ_ITEMS: FaqItem[] = [
   {
     question: 'Which models are available?',
     answer:
-      'Availability depends on your plan. Starter covers fast and smart. Pro adds frontier and fable, plus more API keys. Every model you are entitled to is served at full capability — no throttled variant, no smaller context window.',
+      'Zaino Pro reaches fast, smart and frontier, with embeddings and rerank. Zaino Max adds fable — the long-horizon agent model — on the same key. What the plan changes is which models it unlocks and how many prompts you get; every model you are entitled to is served at full capability, with no throttled variant and no smaller context window.',
   },
   {
     question: 'Can I switch plans or cancel anytime?',
     answer:
-      'Absolutely. You can upgrade, downgrade, or cancel your subscription at any time from your dashboard. Upgrades take effect immediately with prorated billing. Downgrades and cancellations apply at the end of your current billing cycle. There are no lock-in contracts or hidden fees.',
+      'Yes. You can change plan or cancel at any time from your dashboard, with no lock-in contract and no hidden fee. A plan change takes effect immediately for your limits; the price is settled on your next renewal, so we never issue a surprise mid-month charge. Cancelling at the end of a period leaves your access running until that period ends.',
   },
   {
     question: 'Is my data secure and private?',

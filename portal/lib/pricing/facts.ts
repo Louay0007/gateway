@@ -15,6 +15,20 @@
 
 import { DECEMBER_PROMO, promoActive, promoPriceMillimes } from "@/lib/billing/promo";
 
+/**
+ * The free-trial length, in days — and the ONE place a page may quote it.
+ *
+ * It must match `plans.trial_days` for the trial row (0061 sets 3). It used to
+ * be written by hand on three surfaces and two of them said SEVEN: the pricing
+ * cards promised a week the product does not grant. A trial length is a
+ * commercial promise, so the number lives with the other catalog facts and
+ * every page reads it from here.
+ */
+export const TRIAL_DAYS = 3;
+
+/** "3-day trial, no card" — the phrase every surface prints. */
+export const TRIAL_LABEL = `${TRIAL_DAYS}-day trial, no card`;
+
 /** Every plan a customer can buy. The hidden trial plan is not one. */
 export const PLAN_CODES = ["pro", "max", "enterprise"] as const;
 export type PlanCode = (typeof PLAN_CODES)[number];
@@ -331,8 +345,8 @@ export const COMPARISON: {
       {
         label: "Trial",
         values: {
-          pro: "7 days, no card",
-          max: "7 days, no card",
+          pro: TRIAL_LABEL,
+          max: TRIAL_LABEL,
           enterprise: "By arrangement"
         },
       },

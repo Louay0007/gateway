@@ -6,7 +6,7 @@ import ZainoFooter from "@/components/marketing/zaino-footer";
 export const metadata: Metadata = {
   title: "Terms of Service",
   description:
-    "The agreement between you and Zaino AI covering API access, spend ceilings, acceptable use, and card payments.",
+    "The agreement between you and Zaino AI covering API access, prompt allowances, acceptable use, and card payments.",
   alternates: { canonical: "/terms" },
 };
 
@@ -27,7 +27,7 @@ export default function TermsPage() {
             <Section title="1. The service">
               <p>
                 Zaino AI provides an OpenAI- and Anthropic-compatible API gateway that routes
-                requests to upstream model providers, enforces per-key spend ceilings, and bills
+                requests to upstream model providers, enforces your monthly prompt allowance, and bills
                 usage monthly. The gateway is not a model provider; upstream availability,
                 latency, and output quality depend on third parties.
               </p>
@@ -61,7 +61,7 @@ export default function TermsPage() {
                 <li>Violate any applicable law or regulation.</li>
                 <li>Generate content that is illegal, abusive, or deceptive.</li>
                 <li>Resell or sublicense API access without written agreement.</li>
-                <li>Reverse-engineer the gateway or attempt to bypass spend ceilings.</li>
+                <li>Reverse-engineer the gateway or attempt to bypass your prompt allowance.</li>
                 <li>Interfere with the service's operation or other users' access.</li>
               </ul>
               <p className="mt-3">
