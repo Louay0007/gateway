@@ -48,7 +48,7 @@ export function structuredDataGraph(): Record<string, unknown> {
         url: SITE_URL,
         logo: `${SITE_URL}/icon.png`,
         description:
-          'Zaino AI is an LLM gateway offering one OpenAI- and Anthropic-compatible API for every model, with usage-based token limits and D17 payment for Tunisia.',
+          'Zaino AI is an LLM gateway offering one OpenAI- and Anthropic-compatible API for every model, with usage-based token limits and card or transfer payment.',
         sameAs: [],
       },
       {

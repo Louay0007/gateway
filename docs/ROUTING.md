@@ -119,7 +119,7 @@ Gate cookie is pre-auth only; every page and route re-checks a staff row.
 | `/device` | the desktop app opens `verification_url` in the system browser |
 | `/share/[token]` | a shared transcript link |
 | `/billing/confirm` | the dev-payment provider's return URL |
-| `/checkout/d17/[subscriptionId]` | the D17 checkout redirect |
+| `/checkout/d17/[subscriptionId]` | the retained manual rail — staff/deployment use, no customer link |
 
 These correctly have no inbound link from the product, and that is not a dead
 route. A reachability audit must whitelist them.

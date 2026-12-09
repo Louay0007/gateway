@@ -7,10 +7,15 @@ import { isInferenceAlias } from "@/lib/pricing/alias-names";
 /**
  * The quota meter and the exhausted banner.
  *
- * Tokens are the only quota (migration 0023). Under one shared pool (0039)
- * there is exactly ONE bar — the per-alias `QuotaMeter`/`QuotaMeters` pair
- * was deleted here because nothing called it and it described a split that
- * no longer exists.
+ * PROMPTS ARE THE ONLY QUOTA (0061). A plan sells a number of human
+ * messages, and that count is the one thing that withdraws access. The
+ * token pool and the Tunis-day cap this component used to draw are retired:
+ * they no longer stop anybody, so a bar labelled "tokens, 40% used" with an
+ * "Out of tokens" state would describe a limit the customer cannot reach —
+ * the most confusing thing a quota display can do.
+ *
+ * Tokens are still SHOWN, as the usage figure a developer checks to see what
+ * their month is costing. Labeled as spend, never as a remaining allowance.
  *
  * Tones come from `lib/dashboard/quota-tone.ts`, the same module the status
  * strip reads, so the colour of this bar and the sentence at the top of the
@@ -22,42 +27,53 @@ export function tokensCompact(value: number): string {
   return compact(value);
 }
 
+/** Prompt formatter: 1000 → "1,000" (prompts are small, never abbreviated). */
+export function promptsFormat(value: number): string {
+  return new Intl.NumberFormat('en-US').format(value);
+}
+
 /**
- * QuotaPoolMeter — ONE bar for the plan's shared allowance (0039).
+ * QuotaPoolMeter — ONE bar for the plan's monthly prompt allowance.
  *
- * Replaces the per-alias meters. Under a shared pool the per-alias figures
- * described a split that no longer binds: a customer with 3M "left on
- * smart" and 0 "left on fast" was being told the product was broken, when
- * in truth the pool simply had 3M in it. `poolTokens === null` means the
- * plan has no budget and the bar is not drawn.
+ * `promptLimit === null` means this row has no prompt wall (a pinned
+ * pre-0061 subscription, or a tier sold without a prompt count) and the bar
+ * is not drawn — the customer sees their usage and is told it is unlimited
+ * rather than being given a denominator we invented.
+ *
+ * The token figures in the props are deliberately still accepted but no
+ * longer drive the bar: they are what the plan's pool was worth and what has
+ * been spent, shown as a line of text beneath.
  */
 export function QuotaPoolMeter({
+  promptLimit,
+  promptsUsed,
   poolTokens,
   poolUsedTokens,
   entitled,
-  dailyCap,
-  dailyUsed,
   className,
 }: {
-  /** Total shared allowance, raw tokens. Null = unlimited. */
+  /** The plan's monthly prompt allowance. Null = no prompt wall. */
+  promptLimit: number | null | undefined;
+  /** Prompts used this period, counted DISTINCT on prompt id. */
+  promptsUsed: number | null | undefined;
+  /** The plan's token pool, for the spend line. Reporting only. */
   poolTokens: number | null | undefined;
   poolUsedTokens: number;
-  /** Shown as text so the customer knows what the pool may be spent on. */
+  /** Shown as text so the customer knows what the allowance may be spent on. */
   entitled?: string[];
-  /** Daily cap and today's spend (0043). Null cap = no daily limit. */
-  dailyCap?: number | null;
-  dailyUsed?: number;
   className?: string;
 }) {
-  const unlimited = typeof poolTokens !== 'number' || !Number.isFinite(poolTokens) || poolTokens <= 0;
-  const used = Math.max(0, poolUsedTokens ?? 0);
-  const limit = unlimited ? 0 : poolTokens;
+  const unlimited =
+    typeof promptLimit !== 'number' || !Number.isFinite(promptLimit) || promptLimit <= 0;
+  const used = Math.max(0, promptsUsed ?? 0);
+  const limit = unlimited ? 0 : promptLimit;
   // Tone comes from the shared module, so this bar and the status strip at
   // the top of the page cannot disagree about what "almost out" means.
-  const state = quotaTone(used, poolTokens);
-  const percent = quotaPercent(used, poolTokens);
+  const state = quotaTone(used, promptLimit);
+  const percent = quotaPercent(used, promptLimit);
   const exhausted = state === 'blocked';
   const remaining = unlimited ? 0 : Math.max(0, limit - used);
+  const tokensSpent = Math.max(0, poolUsedTokens ?? 0);
 
   const tone =
     state === 'blocked' || state === 'warning'
@@ -70,39 +86,39 @@ export function QuotaPoolMeter({
     <div className={cn("grid gap-2", className)}>
       <div className="flex items-center justify-between gap-2 text-sm">
         <span className="flex items-center gap-2 font-medium">
-          Tokens
+          Prompts
           {exhausted ? (
             <span className="inline-flex items-center rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">
-              Out of tokens
+              Out of prompts
             </span>
           ) : null}
         </span>
         <span className="text-xs text-muted-foreground tabular-nums">
           {unlimited ? (
-            <>Unlimited</>
+            <>{promptsFormat(used)} used · no limit</>
           ) : (
-            <>{tokensCompact(remaining)} / {tokensCompact(limit)} tokens left</>
+            <>{promptsFormat(remaining)} of {promptsFormat(limit)} left</>
           )}
         </span>
       </div>
       {unlimited ? null : (
         <Progress
           value={exhausted ? 100 : percent}
-          aria-label={`Shared token pool: ${exhausted ? 100 : percent}% of ${limit} used${exhausted ? ' (exhausted)' : ''}`}
+          aria-label={`Monthly prompts: ${exhausted ? 100 : percent}% of ${limit} used${exhausted ? ' (allowance spent)' : ''}`}
           size="sm"
           className={cn("w-full", tone)}
         />
       )}
-      {/* The daily cap is invisible until it stops you, which reads as a
-          broken product. State the number up front, and how much of today
-          is already gone. */}
-      {dailyCap && dailyCap > 0 ? (
-        <p className="text-xs text-muted-foreground" aria-live="polite">
-          {tokensCompact(Math.max(0, dailyCap - (dailyUsed ?? 0)))} of{" "}
-          {tokensCompact(dailyCap)} left today — the monthly pool refills this
-          daily limit at midnight.
-        </p>
-      ) : null}
+      {/* Tokens, as SPEND rather than as an allowance. This is the figure a
+          developer checks to see what the month is costing; it never walls
+          them, so it is a sentence with no bar and no threshold, and it
+          cannot be mistaken for something to run out of. */}
+      <p className="text-xs text-muted-foreground tabular-nums" aria-live="polite">
+        {tokensCompact(tokensSpent)}
+        {typeof poolTokens === 'number' && poolTokens > 0
+          ? <> tokens this period · plan allows {tokensCompact(poolTokens)}; overage does not block you</>
+          : <> tokens this period</>}
+      </p>
       {(() => {
         // `embed`/`rerank` draw the same pool but are not chat choices. Listing
         // them here would suggest a chat turn can be sent to `embed`, which
@@ -128,29 +144,31 @@ export function QuotaPoolMeter({
 }
 
 /**
- * Exhausted-quota banner — `Out of tokens for this period — resets <end>`.
+ * Exhausted-quota banner — `Out of prompts for this period — resets <end>`.
  *
- * 0039: ONE POOL, so this is a plan-level banner. It used to name each
- * exhausted alias, which was honest under per-alias caps and became wrong
- * the moment the allowance was shared: there is no "fast pool" to be out
- * of. Driven by the resolved pool numbers so it cannot disagree with the
- * gateway wall.
+ * A plan-level banner, and it fires on ONE condition now: the monthly prompt
+ * allowance is spent. It used to fire on the token pool, which no longer
+ * withdraws access — a banner there would tell a customer they are blocked
+ * while the gateway happily answers them.
+ *
+ * Driven by the same numbers the wall reads (`promptsUsed`/`promptLimit`)
+ * so the sentence and the 403 cannot disagree.
  */
 export function QuotaExhaustedBanner({
-  poolTokens,
-  poolUsedTokens,
+  promptLimit,
+  promptsUsed,
   resetDate,
   className,
 }: {
-  poolTokens?: number | null;
-  poolUsedTokens?: number;
+  promptLimit?: number | null;
+  promptsUsed?: number | null;
   resetDate?: string | null;
   className?: string;
 }) {
-  if (typeof poolTokens !== 'number' || !Number.isFinite(poolTokens) || poolTokens <= 0) {
+  if (typeof promptLimit !== 'number' || !Number.isFinite(promptLimit) || promptLimit <= 0) {
     return null;
   }
-  if ((poolUsedTokens ?? 0) < poolTokens) return null;
+  if ((promptsUsed ?? 0) < promptLimit) return null;
   // Budgets are monthly, so the reset is the period end — never a midnight.
   // Saying "tomorrow" sends the customer to bed for nothing.
   return (
@@ -161,7 +179,7 @@ export function QuotaExhaustedBanner({
         className,
       )}
     >
-      <span className="font-medium">Out of tokens for this period</span>
+      <span className="font-medium">Out of prompts for this period</span>
       <span className="text-muted-foreground">
         {resetDate
           ? `— resets ${new Date(resetDate).toLocaleDateString('en-US', {
@@ -172,7 +190,7 @@ export function QuotaExhaustedBanner({
           : '— upgrade for more or wait for renewal.'}
       </span>
       <span className="inline-flex items-center rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">
-        {tokensCompact(poolTokens)} used
+        {promptsFormat(promptLimit)} prompts used
       </span>
     </div>
   );

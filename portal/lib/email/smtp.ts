@@ -1,11 +1,11 @@
 /**
- * SMTP transport — Gmail (or any SMTP) via nodemailer.
+ * SMTP transport — any SMTP server via nodemailer.
  *
  * Env vars:
- *   SMTP_HOST  — smtp.gmail.com
+ *   SMTP_HOST  — the mail server, e.g. mail.privateemail.com
  *   SMTP_PORT  — 587 (STARTTLS) or 465 (implicit TLS)
- *   SMTP_USER  — full Gmail address
- *   SMTP_PASS  — App Password (16-char, spaces stripped)
+ *   SMTP_USER  — the full mailbox address, currently team@zaino-ai.com
+ *   SMTP_PASS  — the mailbox password (spaces stripped)
  *   SMTP_SECURE — "true" for port 465 implicit TLS; default false (STARTTLS on 587)
  *
  * Failure policy: throws on any SMTP error. Callers decide what that means.

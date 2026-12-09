@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Mail, MessageCircle, Phone } from "lucide-react";
+import { Mail, Phone } from "lucide-react";
+import { WhatsAppIcon } from "@/assets/icons/whatsapp";
 
 import SiteNav from "@/components/marketing/site-nav";
 import ZainoFooter from "@/components/marketing/zaino-footer";
 import { Button } from "@/components/ui/button";
+import { WHATSAPP_DISPLAY, WHATSAPP_NUMBER, whatsappLink } from "@/lib/whatsapp";
 
 export const metadata: Metadata = {
   title: "Contact",
@@ -28,22 +30,22 @@ const CHANNELS = [
   {
     icon: Mail,
     label: "Email",
-    value: "contact.zaino.ai@gmail.com",
-    href: "mailto:contact.zaino.ai@gmail.com",
+    value: "team@zaino-ai.com",
+    href: "mailto:team@zaino-ai.com",
     note: "Best for billing questions, invoices and anything with an attachment. Usually answered the same day.",
   },
   {
-    icon: MessageCircle,
+    icon: WhatsAppIcon,
     label: "WhatsApp",
-    value: "+216 56 794 578",
-    href: "https://wa.me/21656794578",
+    value: WHATSAPP_DISPLAY,
+    href: whatsappLink(),
     note: "Fastest for a quick technical question. Mon–Sat, Tunis time.",
   },
   {
     icon: Phone,
     label: "Phone",
-    value: "+216 56 794 578",
-    href: "tel:+21656794578",
+    value: WHATSAPP_DISPLAY,
+    href: `tel:+${WHATSAPP_NUMBER}`,
     note: "Use it if a payment is stuck. A human answers, not a menu.",
   },
 ] as const;
@@ -101,10 +103,10 @@ export default function ContactPage() {
               <ul className="mt-3 grid gap-2 text-sm leading-relaxed text-muted-foreground">
                 <li>
                   <strong className="font-medium text-foreground">
-                    Payment is D17 or card.
+                    Payment is card or transfer.
                   </strong>{" "}
-                  Dinar transfers settle by hand, usually within hours. Card
-                  checkout is instant.
+                  Card checkout is instant. A transfer is agreed here and
+                  activated by hand, usually within hours.
                 </li>
                 <li>
                   <strong className="font-medium text-foreground">
@@ -114,7 +116,7 @@ export default function ContactPage() {
                   <Link href="/dashboard/usage" className="underline underline-offset-4">
                     usage page
                   </Link>{" "}
-                  first — a spent token pool pauses every model on the plan.
+                  first — a spent prompt allowance pauses every model on the plan.
                 </li>
               </ul>
             </div>

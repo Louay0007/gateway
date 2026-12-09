@@ -148,7 +148,7 @@ export default function AnimatedBeamSection({ className }: { className?: string 
             className="text-base sm:text-lg text-mkt-muted leading-relaxed"
           />
           <TextReveal
-            text="Zaino gives you a shared token pool and no per-minute throttling — so a heavy hour costs you an hour, not a day. Just code."
+            text="Zaino gives you a monthly prompt allowance and no daily throttling — so a heavy day costs you nothing extra. Just code."
             mode="word"
             as="p"
             delay={0.8}

@@ -269,10 +269,13 @@ export const COMPARISON: {
     group: "Account",
     rows: [
       {
+        // Pinned to the catalog by `tests/pricing-facts.test.ts`. These read
+        // 15/30 for months while the cards said 5/10 — the one number a buyer
+        // compares down the page, disagreeing with itself.
         label: "API keys",
         values: {
-          pro: "15",
-          max: "30",
+          pro: "5",
+          max: "10",
           enterprise: "100"
         },
       },
@@ -298,22 +301,31 @@ export const COMPARISON: {
     group: "Payment",
     rows: [
       {
-        label: "D17 transfer (Tunisia)",
-        values: {
-          pro: "Yes",
-          max: "Yes",
-          enterprise: "Yes"
-        },
-      },
-      {
-        // Honest, not aspirational: only plans with a `provider_price_id` have
-        // a card product in the processor. A "Yes" here is a checkout button
-        // that fails, which is worse than a dash.
+        // Honest, not aspirational: only plans with a `provider_price_id`
+        // have a product in the processor, and a "Yes" without one is a
+        // checkout button that 500s. Both paid plans carry one (0063);
+        // Enterprise is quoted, so it is invoiced rather than charged.
+        //
+        // Enterprise's cell says so in words. It used to be "—", which the
+        // table renders as an empty cell in this group's context and read as
+        // "no way to pay" rather than "invoiced".
         label: "Card",
         values: {
           pro: "Yes",
           max: "Yes",
-          enterprise: "—"
+          enterprise: "Invoiced"
+        },
+      },
+      {
+        // The route for a buyer whose card will not clear abroad — the
+        // reason the manual rail existed. The plan and the amount are agreed
+        // in the conversation, and staff activate it by hand, so no plan can
+        // promise or refuse it on its own.
+        label: "Transfer or invoice",
+        values: {
+          pro: "By arrangement",
+          max: "By arrangement",
+          enterprise: "Yes"
         },
       },
       {
@@ -348,7 +360,7 @@ export const PRICING_FAQ: { q: string; a: string }[] = [
   },
   {
     q: "What happens when I run out?",
-    a: "Every model on the plan pauses until the period ends. There is no per-model ceiling to hit first, and the dashboard shows how many prompts are left and when they reset. An upgrade takes effect immediately.",
+    a: "Prompts are the only limit. When your month's prompts are spent, every model on the plan pauses until the period ends — there is no separate token or daily ceiling to hit first, and a long tool loop cannot spend your month faster than the messages you actually send. The dashboard shows how many prompts are left and when they reset. An upgrade takes effect immediately.",
   },
   {
     q: "What is the difference between Zaino Pro and Zaino Max?",
@@ -360,15 +372,15 @@ export const PRICING_FAQ: { q: string; a: string }[] = [
   },
   {
     q: "Which plan should I pick?",
-    a: "One developer on Fast and Smart: Solo at 39 DT, or Starter at 50 DT for more prompts and an extra key. Frontier with retrieval: Zaino Pro at 40 DT. Every model including Fable, or a team on one invoice: Zaino Max at 70 DT. Contract, invoice and a named contact: Enterprise.",
+    a: "Frontier with retrieval, at 500 prompts: Zaino Pro at 40 DT. Every model including Fable, plus more keys: Zaino Max at 70 DT. Contract, invoice and a named contact: Enterprise, which is quoted rather than listed.",
   },
   {
     q: "How do I pay from Tunisia?",
-    a: "A D17 transfer at any La Poste counter, verified by a person — usually within hours. Prices in dinars are shown alongside the dollar price, and neither is derived from a floating rate at checkout.",
+    a: "By card at checkout, in dollars, through Dodo. Prices in dinars are shown alongside the dollar price, and neither is derived from a floating rate. If your card will not clear a foreign charge — common enough in Tunisia that it should not be a hidden problem — write to us on WhatsApp and we will take a transfer and activate the plan by hand.",
   },
   {
     q: "Can I pay by card on every plan?",
-    a: "Card checkout is live for Starter, Zaino Pro and Zaino Max. Solo and Enterprise are sold on the D17 rail for now — write to us and we will send a card link or a bank invoice by hand rather than leave a button that fails.",
+    a: "Yes, on Zaino Pro and Zaino Max. Enterprise is invoiced, not charged: a contract sets its price, so there is no button to press. If you need an invoice or a transfer instead of a card, that is a conversation rather than a form.",
   },
   {
     q: "Do you offer annual billing or a company invoice?",

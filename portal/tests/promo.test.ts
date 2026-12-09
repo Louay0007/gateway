@@ -1,15 +1,20 @@
 /**
  * Seasonal promotion tests — the money arithmetic before money moves.
  *
- * The December sale is applied in exactly two places: the customer-facing plan
- * summary (display) and `beginCheckout` (the payment row). Both derive from
- * the same helpers, so this file pins the arithmetic and the window boundaries
- * so a display price can never drift from a charged price.
+ * The December sale reaches the customer through THREE paths and all of them
+ * have to agree:
  *
- * THE DINAR SIDE IS THE ONE THAT MATTERS. A Tunisian customer reads
- * `price_tnd_millimes`, so a percentage that only touches `price_cents` is a
- * discount nobody sees — and after conversion it can be a price INCREASE, which
- * is what the Halloween-era code did.
+ *   1. the plan summary (`promoView`) — what every page PRINTS;
+ *   2. the checkout session (`providerDiscountCode`) — what Dodo CHARGES,
+ *      which is the product's own price less the discount code, not a number
+ *      we compute;
+ *   3. the manual payment row (`promoPriceMillimes`) — what a staff-approved
+ *      transfer asks for.
+ *
+ * THE DINAR SIDE IS THE ONE THAT MATTERS to a Tunisian buyer. A percentage
+ * that only touches `price_cents` is a discount nobody sees — and after
+ * conversion it can be a price INCREASE, which is what the Halloween-era code
+ * did.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -19,6 +24,7 @@ import {
   promoPriceCents,
   promoPriceMillimes,
   promoView,
+  providerDiscountCode,
 } from '@/lib/billing/promo';
 import { summarizePlan } from '@/lib/billing/state';
 
@@ -157,7 +163,7 @@ describe('summarizePlan — promo projection', () => {
 
 
 describe('the checkout charge matches the card', () => {
-  it('a D17 transfer asks for the DISCOUNTED dinar amount', () => {
+  it('a manual payment asks for the DISCOUNTED dinar amount', () => {
     // The whole point: what the card says and what the payment row asks for
     // must be the same number. Before this, the promo discounted USD cents
     // and converted, so Max asked for 72 DT while its card said 56.
@@ -165,9 +171,42 @@ describe('the checkout charge matches the card', () => {
     const max = promoView(2900, INSIDE, DECEMBER_PROMO, 70_000);
     expect(pro?.priceMillimes).toBe(32_000);
     expect(max?.priceMillimes).toBe(56_000);
-    // The dinar ask is what `d17.begin` writes into the payment row.
+    // The dinar ask is what the payment row records.
     expect(pro?.priceMillimes).toBeLessThan(40_000);
     expect(max?.priceMillimes).toBeLessThan(70_000);
+  });
+});
+
+/**
+ * The card rail's side of the same sale.
+ *
+ * Dodo charges the PRODUCT's price, so a sale that is only computed here never
+ * reaches the customer's card. The code sent at session creation is what makes
+ * the printed price true — and the two must switch off at the same instant, or
+ * a buyer sees "−20%" and is charged full price.
+ */
+describe('the card rail gets the same sale', () => {
+  it('attaches the provider code inside the window and nothing outside it', () => {
+    expect(providerDiscountCode(INSIDE)).toBe('ZAINO-DEC20');
+    // An expired code makes the whole Dodo session fail, so it must never be
+    // sent once the window closes.
+    expect(providerDiscountCode(BEFORE)).toBeNull();
+    expect(providerDiscountCode(AT_END)).toBeNull();
+  });
+
+  it('sends the code only when the percentage and the window agree', () => {
+    // A promo with a provider code but no percentage (or the reverse) would
+    // charge a different amount on each rail.
+    expect(promoActive(INSIDE) === (providerDiscountCode(INSIDE) !== null)).toBe(true);
+    expect(DECEMBER_PROMO.percentOff).toBeGreaterThan(0);
+    expect(promoView(1600, INSIDE)?.providerCode).toBe(DECEMBER_PROMO.providerCode);
+  });
+
+  it('quotes the discounted dollar price the card will actually take', () => {
+    // 20% off $16 / $29, which is what the Dodo code charges on the first
+    // cycle. Rounded here exactly as `promoPriceCents` does.
+    expect(promoView(1600, INSIDE)?.priceCents).toBe(1280);
+    expect(promoView(2900, INSIDE)?.priceCents).toBe(2320);
   });
 
   it('outside the window the charge is the list price again', () => {

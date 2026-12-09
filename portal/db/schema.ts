@@ -230,25 +230,14 @@ export const plans = pgTable('plans', {
    * subscription are expressed, so it is never read as zero.
    */
   promptLimits:          jsonb('prompt_limits').notNull().default({}),
-  /**
-   * Blended tokens per Tunis day (0043). NULL or 0 = no daily cap.
-   *
-   * DEPRECATED by 0061 and dropped by 0062. Still declared because the deploy
-   * runs migrations before it rebuilds: the image that lands WITH 0061 must
-   * not select a column 0062 has not dropped yet, and drizzle selects every
-   * column this file declares. 0062's commit deletes this line.
-   */
-  dailyTokenCap:         bigint('daily_token_cap', { mode: 'number' }),
-  /** Display-only cadence marker (0025). Dropped alongside the cap in 0062. */
-  quotaCadence:          text('quota_cadence').notNull().default('monthly'),
-  /**
-   * Blended tokens per Tunis day (0043). NULL or 0 = no daily cap.
-   *
-   * The monthly pool remains the ceiling; this bounds how fast it can be
-   * spent, so a runaway loop costs one day of margin instead of one month
-   * and the customer is not cut off for the rest of the period.
-   */
-  /** Display/documentation marker: 'monthly' since 0038. Enforcement reads subscriptions.daily_quota. */
+  // `daily_token_cap` and `quota_cadence` are NOT declared here any more.
+  //
+  // Drizzle selects every column this file declares, by name, in every
+  // `db.query.plans.*` — so declaring a column the database no longer has is
+  // a 42703 on the checkout, approval and entitlement paths. Neither column
+  // has been enforced since the prompt allowance became the only quota; the
+  // drop itself is parked in `migrations-pending/0062` and ships one deploy
+  // after the code that stopped reading them.
   createdAt:             timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt:             timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });

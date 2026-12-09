@@ -31,6 +31,17 @@ interface PlanCardProps {
   /** Label for the recommended badge, resolved by the caller's i18n. */
   recommendedLabel?: string;
   onChoose: () => void;
+  /**
+   * The CTA is a LINK rather than a checkout action, and this is its target.
+   *
+   * A quoted plan has no price and no product, so pressing "Choose" could only
+   * fail — Enterprise used to reach checkout and get a 500, or a D17 row for
+   * 0.000 DT. Rendering the same card with a link that opens the conversation
+   * is the honest form of the same button.
+   */
+  ctaHref?: string;
+  /** Opens `ctaHref` in a new tab (the WhatsApp conversation). */
+  ctaExternal?: boolean;
   disabled?: boolean;
 }
 
@@ -47,6 +58,8 @@ export function PlanCard({
   ctaLabel,
   recommendedLabel = 'Recommended',
   onChoose,
+  ctaHref,
+  ctaExternal = false,
   disabled = false,
 }: PlanCardProps) {
   return (
@@ -103,6 +116,20 @@ export function PlanCard({
           {isCurrent ? (
             <Button variant="outline" className="w-full" disabled>
               Current plan
+            </Button>
+          ) : ctaHref ? (
+            <Button
+              variant={isRecommended ? 'default' : 'outline'}
+              className="w-full"
+              nativeButton={false}
+              render={
+                <a
+                  href={ctaHref}
+                  {...(ctaExternal ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                />
+              }
+            >
+              {ctaLabel}
             </Button>
           ) : (
             <Button

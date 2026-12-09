@@ -71,7 +71,7 @@ export default function RootError({
         <p className="mt-8 text-sm text-muted-foreground">
           Still stuck?{" "}
           <a
-            href="mailto:contact.zaino.ai@gmail.com"
+            href="mailto:team@zaino-ai.com"
             className="font-medium text-foreground underline underline-offset-4"
           >
             Tell us the reference

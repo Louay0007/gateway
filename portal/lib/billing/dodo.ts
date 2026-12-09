@@ -29,6 +29,7 @@ import { and, eq } from 'drizzle-orm';
 import { db } from '@/db';
 import { organizationMembers, plans, users } from '@/db/schema';
 import { log } from '@/lib/log';
+import { providerDiscountCode } from './promo';
 import type {
   BeginCheckoutInput,
   BillingProvider,
@@ -238,6 +239,23 @@ export const dodoBillingProvider: BillingProvider = {
     // quantity is 1: a plan is sold to an organisation, not per person.
     // 0044 retired the per-seat quantity this used to carry, because no
     // code path could ever spend a second seat.
+    //
+    // THE SALE. A seasonal promotion is a Dodo discount code, not a price we
+    // compute: the product's own price is what gets charged, so a discount
+    // that never reaches the processor is a full-price charge under a
+    // discounted headline. The code carries its own expiry and a
+    // single-cycle limit at Dodo, so this only has to attach it while the
+    // window is open — sending an expired code fails the whole session with
+    // "Discount code '…' doesn't exist".
+    const discountCode = providerDiscountCode();
+    if (discountCode) {
+      log.info('dodo: promotion applied', {
+        code: discountCode,
+        plan: plan.code,
+        listPriceCents: plan.priceCents,
+      });
+    }
+
     const res = await dodoFetch('/checkouts', {
       method: 'POST',
       body: JSON.stringify({
@@ -245,6 +263,7 @@ export const dodoBillingProvider: BillingProvider = {
         ...(customer?.email ? { customer: { email: customer.email } } : {}),
         billing_currency: 'USD',
         return_url: returnUrl,
+        ...(discountCode ? { discount_code: discountCode } : {}),
         metadata: {
           organization_id: input.organizationId,
           subscription_id: input.subscriptionId,

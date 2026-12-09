@@ -2,11 +2,13 @@
  * Provider selection — the one place the environment picks a PSP.
  *
  * `dev`   — the simulated payment used by local verification.
- * `d17`   — manual payment via La Poste Tunisienne (real in the sense
- *           that a human verifies it; there is no API to call).
- *           Tunisian customers, charged in TND.
+ * `d17`   — manual payment via La Poste Tunisienne, retired from the
+ *           customer surface: no new checkout can select it, but the
+ *           provider stays registered because `BILLING_PROVIDER=d17`
+ *           deployments exist, staff still approve historical rows and
+ *           the verify script drives the rail end to end.
  * `dodo`  — Dodo Payments, a merchant of record: cards, hosted checkout,
- *           webhooks, renewals. International customers, charged in USD.
+ *           webhooks, renewals. The only self-serve rail, charged in USD.
  *
  * Importing this module is how every other file gets a provider; none of
  * them knows which one is live — except the checkout route, which may
@@ -46,7 +48,9 @@ export const billingProvider: BillingProvider = PROVIDERS[configuredName()];
  *
  * Falls back to the configured provider for an unknown name rather than
  * throwing: a customer's method choice must not crash checkout, it
- * should just pay the configured way.
+ * should just pay the configured way. Callers that need to REFUSE a name
+ * (the checkout route) check `isCustomerMethod` first — the fallback here
+ * is deliberately forgiving and is not an authorization check.
  */
 export function resolveBillingProvider(name?: string | null): BillingProvider {
   if (name && name in PROVIDERS) {

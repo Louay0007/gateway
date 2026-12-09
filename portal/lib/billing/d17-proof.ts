@@ -44,7 +44,7 @@ import {
 import { appendAudit } from '@/lib/audit';
 import { sendEmail } from '@/lib/email';
 import { d17EmailTemplates } from '@/lib/email/d17-templates';
-import type { D17Lang } from '@/lib/i18n/d17';
+import type { BillingLang } from '@/lib/i18n/billing';
 import { logoAttachments, textToHtml, wrapEmail } from '@/lib/email/layout';
 import { loadOpenD17Payment } from './d17';
 import { recordSubmission } from './d17-ratelimit';
@@ -177,7 +177,7 @@ export async function submitD17Proof(
       actorType: 'user',
       actorId: null,
       organizationId: payment.organizationId,
-      action: 'd17.expired',
+      action: 'billing.expired',
       targetType: 'payment_d17',
       targetId: payment.id,
       after: { reason: 'window_elapsed' },
@@ -212,7 +212,7 @@ export async function submitD17Proof(
       actorType: 'user',
       actorId: null,
       organizationId: payment.organizationId,
-      action: 'd17.duplicate_blocked',
+      action: 'billing.duplicate_blocked',
       targetType: 'payment_d17',
       targetId: payment.id,
       after: {
@@ -273,7 +273,7 @@ export async function submitD17Proof(
     actorType: 'user',
     actorId: null,
     organizationId: payment.organizationId,
-    action: 'd17.proof_submitted',
+    action: 'billing.proof_submitted',
     targetType: 'payment_d17',
     targetId: payment.id,
     after: {
@@ -313,7 +313,7 @@ export async function notifyD17ProofReceived(input: {
   amountMillimes: number;
   authorizationNumber: string;
   senderPhone: string;
-  lang?: D17Lang | null;
+  lang?: BillingLang | null;
 }): Promise<void> {
   const [sub, org, ownerMembership] = await Promise.all([
     db.query.subscriptions.findFirst({

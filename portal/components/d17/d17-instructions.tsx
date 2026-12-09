@@ -1,6 +1,6 @@
 import { CopyButton } from "@/components/d17/copy-button";
 import { formatTndMillimes } from "@/lib/billing/d17-config";
-import { t17, type D17Lang } from "@/lib/i18n/d17";
+import { tBilling, type BillingLang } from "@/lib/i18n/billing";
 import { Check } from "lucide-react";
 
 /**
@@ -31,12 +31,12 @@ export function D17Instructions({
   receiverPhone,
   reference,
 }: {
-  lang: D17Lang;
+  lang: BillingLang;
   amountMillimes: number;
   receiverPhone: string;
   reference: string;
 }) {
-  const t = (key: string, vars?: Record<string, string>) => t17(lang, key, vars);
+  const t = (key: string, vars?: Record<string, string>) => tBilling(lang, key, vars);
   const amount = formatTndMillimes(amountMillimes);
 
   /**

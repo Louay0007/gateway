@@ -1,5 +1,20 @@
 # D17 payments (La Poste Tunisienne) — manual verification
 
+> **RETIRED FROM THE CUSTOMER SURFACE (2026-12-09).** No checkout can select
+> this rail any more: `POST /api/checkout` accepts `method:"dodo"` only, the
+> payment dialog offers card or a WhatsApp conversation, and `/pricing` sells
+> card. A Tunisian customer without a working international card reaches a
+> human on WhatsApp, and staff activate the plan with
+> `POST /api/admin/orgs/[id]/grant-plan`.
+>
+> **Kept, not deleted,** for three reasons: `payments_d17` is the record of
+> money actually taken and is never deleted by any code path; staff still
+> approve and reject historical rows at `/admin/d17` and export them for
+> reconciliation; and `make verify-d17` drives the whole rail, so a deployment
+> whose `BILLING_PROVIDER` is still `d17` keeps working unchanged.
+>
+> Everything below is the runbook for that staff rail.
+
 D17 has **no public merchant API and no webhooks**. The customer transfers
 money inside the D17 app, D17 shows them an **authorization number**, and a
 human confirms the transfer in the app's transaction history. This
@@ -12,13 +27,15 @@ document is the runbook for that flow.
 ## How it works
 
 ```
-POST /api/checkout {planCode, method:'d17'}
-        │  creates the subscription row (incomplete) AND the payments_d17
-        │  row (pending_payment, expires_at = now + PAYMENT_WINDOW_HOURS)
-        ▼
-/checkout/d17/[subscriptionId]      instructions + proof form
-        │  authorization number, sender phone, optional screenshot
-        ▼  status: pending_payment → proof_submitted
+CUSTOMER: no route. The dialog offers card, or a WhatsApp conversation.
+
+STAFF:   POST /api/admin/orgs/[id]/grant-plan
+        │  puts the account on the plan, one fresh period, pushes the
+        │  entitlement to the gateway, writes an audit row
+        ▼  bill collected out-of-band; accounting is the credit note
+
+LEGACY ROWS (payments_d17 still carries them):
+
 POST /api/billing/callback?  ← nothing. D17 sends no webhook.
         │  A HUMAN verifies instead:
         ▼
@@ -27,6 +44,11 @@ POST /api/billing/callback?  ← nothing. D17 sends no webhook.
         │            active + entitlement sync + customer email
         └─ Reject  → reason required → customer email → one resubmit
 ```
+
+The `POST /api/checkout {method:'d17'}` entry point and its instruction page
+still exist in the tree and still work when a deployment selects
+`BILLING_PROVIDER=d17` — `verify-d17` exercises them — but no customer UI
+reaches them and the checkout schema rejects the method.
 
 Approval is **idempotent**: the event id `d17:<paymentId>:approved` is
 deduped by `billing_events`, so a double click, a retried request, or two

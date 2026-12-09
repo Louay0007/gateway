@@ -42,7 +42,7 @@ export default function PrivacyPage() {
               <ul className="list-disc space-y-2 pl-5">
                 <li>Authenticate you and scope keys to your organisation.</li>
                 <li>Enforce spend ceilings at the gateway before requests reach the upstream.</li>
-                <li>Generate usage reports and invoices for D17 and card payments.</li>
+                <li>Generate usage reports and invoices for card and transfer payments.</li>
                 <li>Send transactional email (verification, password reset, payment receipt).</li>
               </ul>
             </Section>
@@ -80,8 +80,8 @@ export default function PrivacyPage() {
               <p>
                 You may request a copy of your data, correction of inaccuracies, or deletion of
                 your account at any time by emailing{" "}
-                <a href="mailto:privacy@zaino.ai" className="text-foreground underline-offset-4 hover:underline">
-                  privacy@zaino.ai
+                <a href="mailto:team@zaino-ai.com" className="text-foreground underline-offset-4 hover:underline">
+                  team@zaino-ai.com
                 </a>
                 . We respond within 30 days. Tunisian users have the same rights under local data
                 protection law.
@@ -107,12 +107,12 @@ export default function PrivacyPage() {
             <Section title="9. Contact">
               <p>
                 Questions about this policy:{" "}
-                <a href="mailto:privacy@zaino.ai" className="text-foreground underline-offset-4 hover:underline">
-                  privacy@zaino.ai
+                <a href="mailto:team@zaino-ai.com" className="text-foreground underline-offset-4 hover:underline">
+                  team@zaino-ai.com
                 </a>
                 . For general support, use the dashboard or email{" "}
-                <a href="mailto:contact.zaino.ai@gmail.com" className="text-foreground underline-offset-4 hover:underline">
-                  contact.zaino.ai@gmail.com
+                <a href="mailto:team@zaino-ai.com" className="text-foreground underline-offset-4 hover:underline">
+                  team@zaino-ai.com
                 </a>
                 .
               </p>

@@ -76,6 +76,17 @@ export interface SubscriptionBundle {
   dailyUsedTokens: number;
   /** Which aliases are out of tokens. Uniform under one pool. */
   exhaustedByModel: Record<string, 'tokens' | null>;
+  /**
+   * THE QUOTA. Human messages used this period, and the plan's allowance.
+   * `promptLimit` null = no prompt wall (a pinned pre-0061 row or an
+   * unpriced tier) and the UI must say "unlimited" rather than inventing a
+   * denominator.
+   *
+   * The token figures above are reporting only — they no longer block a
+   * customer, so no screen may present them as a quota to run out of.
+   */
+  promptsUsed: number | null;
+  promptLimit: number | null;
   limits: PlanSummary | null;
   keys: { active: number; max: number | null };
   /**
@@ -160,21 +171,33 @@ export interface PublicPlan extends PlanSummary {
   sortOrder?: number;
 }
 
-/** One row of `GET /api/billing/payments`. */
+/**
+ * One row of `GET /api/billing/payments`.
+ *
+ * Two lanes, deliberately kept distinguishable rather than flattened: a
+ * transfer row is a claim with an amount, a deadline and a verification
+ * state, while a card row is a completed charge whose invoice lives at the
+ * processor. Presenting them as one shape would force an invented amount
+ * and degrade both.
+ */
 export interface PaymentHistoryItem {
   id: string;
-  planCode: string;
+  /** 'transfer' — a manual payment we verified; 'card' — charged at Dodo. */
+  rail: 'transfer' | 'card';
+  planCode: string | null;
   planName: string;
-  /** TND millimes — what the customer actually transferred. */
-  amountMillimes: number;
-  /** Same figure, formatted ("58.900"). */
-  amount: string;
-  usdAmountCents: number;
+  /** TND millimes — what the customer actually transferred. Null on card. */
+  amountMillimes: number | null;
+  /** Same figure, formatted ("58.900"). Null on card. */
+  amount: string | null;
+  /** USD cents the transfer was priced from. Null on card. */
+  usdAmountCents: number | null;
   status: string;
   submittedAt: string | null;
   verifiedAt: string | null;
   createdAt: string;
-  expiresAt: string;
+  /** Transfer deadline; null on card, which has no window. */
+  expiresAt: string | null;
   rejectReason: string | null;
   flaggedReview: boolean;
 }

@@ -2,42 +2,68 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 
 /**
- * The daily cap (0043) is enforced in SQL, so these read the source. They
- * pin the two properties that matter: the cap can CUT, and it is OFF when a
- * plan does not set one.
+ * The retired caps — daily token cap (0043) and the monthly token pool.
+ *
+ * These used to assert that the cap CUT. They now assert the opposite, and
+ * the reason is a product decision, not a preference: the plan is sold in
+ * prompts (0061), so prompts are the unit that may stop a customer. Gating
+ * on tokens sold a second, invisible quota in a unit nobody bought, and the
+ * daily cap cut a paying customer off mid-period for a number they were
+ * never shown.
+ *
+ * Reading the source rather than executing it is deliberate: the rule is
+ * "no branch in this file can withdraw an alias for token volume", which is
+ * a property of the code, and it has to hold for every plan including ones
+ * the test does not construct.
  */
-describe('daily token cap', () => {
+describe('token caps do not gate', () => {
   const src = readFileSync('lib/entitlements/allowed-models.ts', 'utf8');
-  const mig = readFileSync('db/migrations/0043_daily_token_cap.sql', 'utf8');
 
-  it('cuts every alias when the day is spent', () => {
-    expect(src).toContain('allowed: dailyExhausted ? [] : allowed');
+  it('allows every entitled alias when the prompt allowance is not spent', () => {
+    // The only withdrawal is `promptsExhausted`. Nothing reduces `entitled`
+    // by token volume any more.
+    expect(src).toContain('allowed: promptsExhausted ? [] : entitled');
   });
 
-  it('is a no-op for a plan with no cap', () => {
-    // The guard must be `> 0`, so NULL and 0 both mean unlimited.
-    expect(src).toMatch(/if \(dailyCap > 0\)/);
-    // 0060: a pinned subscription reads its own cap, so a pre-0061 customer
-    // keeps (or keeps lacking) the one they bought. The fallback is the plan.
-    expect(src).toContain('pinned ? pinned.dailyTokenCap ?? 0 : row.daily_token_cap ?? 0');
+  it('has no daily-cap branch left', () => {
+    // The former `allowed: dailyExhausted ? [] : allowed` line. Its absence
+    // is the whole change; a reintroduction is a regression.
+    expect(src).not.toContain('dailyExhausted');
+    expect(src).not.toMatch(/if \(dailyCap > 0\)/);
   });
 
-  it('measures the day in the same unit as the pool', () => {
-    // Same expression as the monthly wall; two different units would make
-    // "3M/day" mean something other than 3M of the 50M pool.
+  it('does not call the token-pool gate', () => {
+    // `computeTokenAllowedModels` returns [] once the pool is spent. It must
+    // not be wired into the allowlist again without revisiting this test.
+    expect(src).not.toContain('computeTokenAllowedModels(');
+  });
+
+  it('keeps the two ACCOUNT-level cuts, which are not quotas', () => {
+    // `allowed: []` appears exactly twice: no subscription row, and a `cut`
+    // effect (suspended or expired). Both are account state, not allowance.
+    // A third occurrence would mean a quota has crept back in.
+    expect((src.match(/allowed: \[\]/g) ?? []).length).toBe(2);
+    expect(src).toContain("effect: 'cut'");
+  });
+
+  it('still REPORTS token spend for the dashboard and cost lines', () => {
+    // Removing enforcement must not remove the measurement: the usage chart
+    // and the reconciliation read these.
     expect(src).toContain('BILLABLE_TOKEN_COLUMNS');
-    expect(src).toContain('tunisDayWindow()');
+    expect(src).toContain('usedTokensBy');
   });
 
-  it('ships a cap far below the monthly pool', () => {
-    // starter 3M/day vs 50M pool; pro 8M/day vs 150M. A cap near the pool
-    // would be a renamed monthly limit, not a daily one.
-    expect(mig).toMatch(/starter' AND daily_token_cap IS NULL/);
-    expect(mig).toContain('3000000');
-    expect(mig).toContain('8000000');
+  it('counts prompts the way the plan sells them', () => {
+    // DISTINCT on prompt_id (0059) plus the pre-0059 rows that carried only
+    // prompt_count: a retry or a tool round trip is one prompt, which is the
+    // product claim the pricing page makes.
+    expect(src).toContain('COUNT(DISTINCT u.prompt_id)');
+    expect(src).toContain('u.prompt_count');
   });
 
-  it('never overwrites a tuned value on re-run', () => {
-    expect(mig).toMatch(/daily_token_cap IS NULL/g);
+  it('does not wall a pinned subscription by an allowance it never bought', () => {
+    // 0060: a pre-0061 subscription keeps the terms it paid for. Reading the
+    // new plan's prompt allowance here would switch it mid-period.
+    expect(src).toContain('pinned\n    ? null');
   });
 });

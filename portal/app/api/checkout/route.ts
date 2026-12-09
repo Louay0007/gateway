@@ -3,15 +3,18 @@
  *
  * Body: { planCode, method?, returnPath? }.
  *
- * `method` is the customer's payment choice: 'd17' selects the La Poste
- * flow (instruction page + manual verification, charged in TND), 'dodo'
- * the international card checkout (USD). Absent → the provider configured
- * for the deployment. The org comes from the session, never the body — a
- * checkout that trusted the body's org id is a free upgrade for anyone
- * who can count.
+ * `method` is the customer's payment choice, and there is exactly one left
+ * on the self-serve surface: 'dodo', the international card checkout in USD.
+ * The manual rail was retired to staff action — a transfer is agreed in a
+ * conversation and granted with /api/admin/orgs/[id]/grant-plan, so there is
+ * no customer-startable path that creates a payment claim we have to chase.
  *
- * Returns the provider's payment URL. For D17 that is our own
- * instruction page: the transfer itself happens inside the D17 app.
+ * The field stays optional and still validates a closed set: an older client
+ * that sends 'd17' gets a 400 rather than silently paying by card, which
+ * would be the worst possible answer to "I chose a transfer".
+ *
+ * The org comes from the session, never the body — a checkout that trusted
+ * the body's org id is a free upgrade for anyone who can count.
  */
 
 import { z } from 'zod';
@@ -25,7 +28,10 @@ export const dynamic = 'force-dynamic';
 
 const schema = z.object({
   planCode: z.string().trim().min(1).max(40),
-  method: z.enum(['d17', 'dodo']).optional(),
+  // Only the card rail is customer-startable. `d17` is deliberately NOT in
+  // this list: a client still offering it should fail loudly here rather
+  // than have the transfer silently become a card charge.
+  method: z.enum(['dodo']).optional(),
   // Where to land after paying. Optional, and VALIDATED IN THE SERVICE
   // (lib/billing/state.ts safeReturnPath) rather than here, so the open
   // redirect rule has exactly one definition and the dev-pay action
@@ -50,8 +56,9 @@ export async function POST(request: Request): Promise<Response> {
 
   try {
     const ctx = await requireActiveOrg();
-    // Unverified address: the D17 flow mails payment status here, so a
-    // customer who cannot receive mail cannot complete a payment safely.
+    // Unverified address: the receipt, the renewal warning and the
+    // card-charge confirmation all go here, so an address that cannot
+    // receive mail cannot hold a paid subscription safely.
     await requireVerifiedEmail(ctx.userId);
     // Owner only: this is a billing commitment.
     if (!roleAtLeast(ctx.role, 'owner')) {

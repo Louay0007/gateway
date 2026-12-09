@@ -85,8 +85,8 @@ export default async function PricingPage() {
               You buy prompts, not tokens. One message you send is one prompt —
               a tool call, a retried request and a replayed conversation all
               count zero, so your bill follows your work rather than our
-              plumbing. Pay by D17 transfer at La Poste anywhere in Tunisia; the
-              key is issued as soon as the transfer clears.
+              plumbing. Pay by card at checkout and the key is issued within a minute;
+              no card that works abroad, message us and we will take a transfer.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">

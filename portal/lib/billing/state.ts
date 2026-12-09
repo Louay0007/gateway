@@ -77,6 +77,15 @@ export interface PlanSummary {
   tokenLimits: Record<string, number>;
   /** Blended tokens per Tunis day (0043). Null = no daily limit. */
   dailyTokenCap: number | null;
+  /**
+   * The plan's monthly prompt allowance (0061), or null when it states none.
+   *
+   * THIS IS THE QUOTA. It is the number the plan is sold by and the only one
+   * that withdraws access (`allowed-models.ts`). Token figures above are
+   * reported, not enforced, so any screen that presents a limit to the
+   * customer should use this one.
+   */
+  promptLimit: number | null;
 }
 
 /** Project a plan row onto the customer-safe shape. */
@@ -97,6 +106,7 @@ export function summarizePlan(row: {
   models: string[];
   tokenLimits?: Record<string, number> | unknown;
   dailyTokenCap?: number | null;
+  promptLimits?: Record<string, number> | unknown;
 }, now: Date = new Date()): PlanSummary {
   // JSONB columns arrive as `unknown` from Drizzle. Cast safely — a
   // malformed token value defaults to empty = UNLIMITED for that alias
@@ -110,6 +120,15 @@ export function summarizePlan(row: {
       }
     }
   }
+
+  // Same defensive cast as `tokenLimits`: a malformed value must read as
+  // "no allowance stated" (unlimited), never as a zero that walls the
+  // customer the moment they send a message.
+  const rawPrompt = row.promptLimits;
+  const promptAll =
+    rawPrompt && typeof rawPrompt === 'object' && !Array.isArray(rawPrompt)
+      ? Number((rawPrompt as Record<string, unknown>).all ?? 0)
+      : 0;
 
   return {
     code: row.code,
@@ -131,6 +150,8 @@ export function summarizePlan(row: {
     models: row.models,
     tokenLimits,
     dailyTokenCap: row.dailyTokenCap ?? null,
+    promptLimit:
+      Number.isFinite(promptAll) && promptAll > 0 ? promptAll : null,
   };
 }
 

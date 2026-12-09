@@ -37,7 +37,7 @@ export function ModelsSection() {
           You never pick a deployment — you pick a tier and the gateway routes
           it. Swapping the models behind an alias is a deploy, not a migration,
           which is why no vendor model name appears anywhere in this catalog.
-          Every plan gets one shared token pool spendable on any alias the plan
+          Every plan gets one monthly prompt allowance spendable on any alias the plan
           includes.
         </>
       }

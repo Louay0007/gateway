@@ -1,28 +1,29 @@
 "use client";
 
 /**
- * PaymentMethodDialog — the rail chooser between a plan click and a
- * provider checkout.
+ * PaymentMethodDialog — what a plan click turns into.
  *
- * Two rails live behind one price card, and a customer should never be
- * dropped onto one without being shown the other: a Tunisian on a VPN
- * sees a card checkout, an international customer sees a D17
- * instruction page — both read as bugs. So EVERY "buy/renew this plan"
- * click in BillingView opens this dialog first, showing both rails with
- * their logos and the plan's own two prices (they never derive from one
- * another).
+ * TWO WAYS, NOT TWO RAILS. A card is charged here; anything else is a
+ * conversation with a human. The manual-transfer rail that used to sit
+ * beside the card is retired from the customer surface: it asked a customer
+ * to leave the site, transfer by hand, upload a receipt and wait for a staff
+ * member — and every one of those steps was ours to maintain rather than
+ * Dodo's.
  *
- * Confirm lands on POST /api/checkout with the chosen `method`, and the
- * response URL REPLACES this dialog: for Dodo it is Dodo's hosted
- * checkout, for D17 our own transfer-instruction page. Both are new
- * documents, so a full-window navigation (not the client router) is
- * what carries the customer out; returning happens through the
- * `return` path the body carries.
+ * The manual path still EXISTS, as staff action (`grantPlan`) and as staff
+ * history (`payments_d17`), because a Tunisian buyer whose card will not
+ * clear a foreign charge is the customer that rail was built for. What
+ * changed is who runs it: a WhatsApp message rather than a proof form.
+ *
+ * Confirm posts /api/checkout with `method:"dodo"` and REPLACES this dialog
+ * with Dodo's hosted checkout — a new document, so a full-window navigation
+ * (not the client router) is what carries the customer out.
  */
 
 import * as React from "react";
 import Image from "next/image";
-import { Check, CreditCard, Landmark } from "lucide-react";
+import { CreditCard } from "lucide-react";
+import { WhatsAppIcon } from "@/assets/icons/whatsapp";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -34,38 +35,15 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import type { PlanSummary } from "@/lib/billing/state";
-import { formatPlanPrice, tndPrice, usdPrice } from "@/lib/dashboard/format";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { formatPlanPrice, tndPrice } from "@/lib/dashboard/format";
+import { whatsappLink } from "@/lib/whatsapp";
 import { toast } from "sonner";
 
-type Method = "d17" | "dodo";
-
-/** Every dialog open starts here until the customer changes it. */
-
-
-const METHODS: {
-  id: Method;
-  title: string;
-  subtitle: string;
-  logo: string;
-  alt: string;
-}[] = [
-  {
-    id: "d17",
-    title: "D17 transfer",
-    subtitle: "La Poste Tunisienne · pay in TND",
-    logo: "/images/d17-logo.webp",
-    alt: "D17 logo",
-  },
-  {
-    id: "dodo",
-    title: "Card",
-    subtitle: "Worldwide cards · pay in USD (via Dodo)",
-    logo: "/images/dodo-logo.svg",
-    alt: "Dodo Payments logo",
-  },
-];
+/** The conversation for a plan, already naming the plan. */
+export function whatsappHref(plan: PlanSummary | null): string {
+  const planName = plan?.name ?? "a plan";
+  return whatsappLink(`Hello Zaino, I would like to pay for ${planName} by transfer.`);
+}
 
 interface PaymentMethodDialogProps {
   /** The plan under checkout; null when the dialog is closed. */
@@ -74,54 +52,12 @@ interface PaymentMethodDialogProps {
 }
 
 export function PaymentMethodDialog({ plan, onDismiss }: PaymentMethodDialogProps) {
-  const [method, setMethod] = React.useState<Method>("d17");
   const [busy, setBusy] = React.useState(false);
-  const [resetFor, setResetFor] = React.useState<string | null>(null);
-
-  // The rail always OPENS on D17. Reset synchronously during render, not in
-  // an effect: an effect fires after paint, so a reopened dialog would flash
-  // the previous choice. (A failed checkout keeps the dialog open and does
-  // NOT reset, since the same open means the same decision in progress.)
-  const planCode = plan?.code ?? null;
-  if (planCode !== resetFor) {
-    setResetFor(planCode);
-    setMethod("d17");
-  }
 
   const listCents = plan?.promo?.priceCents ?? plan?.priceCents ?? 0;
   const originalCents = plan?.promo ? plan.promo.originalPriceCents : plan?.priceCents ?? 0;
 
-  /**
-   * WAI-ARIA radio group, hand-rolled because only two rails exist and the
-   * Base UI set is not installed. The group is ONE tab stop: the selected
-   * tile is tabbable and the other is `tabIndex={-1}`. Arrows move and
-   * select, Home/End jump to the ends, Space/Enter select via the native
-   * button. `preventDefault` fires only for a key this handler consumes, so
-   * focusable content added inside the group later keeps its own keys.
-   */
-  const tilesRef = React.useRef<HTMLDivElement | null>(null);
-  function onGroupKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
-    const last = METHODS.length - 1;
-    const step =
-      e.key === "ArrowRight" || e.key === "ArrowDown"
-        ? 1
-        : e.key === "ArrowLeft" || e.key === "ArrowUp"
-          ? -1
-          : 0;
-    let next: number;
-    if (step !== 0) {
-      next = (METHODS.findIndex((m) => m.id === method) + step + METHODS.length) % METHODS.length;
-    } else if (e.key === "Home") next = 0;
-    else if (e.key === "End") next = last;
-    else return;
-    e.preventDefault();
-    const target = METHODS[next];
-    if (!target) return;
-    setMethod(target.id);
-    tilesRef.current?.querySelectorAll<HTMLElement>('[role="radio"]')[next]?.focus();
-  }
-
-  async function confirm() {
+  async function payByCard() {
     if (!plan) return;
     setBusy(true);
     try {
@@ -130,9 +66,9 @@ export function PaymentMethodDialog({ plan, onDismiss }: PaymentMethodDialogProp
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           planCode: plan.code,
-          method,
-          // See BillingView.beginCheckout: the returning customer must
-          // land in the shell that asked.
+          method: "dodo",
+          // See BillingView.beginCheckout: the returning customer must land
+          // in the shell that asked.
           returnPath: window.location.pathname + window.location.search,
         }),
       });
@@ -142,15 +78,12 @@ export function PaymentMethodDialog({ plan, onDismiss }: PaymentMethodDialogProp
       if (!res.ok || !data?.checkoutUrl) {
         throw new Error(data?.error?.message ?? "Checkout could not be started.");
       }
-      // The provider checkout is a different document (Dodo's hosted
-      // page or our D17 instruction page) — hand the whole window over.
       window.location.assign(data.checkoutUrl);
     } catch (e) {
       setBusy(false);
-      // The dialog STAYS OPEN on failure: the rail choice was made, the
-      // failure is usually transient (rate limit, need to verify email),
-      // and making the customer re-decide is exactly what this component
-      // exists to avoid.
+      // The dialog stays open: the failure is usually transient (rate limit,
+      // an unverified address), and the alternative to the card is the
+      // WhatsApp button still on screen.
       toast.error(e instanceof Error ? e.message : "Checkout could not be started.");
     }
   }
@@ -159,22 +92,16 @@ export function PaymentMethodDialog({ plan, onDismiss }: PaymentMethodDialogProp
     <Dialog open={plan !== null} onOpenChange={(open) => !open && onDismiss()}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Choose how to pay</DialogTitle>
+          <DialogTitle>How would you like to pay?</DialogTitle>
           <DialogDescription>
             {plan ? `${plan.name}, charged monthly.` : ""}
           </DialogDescription>
-          {/* The rail distinction, on its own line. It used to run on from
-              the sentence above, which made one dense paragraph in a narrow
-              dialog — and this distinction is the whole point of the dialog. */}
-          <p className="text-sm text-muted-foreground">
-            A D17 transfer is fixed in dinars; a card is charged in USD.
-          </p>
         </DialogHeader>
 
         {plan ? (
           <div className="grid gap-4">
-            {/* The one price row, both rails, from the catalog's own two
-                numbers — never a conversion between them. */}
+            {/* The price, from the catalog's own numbers — never a
+                conversion between the dollar and the dinar figure. */}
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
               <span className="font-semibold">
                 {formatPlanPrice(listCents, plan.priceTndMillimes)}
@@ -187,111 +114,76 @@ export function PaymentMethodDialog({ plan, onDismiss }: PaymentMethodDialogProp
               ) : null}
             </div>
 
-
-            <div
-              ref={tilesRef}
-              role="radiogroup"
-              aria-label="Payment method"
-              className="grid gap-2 sm:grid-cols-2"
-              onKeyDown={onGroupKeyDown}
-            >
-              {METHODS.map((m) => {
-                const selected = method === m.id;
-                return (
-                  <Button
-                    key={m.id}
-                    type="button"
-                    variant="outline"
-                    role="radio"
-                    aria-checked={selected}
-                    tabIndex={selected ? 0 : -1}
-                    onClick={() => setMethod(m.id)}
-                    className={`h-auto min-w-0 items-start justify-start gap-3 p-3 text-left whitespace-normal focus-visible:ring-2 focus-visible:ring-success focus-visible:ring-offset-2 ${
-                      selected
-                        ? "border-success bg-success/10"
-                        : "hover:border-success/50"
-                    }`}
-                  >
-                    {/* Room for the mark at its brand size; Dodo's is a
-                        round badge, D17's a wide wordmark. */}
-                    <Image
-                      src={m.logo}
-                      alt={m.alt}
-                      width={m.id === "dodo" ? 28 : 48}
-                      height={28}
-                      className={`shrink-0 ${m.id === "dodo" ? "rounded-full" : "object-contain"}`}
-                    />
-                    <span className="grid min-w-0 gap-0.5">
-                      <span className="flex items-center gap-1.5 text-sm font-medium">
-                        {m.title}
-                        {/* Not colour alone: the check carries the selection
-                            and its slot is reserved, so the title never
-                            shifts when the choice changes. */}
-                        <Check
-                          className={`size-4 shrink-0 text-success ${selected ? "" : "opacity-0"}`}
-                          aria-hidden="true"
-                        />
-                      </span>
-                      {/* Wraps rather than overhangs: at sm:grid-cols-2 each
-                          tile is ~240px, and "La Poste Tunisienne · pay in TND"
-                          ran past the tile edge in production. */}
-                      <span className="text-xs leading-snug text-muted-foreground">{m.subtitle}</span>
-                    </span>
-                  </Button>
-                );
-              })}
-            </div>
-
-            {/* What each rail asks, spelled out in its own currency so
-                nobody confirms against a number they did not expect.
-                D17 charges the plan's exact dinar ask (per-row, 0037);
-                Dodo charges the USD list price for the organisation. */}
-            <div className="rounded-md border bg-muted/40 p-2.5 text-xs text-muted-foreground">
-              {method === "dodo" ? (
-                <span className="flex items-center gap-1.5">
-                  <CreditCard className="size-3.5 shrink-0" />
-                  You will continue to Dodo&#39;s secure checkout and pay{" "}
-                  <strong className="text-foreground">
-                    {formatPlanPrice(listCents, null)}
-                  </strong>
-                  .
-                </span>
-              ) : (
-                <span className="flex items-center gap-1.5">
-                  <Landmark className="size-3.5 shrink-0" />
-                  You will transfer{" "}
-                  <strong className="text-foreground">
-                    {plan.priceTndMillimes
-                      ? tndPrice(plan.priceTndMillimes)
-                      : "the exact amount shown"}
-                  </strong>{" "}
-                  inside the D17 app.
-                </span>
-              )}
-            </div>
-
-            {method === "d17" && !plan.priceTndMillimes ? (
-              <p className="text-xs text-muted-foreground">
-                This plan currently lists a card price only; the D17 window will
-                show the exact dinars to transfer.
+            {/* Card — the default, and the only self-serve path. */}
+            <div className="grid gap-3 rounded-md border p-3">
+              <div className="flex items-start gap-3">
+                <CreditCard className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
+                <div className="min-w-0">
+                  <p className="text-sm font-medium">Card</p>
+                  <p className="text-xs leading-snug text-muted-foreground">
+                    Visa, Mastercard, Apple Pay and Google Pay, in US dollars.
+                  </p>
+                </div>
+              </div>
+              <p className="rounded-md bg-muted/40 p-2.5 text-xs text-muted-foreground">
+                You will continue to Dodo&#39;s secure checkout and pay{" "}
+                <strong className="text-foreground">
+                  {formatPlanPrice(listCents, null)}
+                </strong>
+                {plan.promo ? (
+                  <>
+                    {" "}
+                    — {plan.promo.percentOff}% off the first month, through 31 December
+                  </>
+                ) : null}
+                .
               </p>
-            ) : null}
-
-            <div className="flex justify-end gap-2">
-              <DialogClose render={<Button variant="outline" disabled={busy} />}>
-                Cancel
-              </DialogClose>
               <Button
                 className="bg-success text-white hover:bg-success/90"
                 disabled={busy}
-                onClick={() => void confirm()}
+                onClick={() => void payByCard()}
               >
-                {busy
-                  ? "Opening checkout…"
-                  : method === "dodo"
-                    ? "Continue to card payment"
-                    : "Continue to D17"}
+                {busy ? "Opening checkout…" : "Continue to card payment"}
               </Button>
+            </div>
+
+            {/* Transfer — a conversation, not a form. */}
+            <div className="grid gap-3 rounded-md border p-3">
+              <div className="flex items-start gap-3">
+                <WhatsAppIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                <div className="min-w-0">
+                  <p className="text-sm font-medium">Transfer or invoice</p>
+                  <p className="text-xs leading-snug text-muted-foreground">
+                    No card that clears abroad, or you need a company invoice?
+                    Message us and we will take a transfer.
+                  </p>
+                </div>
+              </div>
+              <p className="rounded-md bg-muted/40 p-2.5 text-xs text-muted-foreground">
+                Agreed in a message, activated by hand — usually within hours.{" "}
+                {plan.priceTndMillimes ? (
+                  <>
+                    The transfer is{" "}
+                    <strong className="text-foreground">{tndPrice(plan.priceTndMillimes)}</strong>{" "}
+                    in dinars.
+                  </>
+                ) : null}
+              </p>
+              <Button
+                variant="outline"
+                nativeButton={false}
+                render={
+                  <a href={whatsappHref(plan)} target="_blank" rel="noopener noreferrer" />
+                }
+              >
+                {`Message us about ${plan.name}`}
+              </Button>
+            </div>
+
+            <div className="flex justify-end">
+              <DialogClose render={<Button variant="ghost" disabled={busy} />}>
+                Cancel
+              </DialogClose>
             </div>
           </div>
         ) : (

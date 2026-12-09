@@ -73,10 +73,10 @@ const CARDS = [
   {
     Icon: Wallet,
     eyebrow: "The payment",
-    title: proof("D17 verified by a person").title,
-    body: proof("D17 verified by a person").body,
+    title: proof("Your card is charged by the processor").title,
+    body: proof("Your card is charged by the processor").body,
     href: "/pricing",
-    cta: "Pay in dinars",
+    cta: "See how to pay",
   },
 ] as const;
 

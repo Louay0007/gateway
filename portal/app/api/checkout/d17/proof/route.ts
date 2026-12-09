@@ -33,22 +33,22 @@ import {
   D17ProofError,
 } from '@/lib/billing/d17-proof';
 import { after } from 'next/server';
-import { isD17Lang, t17 } from '@/lib/i18n/d17';
+import { isBillingLang, tBilling } from '@/lib/i18n/billing';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /** Internal reason → the i18n key the customer sees. */
 const REASON_KEY: Record<string, string> = {
-  auth_format: 'd17.err_auth_format',
-  phone_format: 'd17.err_phone',
-  auth_duplicate: 'd17.err_auth_duplicate',
-  rate_limited: 'd17.err_ratelimited',
-  expired: 'd17.err_expired',
-  already_paid: 'd17.err_expired',
-  screenshot_too_large: 'd17.err_screenshot',
-  screenshot_type: 'd17.err_screenshot',
-  screenshot_unreadable: 'd17.err_screenshot',
+  auth_format: 'billing.err_auth_format',
+  phone_format: 'billing.err_phone',
+  auth_duplicate: 'billing.err_auth_duplicate',
+  rate_limited: 'billing.err_ratelimited',
+  expired: 'billing.err_expired',
+  already_paid: 'billing.err_expired',
+  screenshot_too_large: 'billing.err_screenshot',
+  screenshot_type: 'billing.err_screenshot',
+  screenshot_unreadable: 'billing.err_screenshot',
 };
 
 /**
@@ -90,7 +90,7 @@ export async function POST(request: Request): Promise<Response> {
   try {
     form = await request.formData();
   } catch {
-    return jsonError('validation', t17('en', 'd17.err_generic'));
+    return jsonError('validation', tBilling('en', 'billing.err_generic'));
   }
 
   const subscriptionId = String(form.get('subscriptionId') ?? '');
@@ -98,13 +98,13 @@ export async function POST(request: Request): Promise<Response> {
   const senderPhone = String(form.get('senderPhone') ?? '');
   const confirmed = form.get('confirm') === 'on' || form.get('confirm') === 'true';
   const langRaw = String(form.get('lang') ?? '');
-  const lang = isD17Lang(langRaw) ? langRaw : 'fr';
+  const lang = isBillingLang(langRaw) ? langRaw : 'fr';
 
   if (!confirmed) {
-    return jsonError('validation', t17(lang, 'd17.err_confirm'));
+    return jsonError('validation', tBilling(lang, 'billing.err_confirm'));
   }
   if (!subscriptionId || !authorizationNumber || !senderPhone) {
-    return jsonError('validation', t17(lang, 'd17.err_generic'));
+    return jsonError('validation', tBilling(lang, 'billing.err_generic'));
   }
 
   try {
@@ -117,7 +117,7 @@ export async function POST(request: Request): Promise<Response> {
       ),
     });
     if (!sub) {
-      return jsonError('not_found', t17(lang, 'd17.err_generic'));
+      return jsonError('not_found', tBilling(lang, 'billing.err_generic'));
     }
 
     const raw = form.get('screenshot');
@@ -164,8 +164,8 @@ export async function POST(request: Request): Promise<Response> {
       // The reason is the first segment: `auth_format:<pattern>` carries
       // the configured regex for the log, and must not reach the customer.
       const [reason] = e.message.split(':');
-      const key = REASON_KEY[reason ?? ''] ?? 'd17.err_generic';
-      return jsonError(PROOF_ERROR_CODE[e.code], t17(lang, key));
+      const key = REASON_KEY[reason ?? ''] ?? 'billing.err_generic';
+      return jsonError(PROOF_ERROR_CODE[e.code], tBilling(lang, key));
     }
     return errorResponse(e);
   }

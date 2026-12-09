@@ -242,6 +242,21 @@ export async function subscriptionBundle(organizationId: string): Promise<{
   dailyUsedTokens: number;
   /** Which aliases are exhausted on tokens. Uniform under one pool. */
   exhaustedByModel: Record<string, 'tokens' | null>;
+  /**
+   * THE QUOTA THE CUSTOMER IS ACTUALLY SOLD AND ACTUALLY STOPPED BY.
+   *
+   * Human messages used this period, counted the way `usage_records` counts
+   * them (DISTINCT `prompt_id`, 0059), and the plan's allowance. `null`
+   * allowance = this row has no prompt wall (a pinned pre-0061 subscription,
+   * or a plan that carries none), which is why the dashboard must render
+   * "unlimited" rather than inventing a denominator.
+   *
+   * Token figures above stay for the chart and the cost lines. They no longer
+   * block anything, so nothing in the UI may present them as a quota the
+   * customer can run out of.
+   */
+  promptsUsed: number | null;
+  promptLimit: number | null;
   limits: PlanSummary | null;
   keys: { active: number; max: number | null };
   d17PaymentStatus: string | null;
@@ -270,6 +285,19 @@ export async function subscriptionBundle(organizationId: string): Promise<{
       const [row] = await db
         .select({
           requests: sql<number>`count(*)`,
+          // THE QUOTA, in the same aggregate as the rest of the window.
+          //
+          // Counted exactly as `allowed-models.ts` counts it — DISTINCT on
+          // `prompt_id`, plus the pre-0059 rows that carry only
+          // `prompt_count` — so the number on this screen and the number the
+          // gateway enforces cannot drift. A retry or a tool round trip is
+          // one prompt, which is the whole product claim.
+          // `prompt_id` is added by 0059 and is NOT declared in db/schema.ts,
+          // so it is named here rather than through the table object — the
+          // same raw reference `allowed-models.ts` uses. Both must count
+          // identically or the screen and the wall disagree.
+          prompts: sql<number>`coalesce(count(distinct u.prompt_id), 0)
+            + coalesce(sum(case when u.prompt_id is null then u.prompt_count else 0 end), 0)`,
           inputTokens: sql<number>`coalesce(sum(${usageRecords.inputTokens}), 0)`,
           outputTokens: sql<number>`coalesce(sum(${usageRecords.outputTokens}), 0)`,
           cacheReadTokens: sql<number>`coalesce(sum(${usageRecords.cacheReadTokens}), 0)`,
@@ -309,6 +337,7 @@ export async function subscriptionBundle(organizationId: string): Promise<{
 
       return {
         requests: Number(row?.requests ?? 0),
+        prompts: Number(row?.prompts ?? 0),
         inputTokens: Number(row?.inputTokens ?? 0),
         outputTokens: Number(row?.outputTokens ?? 0),
         cacheReadTokens: Number(row?.cacheReadTokens ?? 0),
@@ -339,12 +368,20 @@ export async function subscriptionBundle(organizationId: string): Promise<{
       ),
       ]);
 
-  // 0039: one shared pool. Computed once, here, so the banner, the meters,
-  // the device pre-check and the gateway wall cannot disagree about how
-  // much allowance is left.
+  // Token spend, for DISPLAY AND COST REPORTING ONLY.
+  //
+  // It no longer decides access: the wall is the monthly prompt allowance
+  // (lib/entitlements/allowed-models.ts). These figures still feed the usage
+  // chart and the reconciliation, so they are computed — but a customer who
+  // has spent more tokens than the plan's pool is not cut off, so nothing
+  // below may read this as "blocked".
   const tokenPool = tokenPoolFromLimits(plan?.tokenLimits ?? {});
   const poolUsed = tokensUsedInWindow(usage.tokensByModel);
-  const poolExhausted = tokenPool !== null && poolUsed >= tokenPool;
+  // The prompt allowance, read from the same field `allowed-models.ts` reads
+  // (`prompt_limits.all`) so the screen and the wall cannot disagree. Null =
+  // this plan states no prompt count, which is how a pinned pre-0061 row or
+  // an unpriced tier reads; the dashboard renders that as unlimited.
+  const promptLimit = plan?.promptLimit ?? null;
   // Today's spend, in the same unit as the pool. Loaded only when a cap is
   // set: a plan with no daily limit should not pay for the query, and the
   // UI shows nothing for it either.
@@ -399,20 +436,27 @@ export async function subscriptionBundle(organizationId: string): Promise<{
       costCustomerUsd: usage.costCustomerUsd,
     },
     tokensByModel: usage.tokensByModel,
-    // 0039: ONE POOL. Every alias shares the plan's allowance, so exhaustion
-    // is a plan-level fact and this map is uniform by construction — it is
-    // kept (rather than deleted) because the banner, meters, device
-    // pre-check and gateway wall all read it, and they must agree.
+    // The plan's token figures, reported but never enforced. `poolTokens`
+    // tells a customer the SIZE of the allowance they were sold; `poolUsed`
+    // is what they spent on it. Neither blocks anything — see
+    // `promptsUsed`/`promptLimit` for the quota that does.
     poolTokens: tokenPool,
     poolUsedTokens: poolUsed,
     dailyTokenCap: plan?.dailyTokenCap ?? null,
     dailyUsedTokens: dailyUsed,
+    // NOTHING is ever 'tokens'-exhausted now. The map is kept so the banner,
+    // meters and device pre-check keep one shape to read, but every entry is
+    // null: an alias is withdrawn for a spent PROMPT allowance, which is a
+    // plan-level fact, and never for token volume.
     exhaustedByModel: Object.fromEntries(
-      (plan?.models ?? []).map((alias) => [
-        alias,
-        poolExhausted ? 'tokens' : null,
-      ]),
+      (plan?.models ?? []).map((alias) => [alias, null]),
     ),
+    // The quota the customer is sold and stopped by. `promptLimit` comes
+    // from the plan's own `prompt_limits.all`; a plan that states none (a
+    // pinned pre-0061 row, or one sold without a prompt count) yields null,
+    // and the UI reads that as unlimited rather than dividing by zero.
+    promptsUsed: promptLimit !== null ? usage.prompts : null,
+    promptLimit,
     limits: plan,
     keys: { active: Number(activeKeys[0]?.count ?? 0), max: plan?.maxKeys ?? null },
     d17PaymentStatus: subscription

@@ -7,7 +7,7 @@ import { AuthField } from "@/components/auth/auth-fields";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { t17, type D17Lang } from "@/lib/i18n/d17";
+import { tBilling, type BillingLang } from "@/lib/i18n/billing";
 import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 
 /**
@@ -42,7 +42,7 @@ export function D17ProofForm({
   disabled = false,
 }: {
   subscriptionId: string;
-  lang: D17Lang;
+  lang: BillingLang;
   disabled?: boolean;
 }) {
   const router = useRouter();
@@ -54,7 +54,7 @@ export function D17ProofForm({
   const formRef = React.useRef<HTMLFormElement>(null);
 
   const t = React.useCallback(
-    (key: string) => t17(lang, key),
+    (key: string) => tBilling(lang, key),
     [lang],
   );
 

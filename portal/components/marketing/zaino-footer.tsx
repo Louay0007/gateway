@@ -3,6 +3,8 @@
 import { RuixenGradientFooter } from '@/components/ui/ruixen-gradient-footer';
 import { Ambient } from "@/components/marketing/ambient";
 import Logo from '@/assets/logo/logo';
+import { WHATSAPP_DISPLAY, WHATSAPP_NUMBER, whatsappLink } from '@/lib/whatsapp';
+import { WhatsAppIcon } from '@/assets/icons/whatsapp';
 import { Button } from "@/components/ui/button";
 
 /**
@@ -18,7 +20,17 @@ import { Button } from "@/components/ui/button";
  * company that stopped finishing things. Pages that do not exist yet are
  * simply absent until they do.
  */
-const columns = [
+/**
+ * `icon` marks a link that leaves the site for a channel rather than a page.
+ *
+ * Only the WhatsApp row carries one: the mark is what tells a customer the
+ * link opens a chat instead of a page on this site, and a second icon beside
+ * phone or email would make the column look like a toolbar.
+ */
+const columns: {
+  title: string;
+  links: { label: string; href: string; icon?: "whatsapp" }[];
+}[] = [
   {
     title: 'Product',
     links: [
@@ -37,16 +49,16 @@ const columns = [
     links: [
       { label: 'Documentation', href: '/docs' },
       { label: 'Connect your tool', href: '/connect' },
-      { label: 'Support', href: 'mailto:contact.zaino.ai@gmail.com' },
+      { label: 'Support', href: 'mailto:team@zaino-ai.com' },
       { label: 'Status', href: '/status' },
-      { label: 'WhatsApp', href: 'https://wa.me/21656794578' },
+      { label: "WhatsApp", href: whatsappLink(), icon: "whatsapp" },
     ],
   },
   {
     title: 'Company',
     links: [
       { label: 'Contact', href: '/contact' },
-      { label: 'Call +216 56 794 578', href: 'tel:+21656794578' },
+      { label: `Call ${WHATSAPP_DISPLAY}`, href: `tel:+${WHATSAPP_NUMBER}` },
       { label: 'Sign in', href: '/sign-in' },
     ],
   },
@@ -97,7 +109,7 @@ export default function ZainoFooter({ onDark = true }: { onDark?: boolean }) {
               <Logo tone="auto" />
             </div>
             <p className="mt-4 max-w-xs text-sm text-mkt-muted">
-              One key, one shared token pool per plan, and a meter you can audit. Built for developers in Tunisia and the Maghreb, payable by D17.
+              One key, a monthly prompt allowance per plan, and a meter you can audit. Built for developers in Tunisia and the Maghreb, payable by card, or by transfer arranged over WhatsApp.
             </p>
             <div className="mt-6 flex max-w-xs gap-2">
               <input
@@ -128,7 +140,14 @@ export default function ZainoFooter({ onDark = true }: { onDark?: boolean }) {
                         href={link.href}
                         className="break-words text-mkt-faint transition-colors hover:text-mkt-accent"
                       >
-                        {link.label}
+                        {link.icon === "whatsapp" ? (
+                          <span className="inline-flex items-center gap-1.5">
+                            <WhatsAppIcon className="size-3.5 shrink-0" />
+                            {link.label}
+                          </span>
+                        ) : (
+                          link.label
+                        )}
                       </a>
                     </li>
                   ))}

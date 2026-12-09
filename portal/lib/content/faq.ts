@@ -21,17 +21,17 @@ export const FAQ_ITEMS: FaqItem[] = [
   {
     question: 'What is Zaino AI?',
     answer:
-      'Zaino AI is an LLM gateway for developers and teams in Tunisia and beyond. It gives you one API key and one shared token pool per plan, speaking the OpenAI and Anthropic wire formats natively so your existing tools work unchanged. Pricing is predictable, in local currency, with D17 payment support.',
+      'Zaino AI is an LLM gateway for developers and teams in Tunisia and beyond. It gives you one API key and one monthly prompt allowance per plan, speaking the OpenAI and Anthropic wire formats natively so your existing tools work unchanged. Pricing is predictable, in dinars with a dollar reference, and you can pay by card or arrange a transfer.',
   },
   {
     question: 'How does usage-based billing work?',
     answer:
-      'Each plan includes one pool of blended tokens per month, spendable on any model the plan covers — there is no per-model cap. A blended token is not a raw token: a cached re-read costs a tenth of one, an output token costs five, and the tier you use scales it (smart is the unit, frontier five times it). So a long conversation costs far less than its raw prompt size suggests, and a frontier call costs more than a smart one. Only successful inference calls are metered; failures never consume quota. Per-minute request limits apply and are listed on each plan.',
+      'Each plan includes a number of prompts per month, spendable on any model the plan covers: 500 on Zaino Pro, 1,000 on Zaino Max. One message you send is one prompt — a tool call, a retried request and a replayed conversation all cost nothing extra, so the number on the card is the number of messages you can actually send. Model choice is what differs between plans, not how a prompt is counted. Tokens are metered and shown on your dashboard so you can see what the month costs us, but they never limit you. Only successful inference calls count; failures never consume a prompt. Per-minute request limits apply and are listed on each plan.',
   },
   {
-    question: 'What happens when I reach my monthly token budget?',
+    question: 'What happens when I run out of prompts?',
     answer:
-      'Your allowance is one shared pool with no per-model limit: a heavy month on one model still leaves the rest spendable on another. When the pool is spent, every model on the plan returns a clear "out of tokens for this period" error until the plan renews — or you upgrade for more allowance immediately.',
+      'Every model on the plan returns a clear "out of prompts for this period" error until the plan renews — or you upgrade for more immediately. A heavy month on one model cannot make it worse: prompts are a single shared allowance, with no per-model and no per-day ceiling to hit first.',
   },
   {
     question: 'Who provides the models behind Zaino?',

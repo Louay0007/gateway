@@ -5,6 +5,8 @@ import gsap from 'gsap';
 import { ChevronDown } from 'lucide-react';
 import { Ambient } from "@/components/marketing/ambient";
 import { Button } from "@/components/ui/button";
+import { WhatsAppIcon } from '@/assets/icons/whatsapp';
+import { WHATSAPP_DISPLAY, WHATSAPP_NUMBER, whatsappLink } from '@/lib/whatsapp';
 import { FAQ_ITEMS } from "@/lib/content/faq";
 
 // The answers live in `@/lib/content/faq` so the /faq page can build FAQPage
@@ -156,19 +158,20 @@ export default function FaqSection() {
           <p className="text-sm text-mkt-muted">
             Still have questions?{' '}
             <a
-              href="https://wa.me/21656794578"
+              href={whatsappLink()}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-mkt-accent font-medium hover:underline underline-offset-4"
+              className="inline-flex items-center gap-1.5 text-mkt-accent font-medium hover:underline underline-offset-4"
             >
+              <WhatsAppIcon className="size-3.5" />
               Chat on WhatsApp
             </a>{' '}
             or call{' '}
             <a
-              href="tel:+21656794578"
+              href={`tel:+${WHATSAPP_NUMBER}`}
               className="text-mkt-accent font-medium hover:underline underline-offset-4"
             >
-              +216 56 794 578
+            {WHATSAPP_DISPLAY}
             </a>
           </p>
         </div>

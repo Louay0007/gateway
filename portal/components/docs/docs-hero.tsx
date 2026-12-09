@@ -57,7 +57,7 @@ export function DocsHero({ dashboard = false }: { dashboard?: boolean }) {
               ) : (
                 <>
                   A single OpenAI- and Anthropic-compatible endpoint with four
-                  model tiers and one shared token pool per plan. Point any SDK
+                  model tiers and one monthly prompt allowance per plan. Point any SDK
                   at it, paste one snippet, and you are calling.
                 </>
               )}
@@ -112,7 +112,7 @@ export function DocsCta({ dashboard = false }: { dashboard?: boolean }) {
           <p className="mt-2 text-[15px] leading-relaxed text-foreground/75">
             {dashboard
               ? "Mint a key on the keys page — it inherits your plan's tiers and limits."
-              : "Create an account, pick Starter or Pro, pay by card or D17 — your first key is seconds away."}
+              : "Create an account, pick Starter or Pro, pay by card — your first key is seconds away."}
           </p>
         </div>
         <Button

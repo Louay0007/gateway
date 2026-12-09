@@ -55,7 +55,14 @@ export interface EmailTransport {
   send(message: EmailMessage): Promise<EmailResult>;
 }
 
-/** From address, with a sane local fallback. */
+/**
+ * From address, with a sane local fallback.
+ *
+ * The fallback must be an address on OUR domain, not a personal mailbox: a
+ * `From:` at gmail.com fails SPF/DKIM for the sending domain and lands in
+ * spam, so every outbound mail — a password reset, a receipt — silently
+ * stops arriving. `MAIL_FROM` overrides it in every real deployment.
+ */
 export function fromAddress(): string {
-  return process.env.MAIL_FROM ?? 'Zaino <contact.zaino.ai@gmail.com>';
+  return process.env.MAIL_FROM ?? 'Zaino AI <team@zaino-ai.com>';
 }

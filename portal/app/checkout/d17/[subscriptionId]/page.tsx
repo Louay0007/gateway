@@ -18,7 +18,7 @@ import {
 } from "@/lib/billing/d17-config";
 import { loadD17Payment } from "@/lib/billing/d17";
 import { safeReturnPath } from "@/lib/billing/state";
-import { D17_LANGS, d17Dir, isD17Lang, t17 } from "@/lib/i18n/d17";
+import { BILLING_LANGS, billingDir, isBillingLang, tBilling } from "@/lib/i18n/billing";
 import Logo from "@/assets/logo/logo";
 
 export const metadata: Metadata = { title: "D17 Payment Checkout" };
@@ -53,9 +53,9 @@ export default async function D17CheckoutPage({
   // carry a query string.
   const paidReturnTo = `${returnTo}${returnTo.includes("?") ? "&" : "?"}state=active`;
   const rawLang = Array.isArray(query.lang) ? query.lang[0] : query.lang;
-  const lang = isD17Lang(rawLang) ? rawLang : "fr";
-  const dir = d17Dir(lang);
-  const t = (key: string, vars?: Record<string, string>) => t17(lang, key, vars);
+  const lang = isBillingLang(rawLang) ? rawLang : "fr";
+  const dir = billingDir(lang);
+  const t = (key: string, vars?: Record<string, string>) => tBilling(lang, key, vars);
 
   let ctx: Awaited<ReturnType<typeof requireActiveOrg>>;
   try {
@@ -114,7 +114,7 @@ export default async function D17CheckoutPage({
       : null;
 
   const langLinks = (base: string) =>
-    D17_LANGS.map((l) => ({
+    BILLING_LANGS.map((l) => ({
       lang: l,
       // `base` already carries `?return=…`, so the language joins with `&`.
       // Using `?` here produced `/checkout/d17/x?return=/settings?tab=plan?lang=ar`,

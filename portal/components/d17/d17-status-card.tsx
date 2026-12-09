@@ -14,8 +14,8 @@
  */
 
 import { CheckCircle2, Clock, AlertTriangle, XCircle, Loader2 } from 'lucide-react';
-import type { D17Lang } from '@/lib/i18n/d17';
-import { t17 } from '@/lib/i18n/d17';
+import type { BillingLang } from '@/lib/i18n/billing';
+import { tBilling } from '@/lib/i18n/billing';
 
 export type D17PaymentStatus =
   | 'pending_payment'
@@ -26,7 +26,7 @@ export type D17PaymentStatus =
 
 interface D17StatusCardProps {
   status: D17PaymentStatus;
-  lang: D17Lang;
+  lang: BillingLang;
   rejectReason?: string | null;
   flaggedReview?: boolean;
   className?: string;
@@ -49,8 +49,8 @@ const STATUS_CONFIG: Record<
     colorClass: 'text-warning',
     bgClass: 'bg-warning/10',
     borderClass: 'border-warning/30',
-    titleKey: 'd17.status_pending',
-    explainKey: 'd17.state_pending_explain',
+    titleKey: 'billing.status_pending',
+    explainKey: 'billing.state_pending_explain',
     pulse: true,
   },
   proof_submitted: {
@@ -58,8 +58,8 @@ const STATUS_CONFIG: Record<
     colorClass: 'text-warning',
     bgClass: 'bg-warning/10',
     borderClass: 'border-warning/30',
-    titleKey: 'd17.status_submitted',
-    explainKey: 'd17.state_submitted_explain',
+    titleKey: 'billing.status_submitted',
+    explainKey: 'billing.state_submitted_explain',
     pulse: true,
   },
   paid: {
@@ -67,8 +67,8 @@ const STATUS_CONFIG: Record<
     colorClass: 'text-success',
     bgClass: 'bg-success/10',
     borderClass: 'border-success/30',
-    titleKey: 'd17.status_paid',
-    explainKey: 'd17.state_paid_explain',
+    titleKey: 'billing.status_paid',
+    explainKey: 'billing.state_paid_explain',
     pulse: false,
   },
   rejected: {
@@ -76,8 +76,8 @@ const STATUS_CONFIG: Record<
     colorClass: 'text-destructive',
     bgClass: 'bg-destructive/10',
     borderClass: 'border-destructive/30',
-    titleKey: 'd17.status_rejected',
-    explainKey: 'd17.state_rejected_explain',
+    titleKey: 'billing.status_rejected',
+    explainKey: 'billing.state_rejected_explain',
     pulse: false,
   },
   expired: {
@@ -85,8 +85,8 @@ const STATUS_CONFIG: Record<
     colorClass: 'text-destructive',
     bgClass: 'bg-destructive/10',
     borderClass: 'border-destructive/30',
-    titleKey: 'd17.status_expired',
-    explainKey: 'd17.state_expired_explain',
+    titleKey: 'billing.status_expired',
+    explainKey: 'billing.state_expired_explain',
     pulse: false,
   },
 };
@@ -100,7 +100,7 @@ export function D17StatusCard({
 }: D17StatusCardProps) {
   const config = STATUS_CONFIG[status] ?? STATUS_CONFIG.pending_payment;
   const Icon = config.icon;
-  const t = (key: string, vars?: Record<string, string>) => t17(lang, key, vars);
+  const t = (key: string, vars?: Record<string, string>) => tBilling(lang, key, vars);
 
   return (
     <div
@@ -122,7 +122,7 @@ export function D17StatusCard({
           <p className="text-sm leading-relaxed text-foreground">{t(config.explainKey)}</p>
           {status === 'rejected' && rejectReason && (
             <p className="mt-1 inline-flex items-center gap-1.5 rounded-md border border-destructive/40 bg-card px-2.5 py-1.5 text-xs font-medium text-destructive">
-              {t('d17.rejected_banner', { reason: rejectReason })}
+              {t('billing.rejected_banner', { reason: rejectReason })}
             </p>
           )}
           {status === 'proof_submitted' && flaggedReview && (
@@ -130,7 +130,7 @@ export function D17StatusCard({
                tint measures 3.0:1, and this is the line that tells a customer
                a human is looking at their payment. The amber already reads in
                the card's border and icon. */
-            <p className="mt-0.5 text-xs font-medium text-foreground">{t('d17.waiting_review')}</p>
+            <p className="mt-0.5 text-xs font-medium text-foreground">{t('billing.waiting_review')}</p>
           )}
         </div>
       </div>

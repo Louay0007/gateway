@@ -10,7 +10,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Zaino AI — One API for Every Model",
     short_name: "Zaino AI",
     description:
-      "A single OpenAI- and Anthropic-compatible API for every model, with usage-based limits, instant keys, and D17 payment for Tunisia.",
+      "A single OpenAI- and Anthropic-compatible API for every model, with usage-based limits, instant keys, and card or transfer payment.",
     start_url: "/",
     display: "standalone",
     background_color: "#ffffff",

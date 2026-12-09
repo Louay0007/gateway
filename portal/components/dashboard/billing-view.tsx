@@ -38,7 +38,9 @@ import {
 } from "@/components/ui/dialog";
 import { ErrorState, PanelSkeleton, RefreshingBar } from "@/components/dashboard/states";
 import { PaywallState } from "@/components/dashboard/paywall-state";
-import { PaymentMethodDialog } from "@/components/dashboard/payment-method-dialog";
+import { PaymentMethodDialog, whatsappHref } from "@/components/dashboard/payment-method-dialog";
+import { whatsappLink } from "@/lib/whatsapp";
+import { WhatsAppIcon } from "@/assets/icons/whatsapp";
 import type { PlanSummary } from "@/lib/billing/state";
 import { QuotaPoolMeter, QuotaExhaustedBanner } from "@/components/dashboard/quota-meter";
 import { MetricRail } from "@/components/dashboard/metric-rail";
@@ -98,8 +100,8 @@ function usdPerMtok(usd: number): string {
 /**
  * BillingView — plan, spend and the exits, live.
  *
- * Redesigned with prominent D17 payment method branding, emerald/gray palette,
- * and detailed plan comparison table.
+ * Plan, usage, payment history and the comparison table in one screen; every
+ * checkout trigger funnels through the payment dialog.
  */
 export function BillingView() {
   const router = useRouter();
@@ -111,9 +113,10 @@ export function BillingView() {
   const [changeOpen, setChangeOpen] = React.useState(false);
   const [cancelMode, setCancelMode] = React.useState<"period" | "now" | null>(null);
   const [busy, setBusy] = React.useState<string | null>(null);
-  /** The plan the rail dialog is open for; null = closed. Every checkout
-   *  trigger (hero, paywall, comparison table) funnels through here —
-   *  the dialog is where D17 vs card gets chosen, BEFORE anything ships. */
+  /** The plan the payment dialog is open for; null = closed. Every checkout
+   *  trigger (hero, paywall, comparison table) funnels through here — the
+   *  dialog is where card vs conversation gets chosen, BEFORE anything
+   *  ships. */
   const [checkoutPlan, setCheckoutPlan] = React.useState<PlanSummary | null>(null);
 
   const justPaid = search.get("state") === "active";
@@ -124,23 +127,27 @@ export function BillingView() {
   const promo = plans.find((p) => p.promo)?.promo ?? plan?.promo ?? null;
   const hasPlan = b ? b.state !== "no_subscription" : true;
 
-  // Token-only KPIs: blended tokens are the sole quota.
-  //
-  // 0039: ONE POOL — the bundle resolves the shared allowance and the spend
-  // against it, so there is nothing to sum per alias any more.
+  // KPIs. PROMPTS are the quota (0061): the plan sells a number of messages
+  // and that count is what withdraws access. Token spend is reported beside
+  // them because it explains the customer's cost, not because it limits
+  // anything — the retired pool used to sit here as "Tokens remaining",
+  // which read as an allowance and no longer is one.
   const poolTokens = b?.poolTokens ?? null;
   const poolUsed = b?.poolUsedTokens ?? 0;
   const hasBudget = typeof poolTokens === "number" && poolTokens > 0;
-  const remainingTokens = hasBudget ? Math.max(0, poolTokens - poolUsed) : null;
+  const promptLimit = b?.promptLimit ?? null;
+  const promptsUsed = b?.promptsUsed ?? 0;
+  const promptsRemaining =
+    promptLimit === null ? null : Math.max(0, promptLimit - promptsUsed);
 
   /**
    * Confirm an active plan independently of `?state=active`.
    *
-   * A D17 payment is approved by STAFF, minutes or hours after the customer
-   * left the checkout page. They cannot be handed a query param at the moment
-   * it matters — they simply open billing later and expect to see where they
+   * A transfer is approved by STAFF, minutes or hours after the customer left
+   * the checkout page. They cannot be handed a query param at the moment it
+   * matters — they simply open billing later and expect to see where they
    * stand. So the confirmation is derived from the data: an active
-   * subscription whose latest payment is `paid`.
+   * subscription whose latest recorded payment is `paid`.
    *
    * Gated on the payment being `paid` rather than merely active so this
    * cannot duplicate the pending/rejected banners further down, which own
@@ -315,7 +322,7 @@ export function BillingView() {
                   copy said "Ends 1 Nov" forever, including after it ended
                   and on any future campaign with a different window. */}
               Ends {promoEndsLabel(promo.endsAt)}. The discount is applied
-              automatically when you pay by D17.
+              automatically on your first month by card.
             </p>
           </CardContent>
         </Card>
@@ -346,7 +353,7 @@ export function BillingView() {
           links to. Someone who arrives here another way — a bookmark, the nav
           link, a refresh after approving on a second device — is equally
           entitled to be told the plan is live, so an ACTIVE subscription with a
-          recently-paid D17 row confirms itself here too. `justPaid` wins so the
+          recently-paid row confirms itself here too. `justPaid` wins so the
           banner still fires on a plan with no payment row (trial, dev). */}
       {showActiveConfirmation ? (
         <Card className="border-success/40 bg-success/10">
@@ -393,76 +400,82 @@ export function BillingView() {
       ) : null}
 
       {b.state === "pending" ? (
-        <PendingBanner
-          planName={plan?.name ?? "Your"}
-          d17Status={b.d17PaymentStatus}
-          subscriptionId={b.subscription?.id ?? null}
-        />
+        <PendingBanner planName={plan?.name ?? "your"} />
       ) : null}
 
       {plan ? (
         <>
-          {/* Token KPIs — the only quota */}
+          {/* The quota, then the spend that explains the cost. */}
           <MetricRail
             items={[
               {
-                label: "Tokens used",
-                value: compact(poolUsed),
-                hint: `${compact(b.usage.inputTokens)} in · ${compact(b.usage.outputTokens)} out`,
+                label: "Prompts used",
+                value: promptsUsed.toLocaleString(),
+                hint:
+                  promptLimit === null
+                    ? "no allowance on this plan"
+                    : `of ${promptLimit.toLocaleString()} this period`,
               },
               {
-                label: "Tokens remaining",
-                value: remainingTokens === null ? "Unlimited" : compact(remainingTokens),
+                label: "Prompts left",
+                value:
+                  promptsRemaining === null ? "Unlimited" : promptsRemaining.toLocaleString(),
                 hint:
-                  remainingTokens === null
-                    ? "No token budget on this plan"
-                    : `of ${compact(poolTokens ?? 0)} · resets ${periodEndLabel}`,
+                  promptsRemaining === null
+                    ? "No prompt limit on this plan"
+                    : `resets ${periodEndLabel}`,
+              },
+              {
+                label: "Tokens used",
+                value: compact(poolUsed),
+                hint: `${compact(b.usage.inputTokens)} in · ${compact(b.usage.outputTokens)} out · never blocks`,
               },
             ]}
           />
 
-          {/* D17 Payment Method Hero Card */}
+          {/* How you pay — card by default, a conversation for everything else */}
           <Card className="overflow-hidden border-success/30 bg-gradient-to-br from-success/10 via-white to-muted dark:via-background dark:to-background">
             <CardContent className="p-0">
               <div className="grid gap-6 p-6 md:grid-cols-[auto_1fr] md:items-center md:gap-8">
-                {/* D17 Logo */}
+                {/* Card mark */}
                 <div className="flex justify-center md:justify-start">
                   <div className="relative size-24 overflow-hidden rounded-xl border-2 border-success/30 bg-card shadow-sm md:size-28">
                     <Image
-                      src="/images/d17-logo.webp"
-                      alt="D17 DigiPost Bank"
+                      src="/images/dodo-logo.svg"
+                      alt="Dodo Payments"
                       fill
-                      className="object-contain p-2"
+                      className="object-contain p-4"
                       priority
                     />
                   </div>
                 </div>
 
-                {/* D17 Info */}
+                {/* Payment info */}
                 <div className="text-center md:text-left">
                   <div className="flex flex-wrap items-center justify-center gap-2 md:justify-start">
-                    <h3 className="text-lg font-semibold text-foreground">Pay with D17 or card</h3>
+                    <h3 className="text-lg font-semibold text-foreground">Pay by card or transfer</h3>
                     <Badge className="bg-success text-white hover:bg-success/90">
-                      La Poste Tunisia
+                      Card or transfer
                     </Badge>
                   </div>
                   <p className="mt-2 text-sm text-muted-foreground">
-                    Prefer dinars? Transfer via DigiPost Bank (D17) at any La Poste
-                    counter or through the D17 mobile app — staff verify it by hand.
-                    Elsewhere, pay by card through Dodo at checkout.
+                    Pay by card at checkout through Dodo, in dollars — the plan
+                    starts as soon as the card clears. No card that works
+                    abroad, or you need an invoice? Message us on WhatsApp and
+                    we will take a transfer and activate the plan by hand.
                   </p>
                   <div className="mt-4 flex flex-wrap items-center justify-center gap-4 text-xs text-muted-foreground md:justify-start">
                     <span className="flex items-center gap-1.5">
                       <ShieldCheck className="size-3.5 text-success" />
-                      Secure manual verification
+                      Card details never touch our servers
                     </span>
                     <span className="flex items-center gap-1.5">
                       <Clock className="size-3.5 text-success" />
-                      Usually confirmed within hours
+                      Transfers confirmed within hours
                     </span>
                     <span className="flex items-center gap-1.5">
                       <BadgeCheck className="size-3.5 text-success" />
-                      No credit card required
+                      Cancel anytime
                     </span>
                   </div>
                 </div>
@@ -511,7 +524,7 @@ export function BillingView() {
 
               {/* The three-step strip that used to sit here is gone. It
                   restated what the two rail tiles above already say
-                  ("Card worldwide, or D17 in Tunisia") in three numbered
+                  ("Card worldwide, or a transfer") in three numbered
                   circles, and it pushed the actual action — the renew
                   button — above a fold of explanation. The rail chooser
                   dialog spells out the same steps at the moment they
@@ -578,16 +591,16 @@ export function BillingView() {
               </CardHeader>
               <CardContent className="grid gap-6">
                 <QuotaExhaustedBanner
-                  poolTokens={b.poolTokens}
-                  poolUsedTokens={b.poolUsedTokens}
+                  promptLimit={b.promptLimit}
+                  promptsUsed={b.promptsUsed}
                   resetDate={b.subscription?.currentPeriodEnd ?? b.period.end}
                 />
                 <QuotaPoolMeter
+                  promptLimit={b.promptLimit}
+                  promptsUsed={b.promptsUsed}
                   poolTokens={b.poolTokens}
                   poolUsedTokens={b.poolUsedTokens}
                   entitled={plan.models ?? []}
-                  dailyCap={b.dailyTokenCap ?? null}
-                  dailyUsed={b.dailyUsedTokens ?? 0}
                 />
 
                 <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
@@ -776,7 +789,7 @@ export function BillingView() {
       </Dialog>
 
       {/* The rail chooser: opened by every buy/renew/compare trigger
-          above, one place where D17 vs card is decided. */}
+          above, the one place a payment method is decided. */}
       <PaymentMethodDialog plan={checkoutPlan} onDismiss={() => setCheckoutPlan(null)} />
     </>
   );
@@ -833,7 +846,7 @@ function PlanComparisonTable({
           Compare plans
         </CardTitle>
         <CardDescription>
-          One shared token pool per plan — spend it on whichever model you like.
+          One prompt allowance per plan — spend it on whichever model you like.
         </CardDescription>
       </CardHeader>
       <CardContent className="p-0">
@@ -930,6 +943,25 @@ function PlanComparisonTable({
                       <Button variant="outline" size="sm" disabled className="w-full">
                         Current plan
                       </Button>
+                    ) : p.priceCents <= 0 && !p.priceTndMillimes ? (
+                      // A quoted plan: no price, no product, so "Choose" could
+                      // only 500 (no card product) or ask for 0.000 DT (the
+                      // manual row). The same cell offers the conversation.
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="w-full"
+                        nativeButton={false}
+                        render={
+                          <a
+                            href={whatsappHref(p)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          />
+                        }
+                      >
+                        Talk to us
+                      </Button>
                     ) : (
                       <Button
                         size="sm"
@@ -953,7 +985,7 @@ function PlanComparisonTable({
           Token budgets reset each billing period; a model stops when its
           blended-token budget is spent. Token prices shown are Zaino official
           USD rates (input / output per million tokens). Your DT cost is
-          calculated at the current D17 exchange rate.
+          charged in dollars — your dinar cost follows your card issuer's rate.
         </p>
       </div>
     </Card>
@@ -961,66 +993,41 @@ function PlanComparisonTable({
 }
 
 /**
- * PendingBanner — compact notice for `incomplete` subscriptions.
+ * PendingBanner — a manual payment that is already with us.
  *
- * Rendered ABOVE the billing details so the user can still see their plan,
- * usage, keys and payment history while a D17 payment is in progress.
- * The old full-page takeover hid everything behind "Finish your payment",
- * which meant someone who opened billing to check their spend or cancel
- * saw none of it.
+ * `pending` is narrower than it sounds: `planStateFor` maps an `incomplete`
+ * subscription to `pending` ONLY when a proof awaits staff verification, so
+ * this banner renders for exactly one situation — money claimed, not yet
+ * confirmed. Every other unfinished checkout reads as `no_subscription` and
+ * gets the paywall, which is why there is no "continue payment" branch here:
+ * nothing can be continued from this screen.
  *
- * Status-specific wording:
- *   proof_submitted   → awaiting staff verification
- *   rejected/expired  → that attempt ended; link to restart
- *   pending_payment   → checkout started but nothing sent yet
- *   null              → no payment row; link to checkout
+ * It used to link to the manual checkout page. That page is staff-and-history
+ * only now, so the customer gets the channel that actually reaches a human.
  */
-function PendingBanner({
-  planName,
-  d17Status,
-  subscriptionId,
-}: {
-  planName: string;
-  d17Status: string | null;
-  subscriptionId: string | null;
-}) {
-  const checkoutHref = subscriptionId ? `/checkout/d17/${subscriptionId}` : null;
-  const awaitingVerification = d17Status === "proof_submitted";
-  const ended =
-    d17Status === "rejected"
-      ? "Your last proof was rejected."
-      : d17Status === "expired"
-        ? "Your payment window closed without a transfer."
-        : null;
-
-  const title = awaitingVerification
-    ? "Payment pending verification"
-    : ended ?? "Finish your payment to activate";
-
-  const description = awaitingVerification
-    ? `Your ${planName} plan will activate once we confirm your D17 transfer — usually within hours.`
-    : ended
-      ? "Start a new payment whenever you are ready."
-      : `Complete the transfer on the checkout page to activate your ${planName} plan.`;
-
+function PendingBanner({ planName }: { planName: string }) {
   return (
     <Card className="border-warning/40 bg-warning/5">
       <CardContent className="flex flex-wrap items-center gap-3 py-4">
         <Clock className="size-5 text-warning" />
         <div className="flex-1">
           <p className="text-sm">
-            <span className="font-medium">{title}</span>{" "}
-            <span className="text-muted-foreground">{description}</span>
+            <span className="font-medium">Your payment is with us.</span>{" "}
+            <span className="text-muted-foreground">
+              Your {planName} plan activates as soon as we confirm the transfer —
+              usually within hours.
+            </span>
           </p>
         </div>
-        {checkoutHref && !awaitingVerification ? (
-          <Link
-            href={checkoutHref}
-            className="inline-flex items-center justify-center rounded-lg bg-primary px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-primary/80"
-          >
-            {ended ? "Start new payment" : "Continue payment"}
-          </Link>
-        ) : null}
+        <a
+          href={whatsappLink()}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1.5 rounded-lg border px-4 py-2 text-xs font-medium transition-colors hover:bg-muted"
+        >
+          <WhatsAppIcon className="size-3.5" />
+          Ask about it
+        </a>
       </CardContent>
     </Card>
   );
@@ -1046,7 +1053,7 @@ export function PaymentHistory() {
               Payment history
             </CardTitle>
             <CardDescription>
-              Transfers you sent us, and what happened to them.
+              Every charge and transfer on this account, newest first.
             </CardDescription>
           </div>
           <Button
@@ -1072,8 +1079,8 @@ export function PaymentHistory() {
           </p>
         ) : payments.length === 0 ? (
           <p className="text-xs text-muted-foreground">
-            No payments yet. Your first transfer will appear here as soon as
-            checkout creates it.
+            No payments yet. A card charge or a transfer appears here as soon as
+            it is recorded.
           </p>
         ) : (
           payments.map((p) => (
@@ -1085,7 +1092,7 @@ export function PaymentHistory() {
                 <span className="font-medium">{p.planName}</span>
                 <span className="flex items-center gap-2">
                   <span className="tabular-nums text-muted-foreground">
-                    {p.amount} DT
+                    {p.amount ? `${p.amount} DT` : "Card"}
                   </span>
                   <Badge variant={paymentStatusVariant(p.status)}>
                     {paymentStatusLabel(p.status)}
@@ -1141,17 +1148,23 @@ function paymentStatusSentence(p: PaymentHistoryItem): string {
   const when = (iso: string | null) =>
     iso ? new Date(iso).toLocaleDateString("en-US", { dateStyle: "medium", timeZone: "UTC" }) : null;
 
+  // The card lane is a completed charge with no amount here on purpose —
+  // see the route. Saying so is better than a blank row.
+  if (p.rail === "card") {
+    return `Paid by card on ${when(p.verifiedAt) ?? "—"}. The receipt is in your Dodo confirmation email.`;
+  }
+
   switch (p.status) {
     case "paid":
       return `Verified on ${when(p.verifiedAt) ?? "—"}.`;
     case "proof_submitted":
-      return `Submitted ${when(p.submittedAt) ?? "—"}. We are checking it against the D17 app — usually within hours.`;
+      return `Submitted ${when(p.submittedAt) ?? "—"}. We are checking the transfer — usually within hours.`;
     case "rejected":
-      return `Rejected ${when(p.verifiedAt) ?? "—"}. You can submit a new proof from the checkout page.`;
+      return `Rejected ${when(p.verifiedAt) ?? "—"}. Message us if you want to send it again.`;
     case "expired":
-      return `The payment window closed on ${when(p.expiresAt) ?? "—"} without a transfer. Start checkout again.`;
+      return `The payment window closed on ${when(p.expiresAt) ?? "—"} without a completed transfer. Start checkout again.`;
     default:
-      return `Opened ${when(p.createdAt) ?? "—"} — transfer ${p.amount} DT by ${when(p.expiresAt) ?? "the deadline"}.`;
+      return `Opened ${when(p.createdAt) ?? "—"} — transfer ${p.amount ?? ""} DT by ${when(p.expiresAt) ?? "the deadline"}.`;
   }
 }
 

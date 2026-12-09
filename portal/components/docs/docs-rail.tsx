@@ -156,7 +156,7 @@ export function DocsRail({
 
 /**
  * Starter's price, read through the same promotion module the checkout
- * charges with — so the rail can never advertise a price the D17 page will
+ * charges with — so the rail can never advertise a price the checkout will
  * not ask for. 1500/50000 are Starter's two list prices (USD cents / exact
  * dinar millimes) since migration 0037; neither is derived from the other.
  *

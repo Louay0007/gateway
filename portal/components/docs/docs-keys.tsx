@@ -79,7 +79,7 @@ export function KeysLimitsSection({ dashboard = false }: { dashboard?: boolean }
           the evidence for it, and a border around both would separate them
           from each other less clearly than the rule above already does. */}
       <div className="min-w-0 pt-2">
-        <h3 className="text-sm font-medium text-foreground">One shared token pool</h3>
+        <h3 className="text-sm font-medium text-foreground">One monthly prompt allowance</h3>
         <p className="mt-2 max-w-[68ch] text-sm leading-relaxed text-muted-foreground">{POOL_NOTE}</p>
 
         <div className="mt-4 min-w-0 overflow-x-auto rounded-xl bg-mkt-surface">

@@ -10,7 +10,7 @@ import { offeredProviders } from "@/lib/auth/oauth";
 export const metadata: Metadata = {
   title: "Create Your Zaino AI Account",
   description:
-    "Sign up for Zaino AI — get instant API keys, usage-based billing, and D17 payment for Tunisia.",
+    "Sign up for Zaino AI — get instant API keys, usage-based billing, and card or transfer payment.",
 };
 
 /**

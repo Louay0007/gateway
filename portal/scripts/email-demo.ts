@@ -20,7 +20,7 @@ import { d17EmailTemplates } from '@/lib/email/d17-templates';
 
 const TO = process.argv[2] ?? 'louay.rjilii@gmail.com';
 const HTML_ONLY = process.argv.includes('--html');
-const FROM = process.env.MAIL_FROM ?? 'Zaino AI <noreply@zaino.ai>';
+const FROM = process.env.MAIL_FROM ?? 'Zaino AI <team@zaino-ai.com>';
 const RESEND = 'https://api.resend.com/emails';
 
 /** Read the (commented-out) key from the repo-root .env without unsetting it. */

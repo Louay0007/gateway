@@ -6,7 +6,7 @@ import ZainoFooter from "@/components/marketing/zaino-footer";
 export const metadata: Metadata = {
   title: "Terms of Service",
   description:
-    "The agreement between you and Zaino AI covering API access, spend ceilings, acceptable use, and D17 payments.",
+    "The agreement between you and Zaino AI covering API access, spend ceilings, acceptable use, and card payments.",
   alternates: { canonical: "/terms" },
 };
 
@@ -48,8 +48,8 @@ export default function TermsPage() {
                 the gateway. The pool has no per-model ceiling: it may be spent on any model the plan
                 unlocks, in any proportion. When the pool is spent, further inference calls on every
                 model in that plan return a limit-reached error until the next billing period or until
-                you upgrade. Usage is billed monthly in US dollars; Tunisian accounts may pay via D17
-                transfer at La Poste at the published rate. Usage is non-refundable once consumed.
+                you upgrade. Usage is billed monthly in US dollars, charged to your card by the processor,
+                with the equivalent dinar price quoted at the published rate. Usage is non-refundable once consumed.
                 Cancellation and refunds are governed by our <a href="/refund-policy"
                 className="text-foreground underline-offset-4 hover:underline">Refund &amp; Cancellation Policy</a>.
               </p>
@@ -133,12 +133,12 @@ export default function TermsPage() {
             <Section title="12. Contact">
               <p>
                 Legal inquiries:{" "}
-                <a href="mailto:legal@zaino.ai" className="text-foreground underline-offset-4 hover:underline">
-                  legal@zaino.ai
+                <a href="mailto:team@zaino-ai.com" className="text-foreground underline-offset-4 hover:underline">
+                  team@zaino-ai.com
                 </a>
                 . Support:{" "}
-                <a href="mailto:contact.zaino.ai@gmail.com" className="text-foreground underline-offset-4 hover:underline">
-                  contact.zaino.ai@gmail.com
+                <a href="mailto:team@zaino-ai.com" className="text-foreground underline-offset-4 hover:underline">
+                  team@zaino-ai.com
                 </a>
                 .
               </p>

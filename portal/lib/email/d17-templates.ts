@@ -9,7 +9,7 @@
  * "email/SMS" is email today; the transport seam is where SMS would go.
  */
 
-import { t17, type D17Lang } from '@/lib/i18n/d17';
+import { tBilling, type BillingLang } from '@/lib/i18n/billing';
 
 export interface D17EmailVars {
   plan?: string;
@@ -33,8 +33,8 @@ export interface D17EmailTemplates {
   adminBody(v: D17EmailVars): string;
 }
 
-function vars(lang: D17Lang, key: string, input: D17EmailVars): string {
-  return t17(lang, key, {
+function vars(lang: BillingLang, key: string, input: D17EmailVars): string {
+  return tBilling(lang, key, {
     plan: input.plan ?? '',
     amount: input.amount ?? '',
     auth: input.auth ?? '',
@@ -46,15 +46,15 @@ function vars(lang: D17Lang, key: string, input: D17EmailVars): string {
   });
 }
 
-export function d17EmailTemplates(lang: D17Lang): D17EmailTemplates {
+export function d17EmailTemplates(lang: BillingLang): D17EmailTemplates {
   return {
-    receivedSubject: (v) => vars(lang, 'd17.email_received_subject', v),
-    receivedBody: (v) => vars(lang, 'd17.email_received_body', v),
-    approvedSubject: (v) => vars(lang, 'd17.email_approved_subject', v),
-    approvedBody: (v) => vars(lang, 'd17.email_approved_body', v),
-    rejectedSubject: (v) => vars(lang, 'd17.email_rejected_subject', v),
-    rejectedBody: (v) => vars(lang, 'd17.email_rejected_body', v),
-    adminSubject: (v) => vars(lang, 'd17.notify_admin_subject', v),
-    adminBody: (v) => vars(lang, 'd17.notify_admin_body', v),
+    receivedSubject: (v) => vars(lang, 'billing.email_received_subject', v),
+    receivedBody: (v) => vars(lang, 'billing.email_received_body', v),
+    approvedSubject: (v) => vars(lang, 'billing.email_approved_subject', v),
+    approvedBody: (v) => vars(lang, 'billing.email_approved_body', v),
+    rejectedSubject: (v) => vars(lang, 'billing.email_rejected_subject', v),
+    rejectedBody: (v) => vars(lang, 'billing.email_rejected_body', v),
+    adminSubject: (v) => vars(lang, 'billing.notify_admin_subject', v),
+    adminBody: (v) => vars(lang, 'billing.notify_admin_body', v),
   };
 }

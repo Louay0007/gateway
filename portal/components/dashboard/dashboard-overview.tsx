@@ -106,6 +106,22 @@ export function DashboardOverview() {
   // Days at the current average burn, derived from the bundle alone.
   const daysLeft = daysRemainingAtRate(poolTokens, poolUsed, periodStart);
   const tone = quotaTone(poolUsed, poolTokens);
+  // The prompt allowance, and the tone of every prompt figure. `null` limit
+  // means this row has no prompt wall, which must read as unlimited rather
+  // than as a zero denominator.
+  const promptLimit = b?.promptLimit ?? null;
+  const promptsUsed = b?.promptsUsed ?? 0;
+  const promptRemaining =
+    promptLimit === null ? null : Math.max(0, promptLimit - promptsUsed);
+  // MetricRail speaks a smaller vocabulary than quotaTone, so the shared
+  // tone is mapped rather than widened — the rail must not learn a fourth
+  // colour, and "watching" is not an alarm state on a summary card.
+  const promptTone: "default" | "warning" | "destructive" =
+    quotaTone(promptsUsed, promptLimit) === "blocked"
+      ? "destructive"
+      : quotaTone(promptsUsed, promptLimit) === "warning"
+        ? "warning"
+        : "default";
 
   if (shellLoading || keysApi.loading) return <PanelSkeleton rows={4} />;
   if (keysApi.error) return <ErrorState error={keysApi.error} onRetry={keysApi.reload} />;
@@ -192,31 +208,35 @@ export function DashboardOverview() {
 
       <MetricRail
         items={[
+          // PROMPTS FIRST: that is the quota the plan sells and the only one
+          // that can stop the account. Before this change the rail led with
+          // tokens, which then withdrew access; showing them as "Remaining"
+          // now would advertise a limit the gateway does not enforce.
+          {
+            label: "Prompts used",
+            value: b.promptsUsed === null ? "—" : (b.promptsUsed ?? 0).toLocaleString(),
+            hint:
+              b.promptLimit === null
+                ? "no allowance on this plan"
+                : `of ${b.promptLimit.toLocaleString()} this period`,
+            tone: promptTone,
+          },
+          {
+            label: "Prompts left",
+            value: promptRemaining === null ? "Unlimited" : promptRemaining.toLocaleString(),
+            hint:
+              b.promptLimit === null
+                ? "no prompt limit on this plan"
+                : `resets ${periodEndLabel}`,
+            tone: promptTone,
+          },
+          // Spend, not allowance. Reported so a developer can see what the
+          // month costs, and explicitly not a wall.
           {
             label: "Tokens used",
             value: compact(poolUsed),
-            hint: `${compact(b.usage.inputTokens)} in · ${compact(b.usage.outputTokens)} out`,
-            tone: tone === "blocked" ? "destructive" : "default",
-          },
-          {
-            label: "Remaining",
-            value: remainingTokens === null ? "Unlimited" : compact(remainingTokens),
-            hint: hasBudget ? `of ${compact(poolTokens)} this period` : "No token budget",
-            tone: tone === "warning" ? "warning" : "default",
-          },
-          {
-            label: "Burn rate",
-            value:
-              daysLeft === null
-                ? "—"
-                : daysLeft <= 0
-                  ? "Out now"
-                  : `${daysLeft} day${daysLeft === 1 ? "" : "s"}`,
-            hint:
-              hasBudget && poolUsed > 0
-                ? "left at the current average"
-                : "no usage this period yet",
-            tone: daysLeft !== null && daysLeft <= 3 ? "warning" : "default",
+            hint: `${compact(b.usage.inputTokens)} in · ${compact(b.usage.outputTokens)} out · never blocks`,
+            tone: "default",
           },
           {
             label: "Cost this period",
@@ -228,14 +248,11 @@ export function DashboardOverview() {
           plan ? (
             <div className="grid gap-3">
               <QuotaPoolMeter
+                promptLimit={b.promptLimit}
+                promptsUsed={b.promptsUsed}
                 poolTokens={b.poolTokens}
                 poolUsedTokens={b.poolUsedTokens}
                 entitled={plan.models ?? []}
-                // 0043: the daily cap is enforced but was rendered only on
-                // Billing, so a customer at the cap learned about it from a
-                // 403. It belongs on the page they open.
-                dailyCap={b.dailyTokenCap ?? null}
-                dailyUsed={b.dailyUsedTokens ?? 0}
               />
               <p className="text-xs text-muted-foreground">
                 {b.subscription?.cancelAtPeriodEnd ? "Access until" : "Resets"}{" "}

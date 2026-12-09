@@ -57,7 +57,7 @@ import { SchedulePanel } from "@/components/chat/schedule-panel";
  *                      Danger        delete account
  *
  * `/dashboard/settings?tab=plan|usage|keys|billing` still RESOLVES — the
- * chat sidebar, the quota hint and the D17 return URL all link there — but
+ * chat sidebar, the quota hint and the checkout return URL all link there — but
  * it forwards to the real page instead of rendering a second copy.
  */
 const TABS = [

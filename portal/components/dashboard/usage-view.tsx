@@ -212,8 +212,8 @@ export function UsageView() {
 
       {bundle.data?.plan ? (
         <QuotaExhaustedBanner
-          poolTokens={bundle.data.poolTokens}
-          poolUsedTokens={bundle.data.poolUsedTokens}
+          promptLimit={bundle.data.promptLimit}
+          promptsUsed={bundle.data.promptsUsed}
           resetDate={bundle.data.subscription?.currentPeriodEnd ?? bundle.data.period.end}
         />
       ) : null}

@@ -117,8 +117,8 @@ const zainoPlans: PricingPlan[] = [
  *
  * The marketing copy (description, feature bullets) stays local so the
  * section keeps its hand-written voice; the PRICE comes from the catalog so
- * the landing, /pricing, the dashboard and the D17 charge can never show
- * three different numbers. `p.promo` is null outside the Halloween window,
+ * the landing, /pricing, the dashboard and the checkout session can never
+ * show three different numbers. `p.promo` is null outside the sale window,
  * in which case the list price is used unchanged.
  */
 function fromCatalogPlan(p: PlanListResponse['plans'][number]): PricingPlan {
@@ -260,9 +260,9 @@ export default function PricingComponent({
             Choose Your Plan
           </h2>
           <p className="text-lg text-mkt-muted max-w-2xl mx-auto mb-8">
-            One message you send is one prompt. Pay in dinars by D17 transfer
-            anywhere in Tunisia; the key is issued as soon as the transfer
-            clears.
+            One message you send is one prompt. Pay by card at checkout
+            and the key is issued within a minute; no card that works abroad,
+            message us and we will take a transfer.
           </p>
 
           {/* Tab Navigation */}
@@ -488,7 +488,7 @@ export default function PricingComponent({
         {/* Footer */}
         <div className="text-center mt-12 pt-8 border-t border-mkt-line">
           <p className="text-sm text-mkt-faint">
-            Pay by D17 transfer anywhere in Tunisia. Cancel anytime.
+            Pay by card, or message us to arrange a transfer. Cancel anytime.
           </p>
         </div>
       </div>

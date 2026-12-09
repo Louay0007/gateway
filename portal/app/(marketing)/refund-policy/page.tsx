@@ -15,12 +15,13 @@ export const metadata: Metadata = {
  *
  * WHY THIS PAGE EXISTS. The Terms say usage is non-refundable and a customer
  * can cancel; neither is a policy a buyer can act on. Before charging a card
- * or taking a D17 transfer, a customer looks for two facts: "how do I stop
- * this" and "do I get my money back". Both are answered here, in the order
- * they are asked, and every statement matches what the code actually does —
+ * or taking a transfer, a customer looks for two facts: "how do I stop this"
+ * and "do I get my money back". Both are answered here, in the order they are
+ * asked, and every statement matches what the code actually does —
  * `POST /api/subscription/cancel` (at-period-end vs immediate), the
- * `expire_subscriptions` job, and the two payment rails (Dodo card, D17
- * transfer). A policy the billing code contradicts is worse than none.
+ * `expire_subscriptions` job, and the two ways money arrives (a card charge at
+ * Dodo, a transfer agreed with a person). A policy the billing code
+ * contradicts is worse than none.
  */
 export default function RefundPolicyPage() {
   return (
@@ -112,18 +113,18 @@ export default function RefundPolicyPage() {
                 refunded with it.
               </p>
               <p>
-                <strong>D17 transfers (Tunisia).</strong> D17 payments are a bank transfer at La
-                Poste, not a card charge. An approved refund is issued by transfer back to the
-                account the payment came from; because it is a manual transfer, allow up to 14 days
-                for it to land.
+                <strong>Bank transfers (Tunisia).</strong> A transfer is not a card
+                charge and has no processor handling it. An approved refund is sent back to the
+                account the payment came from; because a person moves it, allow up to 14 days for it
+                to land.
               </p>
             </Section>
 
             <Section title="6. How to request a refund">
               <p>
                 Email{" "}
-                <a href="mailto:contact.zaino.ai@gmail.com" className="text-foreground underline-offset-4 hover:underline">
-                  contact.zaino.ai@gmail.com
+                <a href="mailto:team@zaino-ai.com" className="text-foreground underline-offset-4 hover:underline">
+                  team@zaino-ai.com
                 </a>{" "}
                 with your account email, the plan, the approximate date of the charge, and the
                 reference from your receipt. We reply within two business days. Approved refunds are
@@ -143,8 +144,8 @@ export default function RefundPolicyPage() {
             <Section title="8. Contact">
               <p>
                 Questions about this policy? Email{" "}
-                <a href="mailto:contact.zaino.ai@gmail.com" className="text-foreground underline-offset-4 hover:underline">
-                  contact.zaino.ai@gmail.com
+                <a href="mailto:team@zaino-ai.com" className="text-foreground underline-offset-4 hover:underline">
+                  team@zaino-ai.com
                 </a>
                 . This policy forms part of our{" "}
                 <a href="/terms" className="text-foreground underline-offset-4 hover:underline">

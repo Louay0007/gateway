@@ -251,7 +251,7 @@ npm run build        # next build (standalone)
 | `make verify-edge` | The edge: identity, reasoning headroom, and the real proxy against a mock upstream |
 | `make verify-engine` | Rust extraction and search, no Docker needed |
 | `make verify-metering` | Metering end to end: ledger, cost, dedupe, revoke |
-| `make verify-d17` | The manual D17 path: duplicate, expiry, double-approve, staff gate |
+| `make verify-d17` | The retained manual rail: duplicate, expiry, double-approve, staff gate |
 | `make verify-dodo` | The card path: checkout, signed webhook, replay, grace, cancel |
 | `make verify-grant` | Manual plan grant: one row, idempotent window, audit, cut |
 | `make smoke KEY=…` | The acceptance suite (A-1…A-16) against a live tenant key |
@@ -299,7 +299,8 @@ copies `.env`.
 | [`docs/claude-desktop.md`](docs/claude-desktop.md) | Claude Desktop against the gateway |
 | [`docs/opencode-desktop.md`](docs/opencode-desktop.md) | OpenCode Desktop client setup |
 | [`docs/device-code-flow.md`](docs/device-code-flow.md) | Desktop sign-in without pasting a key |
-| [`docs/d17-payments.md`](docs/d17-payments.md) | D17 (La Poste Tunisienne) — the manual rail |
+| [`docs/d17-payments.md`](docs/d17-payments.md) | D17 (La Poste Tunisienne) — the staff-only manual rail |
+| [`docs/d17-removal-dossier.md`](docs/d17-removal-dossier.md) | Every touchpoint of the retired rail, and what replaced it |
 | [`docs/dodo-payments.md`](docs/dodo-payments.md) | Dodo Payments — the international card rail |
 | [`docs/usage-tracking-gaps.md`](docs/usage-tracking-gaps.md) | The portal ↔ desktop usage contract, and every gap in it |
 | [`docs/ux-world-class-plan.md`](docs/ux-world-class-plan.md) | The UX, IA and design plan |
@@ -313,17 +314,26 @@ non-obvious module explains *why* it exists, not what it does.
 
 ## Payments
 
-Two rails, deliberately independent:
+One self-serve rail, one conversation:
 
-- **D17** (La Poste Tunisienne) — a transfer, verified by staff or by the
-  auto-verification agent (`0050_d17_auto_verify.sql`). Priced in
-  `plans.price_tnd_millimes`. Works for every plan.
-- **Dodo Payments** — card, USD, priced in `plans.price_cents`. Live for
-  Starter and Pro; the newer tiers have a display price but no provider price
-  id yet, and checkout fails with an error naming the plan rather than
-  silently charging the wrong amount.
+- **Dodo Payments** — card, USD, priced in `plans.price_cents`, mapped per
+  plan in `0063_card_rail_products.sql`. The product's own price is what
+  charges, so a repriced plan needs a matching product — the migration's
+  guards refuse a paid public plan without one. Seasonal sales ride on a Dodo
+  discount code (`promo.ts` → `discount_code`), which is what makes the
+  printed price true on a card.
+- **Bank transfer** — agreed over WhatsApp, activated by staff with
+  `POST /api/admin/orgs/[id]/grant-plan`. There is no self-serve transfer
+  checkout: the customer never starts a payment we then have to chase.
 
-Neither price is derived from the other (`0037_dodo_and_seat_prices.sql`).
+**D17 (La Poste Tunisienne) is retired from the customer surface** and kept as
+a staff rail: `payments_d17` is the record of money received, `/admin/d17`
+approves and exports it, and `make verify-d17` still drives it for any
+deployment whose `BILLING_PROVIDER` is `d17`. See
+[`docs/d17-payments.md`](docs/d17-payments.md).
+
+Dinar prices are shown beside the dollar price for every plan and neither is
+derived from the other (`0037_dodo_and_seat_prices.sql`).
 `BILLING_PROVIDER` sets the default rail; the customer's choice at checkout
 overrides it per session.
 

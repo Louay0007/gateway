@@ -69,7 +69,7 @@ const BANDS: { id: string; title: string; blurb: string; codes: PlanCode[] }[] =
     id: "all",
     title: "Three plans",
     blurb:
-      "One message you send is one prompt. Pay by D17 transfer and the key is issued as soon as the transfer clears.",
+      "One message you send is one prompt. Pay by card and the key is issued within a minute; no card that works abroad, message us and we will take a transfer.",
     codes: ["pro", "max", "enterprise"],
   },
 ];
@@ -95,8 +95,8 @@ function SaleBanner() {
       <p className="text-sm text-foreground">
         <strong className="font-semibold">{live.percentOff}% off every plan</strong>{" "}
         <span className="text-muted-foreground">
-          — through 31 December, on new subscriptions. Pay by D17 transfer and
-          the key is issued as soon as the transfer clears.
+          — through 31 December, on new subscriptions. Pay by card and
+          the first month is discounted automatically; message us for a transfer.
         </span>
       </p>
     </div>

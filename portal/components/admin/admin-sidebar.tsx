@@ -100,7 +100,7 @@ const NAV: AdminNavItem[] = [
   { title: "Accounts", href: "/admin/orgs", icon: Building2, minRole: "read_only" },
   { title: "Subscriptions", href: "/admin/subscriptions", icon: Repeat, minRole: "read_only" },
   { title: "Payments", href: "/admin/payments", icon: Wallet, minRole: "read_only" },
-  { title: "D17 queue", href: "/admin/d17", icon: Receipt, minRole: "read_only" },
+  { title: "Transfer proofs", href: "/admin/d17", icon: Receipt, minRole: "read_only" },
   { title: "Usage & margin", href: "/admin/usage", icon: LayoutDashboard, minRole: "read_only" },
   { title: "Credits", href: "/admin/credits", icon: CreditCard, minRole: "read_only" },
   { title: "Trials", href: "/admin/trials", icon: Ticket, minRole: "read_only" },
