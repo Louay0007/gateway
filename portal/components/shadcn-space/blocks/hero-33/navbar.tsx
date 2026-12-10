@@ -1,5 +1,8 @@
 "use client";
+
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+
 import Logo from "@/assets/logo/logo";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -16,24 +19,43 @@ import { MaintenanceBanner } from "@/components/marketing/maintenance-banner";
 import { Banner } from "@/components/ui/banner";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ChevronRight, Equal, X } from "lucide-react";
+import { NAV_GROUPS } from "@/lib/marketing/nav";
 
-// Three links plus one button, and together they are the buying path: what it
-// costs, how to read the docs, how to install — then "Get an API key".
-//
-// WHY THE LIST SHRANK. "Playground" and "Models" were removed from the header
-// on request: both are still published pages with entries in the footer
-// (zaino-footer.tsx), but a header is a shelf, not an index, and every extra
-// link dilutes the one action the page is asking for. "Sign in" was removed for
-// a different reason — it competed with "Get an API key" as a second, weaker
-// call to action, sitting at the end of a row of links where it read as one
-// more destination rather than the entry to an existing account. Returning
-// visitors still reach it from the footer, and every gated page redirects there
-// on its own.
-const navLinks = [
-  { title: "Pricing", href: "/pricing" },
-  { title: "Docs", href: "/docs" },
-  { title: "Download", href: "/download" },
-];
+/**
+ * The marketing header.
+ *
+ * MODELLED ON THE ANTIGRAVITY HEADER, in behaviour rather than in pixels:
+ * a short row of broad sections, each a hover trigger; the panel drops BELOW
+ * the bar, aligned to the header, and is a page-sized surface that groups a
+ * whole section rather than a narrow dropdown hanging off one word. A pitch
+ * column sits beside the links so the panel answers "what is this" while it
+ * lists "where can I go".
+ *
+ * WHAT WAS REMOVED AND WHY. The previous bar carried three flat links and a
+ * button, and it painted itself with inline styles from a `useEffect` that
+ * also ran a 40-iteration, 50 ms polling loop and re-applied the same colours
+ * on every scroll and resize — for a value that never depended on scroll
+ * position. Eleven destinations had no home in the row, so they only existed
+ * in the footer. This replaces all of that with:
+ *
+ *   - `NAV_GROUPS` (lib/marketing/nav.ts) as the ONE list, so the desktop
+ *     panel and the mobile sheet cannot drift, and a test can assert every
+ *     href resolves;
+ *   - one static class string per tone instead of imperative colour writes;
+ *   - a `data-active` attribute for the current section, which the old code
+ *     accepted as a prop and then never read.
+ *
+ * THE PANEL IS CSS-DRIVEN, NOT A MENU PRIMITIVE. Base UI ships a NavigationMenu,
+ * and this deliberately does not use it: that primitive owns focus roving and a
+ * shared viewport, which is right for an app chrome and wrong for a marketing
+ * bar whose panel is a static block of links. A native button with aria-expanded plus
+ * `onMouseEnter`/`onFocus` and a click-outside is ~30 lines, has no portal, and
+ * cannot trap the focus of a visitor who is only reading.
+ */
+
+/** A small delay so the panel does not flash while the pointer crosses the row. */
+const OPEN_DELAY = 80;
+const CLOSE_DELAY = 160;
 
 const Navbar = ({
   active,
@@ -46,131 +68,81 @@ const Navbar = ({
 }: {
   tone?: "dark" | "light";
   active?: string;
-  /** Optional notice strip rendered under the nav row (maintenance, alerts). */
   banner?: string;
-  /**
-   * Resolved on the server by components/marketing/site-nav.tsx. The
-   * signed-in branch replaces "Sign in / Get an API key" with the account
-   * avatar and one clear way into the product; the signed-out branch is
-   * unchanged.
-   */
   signedIn?: boolean;
   name?: string | null;
   image?: string | null;
   initials?: string | null;
 }) => {
-  const navRef = useRef<HTMLElement>(null);
   const isLanding = tone === "light";
-  const [isDarkTheme, setIsDarkTheme] = useState(false);
-  /**
-   * `navLinks` is the same list for every visitor now.
-   *
-   * It used to filter "/sign-in" out of the signed-in branch, because that
-   * link bounced an authenticated visitor into /chat — a page the right-hand
-   * button already opens on purpose. With "Sign in" removed from the list
-   * entirely there is nothing left to vary between branches, so the list is
-   * read directly and the filtered copy is gone rather than left behind as a
-   * filter that matches nothing.
-   */
+  const [openGroup, setOpenGroup] = useState<string | null>(null);
+  const openTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
 
+  // A click outside the header closes the panel; Escape does too. Both are
+  // cleared on unmount so a navigation cannot leave a timer to fire on the
+  // next page.
   useEffect(() => {
-    // Detect current dark mode state and watch for changes
-    const checkDark = () => setIsDarkTheme(document.documentElement.classList.contains("dark"));
-    checkDark();
-
-    const observer = new MutationObserver(checkDark);
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
-    return () => observer.disconnect();
+    const onPointer = (e: PointerEvent) => {
+      const target = e.target as Node;
+      if (panelRef.current?.contains(target)) return;
+      const inHeader = (target as HTMLElement)?.closest?.("[data-nav-root]");
+      if (inHeader) return;
+      setOpenGroup(null);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpenGroup(null);
+    };
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+      if (openTimer.current) clearTimeout(openTimer.current);
+      if (closeTimer.current) clearTimeout(closeTimer.current);
+    };
   }, []);
 
-  useEffect(() => {
-    const nav = navRef.current;
-    if (!nav) return;
+  function scheduleOpen(label: string) {
+    if (closeTimer.current) clearTimeout(closeTimer.current);
+    if (openTimer.current) clearTimeout(openTimer.current);
+    openTimer.current = setTimeout(() => setOpenGroup(label), OPEN_DELAY);
+  }
 
-    const wordmark = nav.querySelector<HTMLElement>("[data-wordmark]");
-    const sep = nav.querySelector<HTMLElement>("[data-sep]");
-    const links = nav.querySelectorAll<HTMLElement>("[data-navlink]");
-    const signinRight = nav.querySelector<HTMLElement>("[data-signin-right]");
+  function scheduleClose() {
+    if (openTimer.current) clearTimeout(openTimer.current);
+    if (closeTimer.current) clearTimeout(closeTimer.current);
+    closeTimer.current = setTimeout(() => setOpenGroup(null), CLOSE_DELAY);
+  }
 
-    const applyColors = () => {
-      // Home landing only (tone="light"): the hero plate is cream
-      // (#FFF5E8), so the bar is cream glass above it — a black bar would
-      // cut the artwork in half. The bar carries the artwork's wordmark
-      // ink, and once the page scrolls onto the snow blue the cream glass
-      // still reads as the same sky rather than a dark stripe.
-      if (isLanding) {
-        nav.style.background = "";
-        nav.style.backgroundColor = "rgba(255, 245, 232, 0.86)";
-        nav.style.backdropFilter = "blur(16px)";
-        (nav.style as any).webkitBackdropFilter = "blur(16px)";
-        nav.style.borderBottom = "1px solid rgba(20, 36, 47, 0.10)";
+  // Which section owns the current page. `/docs` is in Product, so the
+  // substring test is by href, and an exact match wins over a prefix.
+  const activeGroup =
+    NAV_GROUPS.find((g) => g.links.some((l) => l.href === `/${active?.toLowerCase()}`))?.label ??
+    NAV_GROUPS.find((g) =>
+      active
+        ? g.links.some((l) => l.href === `/${active.toLowerCase().replace(/\s+/g, "-")}`)
+        : false,
+    )?.label ??
+    null;
 
-        if (wordmark) wordmark.style.color = "#14242f";
-        if (sep) sep.style.backgroundColor = "rgba(20, 36, 47, 0.2)";
-        if (signinRight) signinRight.style.color = "#8f1a00";
-
-        links.forEach((link) => {
-          link.style.color = "rgba(20, 36, 47, 0.70)";
-          link.style.backgroundColor = "transparent";
-        });
-        return;
-      }
-
-      // All pages other than the home landing: permanent black glass with
-      // white text — no scroll states, no theme dependency.
-      nav.style.background = "";
-      nav.style.backgroundColor = "rgba(0, 0, 0, 0.85)";
-      nav.style.backdropFilter = "blur(16px)";
-      (nav.style as any).webkitBackdropFilter = "blur(16px)";
-      nav.style.borderBottom = "1px solid rgba(255,255,255,0.08)";
-
-      nav.style.color = "#ffffff";
-      if (wordmark) wordmark.style.color = "#ffffff";
-      if (sep) sep.style.backgroundColor = "rgba(255,255,255,0.2)";
-      if (signinRight) signinRight.style.color = "#ffffff";
-
-      links.forEach((link) => {
-        link.style.color = "rgba(255,255,255,0.7)";
-        link.style.backgroundColor = "transparent";
-      });
-    };
-
-    // Apply immediately
-    applyColors();
-
-    // Poll aggressively for first 2 seconds to catch any late scroll position
-    let pollCount = 0;
-    const pollInterval = setInterval(() => {
-      applyColors();
-      pollCount++;
-      if (pollCount > 40) clearInterval(pollInterval);
-    }, 50);
-
-    // Also listen to scroll events
-    const onScroll = () => applyColors();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll, { passive: true });
-
-    return () => {
-      clearInterval(pollInterval);
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-    };
-  }, [active, isLanding]);
+  const current = openGroup ? NAV_GROUPS.find((g) => g.label === openGroup) ?? null : null;
 
   return (
     <nav
-      ref={navRef}
-      className="fixed inset-x-0 top-0 z-50 w-full transition-all duration-300"
-      style={{ backgroundColor: "transparent" }}
+      data-nav-root=""
+      data-tone={isLanding ? "light" : "dark"}
+      className={cn(
+        "fixed inset-x-0 top-0 z-50 w-full transition-[background-color,border-color] duration-300",
+        // Two treatments, as static classes now. The landing sits on the cream
+        // hero plate and must not cut it with a black bar; every other page is
+        // black glass, which is the product's own chrome.
+        isLanding
+          ? "border-b border-[#14242f]/10 bg-[#fff5e8]/86 backdrop-blur-xl"
+          : "border-b border-white/8 bg-black/85 backdrop-blur-xl",
+      )}
     >
-      {/* Announcement strip, landing only: it sits above the nav row inside
-          the fixed header, and publishes its own height so the hero can
-          clear it (see components/ui/banner.tsx).
-
-          Cream ground with cyan waves rather than the library's magenta
-          rainbow: the navbar above the hero is cream glass (#FFF5E8), so a
-          same-family band keeps the strip reading as part of the header. */}
       {isLanding ? (
         <Banner
           id="zaino-cli"
@@ -186,42 +158,17 @@ const Navbar = ({
           className="border-b border-[#14242f]/10 bg-[#fff5e8] text-[#14242f]"
           xColor="#14242f"
         >
-          {/* Copy, not an advert shout: proper caps, one sentence, and a
-              route to the thing it announces. It used to read "Official
-              Zaino AI Cli is here !!!" with no link at all — announcing a
-              product the reader had no way to reach, and reading as a draft
-              somebody forgot to finish. */}
-          <a
-            href="/download"
-            className="underline-offset-4 hover:underline"
-          >
+          <Link href="/download" className="underline-offset-4 hover:underline">
             The Zaino CLI and VS Code extension are available
-          </a>
+          </Link>
         </Banner>
       ) : null}
+
       <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-4 py-4 lg:px-8 xl:px-16">
-        <div className="flex items-center gap-4 lg:gap-6">
-          <a href="/" className="shrink-0">
+        <div className="flex items-center gap-4 lg:gap-8">
+          <Link href="/" className="shrink-0">
             <span className="flex items-center gap-2.5">
-              {/*
-                BLACK TILE, NOT `bg-primary`.
-
-                The navbar background is black glass on every surface (see
-                the effect above), but this tile used the `primary` TOKEN.
-                In dark mode `--primary` is oklch(0.922 0 0) — near-WHITE —
-                so the white `zaino-curved-z-white.png` glyph was painted
-                white-on-white: the mark disappeared and the tile read as a
-                blank light square in the header.
-
-                The shared `assets/logo/logo.tsx` already settled this: a
-                white glyph needs a fixed black ground, so the ground must
-                not be a theme token. Fixed `bg-black` keeps the mark legible
-                in both themes, and the hairline ring stops the tile from
-                dissolving into the black navbar behind it.
-              */}
               <span className="relative flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-black ring-1 ring-white/12 ring-inset">
-                {/* Specular top edge — the detail that reads as a rendered
-                    tile rather than a flat swatch. Mirrors logo.tsx. */}
                 <span className="pointer-events-none absolute inset-x-0 top-0 h-px bg-white/22" />
                 <img
                   src="/logo/zaino-curved-z-white.png"
@@ -232,44 +179,90 @@ const Navbar = ({
                 />
               </span>
               <span
-                data-wordmark=""
-                className="text-lg font-semibold tracking-tight transition-colors duration-300"
+                className={cn(
+                  "text-lg font-semibold tracking-tight",
+                  isLanding ? "text-[#14242f]" : "text-white",
+                )}
               >
                 Zaino AI
               </span>
             </span>
-          </a>
+          </Link>
+
           <Separator
             orientation="vertical"
-            data-sep=""
-            className="hidden h-6 my-auto lg:block transition-colors duration-300"
+            className={cn("my-auto hidden h-6 lg:block", isLanding ? "bg-[#14242f]/20" : "bg-white/20")}
           />
+
+          {/* THE TRIGGER ROW. A native button (not a link) because it opens a
+              panel; the sheet below carries the same groups for a phone. */}
           <div className="hidden items-center gap-1 lg:flex">
-            {/* One list for both the desktop row and the mobile sheet. */}
-            {navLinks.map((link) => (
-              <a
-                key={link.title}
-                href={link.href}
-                data-navlink={link.title}
-                className="rounded-full px-3 py-1.5 text-base font-medium whitespace-nowrap transition-colors duration-300"
-              >
-                {link.title}
-              </a>
-            ))}
+            {NAV_GROUPS.map((group) => {
+              const isOpen = openGroup === group.label;
+              const isCurrent = activeGroup === group.label;
+              return (
+                <div
+                  key={group.label}
+                  className="relative"
+                  onMouseEnter={() => scheduleOpen(group.label)}
+                  onMouseLeave={scheduleClose}
+                >
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    aria-expanded={isOpen}
+                    aria-current={isCurrent ? "true" : undefined}
+                    data-active={isCurrent ? "" : undefined}
+                    onClick={() => setOpenGroup(isOpen ? null : group.label)}
+                    onFocus={() => setOpenGroup(group.label)}
+                    className={cn(
+                      "h-9 gap-1.5 rounded-full px-3.5 text-[13.5px] font-medium transition-colors",
+                      isLanding
+                        ? "text-[#14242f]/70 hover:bg-[#14242f]/6 hover:text-[#14242f] aria-expanded:bg-[#14242f]/8 aria-expanded:text-[#14242f]"
+                        : "text-white/70 hover:bg-white/8 hover:text-white aria-expanded:bg-white/10 aria-expanded:text-white",
+                      isCurrent && (isLanding ? "text-[#14242f]" : "text-white"),
+                    )}
+                  >
+                    {group.label}
+                    <ChevronRight
+                      className={cn(
+                        "size-3.5 rotate-90 opacity-60 transition-transform duration-200",
+                        isOpen && "-rotate-90",
+                      )}
+                      aria-hidden
+                    />
+                  </Button>
+                </div>
+              );
+            })}
+            <Link
+              href="/pricing"
+              className={cn(
+                "rounded-full px-3.5 py-2 text-[13.5px] font-medium transition-colors",
+                isLanding
+                  ? "text-[#14242f]/70 hover:bg-[#14242f]/6 hover:text-[#14242f]"
+                  : "text-white/70 hover:bg-white/8 hover:text-white",
+              )}
+            >
+              Pricing
+            </Link>
           </div>
         </div>
+
         <div className="hidden items-center gap-4 lg:flex">
           {signedIn ? (
             <>
-              <a
+              <Link
                 href="/chat"
-                data-signin-right=""
-                className="whitespace-nowrap text-base font-medium transition-colors duration-300"
+                className={cn(
+                  "whitespace-nowrap text-[13.5px] font-medium transition-colors",
+                  isLanding ? "text-[#8f1a00] hover:text-[#6d1400]" : "text-white/85 hover:text-white",
+                )}
               >
                 Open chat
                 <ChevronRight className="ml-1 inline-block size-4 align-[-2px]" />
-              </a>
-              <a
+              </Link>
+              <Link
                 href="/dashboard/settings"
                 aria-label={name ? `${name} — account settings` : "Account settings"}
                 title={name ?? "Account"}
@@ -281,30 +274,30 @@ const Navbar = ({
                     {initials ?? "…"}
                   </AvatarFallback>
                 </Avatar>
-              </a>
+              </Link>
             </>
           ) : (
-            <>
-              <Button
-                render={<a href="/sign-up" />}
-                nativeButton={false}
-                className="group h-10 rounded-full px-5 font-medium hover:bg-primary/80 cursor-pointer"
-              >
-                Get an API key
-                <ChevronRight className="size-4 transition-all group-hover:translate-x-0.5 duration-300" />
-              </Button>
-            </>
+            <Button
+              render={<Link href="/sign-up" />}
+              nativeButton={false}
+              className="group h-10 rounded-full px-5 font-medium cursor-pointer"
+            >
+              Get an API key
+              <ChevronRight className="size-4 transition-all group-hover:translate-x-0.5 duration-300" />
+            </Button>
           )}
         </div>
+
+        {/* Mobile: one sheet with the same groups, derived from NAV_GROUPS. */}
         <Sheet>
           <SheetTrigger
             render={
               <Button
                 size="icon"
-                className="h-10 w-10 rounded-full lg:hidden hover:bg-primary/80 cursor-pointer"
+                className="h-10 w-10 rounded-full lg:hidden cursor-pointer"
+                aria-label="Open menu"
               >
                 <Equal className="size-4" />
-                <span className="sr-only">Menu</span>
               </Button>
             }
           />
@@ -315,44 +308,47 @@ const Navbar = ({
           >
             <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
             <SheetHeader className="flex-row items-center justify-between p-0">
-              <SheetClose nativeButton={false} render={
-                <a href="#">
-                  <Logo />
-                </a>
-              } />
+              <SheetClose nativeButton={false} render={<Link href="/"><Logo /></Link>} />
               <SheetClose className="flex h-9 w-9 items-center justify-center rounded-lg border border-border text-foreground hover:bg-primary hover:text-primary-foreground cursor-pointer">
                 <X size={16} className="shrink-0" />
+                <span className="sr-only">Close</span>
               </SheetClose>
             </SheetHeader>
-            {/* Same list as the desktop row. */}
-            <div className="flex flex-col gap-1.5">
-              {navLinks.map((link) => (
-                <SheetClose
-                  key={link.title}
-                  nativeButton={false}
-                  render={
-                    <a
-                      href={link.href}
-                      className={cn(
-                        "rounded-lg px-3 py-2 text-base font-normal hover:bg-primary/10",
-                        "text-muted-foreground",
-                      )}
-                    >
-                      {link.title}
-                    </a>
-                  }
-                />
+
+            <div className="flex flex-col gap-6">
+              {NAV_GROUPS.map((group) => (
+                <div key={group.label} className="flex flex-col gap-1.5">
+                  {/* The section label is a heading, not a link: the sheet has
+                      no hover, so a trigger that opened a panel on hover would
+                      be dead here. The links are listed flat instead. */}
+                  <h3 className="px-3 text-[11px] font-semibold tracking-[0.1em] text-muted-foreground uppercase">
+                    {group.label}
+                  </h3>
+                  {group.links.map((link) => (
+                    <SheetClose
+                      key={`${group.label}-${link.href}`}
+                      nativeButton={false}
+                      render={
+                        <Link
+                          href={link.href}
+                          className="rounded-lg px-3 py-2 text-base font-normal text-foreground hover:bg-primary/10"
+                        >
+                          {link.label}
+                        </Link>
+                      }
+                    />
+                  ))}
+                </div>
               ))}
             </div>
+
             <div className="mt-auto flex flex-col gap-3">
               {signedIn ? (
                 <>
                   <div className="flex items-center gap-3 px-1">
                     <Avatar className="size-9 shrink-0">
                       {image ? <AvatarImage src={image} alt={name ?? "Account"} /> : null}
-                      <AvatarFallback className="text-sm font-medium">
-                        {initials ?? "…"}
-                      </AvatarFallback>
+                      <AvatarFallback className="text-sm font-medium">{initials ?? "…"}</AvatarFallback>
                     </Avatar>
                     <span className="truncate text-sm font-medium text-foreground">
                       {name ?? "Signed in"}
@@ -361,9 +357,9 @@ const Navbar = ({
                   <SheetClose
                     render={
                       <Button
-                        render={<a href="/chat" />}
+                        render={<Link href="/chat" />}
                         nativeButton={false}
-                        className="group h-10 w-full rounded-full px-5 font-medium hover:bg-primary/80 cursor-pointer"
+                        className="group h-10 w-full rounded-full px-5 font-medium cursor-pointer"
                       >
                         Open chat
                         <ChevronRight className="size-4 transition-all group-hover:translate-x-0.5 duration-300" />
@@ -373,38 +369,119 @@ const Navbar = ({
                   <SheetClose
                     nativeButton={false}
                     render={
-                      <a
+                      <Link
                         href="/dashboard/settings"
                         className="px-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
                       >
                         Account settings
-                      </a>
+                      </Link>
                     }
                   />
                 </>
               ) : (
-                <>
-                  {/* No "Sign in" here either, for the same reason it left the
-                      desktop row: one clear ask beats two competing ones. The
-                      footer carries the sign-in link. */}
-                  <SheetClose
-                    render={
-                      <Button
-                        render={<a href="/sign-up" />}
-                        nativeButton={false}
-                        className="group h-10 w-full rounded-full px-5 font-medium hover:bg-primary/80 cursor-pointer"
-                      >
-                        Get an API key
-                        <ChevronRight className="size-4 transition-all group-hover:translate-x-0.5 duration-300" />
-                      </Button>
-                    }
-                  />
-                </>
+                <SheetClose
+                  render={
+                    <Button
+                      render={<Link href="/sign-up" />}
+                      nativeButton={false}
+                      className="group h-10 w-full rounded-full px-5 font-medium cursor-pointer"
+                    >
+                      Get an API key
+                      <ChevronRight className="size-4 transition-all group-hover:translate-x-0.5 duration-300" />
+                    </Button>
+                  }
+                />
               )}
             </div>
           </SheetContent>
         </Sheet>
       </div>
+
+      {/* THE PANEL. Absolutely positioned under the bar, full width, aligned to
+          the same max-width container as the row so its left edge sits on the
+          wordmark's. `data-open` drives the fade; it stays mounted so a moving
+          pointer does not unmount the thing it is trying to reach. */}
+      <div
+        ref={panelRef}
+        data-open={current ? "" : undefined}
+        onMouseEnter={() => {
+          if (closeTimer.current) clearTimeout(closeTimer.current);
+        }}
+        onMouseLeave={scheduleClose}
+        className={cn(
+          "absolute inset-x-0 top-full hidden lg:block",
+          "transition-[opacity,transform] duration-200 ease-out",
+          current ? "pointer-events-auto opacity-100 translate-y-0" : "pointer-events-none opacity-0 -translate-y-1",
+        )}
+      >
+        {current ? (
+          <div
+            className={cn(
+              "border-b shadow-xl",
+              isLanding ? "border-[#14242f]/10 bg-[#fffbf4]" : "border-white/10 bg-[#0b0b0c]",
+            )}
+          >
+            {/* The SAME container as the row above: same max-width, same
+                padding. That is what puts the pitch column's left edge on the
+                wordmark's without a hand-computed offset. */}
+            <div className="mx-auto w-full max-w-7xl px-4 py-8 lg:px-8 xl:px-16">
+            <div className="grid w-full gap-x-12 gap-y-8 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
+              {/* The pitch column: what this section IS, in one sentence. This
+                  is the piece the old three-link bar never had room for. */}
+              <div className="min-w-0">
+                <p
+                  className={cn(
+                    "text-[15px] leading-snug font-medium text-balance",
+                    isLanding ? "text-[#14242f]" : "text-white",
+                  )}
+                >
+                  {current.blurb}
+                </p>
+              </div>
+
+              <ul className="grid min-w-0 gap-1 sm:grid-cols-2">
+                {current.links.map((link) => (
+                  <li key={link.href}>
+                    <Link
+                      href={link.href}
+                      onClick={() => setOpenGroup(null)}
+                      className={cn(
+                        "group flex flex-col gap-1 rounded-xl px-3.5 py-3 transition-colors",
+                        isLanding ? "hover:bg-[#14242f]/5" : "hover:bg-white/6",
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "flex items-center gap-1.5 text-[14px] font-medium",
+                          isLanding ? "text-[#14242f]" : "text-white",
+                        )}
+                      >
+                        {link.label}
+                        <ChevronRight
+                          className="size-3.5 opacity-0 transition-opacity group-hover:opacity-60"
+                          aria-hidden
+                        />
+                      </span>
+                      {link.hint ? (
+                        <span
+                          className={cn(
+                            "text-[12.5px] leading-snug",
+                            isLanding ? "text-[#14242f]/60" : "text-white/55",
+                          )}
+                        >
+                          {link.hint}
+                        </span>
+                      ) : null}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            </div>
+          </div>
+        ) : null}
+      </div>
+
       {banner ? <MaintenanceBanner message={banner} /> : null}
     </nav>
   );
