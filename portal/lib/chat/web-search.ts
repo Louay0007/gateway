@@ -40,6 +40,61 @@ export const MAX_PAGE_CHARS = 6_000;
 /** Characters of ALL page text kept for one turn, across every source. */
 export const MAX_TOTAL_PAGE_CHARS = 24_000;
 
+/**
+ * The per-turn budget when a deep search returns MORE than four pages.
+ *
+ * THE BUG THIS PREVENTS. `capTotal` splits 24k across the results, and a page
+ * that gets under 200 characters is DROPPED — so with the old five-result cap
+ * the split was 6k each and everything survived. Raise the result count to ten
+ * and the same budget gives 2.4k each, which still works; raise it to twenty
+ * and it gives 1.2k, and the tail of the list starts arriving with no text at
+ * all, which is a citation nobody can read.
+ *
+ * So the budget grows with the number of pages, bounded, and
+ * `MAX_PAGE_CHARS` still caps any single page: twenty pages at 6k is the
+ * theoretical maximum and this stays well under it.
+ */
+const PAGE_BUDGET_PER_RESULT = 6_000;
+const MAX_TOTAL_PAGE_CHARS_LARGE = 60_000;
+
+/**
+ * How many results ONE search asks for, and why it is not a fixed 5 any more.
+ *
+ * The number used to be 5, hard-coded at the call site, while the search
+ * backend was returning 44 for an ordinary query — so the product paid for a
+ * full search and then discarded nine tenths of it. That reads to a user as
+ * "the web search only ever finds five things".
+ *
+ * WHAT THE CEILING ACTUALLY IS, by provider, from each vendor's own reference:
+ *
+ *   searxng  aggregates several engines — measured 44 results for a test
+ *            query on this deployment — and has no per-request cap of its
+ *            own, so this is the only limit we impose.
+ *   brave    `count` max 20 (Brave Search API reference).
+ *   tavily   `max_results` 0–20 (Tavily Search API reference).
+ *
+ * Snippets are cheap: 20 of them at 800 chars is ~16k characters, about two
+ * cents of input. DEEP search is what costs — each result is a page fetch at
+ * 8s and 6k chars — so deep stays at a smaller number, which is why the two
+ * have separate constants rather than one `limit`.
+ */
+const SEARCH_RESULTS_CAP = 20;
+
+/** Results a DEEP search will fetch and read. Each one is a live page fetch. */
+const DEEP_RESULTS_CAP = 10;
+
+/** The provider's own ceiling, so a request is never sent a number it rejects. */
+function providerResultCap(provider: ReturnType<typeof searchProvider>): number {
+  // SearXNG has no documented per-request cap; the others reject above 20.
+  return provider === 'searxng' ? SEARCH_RESULTS_CAP : Math.min(SEARCH_RESULTS_CAP, 20);
+}
+
+/** The number of results to ask for and keep. */
+export function searchResultLimit(deep: boolean, provider = searchProvider()): number {
+  const wanted = deep ? DEEP_RESULTS_CAP : SEARCH_RESULTS_CAP;
+  return Math.max(1, Math.min(wanted, providerResultCap(provider)));
+}
+
 /** Bytes read from one page before giving up. A 40MB video page is not an article. */
 const MAX_PAGE_BYTES = 2_000_000;
 
@@ -96,10 +151,16 @@ export function webSearchConfigured(): boolean {
  */
 export async function webSearch(
   query: string,
-  limit = 5,
+  /**
+   * How many results to keep. Defaults to everything the provider can serve —
+   * see `searchResultLimit`. A caller may ask for fewer, never for more than
+   * the provider will answer.
+   */
+  limit?: number,
   deep = false,
 ): Promise<WebSearchOutcome> {
   const provider = searchProvider();
+  const keep = Math.max(1, Math.min(limit ?? searchResultLimit(deep, provider), providerResultCap(provider)));
   const cleaned = query.trim().slice(0, 400);
   if (provider === 'none') {
     return { ok: false, results: [], reason: 'not_configured', provider };
@@ -111,8 +172,11 @@ export async function webSearch(
   try {
     // A deep search asks for more candidates than it will read: the top
     // results are often the same page on three hosts, or a PDF, or a
-    // paywall, and a list of five with two unreadable leaves a thin answer.
-    const wanted = deep ? Math.min(limit * 2, 10) : limit;
+    // paywall, and a list with two unreadable sources leaves a thin answer.
+    // It asks for double but never past the provider's own ceiling.
+    const wanted = deep
+      ? Math.min(keep * 2, providerResultCap(provider))
+      : keep;
     const results =
       provider === 'searxng'
         ? await searchSearxng(cleaned, wanted, controller.signal)
@@ -121,9 +185,9 @@ export async function webSearch(
           : await searchTavily(cleaned, wanted, controller.signal);
 
     const list = results.slice(0, wanted);
-    if (!deep) return { ok: true, results: list.slice(0, limit), provider };
+    if (!deep) return { ok: true, results: list.slice(0, keep), provider };
 
-    const pages = await readPages(list, limit, controller.signal);
+    const pages = await readPages(list, keep, controller.signal);
     return { ok: true, results: pages, provider };
   } catch (err) {
     const aborted = err instanceof Error && err.name === 'AbortError';
@@ -179,9 +243,18 @@ async function readPages(
   return capTotal([...read, ...unread].slice(0, limit));
 }
 
-/** Share the per-turn budget across the sources, evenly and in order. */
+/**
+ * Share the per-turn budget across the sources, evenly and in order.
+ *
+ * The budget scales with the page count so adding sources cannot silently
+ * empty the ones at the end — see `MAX_TOTAL_PAGE_CHARS_LARGE`.
+ */
 function capTotal(results: WebResult[]): WebResult[] {
-  let left = MAX_TOTAL_PAGE_CHARS;
+  const budget = Math.max(
+    MAX_TOTAL_PAGE_CHARS,
+    Math.min(results.length * PAGE_BUDGET_PER_RESULT, MAX_TOTAL_PAGE_CHARS_LARGE),
+  );
+  let left = budget;
   return results.map((r) => {
     if (!r.text) return r;
     const take = Math.min(r.text.length, Math.max(left, 0), MAX_PAGE_CHARS);

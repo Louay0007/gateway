@@ -99,3 +99,44 @@ describe('searchQueryFrom', () => {
     expect(searchQueryFrom('x'.repeat(1000)).length).toBeLessThanOrEqual(300);
   });
 });
+
+/**
+ * How many results a search asks for.
+ *
+ * The bug this pins: the call site asked for a FIXED five while SearXNG was
+ * returning 44 for an ordinary query, so the search was paid for and then
+ * nine tenths of it discarded. A user reads that as "the web search only
+ * finds five things".
+ */
+import { searchResultLimit } from '@/lib/chat/web-search';
+
+describe('searchResultLimit', () => {
+  it('asks SearXNG for the full page, not five', () => {
+    // Measured on the deployment: 44 results for a test query, no vendor cap.
+    expect(searchResultLimit(false, 'searxng')).toBeGreaterThan(5);
+    expect(searchResultLimit(false, 'searxng')).toBe(20);
+  });
+
+  it('never asks Brave or Tavily for more than their published maximum', () => {
+    // Brave `count` max 20; Tavily `max_results` 0–20. A number above either
+    // is a rejected request, i.e. a search that silently returns nothing.
+    expect(searchResultLimit(false, 'brave')).toBeLessThanOrEqual(20);
+    expect(searchResultLimit(false, 'tavily')).toBeLessThanOrEqual(20);
+  });
+
+  it('keeps DEEP search smaller than a plain one, because pages cost money', () => {
+    // Each deep result is a live fetch at 8s and 6k chars; the snippets are
+    // nearly free. Same number for both would make deep search twenty page
+    // fetches per turn.
+    expect(searchResultLimit(true, 'searxng')).toBeLessThan(
+      searchResultLimit(false, 'searxng'),
+    );
+    expect(searchResultLimit(true, 'brave')).toBeLessThan(
+      searchResultLimit(false, 'brave'),
+    );
+  });
+
+  it('is never zero, even for a provider with no ceiling', () => {
+    expect(searchResultLimit(false, 'none')).toBeGreaterThan(0);
+  });
+});

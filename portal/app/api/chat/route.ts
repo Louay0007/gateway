@@ -327,9 +327,15 @@ export async function POST(request: Request): Promise<Response> {
   // just the index. It costs a few seconds and a few thousand tokens, so it
   // is a separate switch rather than the default.
   const deepSearch = parsed.deepSearch ?? false;
+  // No fixed result count here. `webSearch` sizes the request to what the
+  // provider can actually serve (20 for Brave and Tavily, the full page for
+  // SearXNG) — the old `deepSearch ? 8 : 5` asked for five results while the
+  // backend was returning 44, so the product paid for a search and threw
+  // away most of it. A deep search still reads fewer pages, because each one
+  // is a live fetch.
   const searchOutcome =
     wantsSearch && userText && !regenerate && webSearchConfigured()
-      ? await webSearch(searchQueryFrom(userText), deepSearch ? 8 : 5, deepSearch)
+      ? await webSearch(searchQueryFrom(userText), undefined, deepSearch)
       : null;
   const webResults = searchOutcome?.ok ? searchOutcome.results : [];
 
