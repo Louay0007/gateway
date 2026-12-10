@@ -1092,6 +1092,29 @@ export const messageFeedback = pgTable('message_feedback', {
   orgRecentIdx: index('message_feedback_org_recent_idx').on(t.organizationId, t.createdAt),
 }));
 
+/**
+ * The public marketing assistant's own state — 0065.
+ *
+ * Two tables, neither tenant-scoped: the assistant answers anonymous visitors,
+ * so it has no organization to belong to. `assistantState` is a singleton
+ * holding the team and the sealed key; `assistantDailySpend` is the per-UTC-day
+ * brake that bounds what those anonymous turns can cost.
+ */
+export const assistantState = pgTable('assistant_state', {
+  id:             smallint('id').primaryKey().default(1),
+  litellmTeamId:  text('litellm_team_id'),
+  keyCiphertext:  bytea('key_ciphertext'),
+  keyToken:       text('key_token'),
+  updatedAt:      timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const assistantDailySpend = pgTable('assistant_daily_spend', {
+  day:       date('day').primaryKey(),
+  prompts:   integer('prompts').notNull().default(0),
+  usd:       numeric('usd', { precision: 12, scale: 6 }).notNull().default('0'),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
 export type Project            = typeof projects.$inferSelect;
 export type Memory             = typeof memories.$inferSelect;
 export type ConversationShare  = typeof conversationShares.$inferSelect;

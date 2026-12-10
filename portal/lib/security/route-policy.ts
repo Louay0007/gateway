@@ -84,6 +84,10 @@ export const PUBLIC_API: readonly PublicRoute[] = [
     path: '/api/playground',
     why: 'public playground: the caller supplies their OWN zn- key, resolved against api_keys and metered as them',
   },
+  {
+    path: '/api/assistant',
+    why: 'anonymous marketing assistant: per-IP throttle, per-UTC-day spend ceiling, a system key with its own budget; no tenant data and nothing persisted',
+  },
 
   // ── Device data, authenticated by a gateway key ────────────────────
   {
