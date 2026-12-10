@@ -848,23 +848,43 @@ html.light,
 }
 
 @keyframes thinking-skeleton {
-  0% {
-    background-position: 120% 0;
-  }
+  0%,
   100% {
-    background-position: -120% 0;
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
   }
 }
 
+/* THE SKELETON BARS ARE A UNIFORM WASH THAT PULSES.
+ *
+ * WHY IT IS NOT A SWEEP. Three attempts at a travelling highlight all failed
+ * the same way: at some phase the bright band lands at the END of the bar and
+ * reads as a PROGRESS FILL — the bar looks 60% done and stalled, which is the
+ * single worst thing a "still working" placeholder can say. A full-width
+ * gradient reads as a fill; a band that is too faint is invisible; a band
+ * that is visible is ambiguous with progress. So the motion is opacity on an
+ * EVEN bar: nothing moves, nothing appears to fill, and the pulse is an
+ * unambiguous "alive" signal that no phase of it can be mistaken for progress.
+ * This is the shape every mainstream skeleton loader converged on.
+ *
+ * The wash is a low-alpha `--foreground`, so the same rule is correct in
+ * both themes: dark-on-light in light mode, light-on-dark in dark mode.
+ */
 .thinking-skeleton {
-  background-image: linear-gradient(
-    90deg,
-    var(--muted) 25%,
-    color-mix(in oklch, var(--muted) 55%, var(--foreground)) 50%,
-    var(--muted) 75%
-  );
-  background-size: 200% 100%;
-  animation: thinking-skeleton 1.8s linear infinite;
+  background-color: color-mix(in oklch, var(--foreground) 10%, transparent);
+  animation: thinking-skeleton 1.5s ease-in-out infinite;
+}
+
+/* Reduced motion: hold the bar at its rest opacity. No animation, and — the
+ * bug that was reported — no frozen gradient band, because there is no
+ * gradient to freeze. Still unmistakably a placeholder. */
+@media (prefers-reduced-motion: reduce) {
+  .thinking-skeleton {
+    animation: none;
+    opacity: 0.55;
+  }
 }
 
 /* The shimmer paints the phrase with a gradient, so in forced-colors mode

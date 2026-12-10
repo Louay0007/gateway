@@ -87,20 +87,18 @@ export function Loader({
         ) : null}
       </span>
 
-      {/* The answer taking shape — two muted bars the shimmer sweeps
-          through.
+      {/* The answer taking shape — two placeholder bars.
           THE CAP IS THE POINT. At a 72%/48% split of a 490px column the bars
           ran 353px and 235px, which is the full width of a paragraph — the
           row read as an UPLOAD PROGRESS BAR, not as text arriving. A line of
           prose the reader might be about to get is a few words wide, so the
           bars are capped at a realistic measure and the second one is short
-          enough to look like a broken line rather than a second track. */}
+          enough to look like a broken line rather than a second track.
+          They pulse in step (no per-bar delay): two bars breathing out of
+          phase looks like a glitch, and neither is a progress track. */}
       <span aria-hidden className="flex flex-col gap-2">
         <span className="thinking-skeleton block h-3 w-full max-w-[17rem] rounded-full" />
-        <span
-          className="thinking-skeleton block h-3 w-full max-w-[9rem] rounded-full"
-          style={{ animationDelay: "0.35s" }}
-        />
+        <span className="thinking-skeleton block h-3 w-full max-w-[9rem] rounded-full" />
       </span>
 
       <span className="sr-only">{label}</span>
