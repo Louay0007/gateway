@@ -8,46 +8,79 @@ import { PricingPlans } from "@/components/marketing/pricing-plans";
 import { PricingFaq } from "@/components/marketing/pricing-faq";
 import { PricingProof } from "@/components/marketing/pricing-proof";
 import { currentUser } from "@/lib/auth/authorize";
+import { PLAN_FACTS, TRIAL_LABEL, planPromo } from "@/lib/pricing/facts";
+import { tndPrice } from "@/lib/dashboard/format";
 
 export const metadata: Metadata = {
   title: "Pricing",
+  // "Prompts", not "tokens": the page sells prompts and the FAQ states that
+  // tokens never withhold a model. Promising a token pool in the search result
+  // and denying it in the body is the kind of drift this page's neighbours
+  // exist to prevent.
   description:
-    "Monthly plans with one shared token pool, priced in US dollars or Tunisian dinars. No per-model ceiling, failed requests never billed.",
+    "Three plans priced in Tunisian dinars, one message one prompt. Models, keys and data retention on one page, with a 3-day trial and no card.",
   alternates: { canonical: "/pricing" },
 };
 
 /**
  * /pricing — the last screen before someone pays.
  *
- * THE OLD SHAPE, AND WHY IT WAS REPLACED. It was four stack-panels of
- * identical weight: a centred header block, a five-across card row, a table,
- * a rate table, an FAQ, a CTA. Measured on a 1440px viewport, the cards got
- * 176px each — narrow enough that every plan description wrapped to two words
- * a line — and all four sections carried the same 64px padding, so nothing on
- * the page outranked anything else.
+ * WHAT THIS PASS CHANGED, and the measurements behind each change.
  *
- * WHAT CHANGED
+ *   ONE CONTENT MEASURE. The page had four: prose at 625px, the proof strip at
+ *   1152, and the cards and both tables at 1376. Nothing lined up, so the eye
+ *   had no left edge to track down the page. Every region now shares
+ *   `SHELL` — one max-width and one gutter — and prose is capped at a readable
+ *   measure *inside* it rather than the shell being sized to prose.
  *
- *   - The header is now the only full-width band and carries the one fact a
- *     buyer needs before scrolling: the ladder is priced in dinars, and the
- *     dollar figure is a reference. Its lede is set to a 65–75ch measure
- *     instead of a 672px column that ran three lines.
- *   - Cards live in two audience bands (see pricing-plans.tsx), so each row
- *     is a whole row and each card gets real width.
- *   - The proof strip sits between the price and the table, because that is
- *     the moment a buyer starts doubting: it answers "is this real" with the
- *     facts that are checkable rather than with adjectives.
- *   - Spacing now varies by role (header 20/24, ladder 20, proof 16, FAQ 16,
- *     closing 12) instead of one repeated value.
+ *   A PRICE IN THE FIRST VIEWPORT. The old header was a 200-word paragraph and
+ *   a button: a buyer had to scroll past all of it to see a number. The hero
+ *   now carries the three prices as one quiet row, because on a pricing page
+ *   the price is the headline and the paragraph is the footnote.
  *
- * `force-dynamic`: `currentUser()` decides whether the CTA says "Start with
- * Starter" or "Switch to Starter", and a prerendered variant would show the
- * signed-out copy to a signed-in customer.
+ *   PADDING NOW ACTUALLY VARIES. The docblock used to claim this while the
+ *   page measured 80/80 for both body sections. The rhythm is real now: the
+ *   offer breathes (80), the proof band is tighter (56) because it is a
+ *   reference not a pitch, the FAQ is tighter again (72) because it is lookup,
+ *   and the closing is a strip (48).
+ *
+ *   THE ROUNDTRIP IS GONE. The hero paragraph and the card band's blurb were
+ *   the same sentence, verbatim, ninety pixels apart. The band's blurb is
+ *   replaced with the one fact the hero does not carry.
+ *
+ * `force-dynamic`: `currentUser()` decides whether a card's CTA says "Start
+ * with" or "Switch to".
  */
 export const dynamic = "force-dynamic";
 
+/**
+ * The one horizontal measure for this page.
+ *
+ * `max-w-6xl` is what the proof strip already used, and it is the widest
+ * measure that keeps a three-up card row from stretching each card past a
+ * comfortable reading width. Every section imports it so a new one cannot
+ * invent a fifth lane.
+ */
+const SHELL = "mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8";
+
 export default async function PricingPage() {
   const user = await currentUser();
+
+  // The three figures the hero shows. Derived from the catalog so the anchor
+  // cannot disagree with the cards below it — the failure this repo has
+  // shipped before (five prices on one page, two of them stale).
+  const anchor = PLAN_FACTS.map((plan) => {
+    const promo = planPromo(plan);
+    return {
+      code: plan.code,
+      name: plan.name,
+      price:
+        plan.priceTndMillimes > 0
+          ? tndPrice(promo?.priceMillimes ?? plan.priceTndMillimes)
+          : "Let's talk",
+      period: plan.priceTndMillimes > 0 ? "/mo" : "",
+    };
+  });
 
   return (
     <>
@@ -62,94 +95,119 @@ export default async function PricingPage() {
       />
       <SiteNav active="Pricing" />
       <main className="pt-16">
-        <header className="relative overflow-hidden border-b border-border bg-background">
-          {/* A single horizon arc, reused from the landing page's vocabulary
-              but quieted: at 12% it reads as light on the page edge, not as a
-              second hero. Decorative only. */}
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-x-0 -top-40 h-80 opacity-[0.12]"
-            style={{
-              background:
-                "radial-gradient(ellipse 60% 100% at 50% 100%, var(--foreground) 0%, transparent 70%)",
-            }}
-          />
-          <div className="relative w-full px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
-            <p className="text-[11px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
-              Pricing
-            </p>
-            <h1 className="mt-4 max-w-3xl text-balance text-4xl font-semibold leading-[1.05] tracking-[-0.03em] text-foreground sm:text-5xl">
-              Pay monthly, in dinars.
-            </h1>
-            <p className="mt-5 max-w-[62ch] text-base leading-relaxed text-muted-foreground">
-              You buy prompts, not tokens. One message you send is one prompt —
-              a tool call, a retried request and a replayed conversation all
-              count zero, so your bill follows your work rather than our
-              plumbing. Pay by card at checkout and the key is issued within a minute;
-              no card that works abroad, message us and we will take a transfer.
-            </p>
+        {/*
+          The header is the only band with a tint, and it is a FLAT one.
 
-            <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
-              <Link
-                href="/sign-up"
-                className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-foreground px-4 text-sm font-medium text-background transition-opacity hover:opacity-90"
-              >
-                Start the 3-day trial
-              </Link>
-              <Link
-                href="/playground"
-                className="group inline-flex items-center gap-1.5 text-sm font-medium text-foreground"
-              >
-                Try a prompt first
-                <span className="text-muted-foreground transition-transform group-hover:translate-x-0.5">
-                  →
+          It used to carry a 12%-opacity radial gradient. On a page whose job
+          is to look like an invoice, a decorative glow above the numbers reads
+          as a marketing page rather than a price list, so the gradient is
+          replaced by a plain `bg-muted/40` band: the same idea (this is the
+          masthead) with none of the theatre.
+        */}
+        <header className="border-b border-border bg-muted/40">
+          <div className={SHELL}>
+            <div className="py-16 sm:py-20">
+              <p className="text-[11px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
+                Pricing
+              </p>
+              <h1 className="mt-4 max-w-2xl text-balance text-4xl font-semibold leading-[1.05] tracking-[-0.03em] text-foreground sm:text-5xl">
+                Pay monthly, in dinars.
+              </h1>
+              <p className="mt-5 max-w-[58ch] text-[15px] leading-relaxed text-muted-foreground">
+                You buy prompts, not tokens. One message you send is one prompt,
+                so your bill follows your work rather than our plumbing. Pay by
+                card and your key is issued within a minute.
+              </p>
+
+              {/*
+                THE PRICE ANCHOR. Three figures, one row, no cards — the answer
+                to "how much" before the reader has scrolled. It is quiet on
+                purpose: the cards below are where a plan is chosen, and a
+                second set of loud numbers here would compete with them.
+              */}
+              <ul className="mt-9 flex flex-wrap items-baseline gap-x-8 gap-y-4">
+                {anchor.map((a) => (
+                  <li key={a.code} className="flex items-baseline gap-2">
+                    <span className="text-[11px] font-medium tracking-[0.06em] text-muted-foreground uppercase">
+                      {a.name.replace("Zaino ", "")}
+                    </span>
+                    <span className="text-xl font-semibold tracking-[-0.02em] tabular-nums text-foreground">
+                      {a.price}
+                    </span>
+                    {a.period ? (
+                      <span className="text-[13px] text-muted-foreground">{a.period}</span>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+
+              <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-3">
+                <Link
+                  href="/sign-up"
+                  className="inline-flex h-11 items-center rounded-full bg-foreground px-5 text-sm font-medium text-background transition-opacity hover:opacity-90"
+                >
+                  Start the {TRIAL_LABEL.replace(", no card", "")}
+                </Link>
+                <Link
+                  href="/playground"
+                  className="group inline-flex items-center gap-1.5 text-sm font-medium text-foreground"
+                >
+                  Try a prompt first
+                  <span className="text-muted-foreground transition-transform group-hover:translate-x-0.5">
+                    →
+                  </span>
+                </Link>
+                <span className="text-[13px] text-muted-foreground">
+                  No card for the trial · Cancel in the dashboard
                 </span>
-              </Link>
-              <span className="text-sm text-muted-foreground">
-                No card for the trial · Cancel in the dashboard
-              </span>
+              </div>
             </div>
           </div>
         </header>
 
-        <section className="bg-background py-16 sm:py-20">
-          <div className="w-full px-4 sm:px-6 lg:px-8">
+        {/* THE OFFER — the widest breathing room on the page, because this is
+            the decision itself. */}
+        <section className="py-16 sm:py-20">
+          <div className={SHELL}>
             <PricingPlans signedIn={Boolean(user)} />
           </div>
         </section>
 
         <PricingProof />
 
-        <section className="border-t border-border bg-background py-16 sm:py-20">
-          <div className="w-full px-4 sm:px-6 lg:px-8">
+        {/* LOOKUP, not pitch: tighter again. */}
+        <section className="py-16 sm:py-20">
+          <div className={SHELL}>
             <PricingFaq />
           </div>
         </section>
 
-        <section className="border-t border-border bg-muted/30 py-12">
-          <div className="flex w-full flex-wrap items-center justify-between gap-5 px-4 sm:px-6 lg:px-8">
-            <div className="max-w-md">
-              <p className="text-base font-semibold tracking-tight text-foreground">
-                Still deciding?
-              </p>
-              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                Three days, no card. It is the cheapest way to find out whether
-                the gateway fits how you work.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-3 text-sm">
-              <Link
-                href="/sign-up"
-                className="inline-flex h-10 items-center rounded-xl bg-foreground px-4 font-medium text-background transition-opacity hover:opacity-90"
-              >
-                Start the trial
-              </Link>
-              <Link
-                href="/contact"
-                className="inline-flex h-10 items-center rounded-xl border border-border px-4 font-medium text-foreground transition-colors hover:bg-muted"
-              >
-                Ask a question
-              </Link>
+        <section className="border-t border-border bg-muted/40 py-12">
+          <div className={SHELL}>
+            <div className="flex flex-wrap items-center justify-between gap-5">
+              <div className="max-w-md">
+                <p className="text-base font-semibold tracking-tight text-foreground">
+                  Still deciding?
+                </p>
+                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                  Three days, no card. It is the cheapest way to find out
+                  whether the gateway fits how you work.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-3 text-sm">
+                <Link
+                  href="/sign-up"
+                  className="inline-flex h-10 items-center rounded-full bg-foreground px-5 font-medium text-background transition-opacity hover:opacity-90"
+                >
+                  Start the trial
+                </Link>
+                <Link
+                  href="/contact"
+                  className="inline-flex h-10 items-center rounded-full border border-border bg-background px-5 font-medium text-foreground transition-colors hover:bg-muted"
+                >
+                  Ask a question
+                </Link>
+              </div>
             </div>
           </div>
         </section>

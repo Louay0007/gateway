@@ -62,7 +62,7 @@ export function PricingProof() {
   return (
     <section
       aria-labelledby="proof-title"
-      className="border-y border-border bg-muted/30"
+      className="border-y border-border bg-muted/40"
     >
       <div className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 sm:py-16 lg:px-8">
         <div className="grid gap-10 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] lg:gap-14">
@@ -90,7 +90,7 @@ export function PricingProof() {
           <ul className="grid min-w-0 gap-x-8 gap-y-6 sm:grid-cols-2">
             {METERING_PROOF.map((item) => (
               <li key={item.title} className="flex items-start gap-3">
-                <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border border-border bg-card">
+                <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-background ring-1 ring-border">
                   <Check className="size-3 text-foreground" aria-hidden />
                 </span>
                 <div className="min-w-0">

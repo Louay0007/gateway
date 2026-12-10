@@ -32,7 +32,7 @@ export function PricingFaq() {
         Questions about pricing
       </h2>
 
-      <div className="mt-6 divide-y divide-border rounded-xl border border-border">
+      <div className="mt-6 divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
         {PRICING_FAQ.map((item, i) => {
           const isOpen = open === i;
           return (
@@ -47,7 +47,7 @@ export function PricingFaq() {
                 // `whitespace-nowrap`, so one long question ("Why do Starter
                 // and Pro cost different prices for the same pool?") set the
                 // section 87px wider than a 390px phone and scrolled the page.
-                className="h-auto w-full min-w-0 justify-between gap-3 rounded-none px-5 py-4 text-left whitespace-normal"
+                className="h-auto w-full min-w-0 justify-between gap-3 rounded-none px-5 py-4 text-left whitespace-normal hover:bg-muted/50 aria-expanded:bg-transparent"
               >
                 <span className="min-w-0 text-sm font-medium text-foreground">
                   {item.q}
@@ -63,7 +63,7 @@ export function PricingFaq() {
               <div
                 id={`pricing-faq-${i}`}
                 hidden={!isOpen}
-                className="px-5 pb-4 text-sm leading-relaxed text-muted-foreground"
+                className="bg-muted/30 px-5 pt-1 pb-5 text-[13.5px] leading-relaxed text-muted-foreground"
               >
                 {item.a}
               </div>

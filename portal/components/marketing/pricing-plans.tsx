@@ -69,8 +69,11 @@ const BANDS: { id: string; title: string; blurb: string; codes: PlanCode[] }[] =
   {
     id: "all",
     title: "Three plans",
+    // NOT the hero paragraph again. That sentence sat here and in the header,
+    // ninety pixels apart, word for word. This one answers the question the
+    // hero raises but does not settle: what actually separates the tiers.
     blurb:
-      "One message you send is one prompt. Pay by card and the key is issued within a minute; no card that works abroad, message us and we will take a transfer.",
+      "What separates the tiers is which models a plan unlocks and how many prompts it grants — never a throttled model or a smaller context window.",
     codes: ["pro", "max", "enterprise"],
   },
 ];
@@ -181,19 +184,31 @@ function PlanCard({ plan, signedIn }: { plan: PlanFacts; signedIn: boolean }) {
     <article
       className={cn(
         "relative flex min-w-0 flex-col rounded-2xl p-6",
-        // ONE elevation, never a 1px border under a wide soft shadow. The
-        // featured card earns a filled head instead of a ring on top of a
-        // border, so it reads as emphasis rather than as a second layer.
-        featured ? "bg-card" : "bg-card",
-        featured ? "border border-foreground/20" : "border border-border",
+        // THE FEATURED CARD IS THE LIGHT, RAISED ONE. `--card` and
+        // `--background` are BOTH oklch(1 0 0) in light mode (verified in
+        // globals.css), so a card painted `bg-card` on this page is white on
+        // white and separated only by its border — which is why the first
+        // attempt at this inverted the hierarchy and made the plain cards look
+        // heavier. The scale now comes from three real levers at once:
+        //
+        //   plain     a tinted, recessed surface  (muted/50)
+        //   featured  white, lifted, dark ring, and the badge
+        //
+        // In dark mode `--muted` is 0.269 against a 0.205 `--card`, so the
+        // plain cards sit slightly ABOVE the page there and the featured one
+        // takes the ring and shadow — the same reading, mirrored. No `dark:`
+        // pair is needed because both tokens already disagree in both themes.
+        featured
+          ? "bg-card ring-1 ring-foreground/20"
+          : "bg-muted/50 ring-1 ring-border/70",
       )}
       style={
         featured
           ? {
-              // A soft ambient lift, offset and blurred — not a zero-offset
-              // halo. Sits behind the card so the border stays crisp.
+              // Offset and blurred, never a zero-offset halo: the lift must
+              // read as a card above the row, not as a glow around it.
               boxShadow:
-                "0 1px 0 0 color-mix(in oklab, var(--foreground) 8%, transparent), 0 18px 40px -24px color-mix(in oklab, var(--foreground) 45%, transparent)",
+                "0 1px 0 0 color-mix(in oklab, var(--foreground) 6%, transparent), 0 20px 44px -26px color-mix(in oklab, var(--foreground) 45%, transparent)",
             }
           : undefined
       }
@@ -205,7 +220,7 @@ function PlanCard({ plan, signedIn }: { plan: PlanFacts; signedIn: boolean }) {
       ) : null}
 
       <div className="flex items-baseline justify-between gap-3">
-        <h3 className="text-base font-semibold tracking-tight text-foreground">
+        <h3 className="text-[17px] font-semibold tracking-tight text-foreground">
           {plan.name}
         </h3>
       </div>
@@ -255,7 +270,7 @@ function PlanCard({ plan, signedIn }: { plan: PlanFacts; signedIn: boolean }) {
 
       <div className="my-5 h-px bg-border" />
 
-      <ul className="grid gap-2.5 text-[13px]">
+      <ul className="grid gap-2.5 text-[13.5px] leading-relaxed">
         <Li>
           <strong className="font-medium text-foreground">
             {plan.poolLabel}
@@ -341,10 +356,10 @@ function Comparison() {
             reader who has the most room. */}
       </div>
 
-      <div className="mt-7 min-w-0 overflow-x-auto rounded-xl border border-border">
+      <div className="mt-8 min-w-0 overflow-x-auto rounded-xl border border-border bg-card">
         <table className="w-full min-w-[820px] border-collapse text-sm">
           <thead>
-            <tr className="border-b border-border bg-muted/40">
+            <tr className="border-b border-border bg-muted/60">
               <th
                 scope="col"
                 className="sticky left-0 z-20 bg-muted px-4 py-3 text-left text-[11px] font-medium tracking-[0.08em] text-muted-foreground uppercase backdrop-blur"
@@ -395,7 +410,7 @@ function Comparison() {
                   <th
                     scope="colgroup"
                     colSpan={PLAN_CODES.length + 1}
-                    className="border-y border-border bg-muted/50 px-4 pt-5 pb-2 text-left text-[10px] font-semibold tracking-[0.14em] text-muted-foreground uppercase"
+                    className="border-y border-border bg-background px-4 pt-6 pb-2.5 text-left text-[10px] font-semibold tracking-[0.14em] text-muted-foreground uppercase"
                   >
                     {group.group}
                   </th>
@@ -414,7 +429,7 @@ function Comparison() {
                          cell must paint the surface it sits on, not a related
                          one. `group-hover/row:bg-muted` then keeps the row
                          highlight travelling through the pinned cell. */
-                      className="sticky left-0 z-10 bg-background px-4 py-2.5 text-left text-[13px] font-normal text-muted-foreground transition-colors group-hover/row:bg-muted"
+                      className="sticky left-0 z-10 bg-background px-4 py-3 text-left text-[13px] font-normal text-muted-foreground transition-colors group-hover/row:bg-muted"
                     >
                       {row.label}
                     </th>
@@ -471,20 +486,20 @@ function Rates() {
         </p>
       </div>
 
-      <div className="mt-7 overflow-x-auto rounded-xl border border-border">
+      <div className="mt-8 overflow-x-auto rounded-xl border border-border bg-card">
         <table className="w-full min-w-[520px] text-sm">
           <thead>
-            <tr className="border-b border-border bg-muted/40 text-left">
-              <th scope="col" className="px-4 py-2.5 font-medium">
+            <tr className="border-b border-border bg-muted/60 text-left">
+              <th scope="col" className="px-4 py-3 font-medium">
                 Model
               </th>
-              <th scope="col" className="px-4 py-2.5 text-right font-medium">
+              <th scope="col" className="px-4 py-3 text-right font-medium">
                 Input
               </th>
-              <th scope="col" className="px-4 py-2.5 text-right font-medium">
+              <th scope="col" className="px-4 py-3 text-right font-medium">
                 Output
               </th>
-              <th scope="col" className="px-4 py-2.5 text-right font-medium">
+              <th scope="col" className="px-4 py-3 text-right font-medium">
                 Cache read
               </th>
             </tr>
@@ -495,7 +510,7 @@ function Rates() {
                 key={r.alias}
                 className="border-b border-border/60 transition-colors last:border-0 hover:bg-muted/30"
               >
-                <td className="px-4 py-2.5">
+                <td className="px-4 py-3">
                   <code className="font-mono text-[13px] font-semibold text-foreground">
                     {r.alias}
                   </code>
@@ -503,13 +518,13 @@ function Rates() {
                     {r.note}
                   </span>
                 </td>
-                <td className="px-4 py-2.5 text-right font-mono text-[13px] tabular-nums text-foreground">
+                <td className="px-4 py-3 text-right font-mono text-[13px] tabular-nums text-foreground">
                   ${r.input.toFixed(2)}
                 </td>
-                <td className="px-4 py-2.5 text-right font-mono text-[13px] tabular-nums text-foreground">
+                <td className="px-4 py-3 text-right font-mono text-[13px] tabular-nums text-foreground">
                   ${r.output.toFixed(2)}
                 </td>
-                <td className="px-4 py-2.5 text-right font-mono text-[13px] tabular-nums text-muted-foreground">
+                <td className="px-4 py-3 text-right font-mono text-[13px] tabular-nums text-muted-foreground">
                   ${r.cacheRead.toFixed(2)}
                 </td>
               </tr>
@@ -540,7 +555,7 @@ function Li({ children }: { children: React.ReactNode }) {
 function Cell({ value }: { value: string }) {
   const isDash = value === "—";
   return (
-    <td className="px-4 py-2.5">
+    <td className="px-4 py-3">
       {isDash ? (
         <Minus
           className="size-3.5 text-muted-foreground/40"
