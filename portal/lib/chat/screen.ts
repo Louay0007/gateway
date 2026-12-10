@@ -114,6 +114,8 @@ export function toChatMessages(
     sources?: { title: string; url: string; snippet: string }[];
     attachments?: { id: string; filename: string; kind: string; chars: number }[];
   }[],
+  /** This user's ratings for the conversation, keyed by message id (0064). */
+  feedback?: Map<string, { rating: 'up' | 'down'; comment: string | null }>,
 ): ChatMessage[] {
   const out: ChatMessage[] = [];
   for (const r of rows) {
@@ -156,6 +158,9 @@ export function toChatMessages(
               chars: a.chars,
             }))
           : undefined,
+      // Only assistant turns can be rated, and only the caller's own rating
+      // is theirs to see — the map is already scoped to this user.
+      feedback: feedback?.get(r.id)?.rating ?? null,
     });
   }
   return out;

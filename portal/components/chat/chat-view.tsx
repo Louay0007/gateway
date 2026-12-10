@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 import {
   AlertCircle,
   BookOpen,
@@ -38,6 +37,8 @@ import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import { Loader } from "@/components/ui/loader";
 import { Reasoning } from "@/components/ai/reasoning";
 import { Sources, type SourceItem } from "@/components/ai/sources";
+import { FeedbackBar } from "@/components/ai/feedback-bar";
+import { SystemMessage } from "@/components/ai/system-message";
 import { ContextMeter } from "@/components/ai/context-meter";
 import { Suggestion } from "@/components/ai/suggestion";
 import { PromptInput, AttachControl } from "@/components/ai/prompt-input";
@@ -73,6 +74,16 @@ export interface ChatMessage {
   id: string;
   role: ChatRole;
   content: string;
+  /**
+   * The database row id, when it differs from the render `id`.
+   *
+   * A live turn is created client-side with a `crypto.randomUUID()` so it
+   * can render before the server answers; the first SSE frame then carries
+   * the real `messageId`. Ratings (0064) must target that row, not the
+   * placeholder, so the two are held apart instead of swapping `id` (which
+   * would remount the row mid-stream and drop scroll position).
+   */
+  serverId?: string;
   /** Deliberation, rendered collapsed and never concatenated into `content`. */
   reasoning?: string;
   /** Set once the turn is finished and the ledger has a row for it. */
@@ -100,6 +111,11 @@ export interface ChatMessage {
   attachments?: { id: string; filename: string; kind: string; chars?: number }[];
   /** Third-party pages this turn consulted, when web search ran. */
   sources?: SourceItem[];
+  /**
+   * This user's rating of this answer (0064), if any. Seeded on reopen from
+   * one query, and `null` on a live turn until the person presses a thumb.
+   */
+  feedback?: "up" | "down" | null;
 }
 
 export interface ChatViewProps {
@@ -580,6 +596,7 @@ export function ChatView({
           try {
             const event = JSON.parse(payload) as {
               conversationId?: string;
+              messageId?: string;
               delta?: string;
               reasoning?: string;
               sources?: SourceItem[];
@@ -593,6 +610,9 @@ export function ChatView({
               };
             };
             if (event.conversationId) activeId.current = event.conversationId;
+            // The real row id for the answer this turn is building. Ratings
+            // target it; see `serverId`.
+            if (event.messageId) patch({ serverId: event.messageId });
             if (event.error?.message) {
               setFailure({ message: event.error.message, paywall: false });
             }
@@ -832,25 +852,22 @@ export function ChatView({
               )}
 
               {failure ? (
-                <div
+                <SystemMessage
+                  // New and needs attention, so it announces once. `error`
+                  // when the server refused (a reason), `warning` when the
+                  // connection dropped (retryable) — the paywall keeps the
+                  // stronger tone because it is a decision, not a glitch.
                   role="alert"
-                  className="flex flex-col gap-3 rounded-lg border border-destructive/30 bg-destructive/[0.04] p-4 sm:flex-row sm:items-start"
+                  variant={failure.paywall ? "error" : "warning"}
+                  title={failure.paywall ? "Choose a plan to continue" : undefined}
+                  action={
+                    failure.paywall
+                      ? { kind: "link", href: "/dashboard/billing", label: "See plans" }
+                      : undefined
+                  }
                 >
-                  <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm leading-relaxed text-foreground">{failure.message}</p>
-                    {failure.paywall ? (
-                      <Button
-                        className="mt-3"
-                        size="sm"
-                        nativeButton={false}
-                        render={<Link href="/dashboard/billing" />}
-                      >
-                        See plans
-                      </Button>
-                    ) : null}
-                  </div>
-                </div>
+                  {failure.message}
+                </SystemMessage>
               ) : null}
             </MessageScrollerContent>
           </MessageScrollerViewport>
@@ -1332,9 +1349,21 @@ function Turn({
           {message.content && !streaming ? (
             <>
               <CopyButton text={message.content} />
-              {/* Rendered only on the latest turn and only when it can act.
-                  A disabled Regenerate on every message is a column of dead
-                  buttons that says the feature is broken. */}
+              {/* A rating is a per-turn action, so it lives in the same row
+                  as Copy. It is offered on EVERY finished answer, not just
+                  the last: a thumbs-down on the wrong answer three turns
+                  back is exactly the signal an operator needs, and the
+                  seeded `feedback` from the server is per-message for the
+                  same reason. `streaming` here is only true for the turn
+                  actually arriving, so a mid-stream row shows no thumbs. */}
+              <FeedbackBar
+                messageId={message.serverId ?? message.id}
+                initial={message.feedback ?? null}
+              />
+              {/* Regenerate, unlike rating, IS last-turn-only: it re-asks
+                  the last question. A disabled Regenerate on every message
+                  is a column of dead buttons that says the feature is
+                  broken. */}
               {canRegenerate ? (
                 <Button
                   type="button"

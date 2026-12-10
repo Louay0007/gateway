@@ -1067,6 +1067,31 @@ export const scheduledPrompts = pgTable('scheduled_prompts', {
   dueIdx: index('scheduled_prompts_due_idx').on(t.nextRunAt),
 }));
 
+/**
+ * One thumbs up/down per (message, user) — 0064.
+ *
+ * Mirrored here for the same reason every table is (raw `db.execute` does
+ * not see this file, but the types and the unique key do): the constraint
+ * that makes the write route an upsert lives next to the row it describes.
+ * `rating` is text with a CHECK, not an enum type, so one more value later
+ * is an ALTER of the constraint rather than a migration of every row.
+ */
+export const messageFeedback = pgTable('message_feedback', {
+  id:             uuid('id').primaryKey().defaultRandom(),
+  messageId:      uuid('message_id').notNull().references(() => messages.id, { onDelete: 'cascade' }),
+  conversationId: uuid('conversation_id').notNull().references(() => conversations.id, { onDelete: 'cascade' }),
+  userId:         uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  organizationId: uuid('organization_id').notNull().references(() => organizations.id, { onDelete: 'cascade' }),
+  rating:         text('rating').notNull(),
+  comment:        text('comment'),
+  createdAt:      timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt:      timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => ({
+  onePerUser: uniqueIndex('message_feedback_one_per_user').on(t.messageId, t.userId),
+  messageIdx: index('message_feedback_message_idx').on(t.messageId),
+  orgRecentIdx: index('message_feedback_org_recent_idx').on(t.organizationId, t.createdAt),
+}));
+
 export type Project            = typeof projects.$inferSelect;
 export type Memory             = typeof memories.$inferSelect;
 export type ConversationShare  = typeof conversationShares.$inferSelect;

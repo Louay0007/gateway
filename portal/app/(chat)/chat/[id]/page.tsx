@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { ChatView } from "@/components/chat/chat-view";
-import { getConversation, listMessages } from "@/lib/chat/service";
+import { getConversation, listFeedbackForConversation, listMessages } from "@/lib/chat/service";
 import { loadChatScreen, toChatMessages } from "@/lib/chat/screen";
 
 export const metadata: Metadata = { title: "Chat" };
@@ -35,7 +35,16 @@ export default async function ConversationPage({
   });
   if (!conversation) notFound();
 
-  const history = toChatMessages(await listMessages(conversation.id));
+  const history = toChatMessages(
+    await listMessages(conversation.id),
+    // Seeded so a reopened chat shows the thumbs the person already pressed.
+    // One query for the whole conversation, not one per turn; scoped to this
+    // user, so a shared link can never surface someone else's rating.
+    await listFeedbackForConversation({
+      conversationId: conversation.id,
+      userId: screen.userId,
+    }),
+  );
 
   return (
     <ChatView

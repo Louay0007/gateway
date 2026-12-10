@@ -972,3 +972,93 @@ export async function enforceRetention(input: {
 
   return { temporary: tempRows.length, expired: expiredRows.length };
 }
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * Message feedback (0064)
+ * ──────────────────────────────────────────────────────────────────────── */
+
+/**
+ * The ratings on one transcript, keyed by message, for the CURRENT user.
+ *
+ * Read beside the messages so a reopened chat shows the thumbs the person
+ * already pressed. Filtered by `user_id`, not just the conversation: a
+ * shared link can show an answer to someone else, but only the owner's own
+ * rating is theirs to see or change.
+ */
+export async function listFeedbackForConversation(input: {
+  conversationId: string;
+  userId: string;
+}): Promise<Map<string, { rating: 'up' | 'down'; comment: string | null }>> {
+  const rows = (await db.execute(sql`
+    SELECT message_id, rating, comment
+      FROM message_feedback
+     WHERE conversation_id = ${input.conversationId}::uuid
+       AND user_id         = ${input.userId}::uuid
+  `)) as unknown as {
+    message_id: string;
+    rating: 'up' | 'down';
+    comment: string | null;
+  }[];
+
+  const out = new Map<string, { rating: 'up' | 'down'; comment: string | null }>();
+  for (const r of rows) out.set(r.message_id, { rating: r.rating, comment: r.comment });
+  return out;
+}
+
+/**
+ * Store, switch, or clear one rating.
+ *
+ * OWNERSHIP IS PROVEN HERE, NOT BY THE CALLER. The message must belong to a
+ * conversation owned by this user in this org — the same predicate
+ * `getConversation` uses. A rating is then an upsert on
+ * `(message_id, user_id)`: the unique key from 0064 makes a second click an
+ * UPDATE, never a second row.
+ *
+ * A null rating is a DELETE: clearing is an action, not a third value.
+ * Returns false when the message is not the caller's, so the route answers
+ * 404 rather than leaking whether the id exists.
+ */
+export async function setMessageFeedback(input: {
+  organizationId: string;
+  userId: string;
+  messageId: string;
+  rating: 'up' | 'down' | null;
+  comment?: string | null;
+}): Promise<boolean> {
+  const owned = (await db.execute(sql`
+    SELECT m.id, m.conversation_id
+      FROM messages m
+      JOIN conversations c ON c.id = m.conversation_id
+     WHERE m.id              = ${input.messageId}::uuid
+       AND c.organization_id = ${input.organizationId}::uuid
+       AND c.user_id         = ${input.userId}::uuid
+       AND c.archived_at IS NULL
+     LIMIT 1
+  `)) as unknown as { id: string; conversation_id: string }[];
+
+  const row = owned[0];
+  if (!row) return false;
+
+  if (input.rating === null) {
+    await db.execute(sql`
+      DELETE FROM message_feedback
+       WHERE message_id = ${input.messageId}::uuid
+         AND user_id    = ${input.userId}::uuid
+    `);
+    return true;
+  }
+
+  await db.execute(sql`
+    INSERT INTO message_feedback
+      (message_id, conversation_id, user_id, organization_id, rating, comment)
+    VALUES
+      (${input.messageId}::uuid, ${row.conversation_id}::uuid,
+       ${input.userId}::uuid, ${input.organizationId}::uuid,
+       ${input.rating}, ${input.comment ?? null})
+    ON CONFLICT (message_id, user_id) DO UPDATE
+       SET rating     = EXCLUDED.rating,
+           comment    = EXCLUDED.comment,
+           updated_at = now()
+  `);
+  return true;
+}
