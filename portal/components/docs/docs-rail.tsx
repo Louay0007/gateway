@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { DOCS_STICKY } from "@/components/docs/docs-layout";
 import { PLAN_FACTS, planPromo } from "@/lib/pricing/facts";
-import { formatPlanPrice } from "@/lib/dashboard/format";
+import { tndPrice } from "@/lib/dashboard/format";
 
 /**
  * DocsRail — the sticky left rail on /docs.
@@ -136,8 +136,7 @@ export function DocsRail({
               "Mint one on the keys page — it inherits your plan's tiers and limits."
             ) : (
               <>
-                Minted in seconds, shown once. Plans start at {quote.price}/mo
-                — {quote.prompts}, {quote.keys} API keys.
+                Minted in seconds, shown once. Plans start at {quote.price} — {quote.prompts}, {quote.keys} API keys.
               </>
             )}
           </p>
@@ -174,11 +173,12 @@ function entryPlanQuote(): { price: string; prompts: string; keys: number } {
     .filter((p) => p.priceTndMillimes > 0)
     .sort((a, b) => a.priceTndMillimes - b.priceTndMillimes)[0]!;
   const promo = planPromo(entry);
+  // `formatPlanPrice(usdCents, tndMillimes)` — the DINAR figure is what is
+  // charged, and this page says so everywhere else, so the quote leads with it.
+  // Passing the arguments the other way round printed "$320 / 40 DT".
+  const dinar = promo?.priceMillimes ?? entry.priceTndMillimes;
   return {
-    price: formatPlanPrice(
-      promo?.priceMillimes ?? entry.priceTndMillimes,
-      entry.priceTndMillimes,
-    ),
+    price: `${tndPrice(dinar)}/mo`,
     prompts: entry.poolLabel,
     keys: entry.maxKeys,
   };
