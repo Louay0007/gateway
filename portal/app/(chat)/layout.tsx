@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { MailWarning } from "lucide-react";
 
-import { ChatSidebar } from "@/components/chat/chat-sidebar";
+import { ChatSidebar, AstryxThemeSync } from "@/components/chat/chat-sidebar";
 import { SearchPalette } from "@/components/chat/conversation-search";
 import { ChatHeader } from "@/components/chat/chat-header";
 import { ShellIdentityProvider } from "@/components/dashboard/shell-identity";
@@ -59,6 +59,11 @@ export default async function ChatLayout({ children }: { children: ReactNode }) 
         `h-dvh` gives every `flex-1 min-h-0` below it a real height to divide.
       */}
       <SidebarProvider className="h-dvh min-h-0">
+        {/* Mirrors next-themes' `.dark` onto Astryx's `[data-theme]`, so an
+            Astryx surface follows the toggle instead of keeping its light
+            palette on the dark canvas. Mounted here, where the Astryx rail
+            actually renders — no marketing page pays for it. */}
+        <AstryxThemeSync />
         <ShellIdentityProvider>
           <a
             href="#main-content"

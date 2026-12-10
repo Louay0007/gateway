@@ -1,31 +1,16 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import {
-  Check,
-  FolderInput,
-  MoreHorizontal,
-  Pencil,
-  Pin,
-  PinOff,
-  Trash2,
-} from "lucide-react";
+import { Check, FolderInput, Pencil, Pin, PinOff, Trash2 } from "lucide-react";
 
 import { useApi, apiSend } from "@/lib/api/use-api";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { MoreMenu } from "@astryxdesign/core/MoreMenu";
+import { SideNavItem } from "@astryxdesign/core/SideNav";
 import {
   SidebarGroup,
   SidebarGroupContent,
 } from "@/components/ui/sidebar";
-import { cn } from "@/lib/utils";
 import type { ProjectRow } from "@/components/chat/use-projects";
 import { Button } from "@/components/ui/button";
 
@@ -206,93 +191,81 @@ export function ConversationList({
                     const active = pathname === `/chat/${c.id}`;
 
                     return (
-                      <li key={c.id} className="group/row relative">
-                        <Link
+                      <li key={c.id}>
+                        {/* An Astryx row: the nav landmark styling,
+                            aria-current on the open chat, and an `actions`
+                            slot that stays in the tab order and reveals on
+                            hover/focus (Astryx handles the coarse-pointer
+                            case, which the old absolutely-positioned button
+                            had to re-derive). The menu itself is the app's —
+                            the items below are unchanged. */}
+                        <SideNavItem
+                          label={c.title}
                           href={`/chat/${c.id}`}
-                          aria-current={active ? "page" : undefined}
-                          className={cn(
-                            "flex h-9 items-center gap-2 rounded-lg px-2.5 pr-9 text-[13.5px]",
-                            "transition-colors duration-150",
-                            "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                            active
-                              ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
-                              : "text-sidebar-foreground/80 hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground",
-                          )}
-                        >
-                          {pinned ? (
-                            <Pin
-                              className="size-3.5 shrink-0 text-muted-foreground/60"
-                              aria-label="Pinned"
+                          isSelected={active}
+                          endContent={
+                            pinned ? (
+                              <Pin
+                                className="size-3.5 shrink-0 text-[var(--color-text-secondary)]"
+                                aria-label="Pinned"
+                              />
+                            ) : null
+                          }
+                          actions={
+                            <MoreMenu
+                              size="sm"
+                              label={`Actions for ${c.title}`}
+                              placement="below"
+                              alignment="end"
+                              items={[
+                                {
+                                  label: pinned ? "Unpin" : "Pin to top",
+                                  icon: pinned ? <PinOff /> : <Pin />,
+                                  onClick: () => void patch(c.id, { pinned: !pinned }),
+                                },
+                                {
+                                  label: "Rename",
+                                  icon: <Pencil />,
+                                  onClick: () => {
+                                    setEditing(c.id);
+                                    setDraft(c.title);
+                                  },
+                                },
+                                ...(projects.length > 0
+                                  ? [
+                                      { type: "divider" as const },
+                                      ...projects.map((p) => ({
+                                        id: p.id,
+                                        label: p.name,
+                                        icon: <FolderInput />,
+                                        isDisabled: p.id === c.projectId,
+                                        endContent:
+                                          p.id === c.projectId ? (
+                                            <Check className="size-3.5" />
+                                          ) : null,
+                                        onClick: () => void move(c.id, p.id),
+                                      })),
+                                      ...(c.projectId
+                                        ? [
+                                            {
+                                              label: "Remove from project",
+                                              onClick: () => void move(c.id, null),
+                                            },
+                                          ]
+                                        : []),
+                                    ]
+                                  : []),
+                                { type: "divider" as const },
+                                {
+                                  label: "Delete",
+                                  icon: <Trash2 />,
+                                  variant: "destructive" as const,
+                                  onClick: () => void remove(c.id, c.title),
+                                },
+                              ]}
                             />
-                          ) : null}
-                          <span className="truncate">{c.title}</span>
-                        </Link>
-
-                        <DropdownMenu>
-                          <DropdownMenuTrigger
-                            className={cn(
-                              "absolute top-1/2 right-1.5 flex size-8 -translate-y-1/2 items-center justify-center rounded-md sm:size-6",
-                              // Visible on touch, hover-revealed on a
-                              // pointer. There is no hover on a phone, so
-                              // `opacity-0` alone made Rename/Pin/Delete
-                              // unreachable in the mobile sheet.
-                              "text-muted-foreground transition-opacity md:opacity-0",
-                              "group-hover/row:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:opacity-100 focus-visible:outline-none",
-                              "data-open:opacity-100 data-open:bg-sidebar-accent",
-                            )}
-                            aria-label={`Actions for ${c.title}`}
-                          >
-                            <MoreHorizontal className="size-4" />
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="start" side="right" className="w-52">
-                            <DropdownMenuItem onClick={() => void patch(c.id, { pinned: !pinned })}>
-                              {pinned ? <PinOff /> : <Pin />}
-                              {pinned ? "Unpin" : "Pin to top"}
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              onClick={() => {
-                                setEditing(c.id);
-                                setDraft(c.title);
-                              }}
-                            >
-                              <Pencil />
-                              Rename
-                            </DropdownMenuItem>
-
-                            {projects.length > 0 ? (
-                              <>
-                                <DropdownMenuSeparator />
-                                {projects.map((p) => (
-                                  <DropdownMenuItem
-                                    key={p.id}
-                                    disabled={p.id === c.projectId}
-                                    onClick={() => void move(c.id, p.id)}
-                                  >
-                                    <FolderInput />
-                                    <span className="truncate">{p.name}</span>
-                                    {p.id === c.projectId ? (
-                                      <Check className="ml-auto size-3.5" />
-                                    ) : null}
-                                  </DropdownMenuItem>
-                                ))}
-                                {c.projectId ? (
-                                  <DropdownMenuItem onClick={() => void move(c.id, null)}>
-                                    Remove from project
-                                  </DropdownMenuItem>
-                                ) : null}
-                              </>
-                            ) : null}
-
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem
-                              variant="destructive"
-                              onClick={() => void remove(c.id, c.title)}
-                            >
-                              <Trash2 />
-                              Delete
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                          }
+                        />
                       </li>
                     );
                   })}
