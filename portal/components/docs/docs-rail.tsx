@@ -7,7 +7,7 @@ import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { DOCS_STICKY } from "@/components/docs/docs-layout";
-import { promoView } from "@/lib/billing/promo";
+import { PLAN_FACTS, planPromo } from "@/lib/pricing/facts";
 import { formatPlanPrice } from "@/lib/dashboard/format";
 
 /**
@@ -95,6 +95,8 @@ export function DocsRail({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items]);
 
+  const quote = entryPlanQuote();
+
   return (
     <nav aria-label="On this page" className="hidden lg:block">
       {/* The offset comes from DOCS_STICKY; `top-16` here sat the first link
@@ -134,8 +136,8 @@ export function DocsRail({
               "Mint one on the keys page — it inherits your plan's tiers and limits."
             ) : (
               <>
-                Minted in seconds, shown once. Plans start at {starterPrice()}/mo
-                — 50M shared tokens, 3 API keys.
+                Minted in seconds, shown once. Plans start at {quote.price}/mo
+                — {quote.prompts}, {quote.keys} API keys.
               </>
             )}
           </p>
@@ -155,15 +157,29 @@ export function DocsRail({
 }
 
 /**
- * Starter's price, read through the same promotion module the checkout
- * charges with — so the rail can never advertise a price the checkout will
- * not ask for. 1500/50000 are Starter's two list prices (USD cents / exact
- * dinar millimes) since migration 0037; neither is derived from the other.
+ * The CHEAPEST plan a visitor can actually buy, and its allowance.
  *
- * Called during render rather than hoisted to a constant: the promotion window
- * closes on its own, and a module-level read would freeze it at build time.
+ * DERIVED, NOT TYPED. This quoted Starter at $15 / 50 DT with "50M shared
+ * tokens, 3 API keys" — a plan migration 0061 retired, at a price and a quota
+ * the product no longer sells. Plans start at Pro now (32 DT, 500 prompts,
+ * 5 keys), so a docs page advertising Starter sent a developer to a checkout
+ * that could not honour it. Reading PLAN_FACTS means the rail follows the
+ * ladder instead of remembering it.
+ *
+ * Called during render rather than hoisted: the promotion window closes on its
+ * own, and a module-level read would freeze it at build time.
  */
-function starterPrice(): string {
-  const promo = promoView(1500);
-  return formatPlanPrice(promo?.priceCents ?? 1500, 50000);
+function entryPlanQuote(): { price: string; prompts: string; keys: number } {
+  const entry = [...PLAN_FACTS]
+    .filter((p) => p.priceTndMillimes > 0)
+    .sort((a, b) => a.priceTndMillimes - b.priceTndMillimes)[0]!;
+  const promo = planPromo(entry);
+  return {
+    price: formatPlanPrice(
+      promo?.priceMillimes ?? entry.priceTndMillimes,
+      entry.priceTndMillimes,
+    ),
+    prompts: entry.poolLabel,
+    keys: entry.maxKeys,
+  };
 }

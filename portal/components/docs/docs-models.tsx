@@ -119,10 +119,11 @@ export function ModelsSection() {
           tinted box it used to sit in — a box here competed with the table it
           was annotating, which is backwards. */}
       <p className="max-w-[68ch] text-[0.9375rem] leading-relaxed text-foreground/70">
-        Rates are per 1M blended tokens, listed on the alias. Your plan&apos;s
-        multiplier (Starter ×1.30, Pro ×1.25) applies on top. Cache reads are
-        billed separately at the rate shown. Every alias serves 1M context and
-        64k max output. Failed requests are never billed.
+        Rates are per 1M blended tokens, listed on the alias. Cache reads are
+        billed at the rate shown. Every alias serves 1M context and 64k max
+        output, and your plan&apos;s prompt allowance is what meters a request —
+        tokens are reported for cost, never to withhold a model. Failed
+        requests are never billed.
       </p>
     </Section>
   );

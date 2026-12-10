@@ -77,29 +77,38 @@ describe('docs plan mapping matches the plan table', () => {
       return plans.includes(code);
     }).map((t) => t.alias);
 
-  it('smart is on every plan (the 2026-11-13 bug)', () => {
-    // Live ladder since 0046: fast/smart on Solo and Starter,
-    // smart/frontier/fable on Pro, Team and Business. Smart is universal.
-    expect(modelsFor('solo')).toContain('smart');
-    expect(modelsFor('starter')).toContain('smart');
-    expect(modelsFor('pro')).toContain('smart');
-    expect(modelsFor('team')).toContain('smart');
-    expect(modelsFor('business')).toContain('smart');
+  // THE LADDER IS THREE TIERS SINCE 0061: pro, max, enterprise. The assertions
+  // below used to name solo/starter/team/business — the five-tier shape that
+  // migration retired — so they were green against a ladder the product no
+  // longer sells, and /models printed those retired names to customers.
+  it('smart is on every sellable plan', () => {
+    for (const code of ['pro', 'max', 'enterprise']) {
+      expect(modelsFor(code), code).toContain('smart');
+    }
   });
 
-  it('fast is only on the two entry tiers', () => {
-    const entry = [...modelsFor('solo'), ...modelsFor('starter')];
-    expect(entry).toContain('fast');
-    expect(modelsFor('team')).not.toContain('fast');
-    expect(modelsFor('business')).not.toContain('fast');
+  it('fast and frontier are on every sellable plan; fable is Max and Enterprise', () => {
+    // Pro is {fast, smart, frontier} + retrieval. Max adds fable. That is the
+    // only model difference in the catalog, and the cards say so.
+    for (const code of ['pro', 'max', 'enterprise']) {
+      expect(modelsFor(code), code).toContain('fast');
+      expect(modelsFor(code), code).toContain('frontier');
+    }
+    // The pill names the PRICED tiers; Enterprise is a contract and is
+    // deliberately folded out of "Every plan" (plansFor skips it), so fable's
+    // Enterprise availability is asserted against POOL_PLANS below instead.
+    expect(modelsFor('pro')).not.toContain('fable');
+    expect(modelsFor('max')).toContain('fable');
+    expect(POOL_PLANS.find((p) => p.code === 'enterprise')?.models).toContain('fable');
   });
 
-  it('frontier and fable are on the reasoning tiers only', () => {
-    const entry = [...modelsFor('solo'), ...modelsFor('starter')];
-    expect(entry).not.toContain('frontier');
-    expect(entry).not.toContain('fable');
-    expect(modelsFor('pro')).toContain('frontier');
-    expect(modelsFor('pro')).toContain('fable');
+  it('the tier pill is derived from POOL_PLANS, so it cannot name a retired plan', () => {
+    const retired = ['solo', 'starter', 'team', 'business'];
+    for (const t of TIERS) {
+      for (const name of retired) {
+        expect(t.plans.toLowerCase(), `${t.alias} pill`).not.toContain(name);
+      }
+    }
   });
 
   it('POOL_PLANS model lists agree with the same mapping', () => {
@@ -251,8 +260,11 @@ describe('docs embeddings contract', () => {
     expect(migration).toMatch(/code IN \('solo', 'starter', 'pro', 'team', 'business', 'trial', 'free'\)/);
     expect(migration).toMatch(/code IN \('pro', 'team', 'business'\)/);
     expect(embed.plans.toLowerCase()).toMatch(/every plan/);
-    expect(rerank.plans.toLowerCase()).toContain('pro');
-    expect(rerank.plans.toLowerCase()).not.toContain('every plan');
+    // Rerank is on every sellable plan, so the derived pill says "Every plan"
+    // — it used to be a hardcoded "Pro · Team · Business". Assert the FACT
+    // (rerank ships everywhere) rather than the wording that encoded it.
+    expect(rerank.plans.toLowerCase()).toMatch(/every plan/);
+    expect(POOL_PLANS.every((p) => p.models.includes('rerank'))).toBe(true);
   });
 
   it('never names the local checkpoint on the customer surface', () => {

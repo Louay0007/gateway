@@ -329,12 +329,28 @@ export default function PricingComponent({
                               32 DT 40 DT /month" could not sit on one line and
                               /month wrapped under a struck-through price —
                               which reads as a unit for the wrong number. */}
-                          <span className="text-3xl font-bold tracking-tight text-mkt-ink">
-                            {formatPrice(plan)}
+                          {/* DINARS LEAD, DOLLARS REFERENCE — the same order as
+                              /pricing. This card used to invert it: "$12.80"
+                              at text-3xl and "32 DT" at text-base, on a page
+                              whose own lede says the ladder is priced in
+                              dinars. Rendered side by side with /pricing that
+                              is two different headline prices for the same
+                              plan (measured: $12.80 here, 32 DT there).
+                              The dinar figure is what is charged, so it is
+                              what the eye should catch. */}
+                          <span className="text-3xl font-bold tracking-tight text-mkt-ink tabular-nums">
+                            {/* `||`, NOT `??`. The static fallback gives
+                                Enterprise an EMPTY STRING for
+                                priceTndLabel, and `??` only falls through on
+                                null/undefined — so the card rendered a
+                                zero-width price and a bare "/month" under it.
+                                A falsy check treats "no number" the way the
+                                data means it. */}
+                            {plan.priceTndLabel || formatPrice(plan)}
                           </span>
                           {!plan.customPrice && plan.priceTndLabel && (
                             <span className="text-base font-medium text-mkt-muted tabular-nums">
-                              {plan.priceTndLabel}
+                              {formatPrice(plan)}
                             </span>
                           )}
                           {/* The list price stays visible and struck through: a
@@ -345,7 +361,7 @@ export default function PricingComponent({
                               {plan.priceTndWasLabel}
                             </span>
                           )}
-                          {!plan.customPrice && (
+                          {plan.priceTndLabel && (
                             <span className="text-mkt-faint text-sm whitespace-nowrap">
                               /month
                             </span>

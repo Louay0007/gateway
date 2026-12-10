@@ -6,6 +6,7 @@ import { Check, ChevronRight, KeyRound, TriangleAlert } from "lucide-react";
 import { CodeBlock } from "@/components/docs/code-block";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { plansFor } from "@/components/docs/docs-data";
 import {
   TOOLS,
   TOOL_GROUPS,
@@ -28,11 +29,15 @@ import {
  * for it and the docs say so. Hiding it would make the page disagree with
  * `GET /v1/models`.
  */
+// DERIVED FROM THE CATALOG, not typed. These pills said "Starter · Pro" —
+// the five-tier ladder migration 0061 retired — so this page advertised plans
+// that do not exist. `plansFor` reads PLAN_FACTS, the same source /models and
+// /pricing use, so the three pages cannot disagree again.
 const TIERS = [
-  { alias: "fast", blurb: "Cheapest. Drafts, classification, bulk work.", plans: "Starter · Pro" },
-  { alias: "smart", blurb: "The default for most integrations.", plans: "Starter · Pro" },
-  { alias: "frontier", blurb: "Deepest reasoning.", plans: "Pro" },
-  { alias: "fable", blurb: "Long-horizon agent runs.", plans: "Pro" },
+  { alias: "fast", blurb: "Cheapest. Drafts, classification, bulk work.", plans: plansFor("fast") },
+  { alias: "smart", blurb: "The default for most integrations.", plans: plansFor("smart") },
+  { alias: "frontier", blurb: "Deepest reasoning.", plans: plansFor("frontier") },
+  { alias: "fable", blurb: "Long-horizon agent runs.", plans: plansFor("fable") },
 ] as const;
 
 type Tier = (typeof TIERS)[number]["alias"];
@@ -273,11 +278,11 @@ export function ConnectPicker({
 
         <div className="mt-6 rounded-xl border border-border bg-muted/40 px-4 py-3.5">
           <p className="text-xs leading-relaxed text-muted-foreground">
-            <span className="font-medium text-foreground">One shared pool. </span>
-            Your plan gives you 50M blended tokens per month, spendable on any
-            model it includes, in any proportion. Usage is summed over the
-            billing period — not per day, and not per model. Failed requests are
-            never billed.{" "}
+            <span className="font-medium text-foreground">One allowance. </span>
+            Your plan gives you a monthly number of prompts — one message you
+            send is one prompt — spendable on any model it includes. A tool
+            call, a retry and a replayed conversation cost nothing extra, and
+            failed requests are never billed.{" "}
             <a
               href="/docs#keys"
               className="font-medium text-foreground underline underline-offset-4"

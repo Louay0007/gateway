@@ -112,7 +112,7 @@ export function DocsCta({ dashboard = false }: { dashboard?: boolean }) {
           <p className="mt-2 text-[15px] leading-relaxed text-foreground/75">
             {dashboard
               ? "Mint a key on the keys page — it inherits your plan's tiers and limits."
-              : "Create an account, pick Starter or Pro, pay by card — your first key is seconds away."}
+              : "Create an account, start the 3-day trial, pay by card — your first key is seconds away."}
           </p>
         </div>
         <Button

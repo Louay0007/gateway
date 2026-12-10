@@ -26,6 +26,94 @@ interface ChangelogEntry {
 
 const entries: ChangelogEntry[] = [
   {
+    version: 'v1.7.0',
+    date: 'Dec 10, 2026',
+    title: 'A New Marketing Site — Mega-Menu, On-Page Assistant, New Pricing',
+    description:
+      'The public site was rebuilt around the question a visitor actually arrives with. The header now opens a full menu instead of hiding eleven pages in the footer, and a floating assistant answers questions about plans, models and pricing without leaving the page. The pricing page leads with the price instead of a paragraph.',
+    details: [
+      {
+        heading: 'A header that shows the whole product',
+        body: 'Three grouped menus — Product, Resources and Company — open a full-width panel below the bar, each with a one-line statement of what that section is beside the links it holds. Pricing, Models, Playground, Docs, Connect, the CLI and extension, Changelog, Contact, Status and FAQ all live there now. Every link is checked against the page tree in CI, so a menu entry cannot point at a page that does not exist.',
+      },
+      {
+        heading: 'The Zaino assistant, on every marketing page',
+        body: 'A small mascot sits at the corner of the brochure and answers questions about the plans, the prompt allowance, the models and how to get started. It is grounded in the published catalogue — it cannot quote a price the pricing page does not hold — and it stays firmly within Zaino. When a question needs a person, it hands you to the team on WhatsApp. It appears only on the public site, never inside the app or on checkout.',
+      },
+      {
+        heading: 'Pricing that reads like an invoice',
+        body: 'The price is now in the first viewport: Pro, Max and Enterprise sit as a single quiet row above the fold, each figure derived from the same catalogue the cards below use. Every section shares one content width, the plan cards lift off the page instead of being drawn as outlines, and the paragraph that had been printed twice on one screen is gone.',
+      },
+      {
+        heading: 'The tier labels name the plans we actually sell',
+        body: 'The model cards on /models had been labelling tiers with the five-plan ladder retired in November — "Solo · Starter", "Pro · Team · Business" — and the pills truncated at four across. They now read from the live three-plan ladder: Pro, Max, and Enterprise by contract.',
+      },
+    ],
+  },
+  {
+    version: 'v1.6.0',
+    date: 'Dec 9, 2026',
+    title: 'Three Plans Priced in Prompts, and a Card-Only Checkout',
+    description:
+      'The ladder is now three plans — Pro at 40 DT for 500 prompts, Max at 70 DT for 1,000, and Enterprise by contract — and a prompt is one message you send, whatever it does underneath. Checkout takes a card and issues the key within a minute; a transfer is arranged over WhatsApp. Every existing subscription was grandfathered onto the terms it bought.',
+    details: [
+      {
+        heading: 'One message, one prompt',
+        body: 'A tool call, a retried request and a replayed conversation all cost nothing extra, so the number on the plan card is the number of messages you can actually send. Tokens are still metered and shown on the dashboard — you can see what the month costs — but they never withhold a model. Only successful inference counts; a failed request never spends a prompt.',
+      },
+      {
+        heading: 'Pro and Max differ by one thing: Fable',
+        body: 'Pro reaches Fast, Smart and Frontier with embeddings and rerank on 500 prompts and five keys. Max adds Fable — the long-horizon agent tier — on 1,000 prompts and ten keys. Neither is a throttled variant and neither has a smaller context window: every model a plan unlocks is served at full capability.',
+      },
+      {
+        heading: 'Card at checkout, transfer over WhatsApp',
+        body: 'Pay by card and your key is issued automatically. If a card that works abroad is not an option, message us and we will take a transfer instead. Either way the plan changes the moment it is approved, with no lock-in and no surprise mid-month charge.',
+      },
+    ],
+  },
+  {
+    version: 'v1.5.0',
+    date: 'Dec 10, 2026',
+    title: 'Chat That Shows Its Work — Search, Reasoning and Ratings',
+    description:
+      'The chat surface got a rebuilt conversation rail, live web search that reports what it actually read, collapsible reasoning, and a way to rate an answer. Underneath, the thinking indicator stopped looking like a stalled progress bar.',
+    details: [
+      {
+        heading: 'Search that says what it found',
+        body: 'Turning on search returns the pages the model actually consulted, not a fixed count. Deep search reads the pages rather than their summaries, and both settings are per conversation. Sources are listed above the answer, numbered, and survive a reload.',
+      },
+      {
+        heading: 'Reasoning you can open, ratings you can leave',
+        body: 'A model that deliberates now streams that thinking into a panel that opens while it works and folds when the answer starts — never mixed into the reply. Any finished answer can be rated with a thumbs up or down; the same thumb clears the rating, and an optional one-line note on a down-vote is the signal that is worth the most.',
+      },
+      {
+        heading: 'A rail built for a long history',
+        body: 'The sidebar is now a real navigation landmark: the open conversation is announced to a screen reader, groups collapse, conversations group by day, and every row keeps its menu reachable by keyboard and on touch. Projects sit above the chats they group.',
+      },
+      {
+        heading: 'A thinking indicator that reads as working',
+        body: 'The two placeholder bars under "Thinking" had animated a highlight that, at the wrong moment, looked like a progress bar frozen at 60%. They are now an even wash that gently pulses, and under reduced motion they sit still — no moving band, no dark blob stuck at one edge.',
+      },
+    ],
+  },
+  {
+    version: 'v1.4.0',
+    date: 'Dec 7, 2026',
+    title: 'The Zaino CLI and the VS Code Extension',
+    description:
+      'Install Zaino in the terminal and the editor. The CLI speaks the same one-key model as the API, and the extension brings the aliases into VS Code so you can switch tiers without leaving a file.',
+    details: [
+      {
+        heading: 'One key, every surface',
+        body: 'The CLI and the extension authenticate with the same API key you mint in the dashboard, and spend the same prompt allowance. There is nothing extra to subscribe to and no second meter to reconcile.',
+      },
+      {
+        heading: 'Install in a line',
+        body: 'Installers and the extension are listed on the download page, mirrored on our own server so they stay reachable even when a third-party registry is slow.',
+      },
+    ],
+  },
+  {
     version: 'v1.3.0',
     date: 'Oct 26, 2026',
     title: 'Halloween Edition — 30% Off Every Plan Until 1 November',

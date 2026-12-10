@@ -31,10 +31,11 @@ export function ClaudeCodeSection() {
         <StepLabel n={1} text="Point Claude Code at the gateway" />
         <CodeBlock language="bash" filename="env.sh" code={CLAUDE_ENV} />
         <p className="mt-2 max-w-[68ch] text-[0.9375rem] leading-relaxed text-foreground/70">
-          Starter drives <code className="font-mono">fast</code> or{" "}
-          <code className="font-mono">smart</code>;{" "}
-          <code className="font-mono">frontier</code> needs Pro — the gateway
-          403s anything outside your plan.
+          Every plan drives <code className="font-mono">fast</code>,{" "}
+          <code className="font-mono">smart</code> and{" "}
+          <code className="font-mono">frontier</code>;{" "}
+          <code className="font-mono">fable</code> needs Max — the gateway 403s
+          anything outside your plan.
         </p>
       </div>
 

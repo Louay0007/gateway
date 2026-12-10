@@ -142,18 +142,20 @@ export function ModelCard({
           {formatContext(model.contextWindow)} context ·{" "}
           {formatContext(model.maxOutputTokens)} out
         </span>
-        <span className="tabular-nums text-muted-foreground">
-          {model.servedLast7d == null ? (
-            "Volume unavailable"
-          ) : (
-            <>
-              <span className="font-medium text-foreground">
-                {formatTokens(model.servedLast7d)}
-              </span>{" "}
-              tokens served · 7 days
-            </>
-          )}
-        </span>
+        {/* ABSENT, NOT "unavailable". When the volume read fails, printing the
+            same sentence on all four cards is four lines of noise that read as
+            a broken page — the reader learns nothing per tier and the row stops
+            being a comparison. Omitting it leaves the card honest: no number
+            where there is no number. The DB failure is still logged server-side
+            (lib/models/catalog.ts), which is where a broken read belongs. */}
+        {model.servedLast7d != null ? (
+          <span className="tabular-nums text-muted-foreground">
+            <span className="font-medium text-foreground">
+              {formatTokens(model.servedLast7d)}
+            </span>{" "}
+            tokens served · 7 days
+          </span>
+        ) : null}
       </div>
     </article>
   );

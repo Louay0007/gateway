@@ -154,11 +154,34 @@ export const EMBED_TIERS: {
     dimensions: null,
     maxInputTokensPerText: 512,
     maxBatch: 50,
-    plans: "Pro · Team · Business",
+    plans: plansFor("rerank"),
     tagline:
       "A cross-encoder that rescoring a shortlist does better than cosine similarity alone — the step that decides whether RAG answers are actually relevant.",
   },
 ];
+
+/**
+ * Which plan names a tier's row prints.
+ *
+ * DERIVED, NOT TYPED. These were hardcoded strings — "Solo · Starter",
+ * "Pro · Team · Business" — naming the FIVE-tier ladder that migration 0061
+ * replaced with Pro / Max / Enterprise. So /models advertised plans that do
+ * not exist, the pill truncated on a narrow card ("Pro · Team · Busine…"),
+ * and docs-truth had to assert the stale names to stay green. Reading
+ * POOL_PLANS means the pill is correct by construction on the day the ladder
+ * changes, and the "every plan" case stays a phrase rather than three names
+ * that would drift.
+ */
+export function plansFor(alias: string): string {
+  const holders = POOL_PLANS.filter(
+    (p) => p.models.includes(alias) && p.code !== 'enterprise',
+  ).map((p) => p.label.replace('Zaino ', ''));
+  if (holders.length === 0) return 'Not sold';
+  if (holders.length === POOL_PLANS.filter((p) => p.code !== 'enterprise').length) {
+    return 'Every plan';
+  }
+  return holders.join(' · ');
+}
 
 export type Tier = {
   alias: string;
@@ -178,7 +201,7 @@ export const TIERS: Tier[] = [
     inputPerMtok: "$1.00",
     outputPerMtok: "$5.00",
     cacheReadPerMtok: "$0.10",
-    plans: "Solo · Starter",
+    plans: plansFor("fast"),
     bestFor: ["Chat & copilots", "Bulk jobs", "First drafts"],
     badge: "Cheapest",
   },
@@ -188,7 +211,7 @@ export const TIERS: Tier[] = [
     inputPerMtok: "$3.00",
     outputPerMtok: "$15.00",
     cacheReadPerMtok: "$0.30",
-    plans: "Every plan",
+    plans: plansFor("smart"),
     bestFor: ["Agents", "Tool calling", "Support bots"],
     badge: "Most used",
   },
@@ -198,7 +221,7 @@ export const TIERS: Tier[] = [
     inputPerMtok: "$15.00",
     outputPerMtok: "$75.00",
     cacheReadPerMtok: "$1.50",
-    plans: "Pro · Team · Business",
+    plans: plansFor("frontier"),
     bestFor: ["Deep reasoning", "Multi-step agents", "Hard tasks"],
     badge: "Pro",
   },
@@ -208,7 +231,7 @@ export const TIERS: Tier[] = [
     inputPerMtok: "$15.00",
     outputPerMtok: "$75.00",
     cacheReadPerMtok: "$1.50",
-    plans: "Pro · Team · Business",
+    plans: plansFor("fable"),
     bestFor: ["Whole-task runs", "Long agents", "Deepest reasoning"],
     badge: "New",
   },
@@ -319,7 +342,7 @@ codex -c model_provider=zaino -c model=fast`;
 export const CLAUDE_ENV = `export ANTHROPIC_BASE_URL="${PUBLIC_BASE_URL}"
 export ANTHROPIC_AUTH_TOKEN="zn-…"
 
-# Pick the tier Claude Code should drive (Starter: fast | smart).
+# Pick the tier Claude Code should drive (any plan: fast | smart | frontier).
 export ANTHROPIC_MODEL="fast"`;
 
 export const CLAUDE_SETTINGS = `{

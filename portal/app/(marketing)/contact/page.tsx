@@ -11,7 +11,7 @@ import { WHATSAPP_DISPLAY, WHATSAPP_NUMBER, whatsappLink } from "@/lib/whatsapp"
 export const metadata: Metadata = {
   title: "Contact",
   description:
-    "Reach the person who runs Zaino — by email, WhatsApp or phone. No ticket queue, no chatbot.",
+    "Reach the person who runs Zaino — by email, WhatsApp or phone. No ticket queue, no sales team.",
   alternates: { canonical: "/contact" },
 };
 
@@ -64,9 +64,10 @@ export default function ContactPage() {
               Talk to the person who runs it
             </h1>
             <p className="mt-5 text-lg leading-relaxed text-muted-foreground">
-              Zaino is small on purpose. There is no sales team, no ticket
-              queue and no chatbot in front of this address — a message here
-              reaches someone who can change the product.
+              Zaino is small on purpose. There is no sales team and no ticket
+              queue — a message here reaches someone who can change the
+              product. The assistant in the corner can answer questions about
+              plans and pricing; this address is for everything else.
             </p>
 
             <ul className="mt-12 grid gap-4">
