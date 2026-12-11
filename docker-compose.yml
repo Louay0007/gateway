@@ -499,6 +499,11 @@ services:
       API_DOMAIN: ${API_DOMAIN:?set in .env}
       CONSOLE_DOMAIN: ${CONSOLE_DOMAIN:?set in .env}
       CODE_DOMAIN: ${CODE_DOMAIN:?set in .env}
+      # cli.$CLI_DOMAIN: the terminal agent's page on its own host, rewriting
+      # the exact root to /cli so the subdomain IS the page. Same upstream as
+      # the apex; no extra container. Defaulted rather than required so an
+      # older .env (without the line) still starts the stack.
+      CLI_DOMAIN: ${CLI_DOMAIN:-cli.${PORTAL_DOMAIN}}
       PORTAL_DOMAIN: ${PORTAL_DOMAIN:?set in .env}
       # app.$CODE_DOMAIN relay: the browser connects same-origin over wss://
       # and Caddy forwards to the machine running the backend over an SSH

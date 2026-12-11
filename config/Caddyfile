@@ -421,6 +421,69 @@
 	}
 }
 
+# ── CLI (cli.$CLI_DOMAIN) ────────────────────────────────────────────
+# The terminal agent's page, answering on its OWN host as well as on
+# /cli under the apex. Both render `app/(marketing)/cli/page.tsx` and both
+# serve that page's OWN canonical (/cli): the subdomain is a second door to
+# one page, not a second page, so it must not compete with the apex in an
+# index. The page was written for this (page.tsx: "IT ALSO ANSWERS AT
+# cli.zaino-ai.com"), and the sitemap comment says the same — but no vhost
+# ever existed, so the DNS record pointed at a host Caddy had no site block
+# for and the TLS handshake failed ('tlsv1 alert internal error'). A browser
+# error, not a redirect.
+#
+# WHY ONE REWRITE AND NOT `redir /cli`. A redirect would move the visitor
+# off the host they typed; the point of the subdomain is that `/` is the
+# page. So the request is rewritten to /cli INSIDE this vhost and the
+# answer is served here, at the address in the bar. Only the exact root is
+# rewritten — everything else falls through to the portal unchanged — so
+# every link the page draws (root-relative by design, see the page's own
+# note) and every asset it needs (/images/cli/*, /_next/*) resolves on
+# this host exactly as it does on the apex. A visitor who follows a
+# same-origin link from cli.zaino-ai.com to, say, /pricing, lands on
+# cli.zaino-ai.com/pricing and gets the real pricing page.
+#
+# ONE HOP: this proxies to the same $PORTAL_UPSTREAM the apex vhost does.
+# It is a server-rendered marketing page — no streaming, no uploads — so
+# the short control-plane timeouts apply, and the apex's long streaming
+# carve-out (/api/chat*, /api/share/*) is deliberately NOT repeated here:
+# those paths still answer, with the ordinary timeouts. A chat stream
+# belongs on the apex vhost tuned for it, not on the CLI's front door.
+{$CADDY_SCHEME:}{$CLI_DOMAIN} {
+	@compressible not path /api/*
+	encode @compressible zstd gzip
+
+	# The exact root, and nothing deeper. `path /` is literal in Caddy, so
+	# /cli, /pricing, /images/... are NOT matched and pass through whole.
+	@cliRoot path /
+	rewrite @cliRoot /cli
+
+	reverse_proxy {$PORTAL_UPSTREAM:127.0.0.1:3000} {
+		flush_interval -1
+
+		transport http {
+			dial_timeout 10s
+			response_header_timeout 60s
+			read_timeout 120s
+			write_timeout 120s
+			keepalive_interval 30s
+			keepalive_idle_conns_per_host 64
+		}
+	}
+
+	log {
+		output stdout
+		format json
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+}
+
 # ── Operations console (admin.$CONSOLE_DOMAIN) ──────────────────────
 # The staff-facing Next.js console — suspend accounts, verify D17
 # payments, read revenue and margin, manage plans and staff.
