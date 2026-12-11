@@ -202,6 +202,7 @@ export const PUBLIC_PAGES: readonly string[] = [
   '/apple-icon',
   '/download',
   '/faq',
+  '/cli',
   '/contact',
   '/status',
   '/privacy',

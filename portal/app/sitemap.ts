@@ -75,6 +75,15 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "monthly",
       priority: 0.8,
     },
+    // /cli is the full reference for the terminal agent, and it also answers
+    // at cli.zaino-ai.com — the subdomain serves this same page, so the
+    // canonical stays on the path that every other page links to.
+    {
+      url: `${base}/cli`,
+      lastModified: new Date(),
+      changeFrequency: "weekly",
+      priority: 0.9,
+    },
     {
       url: `${base}/changelog`,
       lastModified: new Date(),

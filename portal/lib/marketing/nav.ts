@@ -86,6 +86,11 @@ export const NAV_GROUPS: NavGroup[] = [
         hint: "Point an existing SDK at Zaino in one line.",
       },
       {
+        label: "Zaino CLI",
+        href: "/cli",
+        hint: "The agent in your terminal — every mode, flag and command.",
+      },
+      {
         label: "CLI & VS Code extension",
         href: "/download",
         hint: "Install for the terminal and the editor.",

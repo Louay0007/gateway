@@ -1491,3 +1491,19 @@ a:not([class]) {
 @media (prefers-reduced-motion: reduce) {
   [data-banner-flow] { animation: none; }
 }
+
+/* The CLI page's typing caret (components/marketing/cli/cli-terminal.tsx).
+ * A steps() blink, not a fade: a real cursor snaps on and off, and the abrupt
+ * edge is what reads as a terminal rather than a pulsing dot. Declared here
+ * because the keyframes belong with the other page-level animation and a
+ * `motion-safe:` utility in the component is not enough on its own — the
+ * reduced-motion rule below is the guarantee. */
+@keyframes cli-caret {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* The caret still marks where output would go, it just stops blinking. */
+  .cli-caret, [class*="cli-caret"] { animation: none !important; opacity: 1; }
+}
