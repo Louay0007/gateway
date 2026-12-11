@@ -1,14 +1,22 @@
 import { describe, it, expect } from 'vitest';
 import { jsonError, type ApiErrorCode } from '@/lib/api/errors';
-import { wallReason } from '@/lib/chat/wall';
+import { wallReason, apiWallReason } from '@/lib/chat/wall';
 import { staffAtLeast, STAFF_ROLES } from '@/lib/auth/staff-roles';
 import type { AllowedModelsResult } from '@/lib/entitlements/allowed-models';
 
+/**
+ * A wall fixture with the 0066 defaults: a paid, unexhausted Pro account.
+ * Every test overrides only the fields its scenario is about.
+ */
 function wall(partial: Partial<AllowedModelsResult>): AllowedModelsResult {
   return {
     effect: 'full',
+    kind: 'paid',
     entitled: ['fast', 'smart'],
+    chatModels: ['fast', 'smart'],
+    apiModels: ['fast', 'smart'],
     allowed: ['fast', 'smart'],
+    dailyChat: null,
     tokenLimits: {},
     usedTokensBy: {},
     promptsUsed: null,
@@ -19,20 +27,26 @@ function wall(partial: Partial<AllowedModelsResult>): AllowedModelsResult {
   };
 }
 
-describe('plan wall', () => {
+describe('plan wall — chat', () => {
   it('lets an entitled, unexhausted alias through', () => {
     expect(wallReason(wall({}), 'smart')).toBeNull();
   });
 
-  it('402 when the org has no plan at all', () => {
-    const r = wallReason(wall({ entitled: [], allowed: [] }));
+  it('402 only for a genuinely CUT account (paused/suspended), not a missing plan', () => {
+    // A missing subscription is the FREE tier now — it can chat. Only a
+    // paused/suspended account is cut, and that is what pays this code.
+    const r = wallReason(wall({ kind: 'cut', chatModels: [], apiModels: [], allowed: [] }));
     expect(r?.code).toBe('payment_required');
   });
 
-  it('403 (not 402) when a paying org has spent its budget', () => {
-    const r = wallReason(wall({ allowed: [] }));
+  it('403 when a spent TRIAL has no chat left', () => {
+    // Paid chat is never emptied; free chat is never emptied here (the daily
+    // counter owns it). Only a spent trial reaches this branch.
+    const r = wallReason(
+      wall({ kind: 'trial', chatModels: [], apiModels: [], allowed: [] }),
+    );
     expect(r?.code).toBe('forbidden');
-    expect(r?.message).toMatch(/token budget/i);
+    expect(r?.message).toMatch(/trial/i);
   });
 
   it('403 when the alias is not on the plan', () => {
@@ -41,6 +55,36 @@ describe('plan wall', () => {
 
   it('no alias means "any allowed" — a schedule with no explicit model', () => {
     expect(wallReason(wall({ allowed: ['fast'] }), undefined)).toBeNull();
+  });
+});
+
+describe('API wall — separate from chat (0066)', () => {
+  it('a free account may not spend on the API, but chat is fine', () => {
+    const w = wall({ kind: 'free', chatModels: ['fast', 'smart'], apiModels: [], allowed: ['fast', 'smart'] });
+    expect(wallReason(w, 'smart')).toBeNull(); // chat proceeds
+    const r = apiWallReason(w, 'smart');
+    expect(r?.code).toBe('payment_required');
+    expect(r?.message).toMatch(/paid feature/i);
+  });
+
+  it('a paid account out of prompts loses the API but keeps the chat', () => {
+    const w = wall({ promptLimit: 500, promptsUsed: 500, apiModels: [] });
+    // Chat is unlimited on a paid plan — not refused.
+    expect(wallReason(w, 'smart')).toBeNull();
+    // The API is walled, with copy that says chat still works.
+    const r = apiWallReason(w, 'smart');
+    expect(r?.code).toBe('forbidden');
+    expect(r?.message).toMatch(/chat is still unlimited/i);
+  });
+
+  it('a free account is refused an API key even with no prompts spent', () => {
+    const w = wall({ kind: 'free', apiModels: [] });
+    expect(apiWallReason(w, 'fast')?.code).toBe('payment_required');
+  });
+
+  it('a cut account is refused the API with 402', () => {
+    const w = wall({ kind: 'cut', chatModels: [], apiModels: [] });
+    expect(apiWallReason(w)?.code).toBe('payment_required');
   });
 });
 
@@ -95,8 +139,7 @@ describe('staff rank ladder (drives requireOperator)', () => {
   });
 });
 
-
-describe('prompt wall (0061)', () => {
+describe('prompt wall (0061) — API only since 0066', () => {
   it('a pinned pre-0061 subscription has no prompt allowance', () => {
     // It agreed to a token pool, not a prompt count. Enforcing one it never
     // bought would cut a paying customer mid-period.
@@ -104,20 +147,17 @@ describe('prompt wall (0061)', () => {
     expect(w.promptLimit).toBeNull();
   });
 
-  it('an account under its allowance keeps every entitled model', () => {
+  it('an account under its allowance keeps every API model', () => {
     const w = wall({ promptLimit: 1200, promptsUsed: 400 });
-    expect(w.allowed).toEqual(['fast', 'smart']);
+    expect(w.apiModels).toEqual(['fast', 'smart']);
+    expect(w.chatModels).toEqual(['fast', 'smart']);
   });
 
-  it('at the allowance the allowlist is empty — the plan stops at once', () => {
-    const w = wall({ promptLimit: 1200, promptsUsed: 1200, allowed: [] });
-    expect(w.allowed).toEqual([]);
-  });
-
-  it('the token ceiling still applies independently', () => {
-    // Both walls must allow. This is what makes a counter bug survivable:
-    // even if prompts read zero, an exhausted token pool still cuts.
-    const w = wall({ promptLimit: 1200, promptsUsed: 0, allowed: [] });
-    expect(w.allowed).toEqual([]);
+  it('at the allowance the API closes but the chat stays open', () => {
+    // The whole point of 0066: a paid customer who spent their API prompts
+    // can still chat.
+    const w = wall({ promptLimit: 1200, promptsUsed: 1200, apiModels: [] });
+    expect(w.apiModels).toEqual([]);
+    expect(w.chatModels).toEqual(['fast', 'smart']);
   });
 });

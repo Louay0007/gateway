@@ -296,8 +296,20 @@ export async function subscriptionBundle(organizationId: string): Promise<{
           // so it is named here rather than through the table object — the
           // same raw reference `allowed-models.ts` uses. Both must count
           // identically or the screen and the wall disagree.
+          //
+          // API ONLY (0066): paid chat is unlimited, so a chat turn must not
+          // count here. `route IN ('messages','responses')` excludes the
+          // portal's `route='chat'` rows, and the `kind='chat'` key filter
+          // is the second belt. Keep this predicate byte-identical to the one
+          // in `allowed-models.ts` — `tests/prompt-api-only.test.ts` pins it.
           prompts: sql<number>`coalesce(count(distinct u.prompt_id), 0)
             + coalesce(sum(case when u.prompt_id is null then u.prompt_count else 0 end), 0)`,
+          promptsApi: sql<number>`coalesce(count(distinct u.prompt_id) filter (
+              where u.route in ('messages','responses')
+                and (u.api_key_id is null or u.api_key_id not in (
+                  select id from api_keys where kind = 'chat'
+                ))
+            ), 0)`,
           inputTokens: sql<number>`coalesce(sum(${usageRecords.inputTokens}), 0)`,
           outputTokens: sql<number>`coalesce(sum(${usageRecords.outputTokens}), 0)`,
           cacheReadTokens: sql<number>`coalesce(sum(${usageRecords.cacheReadTokens}), 0)`,
@@ -338,6 +350,9 @@ export async function subscriptionBundle(organizationId: string): Promise<{
       return {
         requests: Number(row?.requests ?? 0),
         prompts: Number(row?.prompts ?? 0),
+        // API-only prompt count (0066): the number the paid prompt wall
+        // enforces, so the dashboard's "prompts left" matches the API.
+        promptsApi: Number((row as { promptsApi?: number })?.promptsApi ?? 0),
         inputTokens: Number(row?.inputTokens ?? 0),
         outputTokens: Number(row?.outputTokens ?? 0),
         cacheReadTokens: Number(row?.cacheReadTokens ?? 0),
@@ -455,7 +470,10 @@ export async function subscriptionBundle(organizationId: string): Promise<{
     // from the plan's own `prompt_limits.all`; a plan that states none (a
     // pinned pre-0061 row, or one sold without a prompt count) yields null,
     // and the UI reads that as unlimited rather than dividing by zero.
-    promptsUsed: promptLimit !== null ? usage.prompts : null,
+    //
+    // API prompts under (0066): the wall counts API routes only, so this is
+    // the API count, not the total. Paid chat does not appear here.
+    promptsUsed: promptLimit !== null ? usage.promptsApi : null,
     promptLimit,
     limits: plan,
     keys: { active: Number(activeKeys[0]?.count ?? 0), max: plan?.maxKeys ?? null },

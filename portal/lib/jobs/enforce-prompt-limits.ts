@@ -35,7 +35,7 @@ import {
   updateTeamModels,
   listTeamKeys,
 } from '@/lib/litellm/client';
-import { getAllowedModels } from '@/lib/entitlements/allowed-models';
+import { getAllowedModels, keyKindForToken, modelsForKeyKind } from '@/lib/entitlements/allowed-models';
 import { log } from '@/lib/log';
 
 export interface EnforcePromptLimitsResult {
@@ -59,6 +59,10 @@ export async function enforcePromptLimits(): Promise<EnforcePromptLimitsResult> 
   };
 
   // Live orgs with a live subscription and a team to push to.
+  // `canceled`/`unpaid` are excluded on purpose (0066): those accounts are the
+  // FREE tier, which has no prompt wall — their chat key is set by the free
+  // sync, and re-pushing here would be at best a no-op. Free orgs with NO
+  // subscription row never matched this query to begin with.
   // Plan/limits come from getAllowedModels per org (single wall with sync).
   // TOKEN WALL (0023): getAllowedModels withholds every alias whose blended
   // token budget is spent — one wall, one push.
@@ -79,26 +83,32 @@ export async function enforcePromptLimits(): Promise<EnforcePromptLimitsResult> 
       // Window + allowed computed identically; renewal restores because the
       // new window starts with zero usage in it.
       const wall = await getAllowedModels(org.organization_id);
-      const allowed = wall.allowed;
+      // The team carries the union: key ∩ team must not be the narrow one.
+      const union = [...new Set([...wall.chatModels, ...wall.apiModels])];
 
       const teamId = org.litellm_team_id!;
-      await updateTeamModels(teamId, allowed);
+      await updateTeamModels(teamId, union);
       const keys = await listTeamKeys(teamId);
       for (const k of keys) {
+        // Per-key split (0066): a chat key keeps the chat list, an API key
+        // gets the API list. Exhausting the month's API prompts must NOT
+        // close the chat key — that is the regression this guards against.
+        const models = modelsForKeyKind(wall, await keyKindForToken(org.organization_id, k.token));
         // Models-only push: omit budget fields entirely (undefined keys
         // are dropped by JSON.stringify) so this job never touches the
         // budget sync.ts owns — it only narrows/restores the allowlist.
         await updateKeyLimits(k.token, {
-          models: allowed,
+          models,
           rpmLimit: null,
           tpmLimit: null,
           maxParallelRequests: null,
         });
       }
 
-      // Narrowed = at least one entitled alias withheld.
+      // Narrowed = a key lost an alias (API prompts spent, or a plan change).
+      // Compare the API list, since that is the one this job can now narrow.
       const entitled = wall.entitled;
-      if (allowed.length < entitled.length) result.narrowed++;
+      if (wall.apiModels.length < entitled.length || wall.chatModels.length < entitled.length) result.narrowed++;
       else result.restored++;
     } catch (e) {
       result.failed++;

@@ -8,7 +8,7 @@ import { PricingPlans } from "@/components/marketing/pricing-plans";
 import { PricingFaq } from "@/components/marketing/pricing-faq";
 import { PricingProof } from "@/components/marketing/pricing-proof";
 import { currentUser } from "@/lib/auth/authorize";
-import { PLAN_FACTS, TRIAL_LABEL, planPromo } from "@/lib/pricing/facts";
+import { PLAN_FACTS, TRIAL_LABEL, planPromo, CHAT_DAILY_FREE } from "@/lib/pricing/facts";
 import { tndPrice } from "@/lib/dashboard/format";
 
 export const metadata: Metadata = {
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   // and denying it in the body is the kind of drift this page's neighbours
   // exist to prevent.
   description:
-    "Three plans priced in Tunisian dinars, one message one prompt. Models, keys and data retention on one page, with a 3-day trial and no card.",
+    "A free tier plus three paid plans priced in Tunisian dinars. Free chats 30 messages a day, no card; paid plans add unlimited chat and API prompts. 3-day trial, no card.",
   alternates: { canonical: "/pricing" },
 };
 
@@ -111,21 +111,32 @@ export default async function PricingPage() {
                 Pricing
               </p>
               <h1 className="mt-4 max-w-2xl text-balance text-4xl font-semibold leading-[1.05] tracking-[-0.03em] text-foreground sm:text-5xl">
-                Pay monthly, in dinars.
+                Start free, pay monthly in dinars.
               </h1>
               <p className="mt-5 max-w-[58ch] text-[15px] leading-relaxed text-muted-foreground">
-                You buy prompts, not tokens. One message you send is one prompt,
-                so your bill follows your work rather than our plumbing. Pay by
-                card and your key is issued within a minute.
+                Chat free for {CHAT_DAILY_FREE} messages a day, no card. Paid
+                plans add unlimited chat and a monthly API allowance — you buy
+                prompts for the API, not tokens. Pay by card and your key is
+                issued within a minute.
               </p>
 
               {/*
-                THE PRICE ANCHOR. Three figures, one row, no cards — the answer
-                to "how much" before the reader has scrolled. It is quiet on
-                purpose: the cards below are where a plan is chosen, and a
-                second set of loud numbers here would compete with them.
+                THE PRICE ANCHOR. A Free chip then the three figures, one row,
+                no cards — the answer to "how much" before the reader has
+                scrolled. It is quiet on purpose: the cards below are where a
+                plan is chosen, and a second set of loud numbers here would
+                compete with them. Free leads because it is the price most
+                visitors will pay.
               */}
               <ul className="mt-9 flex flex-wrap items-baseline gap-x-8 gap-y-4">
+                <li className="flex items-baseline gap-2">
+                  <span className="text-[11px] font-medium tracking-[0.06em] text-muted-foreground uppercase">
+                    Free
+                  </span>
+                  <span className="text-xl font-semibold tracking-[-0.02em] tabular-nums text-foreground">
+                    {CHAT_DAILY_FREE}/day
+                  </span>
+                </li>
                 {anchor.map((a) => (
                   <li key={a.code} className="flex items-baseline gap-2">
                     <span className="text-[11px] font-medium tracking-[0.06em] text-muted-foreground uppercase">

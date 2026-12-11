@@ -42,7 +42,7 @@ import { errorResponse, jsonError } from '@/lib/api/errors';
 import { MINUTE, rateLimit } from '@/lib/api/ratelimit';
 import { bearerKey, keyDigest, keyInfoFor } from '@/lib/device/auth';
 import { getAllowedModels } from '@/lib/entitlements/allowed-models';
-import { wallRefusal } from '@/lib/chat/wall';
+import { apiWallRefusal } from '@/lib/chat/wall';
 import { identityPrompt, isIdentityQuestion, repairIdentityAnswer } from '@/lib/chat/identity';
 import { isCodingTurn, ponytailPrompt } from '@/lib/chat/ponytail';
 import { splitAnthropicFrames, splitFrames } from '@/lib/chat/sse';
@@ -140,8 +140,9 @@ export async function POST(request: Request): Promise<Response> {
 
   // A refusal here is the SAME copy the gateway would return, so the
   // playground cannot claim a model works and then 403 on the stream.
-  // `wallRefusal` already builds the envelope Response.
-  const refusal = wallRefusal(wall, alias);
+  // The playground spends on an API KEY, so it uses the API wall (0066) —
+  // paid chat being unlimited must not make the playground free.
+  const refusal = apiWallRefusal(wall, alias);
   if (refusal) return refusal;
 
   // ── Build the turn. ─────────────────────────────────────────────────

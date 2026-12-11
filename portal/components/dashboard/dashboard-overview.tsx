@@ -193,17 +193,24 @@ export function DashboardOverview() {
       />
 
       {noPlan ? (
-        <PaywallState
-          cta={
-            <Button
-              size="sm"
-              nativeButton={false}
-              render={<Link href="/dashboard/billing" />}
-            >
-              Choose a plan
-            </Button>
-          }
-        />
+        <div className="grid gap-4">
+          <p className="rounded-xl border border-border bg-muted/40 px-4 py-3 text-[13.5px] leading-relaxed text-muted-foreground">
+            You are on the <strong className="font-medium text-foreground">free tier</strong> —
+            30 messages a day on Fast and Smart, no card, no API keys. Upgrade
+            for unlimited chat and the monthly API allowance.
+          </p>
+          <PaywallState
+            cta={
+              <Button
+                size="sm"
+                nativeButton={false}
+                render={<Link href="/dashboard/billing" />}
+              >
+                Choose a plan
+              </Button>
+            }
+          />
+        </div>
       ) : null}
 
       <MetricRail
@@ -273,8 +280,11 @@ export function DashboardOverview() {
       <div className="grid gap-6 lg:grid-cols-2">
         <OverviewKeysPanel
           keys={keys}
-          planName={plan?.name ?? "your plan"}
-          maxKeys={plan?.maxKeys ?? keys.length}
+          // A free account (no subscription row) has no plan to name: say
+          // "Free tier" rather than the old "your plan", and surface 0 keys
+          // so the panel matches the wall (free has no API keys, 0066).
+          planName={plan?.name ?? (noPlan ? "Free tier" : "your plan")}
+          maxKeys={plan?.maxKeys ?? (noPlan ? 0 : keys.length)}
         />
         <RecentActivity rows={recent.data?.rows ?? []} keys={keys} />
       </div>

@@ -18,7 +18,7 @@
  * customer must never be answered from the brochure.
  */
 
-import { PLAN_FACTS, TRIAL_DAYS } from "@/lib/pricing/facts";
+import { PLAN_FACTS, TRIAL_DAYS, CHAT_DAILY_FREE } from "@/lib/pricing/facts";
 import { WHATSAPP_DISPLAY } from "@/lib/whatsapp";
 
 /** How the WhatsApp number is written in an answer ("message us on WhatsApp"). */
@@ -47,15 +47,19 @@ export const ASSISTANT_KNOWLEDGE = [
   "",
   "# Plans and prices",
   ...PLAN_FACTS.map(planLine),
+  `- There is also a FREE tier: ${CHAT_DAILY_FREE} chat messages a day on the Fast and Smart models, no card, no API keys. Messages reset at midnight, Tunis time. It is what every new account has before paying.`,
   `- Every new account starts with a ${TRIAL_DAYS}-day trial with no card required.`,
   "",
   "# How billing works",
-  "- You buy prompts, not tokens. One message you send is one prompt.",
+  "- You buy prompts for the API, not tokens — and paid chat is UNLIMITED.",
+  "- The monthly prompt allowance counts API usage only: messages you send with an API key (Claude Code, VS Code, the SDKs). Chat messages never count against it, so a heavy chat user cannot spend their API prompts.",
+  "- On the free tier, chat is capped at 30 messages a day; paid plans lift that cap entirely.",
+  "- One message you send to the API is one prompt.",
   "- Tool calls, retried requests and replayed conversations do not count as extra prompts.",
   "- Tokens are metered and shown on the dashboard so you can see the cost, but they never limit you.",
   "- Only successful inference counts. Failed requests never consume a prompt.",
-  "- Running out of prompts returns a clear message until the period renews, or you upgrade.",
-  "- You can change plan or cancel at any time from the dashboard. A plan change takes effect immediately for limits; the price is settled at the next renewal, with no surprise mid-month charge.",
+  "- When the month's API prompts run out, the API pauses until renewal but chat keeps working. On the free tier, when the day's messages run out, chat resets at midnight.",
+  "- You can change plan or cancel at any time from the dashboard. Cancel, and the account falls back to the free tier rather than losing access. A plan change takes effect immediately for limits; the price is settled at the next renewal, with no surprise mid-month charge.",
   "",
   "# Models",
   "Plans unlock tiers rather than a single engine. Zaino Pro reaches fast, smart and frontier plus embeddings and rerank. Zaino Max adds fable, the long-horizon agent tier. Every model a plan includes is served at full capability, with no throttled variant and no smaller context window. We do not publish upstream vendor model names: the tiers are the product and they survive a model swap.",

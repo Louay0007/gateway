@@ -21,17 +21,22 @@ export const FAQ_ITEMS: FaqItem[] = [
   {
     question: 'What is Zaino AI?',
     answer:
-      'Zaino AI is an LLM gateway for developers and teams in Tunisia and beyond. It gives you one API key and one monthly prompt allowance per plan, speaking the OpenAI and Anthropic wire formats natively so your existing tools work unchanged. Pricing is predictable, in dinars with a dollar reference, and you can pay by card or arrange a transfer.',
+      'Zaino AI is an LLM gateway for developers and teams in Tunisia and beyond. You can chat free with the product, or take an API key with a monthly prompt allowance, speaking the OpenAI and Anthropic wire formats natively so your existing tools work unchanged. Pricing is predictable, in dinars with a dollar reference, and you can pay by card or arrange a transfer.',
+  },
+  {
+    question: 'Is there a free plan?',
+    answer:
+      'Yes. Every account can chat 30 messages a day on the Fast and Smart models, with no card. The free tier has no API keys; those are a paid feature. Your 30 messages reset at midnight, Tunis time. Upgrading lifts the daily cap entirely — chat is unlimited on Pro, Max and Enterprise.',
   },
   {
     question: 'How does usage-based billing work?',
     answer:
-      'Each plan includes a number of prompts per month, spendable on any model the plan covers: 500 on Zaino Pro, 1,000 on Zaino Max. One message you send is one prompt — a tool call, a retried request and a replayed conversation all cost nothing extra, so the number on the card is the number of messages you can actually send. Model choice is what differs between plans, not how a prompt is counted. Tokens are metered and shown on your dashboard so you can see what the month costs us, but they never limit you. Only successful inference calls count; failures never consume a prompt. Per-minute request limits apply and are listed on each plan.',
+      'Each paid plan includes a number of API prompts per month, spendable on any model the plan covers: 500 on Zaino Pro, 1,000 on Zaino Max. The allowance meters the API only — the messages you send with an API key from Claude Code, VS Code, or the SDKs. Chat is unlimited on a paid plan and never counts against it. One message you send to the API is one prompt — a tool call, a retried request and a replayed conversation all cost nothing extra. Tokens are metered and shown on your dashboard so you can see what the month costs us, but they never limit you. Only successful inference calls count; failures never consume a prompt.',
   },
   {
     question: 'What happens when I run out of prompts?',
     answer:
-      'Every model on the plan returns a clear "out of prompts for this period" error until the plan renews — or you upgrade for more immediately. A heavy month on one model cannot make it worse: prompts are a single shared allowance, with no per-model and no per-day ceiling to hit first.',
+      'When the month\'s API prompts are spent, the API returns a clear "out of prompts for this period" error until the plan renews or you upgrade — but chat keeps working, because chat is unlimited on a paid plan. On the free tier, when the day\'s 30 messages are spent, chat pauses until midnight Tunis time. Prompts are a single shared allowance, with no per-model and no per-day ceiling to hit first.',
   },
   {
     question: 'Who provides the models behind Zaino?',
@@ -41,7 +46,7 @@ export const FAQ_ITEMS: FaqItem[] = [
   {
     question: 'Which models are available?',
     answer:
-      'Zaino Pro reaches fast, smart and frontier, with embeddings and rerank. Zaino Max adds fable — the long-horizon agent model — on the same key. What the plan changes is which models it unlocks and how many prompts you get; every model you are entitled to is served at full capability, with no throttled variant and no smaller context window.',
+      'The free tier reaches Fast and Smart. Zaino Pro adds Frontier, with embeddings and rerank. Zaino Max adds Fable — the long-horizon agent model — on the same key. What the plan changes is which models it unlocks and how many API prompts you get; every model you are entitled to is served at full capability, with no throttled variant and no smaller context window.',
   },
   {
     question: 'Can I switch plans or cancel anytime?',

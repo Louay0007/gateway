@@ -26,35 +26,130 @@ export interface ChatUsage {
 }
 
 /**
+ * The meter, resolved to one of three kinds (0066).
+ *
+ *   free   "23 of 30 messages left today" — resets at midnight Tunis.
+ *   paid   "482 of 500 API prompts left this period" — chat is unlimited.
+ *   trial  the same prompt meter, labelled as the trial's shared allowance.
+ *   tokens the legacy pinned pre-0061 pool, kept so those rows still show
+ *          a number rather than a blank footer.
+ *
+ * ONE struct, computed here, so the bar, the glance and the dialog all read
+ * the same quantity — the bug that made this component worth extracting.
+ */
+interface Meter {
+  kind: "free" | "prompts" | "tokens";
+  used: number;
+  limit: number;
+  /** 0–100, how much of the allowance is spent. */
+  percent: number;
+  remaining: number;
+  label: string;
+  /** The short tabular figure in the glance button. */
+  glance: string;
+  /** One sentence naming the meter for aria and the tooltip. */
+  summary: string;
+}
+
+function resolveMeter({
+  option,
+  kind,
+  dailyChat,
+  promptLimit,
+  promptsUsed,
+  resetsAt,
+}: {
+  option?: ModelOption;
+  kind: "paid" | "trial" | "free" | "cut";
+  dailyChat?: { used: number; limit: number } | null;
+  promptLimit?: number | null;
+  promptsUsed?: number | null;
+  resetsAt?: string | null;
+}): Meter | null {
+  // FREE — the daily message counter is the wall.
+  if (kind === "free" && dailyChat && dailyChat.limit > 0) {
+    const { used, limit } = dailyChat;
+    const percent = Math.min(100, Math.round((used / limit) * 100));
+    const remaining = Math.max(0, limit - used);
+    const model = option ? aliasMeta(option.alias).label : "Fast and Smart";
+    return {
+      kind: "free",
+      used,
+      limit,
+      percent,
+      remaining,
+      label: `${model} · today`,
+      glance: `${remaining}/${limit}`,
+      summary:
+        remaining === 0
+          ? `No free messages left today — resets at midnight Tunis time`
+          : `${remaining} of ${limit} free messages left today — resets at midnight Tunis time`,
+    };
+  }
+
+  // PAID / TRIAL — the monthly API prompt allowance. Chat is unlimited, so
+  // this no longer governs chat; it governs the API, and the label says so.
+  if ((kind === "paid" || kind === "trial") && promptLimit && promptLimit > 0) {
+    const used = Math.max(0, promptsUsed ?? 0);
+    const percent = Math.min(100, Math.round((used / promptLimit) * 100));
+    const remaining = Math.max(0, promptLimit - used);
+    const label = kind === "trial" ? "Trial prompts left" : "API prompts left";
+    return {
+      kind: "prompts",
+      used,
+      limit: promptLimit,
+      percent,
+      remaining,
+      label: "API prompts this period",
+      glance: `${percent}%`,
+      summary:
+        remaining === 0
+          ? `No API prompts left this period${resetsAt ? ` — resets ${resetsAt}` : ""}. Chat is still unlimited.`
+          : `${percent}% of this period's API prompts used. Chat is unlimited.${resetsAt ? ` Resets ${resetsAt}.` : ""} ${label}.`,
+    };
+  }
+
+  // LEGACY — a pinned pre-0061 token pool. Only these rows reach here.
+  if (option) {
+    const percent = quotaPercent(option.tokenLimit, option.remainingTokens);
+    if (percent !== null) {
+      const exhausted = (option.remainingTokens ?? 0) <= 0;
+      const label = aliasMeta(option.alias).label;
+      return {
+        kind: "tokens",
+        used: (option.tokenLimit ?? 0) - (option.remainingTokens ?? 0),
+        limit: option.tokenLimit ?? 0,
+        percent,
+        remaining: Math.max(0, option.remainingTokens ?? 0),
+        label: `${label} tokens this period`,
+        glance: exhausted ? "empty" : `${percent}%`,
+        summary: exhausted
+          ? `No ${label} tokens left in this window${resetsAt ? ` — resets ${resetsAt}` : ""}`
+          : `${percent}% of this window's ${label} budget used${resetsAt ? ` — resets ${resetsAt}` : ""}`,
+      };
+    }
+  }
+
+  return null;
+}
+
+/**
  * QuotaHint — the composer's budget meter, and the dialog behind it.
  *
- * THE METER STAYS A GLANCE. Five segments and a percentage, unchanged: it
- * sits beside the model picker in a footer that must not become a settings
- * panel.
- *
- * THE DIALOG IS WHERE THE QUESTION GETS ANSWERED. "How much have I spent"
- * splits into two facts that look alike and are not:
- *
- *   THIS CHAT     what the transcript recorded — input and output tokens on
- *                 each replayed turn.
- *   THIS PERIOD   what the budget counts — blended tokens across the alias,
- *                 including cache reads and writes, which the transcript
- *                 never sees.
- *
- * They are shown as two stacked readings, NOT as one bar with this chat as
- * a slice of the whole. The slice would be arithmetically wrong (the chat's
- * share of the period includes cache the transcript omits) and a user
- * reading a nearly-empty bar would conclude the chat cost nothing.
- *
- * Not `components/dashboard/quota-meter.tsx`: that one labels the bar with
- * the model name. The chat surface must never name the model behind an
- * alias, and a shared component with a `hideModelName` flag would put the
- * forbidden string one boolean away from the customer.
+ * SINCE 0066 THERE ARE THREE METERS, and only one applies to a given
+ * account: the free tier's DAILY message count, the paid API PROMPT
+ * allowance (chat is unlimited), or a legacy token pool for a pinned
+ * pre-0061 subscription. Resolving which one belongs here, rather than in
+ * the caller, keeps the glance, the bar and the dialog reading one number.
  */
 export function QuotaHint({
   option,
   resetsAt,
   usage,
+  kind = "paid",
+  dailyChat = null,
+  promptLimit = null,
+  promptsUsed = null,
   className,
 }: {
   option?: ModelOption;
@@ -62,23 +157,21 @@ export function QuotaHint({
   resetsAt?: string | null;
   /** This conversation's own tally. */
   usage?: ChatUsage;
+  kind?: "paid" | "trial" | "free" | "cut";
+  dailyChat?: { used: number; limit: number } | null;
+  promptLimit?: number | null;
+  promptsUsed?: number | null;
   className?: string;
 }) {
-  if (!option) return null;
+  const meter = resolveMeter({ option, kind, dailyChat, promptLimit, promptsUsed, resetsAt });
+  if (!meter) return null;
 
-  const percent = quotaPercent(option.tokenLimit, option.remainingTokens);
-  if (percent === null) return null; // No token budget on this plan.
+  const isFree = meter.kind === "free";
+  const exhausted = meter.remaining <= 0;
+  const tone =
+    exhausted || meter.percent >= 95 ? "critical" : meter.percent >= 80 ? "warn" : "calm";
 
-  // Exhaustion is the remainder, not the rounded percent: 1 token left out
-  // of 1000 rounds to 100% and would print "full" while the server still
-  // accepts the request.
-  const exhausted = (option.remainingTokens ?? 0) <= 0;
-  const tone = exhausted || percent >= 95 ? "critical" : percent >= 80 ? "warn" : "calm";
-  const label = aliasMeta(option.alias).label;
-
-  const summary = exhausted
-    ? `No ${label} tokens left in this window${resetsAt ? ` — resets ${resetsAt}` : ""}`
-    : `${percent}% of this window's ${label} budget used${resetsAt ? ` — resets ${resetsAt}` : ""}`;
+  const title = isFree ? "Messages today" : meter.kind === "prompts" ? "API prompts" : "Tokens";
 
   return (
     <Dialog>
@@ -91,8 +184,8 @@ export function QuotaHint({
             // A number that changes every turn must not interrupt a screen
             // reader mid-sentence, so the live region stays off and the
             // button's own name carries the reading on demand.
-            aria-label={`Token usage. ${summary}`}
-            title="Tokens used"
+            aria-label={`Usage. ${meter.summary}`}
+            title={title}
             className={cn(
               "h-7 shrink-0 gap-2 px-1.5 py-0.5 text-[12px] whitespace-nowrap text-muted-foreground/80",
               className,
@@ -102,13 +195,11 @@ export function QuotaHint({
               {[0, 1, 2, 3, 4].map((i) => (
                 // Filled proportionally, so the meter reads at a glance
                 // without a track line competing with the composer border.
-                // 3px wide and 11px tall: at 2.5px these read as a dotted
-                // rule rather than a meter at the new composer's scale.
                 <span
                   key={i}
                   className={cn(
                     "block h-[11px] w-[3px] rounded-full transition-colors duration-300",
-                    percent >= (i + 1) * 20
+                    meter.percent >= (i + 1) * 20
                       ? tone === "critical"
                         ? "bg-destructive"
                         : tone === "warn"
@@ -119,14 +210,14 @@ export function QuotaHint({
                 />
               ))}
             </span>
-            <span className="tabular-nums">{exhausted ? "empty" : `${percent}%`}</span>
+            <span className="tabular-nums">{meter.glance}</span>
           </Button>
         }
       />
 
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
-          <DialogTitle>Tokens</DialogTitle>
+          <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
 
         <div className="grid gap-1">
@@ -140,13 +231,9 @@ export function QuotaHint({
                 {formatTokens(usage.inputTokens)} in · {formatTokens(usage.outputTokens)} out ·{" "}
                 {usdPrecise(usage.costUsd)} gateway cost
               </p>
-              {/* This is the raw wire count for THIS conversation, not the
-                  quota: the message row stores input/output only, and the
-                  pool additionally weights cache reads, cache writes and the
-                  model. Labelled so the two are not read as the same number. */}
               <p className="text-[12px] leading-relaxed text-muted-foreground/70">
-                Raw tokens for this chat. Your plan meter on Billing weights
-                cache and model, so it will differ.
+                Raw tokens for this chat. Your plan meter weights cache and model, so it will
+                differ.
               </p>
             </>
           ) : (
@@ -160,11 +247,9 @@ export function QuotaHint({
 
         <div className="grid gap-2">
           <div className="flex items-baseline justify-between gap-3">
-            <h3 className="text-[12px] font-medium text-muted-foreground/70">
-              {label} this period
-            </h3>
+            <h3 className="text-[12px] font-medium text-muted-foreground/70">{meter.label}</h3>
             <span className="text-[12px] tabular-nums text-muted-foreground">
-              {exhausted ? "empty" : `${percent}%`}
+              {exhausted ? "empty" : `${meter.percent}%`}
             </span>
           </div>
           <div
@@ -172,42 +257,47 @@ export function QuotaHint({
             role="progressbar"
             aria-valuemin={0}
             aria-valuemax={100}
-            aria-valuenow={percent}
-            aria-label={`${label} budget used: ${percent}%`}
+            aria-valuenow={meter.percent}
+            aria-label={`${meter.label}: ${meter.percent}% used`}
           >
             <div
               className={cn(
                 "h-full rounded-full transition-[width] duration-500",
                 tone === "critical" ? "bg-destructive" : tone === "warn" ? "bg-warning" : "bg-foreground/50",
               )}
-              style={{ width: `${percent}%` }}
+              style={{ width: `${meter.percent}%` }}
             />
           </div>
           <p className="flex items-baseline justify-between gap-3 text-[13px] text-muted-foreground">
             <span className="tabular-nums">
               {exhausted
                 ? `Nothing left${resetsAt ? ` — resets ${resetsAt}` : ""}`
-                : `${formatCompact(option.remainingTokens ?? 0)} left of ${formatCompact(option.tokenLimit ?? 0)}`}
+                : `${formatCompact(meter.remaining)} left of ${formatCompact(meter.limit)}`}
             </span>
             {resetsAt && !exhausted ? (
-              <span className="shrink-0 text-muted-foreground/70">resets {resetsAt}</span>
+              <span className="shrink-0 text-muted-foreground/70">
+                {isFree ? "resets midnight" : `resets ${resetsAt}`}
+              </span>
             ) : null}
           </p>
         </div>
 
-        {/* Named rather than hidden: the period figure running above the
-            transcript's own count looks like a bug until something says
-            why. */}
+        {/* The "what this number is" line, by meter kind. Without it the
+            free daily count and the paid API-prompt count look like the same
+            figure with different denominators. */}
         <p className="text-[12px] leading-relaxed text-muted-foreground/60">
-          The period total includes cached reads and writes, so it runs higher than the count
-          above.
+          {isFree
+            ? "Free tier: messages reset at midnight, Tunis time. Chat is unlimited on Pro and Max."
+            : meter.kind === "prompts"
+              ? "API prompts only — your chat is unlimited. Prompts count each message you send with an API key."
+              : "The period total includes cached reads and writes, so it runs higher than the count above."}
         </p>
 
         <Link
-          href="/dashboard/billing"
+          href={isFree ? "/pricing" : "/dashboard/billing"}
           className="text-[13px] text-foreground/80 underline underline-offset-3 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
-          Plan and full usage
+          {isFree ? "Compare plans" : "Plan and full usage"}
         </Link>
       </DialogContent>
     </Dialog>

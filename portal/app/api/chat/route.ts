@@ -54,6 +54,7 @@ import { errorResponse, jsonError } from '@/lib/api/errors';
 import { MINUTE, rateLimit } from '@/lib/api/ratelimit';
 import { getAllowedModels } from '@/lib/entitlements/allowed-models';
 import { wallRefusal } from '@/lib/chat/wall';
+import { reserveFreeChatTurn, refundFreeChatTurn, secondsUntilTunisMidnight } from '@/lib/chat/daily-quota';
 import { getChatCredential, retireCredential, ChatKeyError } from '@/lib/chat/key';
 import {
   streamChatCompletion,
@@ -227,7 +228,7 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   // ── The wall. Not a second computation: the same function the job uses.
-  const wall = await getAllowedModels(ctx.orgId);
+  const wall = await getAllowedModels(ctx.orgId, ctx.userId);
   const refused = wallRefusal(wall, parsed.alias);
   if (refused) return refused;
 
@@ -261,6 +262,24 @@ export async function POST(request: Request): Promise<Response> {
     conversationSettings,
   });
 
+  // ── The free tier's daily meter (0066). Reserved AFTER ownership and
+  // settings (so a 404 or a bad body never costs a message) but BEFORE the
+  // credential and the upstream call. Refunded if the turn produces no
+  // answer. Paid and trial accounts carry `limit: 0` here and are never
+  // walled by it — their chat is unlimited (paid) or metered by prompts.
+  let reservedFreeTurn = false;
+  if (wall.kind === 'free' && wall.dailyChat && wall.dailyChat.limit > 0) {
+    const daily = await reserveFreeChatTurn(ctx.userId, wall.dailyChat.limit);
+    if (!daily.allowed) {
+      return jsonError(
+        'rate_limited',
+        `You've used today's ${daily.limit} free messages. They reset at midnight Tunis time — upgrade for unlimited chat and API access.`,
+        { 'Retry-After': String(secondsUntilTunisMidnight()) },
+      );
+    }
+    reservedFreeTurn = true;
+  }
+
   // ── The credential. Minted on first ever chat for this org.
   let credential;
   try {
@@ -271,8 +290,11 @@ export async function POST(request: Request): Promise<Response> {
     });
   } catch (e) {
     if (e instanceof ChatKeyError) {
+      // No stream opened, so a reserved free turn must be given back.
+      if (reservedFreeTurn) await refundFreeChatTurn(ctx.userId);
       return jsonError(e.code === 'payment_required' ? 'payment_required' : 'upstream', e.message);
     }
+    if (reservedFreeTurn) await refundFreeChatTurn(ctx.userId);
     throw e;
   }
 
@@ -508,6 +530,9 @@ export async function POST(request: Request): Promise<Response> {
         error: e instanceof Error ? e.message : String(e),
       });
     }
+    // The turn produced no answer, so it must not cost a free user one of
+    // their daily messages.
+    if (reservedFreeTurn) await refundFreeChatTurn(ctx.userId);
     await finishMessage({ messageId: assistantId, content: '', status: 'error', error: message });
     return jsonError('upstream', message);
   }

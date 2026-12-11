@@ -44,6 +44,10 @@ export default async function ChatPage({
       allowed={screen.allowed}
       resetsAt={screen.resetsAt}
       hasPlan={screen.hasPlan}
+      kind={screen.kind}
+      dailyChat={screen.dailyChat}
+      promptLimit={screen.promptLimit}
+      promptsUsed={screen.promptsUsed}
       searchAvailable={screen.searchAvailable}
       // A temporary chat is created by the first send, not by this page:
       // `?temporary=1` is a mode for the composer, and the server reads the

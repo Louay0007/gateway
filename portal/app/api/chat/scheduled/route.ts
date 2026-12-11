@@ -103,7 +103,7 @@ export async function POST(request: Request): Promise<Response> {
 
     // A schedule spends tokens with nobody watching, so it hits the same
     // wall a manual turn does — and it hits it for the alias it will run.
-    const wall = await getAllowedModels(ctx.orgId);
+    const wall = await getAllowedModels(ctx.orgId, ctx.userId);
     const refused = wallRefusal(wall, body.alias ?? 'smart');
     if (refused) return refused;
 

@@ -22,7 +22,8 @@ import { eq, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import { entitlements, organizations, plans, subscriptions, auditLog } from '@/db/schema';
 import { updateTeamBudget, updateTeamModels, updateKeyLimits, listTeamKeys } from '@/lib/litellm/client';
-import { getAllowedModels } from '@/lib/entitlements/allowed-models';
+import { getAllowedModels, keyKindForToken, modelsForKeyKind, freePlanLimits, type AllowedModelsResult } from '@/lib/entitlements/allowed-models';
+import { planKindFor } from '@/lib/entitlements/plan-kind';
 import {
   CUT_BUDGET,
   effectForStatus,
@@ -119,14 +120,20 @@ export async function syncOrganizationEntitlements(
 ): Promise<SyncResult> {
   const live = await resolveSubscription(organizationId);
   if (!live) {
-    // No subscription row at all — the paywall state of a brand-new
-    // account. Cut anything the gateway still has, and stop: there is
-    // no plan to cache an entitlement against (`entitlements.plan_id`
-    // is NOT NULL), so the ABSENCE of the row is the dashboard's
-    // signal, and the reconciler iterates entitlement rows, not orgs,
-    // so it will not spin on this.
-    await forceCut(organizationId, reason, 'no subscription');
-    return { ok: false, error: 'no subscription', effect: 'cut', budgetUsd: CUT_BUDGET, keysSynced: 0 };
+    // No subscription row at all. Since 0066 that is the FREE tier, not a
+    // paywall: a brand-new signup and a cancelled customer both land here,
+    // and both may chat 30 messages a day on fast+smart. They have no API
+    // keys, so there is no prompt wall to push — only the team and the chat
+    // key need the free model list. (The old behaviour, `forceCut`, would
+    // have strangled the very chat key the free tier needs.)
+    const synced = await syncFreeEntitlements(organizationId);
+    return {
+      ok: synced.ok,
+      error: synced.error,
+      effect: 'full',
+      budgetUsd: 10000,
+      keysSynced: synced.keysSynced,
+    };
   }
 
   // Fetch the org once, BEFORE deciding the effect. Suspension is an
@@ -138,6 +145,23 @@ export async function syncOrganizationEntitlements(
     where: eq(organizations.id, organizationId),
   });
   const suspended = org !== undefined && org !== null && org.status !== 'active';
+
+  // A CANCELLED or EXPIRED subscription still has a row, and since 0066 that
+  // account is FREE tier, not cut — it may chat 30 messages a day. The main
+  // path below would push `effectForStatus('canceled') === 'cut'`, which
+  // strangles the very chat key the free tier needs. So delegate any
+  // free-kind account to the free sync, and let the cut path handle only the
+  // genuinely cut states (paused, suspended).
+  if (!suspended && planKindFor(live.plan_code, live.status) === 'free') {
+    const synced = await syncFreeEntitlements(organizationId);
+    return {
+      ok: synced.ok,
+      error: synced.error,
+      effect: 'full',
+      budgetUsd: 10000,
+      keysSynced: synced.keysSynced,
+    };
+  }
 
   const effect: Effect = suspended ? 'cut' : effectForStatus(live.status);
   const budgetUsd = resolveBudgetUsd(
@@ -165,6 +189,8 @@ export async function syncOrganizationEntitlements(
   // Token-only wall (0023): only tokens decide the allowlist. Prompts are
   // still collected (ledger column) for analytics but never enforce.
   let allowedModels: string[];
+  /** The full wall, kept so each key can be pushed its OWN kind's list. */
+  let wallForKeys: AllowedModelsResult | null = null;
   let quotaUsedTokensBy: Record<string, number> = {};
   let quotaTokenLimits: Record<string, number> = {};
   if (effect === 'cut') {
@@ -174,7 +200,13 @@ export async function syncOrganizationEntitlements(
   } else {
     try {
       const wall = await getAllowedModels(organizationId);
-      allowedModels = wall.allowed;
+      // The team must carry the UNION of chat and API models: LiteLLM
+      // resolves a key's effective access as key ∩ team, so a union keeps
+      // the team from being the narrower of the two. The per-key split (a
+      // chat key keeps chatModels, an API key gets apiModels) happens in the
+      // push loop below — this is the shared ceiling.
+      allowedModels = [...new Set([...wall.chatModels, ...wall.apiModels])];
+      wallForKeys = wall;
       quotaUsedTokensBy = wall.usedTokensBy;
       quotaTokenLimits = wall.tokenLimits;
     } catch (e) {
@@ -274,10 +306,19 @@ export async function syncOrganizationEntitlements(
     const keys = await listTeamKeys(org.litellmTeamId);
     for (const k of keys) {
       try {
+        // Per key, push the list that matches its KIND (0066). A chat key
+        // keeps `chatModels` (always open for paid, fast+smart for free); an
+        // API key gets `apiModels` (empty once the prompt allowance is
+        // spent). Pushing one list to both is what would kill paid chat the
+        // moment the API prompts run out — the bug this split exists to
+        // prevent.
+        const models = wallForKeys
+          ? modelsForKeyKind(wallForKeys, await keyKindForToken(organizationId, k.token))
+          : allowedModels;
         // k.token — LiteLLM's token id. The display mask ("sk-...")
         // answers 404 and would mark every org's sync failed.
         await updateKeyLimits(k.token, {
-          models: allowedModels,
+          models,
           maxBudget: budgetUsd,
           budgetDuration: spec.budgetDuration,
           // 0025: tokens (the allowlist) are the ONLY request-blocking
@@ -317,6 +358,74 @@ export async function syncOrganizationEntitlements(
   });
 
   return { ok: true, effect, budgetUsd, keysSynced };
+}
+
+/**
+ * Push the FREE tier's limits to an org with no subscription (0066).
+ *
+ * The free tier's model list is fast+smart, its daily cap is enforced by our
+ * own counter (`lib/chat/daily-quota.ts`), and it has no API keys — so the
+ * gateway needs only two things: the team may reach fast+smart, and the chat
+ * key (if one was ever minted) carries the same list. There is no prompt
+ * wall to push because free has no API traffic.
+ *
+ * Budget is $10,000 upstream, NOT CUT_BUDGET: the free cap is a message
+ * COUNT, enforced in our route, and the gateway must not block before that
+ * counter does. The token ceiling on the free plan row is the backstop.
+ */
+async function syncFreeEntitlements(
+  organizationId: string,
+): Promise<{ ok: boolean; error?: string; keysSynced: number }> {
+  const free = await freePlanLimits();
+  const failures: string[] = [];
+  let keysSynced = 0;
+
+  const org = await db.query.organizations.findFirst({
+    where: eq(organizations.id, organizationId),
+  });
+  // No team: nothing to push, and nothing to cut either. A brand-new org's
+  // team attaches in provisioning; the hourly reconcile retries this.
+  if (!org?.litellmTeamId) return { ok: true, keysSynced: 0 };
+
+  try {
+    await updateTeamBudget(org.litellmTeamId, { maxBudgetUsd: 10000, budgetDuration: '30d' });
+  } catch (e) {
+    failures.push(`team budget: ${String(e)}`);
+  }
+  try {
+    await updateTeamModels(org.litellmTeamId, free.models);
+  } catch (e) {
+    failures.push(`team models: ${String(e)}`);
+  }
+
+  // Only chat keys keep access. An account that WAS paid may still hold API
+  // keys; on the free tier those must be DENIED (fast+smart with no prompt
+  // wall would be free unlimited API access). So the chat key gets
+  // fast+smart, every other key gets the deny-all sentinel via an empty list
+  // — the exact split the paid path uses, with `apiModels = []`.
+  for (const k of await listTeamKeys(org.litellmTeamId)) {
+    try {
+      const kind = await keyKindForToken(organizationId, k.token);
+      await updateKeyLimits(k.token, {
+        models: kind === 'chat' ? free.models : [],
+        maxBudget: kind === 'chat' ? 10000 : CUT_BUDGET,
+        budgetDuration: '30d',
+        rpmLimit: null,
+        tpmLimit: null,
+        maxParallelRequests: null,
+      });
+      keysSynced++;
+    } catch (e) {
+      failures.push(`key ${k.token}: ${String(e)}`);
+    }
+  }
+
+  if (failures.length) {
+    const message = failures.join('; ');
+    log.error('free entitlement sync failed', { organizationId, error: message });
+    return { ok: false, error: message, keysSynced };
+  }
+  return { ok: true, keysSynced };
 }
 
 /**

@@ -74,7 +74,7 @@ export default async function ConnectPage() {
                     Sign up
                   </Link>{" "}
                   when you want a real <code className="font-mono">zn-</code> key
-                  — 3-day trial, no card.
+                  — free chat without one, or start the 3-day trial for API access.
                 </>
               )}
             </p>

@@ -51,7 +51,7 @@ export async function PATCH(
     // Retargeting a schedule at an alias the plan does not allow would fail
     // silently at run time; refuse it here with the same words `/api/chat` uses.
     if (body.alias !== undefined) {
-      const refused = wallRefusal(await getAllowedModels(ctx.orgId), body.alias);
+      const refused = wallRefusal(await getAllowedModels(ctx.orgId, ctx.userId), body.alias);
       if (refused) return refused;
     }
 

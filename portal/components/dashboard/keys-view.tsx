@@ -163,13 +163,20 @@ export function KeysView() {
   if (error) return <ErrorState error={error} onRetry={reload} />;
   if (noPlan) {
     return (
-      <PaywallState
-        cta={
-          <Button variant="outline" size="sm" nativeButton={false} render={<a href="/dashboard/billing" />}>
-            Choose a plan
-          </Button>
-        }
-      />
+      <div className="grid gap-4">
+        <p className="rounded-xl border border-border bg-muted/40 px-4 py-3 text-[13.5px] leading-relaxed text-muted-foreground">
+          API keys are a paid feature. The free tier is chat only — upgrade to
+          issue a key and spend the monthly prompt allowance from Claude Code,
+          VS Code, or the SDKs.
+        </p>
+        <PaywallState
+          cta={
+            <Button variant="outline" size="sm" nativeButton={false} render={<a href="/dashboard/billing" />}>
+              Choose a plan
+            </Button>
+          }
+        />
+      </div>
     );
   }
 

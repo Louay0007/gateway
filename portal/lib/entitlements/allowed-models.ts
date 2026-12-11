@@ -28,6 +28,61 @@ import {
   BILLABLE_TOKEN_COLUMNS,
 } from '@/lib/entitlements/quota';
 import { effectForStatus, type Effect } from '@/lib/entitlements/policy';
+import { planKindFor, type PlanKind } from '@/lib/entitlements/plan-kind';
+import { readFreeChatUsage } from '@/lib/chat/daily-quota';
+
+/**
+ * The hidden `free` plan row, read once per call.
+ *
+ * 0066 inserts it with `public = FALSE` (it is not purchasable), so it is
+ * looked up BY CODE, never through `listPlans()`. `getAllowedModels` and
+ * `sync.ts` both go through here, so the free tier's models, daily cap and
+ * token ceiling cannot drift between "what chat may use" and "what we push
+ * to the gateway".
+ *
+ * Missing row is a hard configuration error, not a silent default: a free
+ * tier with no model list would lock every card-less visitor out, and a
+ * free tier with no ceiling would be unlimited spend. The migration's guards
+ * prevent both, so a NULL here means the migration did not run — return a
+ * conservative shape (fast+smart, the published daily cap) rather than cut.
+ */
+export interface FreePlanLimits {
+  models: string[];
+  chatDailyLimit: number;
+  tokenLimits: Record<string, number>;
+}
+
+export async function freePlanLimits(): Promise<FreePlanLimits> {
+  const rows = (await db.execute(sql`
+    SELECT COALESCE(p.models, ARRAY['fast','smart']::text[]) AS models,
+           COALESCE(p.chat_daily_limit, 30)                    AS chat_daily_limit,
+           COALESCE(p.token_limits, '{}'::jsonb)               AS token_limits
+      FROM plans p
+     WHERE p.code = 'free'
+     LIMIT 1
+  `)) as unknown as {
+    models: string[];
+    chat_daily_limit: number;
+    token_limits: Record<string, number>;
+  }[];
+
+  const row = rows[0];
+  if (!row) {
+    // Migration 0066 should have inserted the row. Falling back keeps a
+    // visitor chatting on the published terms instead of hitting a paywall
+    // because a deploy skipped a migration.
+    return { models: ['fast', 'smart'], chatDailyLimit: 30, tokenLimits: { smart: 3_000_000 } };
+  }
+  const tokenLimits: Record<string, number> = {};
+  for (const [k, v] of Object.entries(row.token_limits ?? {})) {
+    if (typeof v === 'number' && Number.isFinite(v)) tokenLimits[k] = v;
+  }
+  return {
+    models: Array.isArray(row.models) && row.models.length > 0 ? row.models : ['fast', 'smart'],
+    chatDailyLimit: Number(row.chat_daily_limit) > 0 ? Number(row.chat_daily_limit) : 30,
+    tokenLimits,
+  };
+}
 
 /**
  * The pinned terms of a subscription, when they still cover `now`.
@@ -63,17 +118,82 @@ export function activeGrandfather(
   return terms;
 }
 
+/**
+ * Map a LiteLLM token id to the `api_keys.kind` it was minted as, for the
+ * per-key allowlist split (0066).
+ *
+ * A chat key (`kind='chat'`) carries the agent chat; a personal/device key
+ * carries the customer's own API traffic. They must receive DIFFERENT model
+ * lists once the prompt wall fires — chat stays open, API closes — so the
+ * sync/enforce jobs need to know which is which. An unknown token defaults
+ * to `api` (fail closed on spend): the chat key is always tagged and known,
+ * so an untagged key is far more likely to be a stray API credential.
+ */
+export async function keyKindForToken(
+  organizationId: string,
+  token: string,
+): Promise<'chat' | 'api'> {
+  const rows = (await db.execute(sql`
+    SELECT kind FROM api_keys
+     WHERE organization_id = ${organizationId}::uuid
+       AND litellm_key_hash = ${token}
+       AND revoked_at IS NULL
+     LIMIT 1
+  `)) as unknown as { kind: string }[];
+  return rows[0]?.kind === 'chat' ? 'chat' : 'api';
+}
+
+/**
+ * The model list a given key may carry right now, given the wall.
+ *
+ * `chat` keys get `chatModels`; everything else gets `apiModels`. Empty
+ * becomes `[NO_MODEL]` downstream via `allowlistFor` — this returns the
+ * raw list and leaves that translation to `lib/litellm/client.ts`, which
+ * owns the "empty means unrestricted" trap.
+ */
+export function modelsForKeyKind(
+  wall: Pick<AllowedModelsResult, 'chatModels' | 'apiModels'>,
+  kind: 'chat' | 'api',
+): string[] {
+  return kind === 'chat' ? wall.chatModels : wall.apiModels;
+}
+
 export interface AllowedModelsResult {
   effect: Effect;
+  /** Which wall applies: paid, trial, free, or cut (0066). */
+  kind: PlanKind;
+  /**
+   * Every alias the PLAN entitles, quota aside — the list a key is minted
+   * with and the models route reports per alias. Paid: the live plan's list
+   * (or a pinned snapshot). Free: fast+smart. Cut: empty.
+   */
   entitled: string[];
+  /**
+   * Aliases CHAT may use right now. Paid/trial: `entitled` (narrowed to
+   * nothing only when cut). Free: fast+smart. Cut: empty.
+   */
+  chatModels: string[];
+  /**
+   * Aliases the API may use right now. Paid: `entitled` until the prompt
+   * allowance is spent, then empty — chat is unaffected. Trial: same as
+   * chat (it is metered). Free/cut: empty.
+   */
+  apiModels: string[];
+  /**
+   * Kept for the two callers that mean "what may CHAT use now" — the picker
+   * (`lib/chat/screen.ts`) and the gateway push (`sync`/`enforce`). Alias of
+   * `chatModels` so old call sites keep their meaning.
+   */
   allowed: string[];
+  /** Free tier only: today's count and cap, for the meter. Null otherwise. */
+  dailyChat: { used: number; limit: number } | null;
   /** Raw blended tokens; the values SUM to the plan's shared pool (0039). */
   tokenLimits: Record<string, number>;
   /** Blended tokens used per alias in the window. 0023. */
   usedTokensBy: Record<string, number>;
-  /** Human messages used, counted once each (0059). Null when no prompt wall. */
+  /** Human messages used on the API, counted once each (0059). Null when no prompt wall. */
   promptsUsed: number | null;
-  /** The plan's prompt allowance, or null for a pinned pre-0061 subscription. */
+  /** The plan's API prompt allowance, or null for a pinned pre-0061 subscription. */
   promptLimit: number | null;
   period: { start: Date; end: Date } | null;
   planCode: string | null;
@@ -81,6 +201,8 @@ export interface AllowedModelsResult {
 
 export async function getAllowedModels(
   organizationId: string,
+  /** The signed-in user, so a free account's meter can read their own day. */
+  userId?: string,
 ): Promise<AllowedModelsResult> {
   const rows = (await db.execute(sql`
     SELECT s.status, s.current_period_start, s.current_period_end,
@@ -117,14 +239,27 @@ export async function getAllowedModels(
 
   const row = rows[0];
   if (!row) {
+    // No subscription row at all. That is now the FREE tier (0066), not a
+    // cut: a brand-new signup and a cancelled customer both live here.
+    const free = await freePlanLimits();
+    const usedCount = userId
+      ? (await readFreeChatUsage(userId, free.chatDailyLimit)).used
+      : 0;
     return {
-      effect: 'cut',
-      entitled: [],
-      allowed: [],
-      tokenLimits: {},
+      effect: 'full',
+      kind: 'free',
+      entitled: free.models,
+      chatModels: free.models,
+      // Free accounts have no API keys, so no alias is API-spendable.
+      apiModels: [],
+      allowed: free.models,
+      dailyChat: { used: usedCount, limit: free.chatDailyLimit },
+      tokenLimits: free.tokenLimits,
       usedTokensBy: {},
       promptsUsed: null,
       promptLimit: null,
+      // The reset is the Tunis day, which the counter owns; a null period
+      // here keeps every window-reader honest that free has no monthly one.
       period: null,
       planCode: null,
     };
@@ -150,12 +285,46 @@ export async function getAllowedModels(
     currentPeriodEnd: row.current_period_end,
     dailyQuota: row.daily_quota,
   };
-  if (effect === 'cut') {
+
+  // ── Which kind of account is this, and therefore which wall applies ──
+  const kind = planKindFor(row.plan_code, row.status);
+
+  // FREE: a cancelled/expired subscription, or an abandoned checkout. The
+  // row's plan is no longer what the customer may use — the free tier is.
+  // So the plan's own models/prompt wall are ignored entirely: this account
+  // chats on fast+smart, 30 a day, and has no API allowance.
+  if (kind === 'free') {
+    const free = await freePlanLimits();
+    const usedCount = userId
+      ? (await readFreeChatUsage(userId, free.chatDailyLimit)).used
+      : 0;
+    return {
+      effect: 'full',
+      kind: 'free',
+      entitled: free.models,
+      chatModels: free.models,
+      apiModels: [],
+      allowed: free.models,
+      dailyChat: { used: usedCount, limit: free.chatDailyLimit },
+      tokenLimits: free.tokenLimits,
+      usedTokensBy: {},
+      promptsUsed: null,
+      promptLimit: null,
+      period: null,
+      planCode: row.plan_code,
+    };
+  }
+
+  if (effect === 'cut' || kind === 'cut') {
     const window = usageWindowForSubscription(windowInput);
     return {
-      effect,
+      effect: 'cut',
+      kind: 'cut',
       entitled,
+      chatModels: [],
+      apiModels: [],
       allowed: [],
+      dailyChat: null,
       tokenLimits: {},
       usedTokensBy: {},
       promptsUsed: null,
@@ -182,7 +351,7 @@ export async function getAllowedModels(
     usedTokensBy[r.model] = Number(r.tokens ?? 0);
   }
 
-  // ── Prompt allowance (0061) ─────────────────────────────────────────
+  // ── Prompt allowance (0061), counted against the API ONLY (0066) ────
   //
   // The visible quota for a plan bought after 0061. A pinned (pre-0061)
   // subscription carries no prompt allowance, and must NOT be cut by one it
@@ -191,6 +360,15 @@ export async function getAllowedModels(
   // Counted DISTINCT on `prompt_id` so a retried request cannot bill a second
   // prompt (0059), plus the rows with no id via `prompt_count` so a missing id
   // never reads as "unused". `null` allowance = no prompt wall.
+  //
+  // THE `route` FILTER IS THE WHOLE "PROMPTS METER THE API" PROMISE. Paid
+  // chat is unlimited, so a chat turn must not count here or a heavy chat
+  // user would silently spend their API prompts. Chat rows are written with
+  // `route='chat'` (the portal posts `wire:'chat'`); API usage is
+  // 'messages'/'responses'. The `kind='chat'` key filter is a second belt: a
+  // chat key used from a scripted client still lands on route 'chat', but
+  // excluding the key too means the count survives even if a future client
+  // mislabels the route.
   const rawPromptLimit = pinned
     ? null
     : Number((row.prompt_limits as Record<string, unknown>)?.all ?? 0);
@@ -207,32 +385,41 @@ export async function getAllowedModels(
        WHERE u.organization_id = ${organizationId}::uuid
          AND u.occurred_at >= ${window.start.toISOString()}::timestamptz
          AND u.occurred_at <  ${window.end.toISOString()}::timestamptz
+         AND u.route IN ('messages','responses')
+         AND (u.api_key_id IS NULL OR u.api_key_id NOT IN (
+               SELECT id FROM api_keys WHERE kind = 'chat'
+             ))
     `)) as unknown as { prompts: string | number }[];
     promptsUsed = Number(promptRows[0]?.prompts ?? 0);
   }
 
-  // ── THE ONE WALL: the monthly prompt allowance (0061) ────────────────
+  // ── The prompt wall stops the API, never the chat ───────────────────
   //
-  // Prompts are what the plan is SOLD by — 500 on Pro, 1,000 on Max — so they
-  // are the only number that can stop a customer. The token pool and the
-  // Tunis-day cap that used to gate this separately are retired: they were
-  // selling units nobody had bought, and the prompt count is the same work
-  // measured in the unit the pricing page quotes.
+  // Prompts are what the plan is SOLD by — 500 on Pro, 1,000 on Max — but
+  // since 0066 they meter the API only. So exhaustion empties `apiModels`,
+  // and `chatModels` stays the full entitled list: a paid customer can spend
+  // every prompt on Claude Code and still chat, which is the product.
   //
-  // The token sum is still READ and returned (`usedTokensBy`, `tokenLimits`)
-  // because the dashboard spends it on the usage chart and on cost reporting.
-  // Reading is not enforcing; nothing here removes an alias for tokens.
+  // The TRIAL is the exception: its 50 prompts are shared by chat and API
+  // (it is an evaluation, not a free month of Pro), so a spent trial narrows
+  // both lists. `kind === 'trial'` selects that.
   //
-  // A pinned (pre-0061) subscription carries `promptLimit: null` — it bought
-  // a token pool as its own terms, and cutting it by a prompt allowance it
-  // never agreed to would be the mid-period switch 0060 exists to prevent.
-  // Those rows therefore have no wall at all until they renew onto the new
-  // ladder, which is the honest reading of what they paid for.
+  // A pinned (pre-0061) subscription carries `promptLimit: null` — no wall.
   const promptsExhausted = promptLimit !== null && promptsUsed >= promptLimit;
+  const meteredTogether = kind === 'trial';
+  const chatModels = meteredTogether && promptsExhausted ? [] : entitled;
+  const apiModels = promptsExhausted ? [] : entitled;
+
   return {
     effect,
+    kind,
     entitled,
-    allowed: promptsExhausted ? [] : entitled,
+    chatModels,
+    apiModels,
+    // `allowed` keeps its old meaning for the picker and the gateway push:
+    // what CHAT may use now.
+    allowed: chatModels,
+    dailyChat: null,
     tokenLimits,
     usedTokensBy,
     period: window,

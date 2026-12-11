@@ -22,6 +22,7 @@ import { completeOnce } from '@/lib/chat/gateway';
 import { getChatCredential } from '@/lib/chat/key';
 import { wallReason } from '@/lib/chat/wall';
 import { getAllowedModels } from '@/lib/entitlements/allowed-models';
+import { reserveFreeChatTurn, refundFreeChatTurn } from '@/lib/chat/daily-quota';
 import { appendMessage, finishMessage } from '@/lib/chat/service';
 import { log } from '@/lib/log';
 
@@ -112,10 +113,24 @@ async function runOne(job: {
   // The wall, again. CRUD checked it, but a plan can lapse between then and
   // the run, and an automatic turn must not be the one exemption: check
   // first so a refused run does not leave a conversation behind.
-  const wall = await getAllowedModels(job.organization_id);
+  const wall = await getAllowedModels(job.organization_id, job.user_id);
   const refused = wallReason(wall, job.alias);
   if (refused) {
     throw new Error(refused.message);
+  }
+
+  // A scheduled turn spends the free tier's daily allowance exactly like a
+  // typed one, or a free user could run unlimited messages past the cap by
+  // scheduling them. Reserve before the model call; refund if it fails.
+  let reservedFreeTurn = false;
+  if (wall.kind === 'free' && wall.dailyChat && wall.dailyChat.limit > 0) {
+    const daily = await reserveFreeChatTurn(job.user_id, wall.dailyChat.limit);
+    if (!daily.allowed) {
+      throw new Error(
+        `The daily free-message allowance (${daily.limit}) is spent; the schedule waits until midnight Tunis time.`,
+      );
+    }
+    reservedFreeTurn = true;
   }
 
   // A schedule with no conversation gets one created for it, so the answer
@@ -189,6 +204,8 @@ async function runOne(job: {
     `);
   } catch (e) {
     const message = e instanceof Error ? e.message : 'The scheduled run failed.';
+    // A run that produced no answer must not cost a free user a message.
+    if (reservedFreeTurn) await refundFreeChatTurn(job.user_id);
     // The assistant row exists and stays, marked as an error: a scheduled
     // prompt that silently vanishes is worse than one that says it failed.
     await finishMessage({
@@ -254,7 +271,7 @@ export async function runScheduleNow(input: {
   // Same wall the manual turn and the cron run hit. Checked BEFORE the call
   // so a refused run returns 402/403 — the customer's own sentence — rather
   // than a 502 from `runOne` throwing after the fact.
-  const refused = wallReason(await getAllowedModels(input.organizationId), job.alias);
+  const refused = wallReason(await getAllowedModels(input.organizationId, input.userId), job.alias);
   if (refused) {
     return {
       ok: false,

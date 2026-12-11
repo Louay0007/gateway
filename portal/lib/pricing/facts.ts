@@ -29,12 +29,35 @@ export const TRIAL_DAYS = 3;
 /** "3-day trial, no card" — the phrase every surface prints. */
 export const TRIAL_LABEL = `${TRIAL_DAYS}-day trial, no card`;
 
+/**
+ * The free tier's daily chat allowance, in messages.
+ *
+ * The published number. It is ALSO the runtime cap's twin: migration 0066
+ * writes `plans.chat_daily_limit = 30` and `tests/free-tier-plan.test.ts`
+ * fails if the two ever disagree. The enforcement reads the database row
+ * (`lib/chat/daily-quota.ts`), not this constant — but a page must never
+ * quote a number the wall does not keep, so they are pinned together.
+ */
+export const CHAT_DAILY_FREE = 30;
+
 /** Every plan a customer can buy. The hidden trial plan is not one. */
 export const PLAN_CODES = ["pro", "max", "enterprise"] as const;
 export type PlanCode = (typeof PLAN_CODES)[number];
 
+/**
+ * A plan CONTEXT: the three sellable tiers, the hidden trial, and free.
+ *
+ * `PLAN_CODES` stays "what can be bought" — free is not bought, it is the
+ * default state of an account with no card. But the type that describes a
+ * plan's FORBIDDEN facts (`PlanFacts.code`) must admit `free`, because the
+ * pricing page and the runtime both talk about it. Widening here and
+ * narrowing where a sellable is assumed is deliberate: every such site
+ * becomes a compile error to revisit, which is the point.
+ */
+export type PlanContext = PlanCode | "free";
+
 export interface PlanFacts {
-  code: PlanCode;
+  code: PlanContext;
   name: string;
   /** One line: who this is for. Competitors all do this; it converts. */
   forWhom: string;
@@ -100,6 +123,34 @@ export const PLAN_FACTS: PlanFacts[] = [
 ];
 
 /**
+ * The free tier — the account every visitor has before they pay.
+ *
+ * NOT in `PLAN_FACTS` or `PLAN_CODES`: those enumerate what is SOLD, and this
+ * is what you GET for nothing. It carries the same `PlanFacts` shape so the
+ * pricing card can render it with the paid three, plus the daily number the
+ * others do not have.
+ *
+ * `models` is fast + smart only: the frontier and long-horizon tiers are what
+ * Pro and Max sell, and 30 free Frontier messages a day would cost roughly
+ * fifteen times the free tier's budget.
+ */
+export const FREE_TIER: PlanFacts & { dailyMessages: number } = {
+  code: "free",
+  name: "Free",
+  forWhom: "To try the chat before you pay.",
+  priceUsdCents: 0,
+  priceTndMillimes: 0,
+  prompts: 0,
+  poolLabel: `${CHAT_DAILY_FREE} messages a day`,
+  models: ["fast", "smart"],
+  // No API keys on free: the fixed monthly prompt ladder is a paid feature,
+  // and a key with no API allowance would be a dead credential.
+  maxKeys: 0,
+  headline: `${CHAT_DAILY_FREE} messages a day, no card`,
+  dailyMessages: CHAT_DAILY_FREE,
+};
+
+/**
  * The December sale, projected onto a tier's dinar price.
  *
  * Returns null outside the window so a caller can use
@@ -163,18 +214,26 @@ export const RATES: {
  */
 export const COMPARISON: {
   group: string;
-  rows: { label: string; values: Record<PlanCode, string> }[];
+  rows: { label: string; values: Record<PlanCode, string>; free?: string }[];
 }[] = [
   {
     group: "Usage",
     rows: [
       {
-        label: "Prompts per month",
+        label: "Chat",
+        values: { pro: "Unlimited", max: "Unlimited", enterprise: "Unlimited" },
+        free: `${CHAT_DAILY_FREE} a day`,
+      },
+      {
+        // The monthly prompts meter the API only, so the label says so: a
+        // paid customer's chat never touches this number.
+        label: "API prompts per month",
         values: {
           pro: "500",
           max: "1,000",
           enterprise: "Custom"
         },
+        free: "—",
       },
       {
         label: "One prompt is",
@@ -183,6 +242,7 @@ export const COMPARISON: {
           max: "1 message",
           enterprise: "1 message"
         },
+        free: "—",
       },
       {
         label: "Counts tool calls and retries",
@@ -191,6 +251,7 @@ export const COMPARISON: {
           max: "No",
           enterprise: "No"
         },
+        free: "—",
       },
       {
         label: "Reset",
@@ -199,6 +260,7 @@ export const COMPARISON: {
           max: "Monthly",
           enterprise: "Monthly"
         },
+        free: "Daily, midnight",
       },
       {
         label: "Failed requests billed",
@@ -207,6 +269,7 @@ export const COMPARISON: {
           max: "Never",
           enterprise: "Never"
         },
+        free: "Never",
       },
     ],
   },
@@ -292,6 +355,7 @@ export const COMPARISON: {
           max: "10",
           enterprise: "100"
         },
+        free: "—",
       },
       {
         label: "Priority support",
@@ -361,8 +425,16 @@ export const COMPARISON: {
  */
 export const PRICING_FAQ: { q: string; a: string }[] = [
   {
+    q: "Is there a free plan?",
+    a: `Yes. Every account can chat ${CHAT_DAILY_FREE} messages a day on the Fast and Smart models, with no card. There are no API keys on the free tier and no access to the Frontier or Fable models — those are what the paid plans add. Your ${CHAT_DAILY_FREE} messages reset at midnight, Tunis time.`,
+  },
+  {
+    q: "Can I chat as much as I want on a paid plan?",
+    a: "Yes. On Pro, Max and Enterprise the chat is unlimited — the number of messages you send is not metered. The fixed prompts-per-month allowance counts API usage only: the calls you make with an API key from Claude Code, VS Code, or the SDKs. So you can never lose chat because you spent your API prompts, and you can never lose the API because you chatted a lot.",
+  },
+  {
     q: "What is a prompt?",
-    a: "One message you send to the model. Not a request, not a tool call, not a retry. If you type one question in Claude Code and the agent makes twenty tool calls to answer it, that is one prompt. A retried request is also one prompt — we count the message, not the traffic.",
+    a: "On the API, one prompt is one message you send to the model — not a request, not a tool call, not a retry. If you type one question in Claude Code and the agent makes twenty tool calls to answer it, that is one prompt. A retried request is also one prompt: we count the message, not the traffic. Chat messages are not counted against this allowance at all.",
   },
   {
     q: "Do tool calls or retries cost prompts?",
@@ -374,7 +446,7 @@ export const PRICING_FAQ: { q: string; a: string }[] = [
   },
   {
     q: "What happens when I run out?",
-    a: "Prompts are the only limit. When your month's prompts are spent, every model on the plan pauses until the period ends — there is no separate token or daily ceiling to hit first, and a long tool loop cannot spend your month faster than the messages you actually send. The dashboard shows how many prompts are left and when they reset. An upgrade takes effect immediately.",
+    a: `Two meters, two answers. When your month's API prompts are spent, the API pauses until the period resets — but chat keeps working, because chat is unlimited on a paid plan. On the free tier, when today's ${CHAT_DAILY_FREE} messages are spent, chat pauses until midnight Tunis time. Either way, an upgrade takes effect immediately, and the dashboard shows what is left and when it resets.`,
   },
   {
     q: "What is the difference between Zaino Pro and Zaino Max?",

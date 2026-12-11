@@ -11,6 +11,7 @@ import { planPromo } from "@/lib/pricing/facts";
 import {
   COMPARISON,
   FEATURED_PLAN,
+  FREE_TIER,
   PLAN_CODES,
   PLAN_FACTS,
   type PlanCode,
@@ -113,6 +114,7 @@ export function PricingPlans({ signedIn }: { signedIn: boolean }) {
     // stacked audiences and reads as a hole when there is only one.
     <div className="grid min-w-0 gap-10 sm:gap-12">
       <SaleBanner />
+      <FreeStrip />
       {BANDS.map((band) => (
         <Band key={band.id} band={band} signedIn={signedIn} />
       ))}
@@ -125,6 +127,50 @@ export function PricingPlans({ signedIn }: { signedIn: boolean }) {
 }
 
 /* ── 1. A band of tiers ────────────────────────────────────────────────── */
+
+/**
+ * The free tier, as a single quiet strip above the paid cards.
+ *
+ * NOT a fourth card in the three-up grid: free is what you have BEFORE you
+ * buy, and giving it equal weight beside Pro/Max/Enterprise would read as a
+ * fourth purchasable plan. A strip states the offer (30 messages a day, no
+ * card) and points at sign-up, then the three cards below are the decision.
+ *
+ * Every number comes from `FREE_TIER`, which is pinned to the migration, so
+ * the strip cannot promise a quota the wall does not enforce.
+ */
+function FreeStrip() {
+  return (
+    <section
+      aria-labelledby="free-tier-title"
+      className="flex flex-col gap-4 rounded-2xl border border-border bg-muted/40 p-5 sm:flex-row sm:items-center sm:justify-between"
+    >
+      <div className="min-w-0">
+        <p className="flex items-center gap-2 text-[13px] font-semibold text-foreground">
+          <span className="rounded-full bg-background px-2 py-0.5 text-[10px] tracking-[0.08em] text-muted-foreground uppercase ring-1 ring-border">
+            Free
+          </span>
+          <span id="free-tier-title">{FREE_TIER.headline}</span>
+        </p>
+        <p className="mt-1.5 max-w-[60ch] text-[13.5px] leading-relaxed text-muted-foreground">
+          {FREE_TIER.dailyMessages} chat messages a day on{" "}
+          <strong className="font-medium text-foreground">Fast and Smart</strong>, no
+          card, no API keys. Resets at midnight, Tunis time. Upgrade any time for
+          unlimited chat and the API.
+        </p>
+      </div>
+      <Button
+        nativeButton={false}
+        render={<Link href="/sign-up" />}
+        variant="outline"
+        className="shrink-0 gap-1.5 rounded-full"
+      >
+        Start free
+        <ArrowRight className="size-4" aria-hidden />
+      </Button>
+    </section>
+  );
+}
 
 function Band({
   band,
@@ -357,7 +403,7 @@ function Comparison() {
       </div>
 
       <div className="mt-8 min-w-0 overflow-x-auto rounded-xl border border-border bg-card">
-        <table className="w-full min-w-[820px] border-collapse text-sm">
+        <table className="w-full min-w-[920px] border-collapse text-sm">
           <thead>
             <tr className="border-b border-border bg-muted/60">
               <th
@@ -365,6 +411,18 @@ function Comparison() {
                 className="sticky left-0 z-20 bg-muted px-4 py-3 text-left text-[11px] font-medium tracking-[0.08em] text-muted-foreground uppercase backdrop-blur"
               >
                 <span className="sr-only">Feature</span>
+              </th>
+              {/* The free column, first and visually quieter: it is the
+                  entry point, not a tier. Present because a rate a user can
+                  hit must be findable in advance. */}
+              <th
+                scope="col"
+                className="px-4 py-3 text-left font-medium text-foreground/80"
+              >
+                <span className="block text-[13px]">{FREE_TIER.name}</span>
+                <span className="mt-0.5 block text-[11px] font-normal tabular-nums text-muted-foreground">
+                  Free
+                </span>
               </th>
               {PLAN_FACTS.map((plan) => (
                 <th
@@ -409,7 +467,7 @@ function Comparison() {
                 <tr>
                   <th
                     scope="colgroup"
-                    colSpan={PLAN_CODES.length + 1}
+                    colSpan={PLAN_CODES.length + 2}
                     className="border-y border-border bg-background px-4 pt-6 pb-2.5 text-left text-[10px] font-semibold tracking-[0.14em] text-muted-foreground uppercase"
                   >
                     {group.group}
@@ -433,6 +491,7 @@ function Comparison() {
                     >
                       {row.label}
                     </th>
+                    <Cell value={row.free ?? "—"} />
                     {PLAN_CODES.map((code) => (
                       <Cell key={code} value={row.values[code]} />
                     ))}

@@ -19,7 +19,7 @@ export const dynamic = 'force-dynamic';
 export async function GET(): Promise<Response> {
   try {
     const ctx = await requireActiveOrg();
-    const wall = await getAllowedModels(ctx.orgId);
+    const wall = await getAllowedModels(ctx.orgId, ctx.userId);
     return Response.json(
       {
         /**
@@ -29,14 +29,20 @@ export async function GET(): Promise<Response> {
          * to `chat`, a retrieval integration filters to `embedding`/`rerank`.
          * Without it a UI either offers `embed` in a chat selector or hides
          * an alias the customer is paying for.
+         *
+         * `allowed` here is what CHAT may use (0066) — an exhausted prompt
+         * budget no longer blanks it, because paid chat is unlimited.
          */
         models: wall.entitled.map((alias) => ({
           alias,
           kind: isInferenceAlias(alias) ? (alias === 'rerank' ? 'rerank' : 'embedding') : 'chat',
-          allowed: wall.allowed.includes(alias),
+          allowed: wall.chatModels.includes(alias),
+          apiAllowed: wall.apiModels.includes(alias),
           tokenLimit: wall.tokenLimits[alias] ?? null,
           usedTokens: wall.usedTokensBy[alias] ?? 0,
         })),
+        planKind: wall.kind,
+        dailyChat: wall.dailyChat,
         planCode: wall.planCode,
         period: wall.period
           ? { start: wall.period.start.toISOString(), end: wall.period.end.toISOString() }

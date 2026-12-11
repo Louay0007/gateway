@@ -39,6 +39,7 @@ import {
   mintKey,
 } from '@/lib/keys/policy';
 import { CUT_BUDGET } from '@/lib/entitlements/policy';
+import { getAllowedModels } from '@/lib/entitlements/allowed-models';
 import { KeyServiceError, type CreateKeyInput, type CreateKeyResult, type KeyDeps, type KeyView, type ListKeysInput, type RevokeKeyInput, type RevokeKeyResult } from '@/lib/keys/types';
 import { log } from '@/lib/log';
 
@@ -112,6 +113,29 @@ export async function createApiKey(
     throw new KeyServiceError(models.error ?? 'Invalid models.', 'validation', 400);
   }
 
+  // BORN CLOSED IF THE MONTH IS SPENT (0066). The team now carries the union
+  // of chat and API models, so a key minted mid-exhaustion would otherwise
+  // be born open and could spend for up to a collection cycle before the
+  // enforce job narrowed it. Intersect the requested list with the API wall
+  // at mint time: a key created after the prompts ran out starts denied.
+  // An empty intersection becomes the deny-all sentinel downstream, which
+  // is the only value LiteLLM actually blocks on.
+  let mintModels = models.models;
+  try {
+    const wall = await getAllowedModels(input.organizationId, input.userId);
+    // Only narrow on a real, currently-enforced wall. Free has no keys, and
+    // a cut account is already refused above by `requireApiSpendable`-style
+    // checks. A trial/paid org out of prompts gets [].
+    if (wall.kind === 'paid' || wall.kind === 'trial') {
+      const apiSet = new Set(wall.apiModels);
+      mintModels = models.models.filter((m) => apiSet.has(m));
+    }
+  } catch {
+    // A wall read failure must not block minting; the enforce job is the
+    // backstop. Fail OPEN here only because `planForOrg` already gated the
+    // plan existence above.
+  }
+
   const activeCount = await store.countActiveKeys(input.organizationId);
   const limit = keyLimitState(activeCount, plan.maxKeys);
   if (!limit.canCreate) {
@@ -146,7 +170,7 @@ export async function createApiKey(
       keyAlias,
       teamId: org.litellmTeamId,
       userId: pinnedUserId,
-      models: models.models,
+      models: mintModels,
       maxBudgetUsd,
       budgetDuration: plan.budgetDuration,
       // 0025: tokens (the model allowlist) are the ONLY request-blocking

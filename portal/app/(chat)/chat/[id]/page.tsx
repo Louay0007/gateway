@@ -56,6 +56,10 @@ export default async function ConversationPage({
       allowed={screen.allowed}
       resetsAt={screen.resetsAt}
       hasPlan={screen.hasPlan}
+      kind={screen.kind}
+      dailyChat={screen.dailyChat}
+      promptLimit={screen.promptLimit}
+      promptsUsed={screen.promptsUsed}
       searchAvailable={screen.searchAvailable}
       temporary={conversation?.temporary ?? false}
       title={conversation.title}

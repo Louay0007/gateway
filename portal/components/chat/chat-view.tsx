@@ -125,8 +125,15 @@ export interface ChatViewProps {
   allowed: string[];
   /** End of the current quota window, already formatted (Tunis). */
   resetsAt: string | null;
-  /** No plan at all: the composer stays live, the send explains itself. */
+  /** Paid or trial: chat is metered/open per plan. False on free/cut. */
   hasPlan: boolean;
+  /** Which wall applies (0066). Drives the footer meter and the empty state. */
+  kind?: 'paid' | 'trial' | 'free' | 'cut';
+  /** Free tier's daily allowance and today's usage; null on paid/trial. */
+  dailyChat?: { used: number; limit: number } | null;
+  /** Paid/trial API prompt allowance and spend; null on free/cut. */
+  promptLimit?: number | null;
+  promptsUsed?: number | null;
   /** Whether this deploy can search the web. */
   searchAvailable?: boolean;
   /** Open this conversation as temporary (no memory, no index, no share). */
@@ -176,6 +183,10 @@ export function ChatView({
   allowed,
   resetsAt,
   hasPlan,
+  kind = 'paid',
+  dailyChat = null,
+  promptLimit = null,
+  promptsUsed = null,
   conversationId,
   initialMessages,
   title,
@@ -795,10 +806,16 @@ export function ChatView({
                 // overshoot: it is the height with browser chrome showing.
                 <div className="flex min-h-[55svh] flex-col justify-center">
                   <h1 className="text-[2rem] leading-[1.15] font-semibold tracking-tight text-balance">
-                    {hasPlan ? "What are you working on?" : "Welcome to Zaino AI"}
+                    {kind === 'cut'
+                      ? 'Chat is paused'
+                      : hasPlan
+                        ? 'What are you working on?'
+                        : 'Welcome to Zaino AI'}
                   </h1>
                   <p className="mt-3 max-w-[54ch] text-[15.5px] leading-relaxed text-muted-foreground">
-                    {hasPlan ? (
+                    {kind === 'cut' ? (
+                      "Your plan is paused. Resume it from the dashboard to keep chatting, or start the free tier with 30 messages a day."
+                    ) : hasPlan ? (
                       <>
                         You are on{" "}
                         <span className="font-medium text-foreground">
@@ -807,7 +824,13 @@ export function ChatView({
                         . Ask anything, paste an error, or pick a starting point below.
                       </>
                     ) : (
-                      "Your account is ready and the chat is live. Your first message will ask you to choose a plan — nothing is charged until you do."
+                      <>
+                        You are on the{" "}
+                        <span className="font-medium text-foreground">free tier</span> —
+                        {" "}
+                        {dailyChat?.limit ?? 30} messages a day on Fast and Smart, no card.
+                        Upgrade to Pro for unlimited chat and API keys.
+                      </>
                     )}
                   </p>
                 </div>
@@ -998,9 +1021,11 @@ export function ChatView({
             draft={draft}
             onDraftChange={setDraft}
             placeholder={
-              hasPlan
-                ? "What would you like to know?"
-                : "Ask anything — you will be asked to pick a plan first"
+              kind === 'cut'
+                ? "Resume your plan to keep chatting"
+                : hasPlan
+                  ? "What would you like to know?"
+                  : "Ask anything — free tier, 30 messages a day"
             }
             busy={uploading}
             attach={
@@ -1086,6 +1111,10 @@ export function ChatView({
                   className="hidden sm:flex"
                   resetsAt={resetsAt}
                   usage={usage}
+                  kind={kind}
+                  dailyChat={dailyChat}
+                  promptLimit={promptLimit}
+                  promptsUsed={promptsUsed}
                 />
               </>
             }

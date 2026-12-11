@@ -26,6 +26,31 @@ interface ChangelogEntry {
 
 const entries: ChangelogEntry[] = [
   {
+    version: 'v1.8.0',
+    date: 'Dec 11, 2026',
+    title: 'A Free Tier, Unlimited Chat on Paid Plans, Prompts Meter the API',
+    description:
+      'Every account can now chat free — 30 messages a day, no card, on the Fast and Smart models. Paid plans make chat unlimited and keep the monthly prompt allowance for the API only, so spending your prompts in Claude Code no longer stops you chatting, and chatting all day no longer spends your API allowance.',
+    details: [
+      {
+        heading: 'The free tier',
+        body: 'A new account, or one whose plan has ended, can talk to Fast and Smart free — 30 messages a day, resetting at midnight Tunis time. The free tier has no API keys; a card unlocks them. Cancelling a paid plan now drops you to the free tier instead of locking you out, so a lapsed card does not cut off the chat.',
+      },
+      {
+        heading: 'Unlimited chat on Pro, Max and Enterprise',
+        body: 'On a paid plan the number of chat messages is no longer metered. The chat never pauses because you spent your API prompts, and the API allowance never shrinks because you had a long conversation. The footer in the chat now shows what is left of the API prompts — clearly labelled as API — instead of a single figure that stopped chat.',
+      },
+      {
+        heading: 'Prompts measure the API, one message each',
+        body: 'The monthly allowance on Pro (500) and Max (1,000) counts the prompts you send with an API key — from Claude Code, VS Code, or the SDKs. One message to the API is one prompt; tool calls, retries and replayed conversations do not add up. When the month is spent the API pauses until renewal, and chat keeps working.',
+      },
+      {
+        heading: 'The free tier is on the pricing page, stated up front',
+        body: 'A Free card and a comparison column sit above the three paid plans, and the FAQ answers the two questions this raises directly: what the free tier includes, and what "unlimited chat" means next to a fixed prompt allowance. The trial is unchanged — three days, 50 prompts, no card.',
+      },
+    ],
+  },
+  {
     version: 'v1.7.0',
     date: 'Dec 10, 2026',
     title: 'A New Marketing Site — Mega-Menu, On-Page Assistant, New Pricing',

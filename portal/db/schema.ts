@@ -230,6 +230,18 @@ export const plans = pgTable('plans', {
    * subscription are expressed, so it is never read as zero.
    */
   promptLimits:          jsonb('prompt_limits').notNull().default({}),
+  /**
+   * The DAILY chat-message cap for accounts on this plan, in messages
+   * (0066). `0` means "no daily cap" — every paid plan and the trial, whose
+   * chat is unlimited and whose meter is the monthly prompt wall. Only the
+   * hidden `free` row carries `30`.
+   *
+   * The free tier's wall is THIS number, not `prompt_limits`: a free user
+   * spends messages by the day, reset at midnight Tunis time, and never
+   * touches a monthly prompt pool. Read through `lib/chat/daily-quota.ts`;
+   * the published twin is `CHAT_DAILY_FREE` in lib/pricing/facts.ts.
+   */
+  chatDailyLimit:        integer('chat_daily_limit').notNull().default(0),
   // `daily_token_cap` and `quota_cadence` are NOT declared here any more.
   //
   // Drizzle selects every column this file declares, by name, in every
@@ -885,6 +897,28 @@ export const messages = pgTable('messages', {
   conversationIdx: index('messages_conversation_idx').on(t.conversationId, t.createdAt),
   requestIdx:      index('messages_request_idx').on(t.gatewayRequestId),
   parentIdx:       index('messages_parent_idx').on(t.parentMessageId),
+}));
+
+/**
+ * One row per (user, Tunis day): how many free chat messages they sent.
+ *
+ * The free tier's wall (0066). Written by `lib/chat/daily-quota.ts` with an
+ * atomic `INSERT … ON CONFLICT … WHERE messages < limit`, so two concurrent
+ * sends cannot both pass the last slot. Paid users never write here — their
+ * chat is unlimited and their meter is the monthly prompt wall — so this
+ * table stays small and can be swept by day.
+ *
+ * `day` is the Tunis calendar day, not UTC: Tunis is UTC+1 year-round, and
+ * a user's allowance must roll at their midnight, not at 01:00.
+ */
+export const chatDailyUsage = pgTable('chat_daily_usage', {
+  userId:    uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  day:       date('day').notNull(),
+  messages:  integer('messages').notNull().default(0),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => ({
+  pk:     primaryKey({ columns: [t.userId, t.day] }),
+  dayIdx: index('chat_daily_usage_day_idx').on(t.day),
 }));
 
 /**

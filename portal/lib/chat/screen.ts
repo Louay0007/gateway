@@ -26,6 +26,13 @@ export interface ChatScreen {
   allowed: string[];
   resetsAt: string | null;
   hasPlan: boolean;
+  /** Which wall applies (0066): paid, trial, free, or cut (paused). */
+  kind: 'paid' | 'trial' | 'free' | 'cut';
+  /** Free tier only: today's used count and the cap. Null on paid/trial. */
+  dailyChat: { used: number; limit: number } | null;
+  /** Paid/trial: the monthly API prompt allowance and how much is spent. */
+  promptLimit: number | null;
+  promptsUsed: number | null;
   /** Whether the deploy has a search backend; drives the composer toggle. */
   searchAvailable: boolean;
   orgId: string;
@@ -50,7 +57,7 @@ export async function loadChatScreen(): Promise<ChatScreen> {
   const orgId = memberships[0]?.orgId;
   if (!orgId) redirect('/sign-in');
 
-  const wall = await getAllowedModels(orgId);
+  const wall = await getAllowedModels(orgId, user.id);
 
   // Plan order first, then anything else the plan entitles. A plan may name
   // aliases this build has no copy for; they still render under their own
@@ -60,15 +67,16 @@ export async function loadChatScreen(): Promise<ChatScreen> {
   // they are not chat models. Offering one in the composer would send a
   // `model: "embed"` chat request, which the wall rejects with a 403 after
   // the customer has typed a paragraph.
-  const entitled = [...new Set(wall.entitled)]
+  //
+  // 0066: the picker offers what CHAT may use. For paid/trial that is
+  // `entitled`; for free it is fast+smart; for a cut account the wall
+  // already refuses before this page renders.
+  const entitled = [...new Set(wall.chatModels)]
     .filter((alias) => !isInferenceAlias(alias))
     .sort((a, b) => rank(a) - rank(b));
 
-  // 0039: ONE POOL. Every option carries the plan's shared allowance and
-  // what is left of it, because that is the only budget that exists. A
-  // per-alias `limit - used` would grey out a model the customer can still
-  // afford while leaving another enabled that they cannot use either — the
-  // exact confusion the pool removes.
+  // Tokens remain for the chart and the legacy pinned rows; the visible
+  // meter is now prompts (paid) or the daily count (free).
   const pool = tokenPoolFromLimits(wall.tokenLimits);
   const remaining = pool === null ? undefined : Math.max(0, pool - tokensUsedInWindow(wall.usedTokensBy));
   const options: ModelOption[] = entitled.map((alias) => ({
@@ -79,9 +87,13 @@ export async function loadChatScreen(): Promise<ChatScreen> {
 
   return {
     options,
-    allowed: wall.allowed,
+    allowed: wall.chatModels,
     resetsAt: formatWindowEnd(wall.period?.end ?? null),
-    hasPlan: wall.entitled.length > 0,
+    hasPlan: wall.kind === 'paid' || wall.kind === 'trial',
+    kind: wall.kind,
+    dailyChat: wall.dailyChat,
+    promptLimit: wall.promptLimit,
+    promptsUsed: wall.promptsUsed,
     // A deployment with no search backend hides the control entirely rather
     // than showing a button that can never succeed.
     searchAvailable: webSearchConfigured(),
