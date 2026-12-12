@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BadgeCheck, ShieldX } from "lucide-react";
 
+import { redirect } from "next/navigation";
+import { currentStaffSession } from "@/lib/auth/staff-session";
+
 import { AdminHeader, AdminPage } from "@/components/admin/stat-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -31,6 +34,10 @@ export default async function VerifyInvoicePage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const sp = await searchParams;
+  // See the list page: the layout's redirect arrives after this page has
+  // streamed. Nothing is read or rendered before the session exists.
+  if (!(await currentStaffSession())) redirect("/admin/login");
+
   const parsed = parseSealParams(sp);
   const secret = invoiceVerifySecret();
 

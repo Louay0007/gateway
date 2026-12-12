@@ -320,3 +320,21 @@ describe('the verification URL built for the QR', () => {
     expect(verifySeal(secret, parsed!.seal, parsed!.signature)).toBe(true);
   });
 });
+
+describe('the console pages are gated before they read', () => {
+  it('checks the staff session first, because the layout redirect streams too late', () => {
+    const cases = [
+      ['app/admin/(console)/invoices/page.tsx', 'await listInvoicesForAdmin('],
+      ['app/admin/(console)/invoices/verify/page.tsx', 'invoiceForVerification(seal.number)'],
+    ] as const;
+    for (const [file, read] of cases) {
+      const src = readFileSync(file, 'utf8');
+      const gate = src.indexOf('await currentStaffSession()');
+      expect(gate, `${file} has no session gate`).toBeGreaterThan(-1);
+      expect(src, file).toContain('redirect("/admin/login")');
+      // Measured: without this, the page's RSC payload is flushed on a 200
+      // before the layout's redirect. The gate must precede the DB read.
+      expect(gate, `${file} reads before the gate`).toBeLessThan(src.indexOf(read));
+    }
+  });
+});

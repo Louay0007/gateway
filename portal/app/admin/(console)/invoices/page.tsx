@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { FileText } from "lucide-react";
 
+import { redirect } from "next/navigation";
+import { currentStaffSession } from "@/lib/auth/staff-session";
+
 import { AdminEmptyState, AdminHeader, AdminPage } from "@/components/admin/stat-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -31,6 +34,11 @@ export const dynamic = "force-dynamic";
  * as scanning the paper.
  */
 export default async function AdminInvoicesPage() {
+  // The layout redirects too, but a streamed response has already flushed this
+  // page by then (measured: the RSC payload arrived on a 200). Gating here is
+  // what keeps invoice data out of an unauthenticated response.
+  if (!(await currentStaffSession())) redirect("/admin/login");
+
   const rows = await listInvoicesForAdmin();
   const secret = invoiceVerifySecret();
 
