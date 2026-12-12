@@ -100,6 +100,15 @@ describe('the v1 API surface', () => {
     expect(route).toContain('getOrgWebhook(');
   });
 
+  it('never binds a JS array as a SQL parameter', () => {
+    const store = source(join(PORTAL, 'lib/webhooks/store.ts'));
+    // Measured in production on the first PUT: drizzle expands an array into
+    // ($1, $2), Postgres reads that as a `record`, and `::text[]` fails with
+    // "cannot cast type record to text[]". Events travel as a joined string.
+    expect(store).not.toContain('}::text[]');
+    expect(store).toContain("string_to_array(${events}, ',')::text[]");
+  });
+
   it('the delivery worker refuses redirects and never logs the secret', () => {
     const src = source(join(PORTAL, 'lib/webhooks/deliver.ts'));
     // The URL guard is literal; following a redirect would bypass it.

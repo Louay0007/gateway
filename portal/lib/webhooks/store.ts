@@ -77,6 +77,14 @@ export async function upsertOrgWebhook(
   input: UpsertWebhookInput,
 ): Promise<UpsertWebhookResult> {
   const candidate = newWebhookSecret();
+  // Events travel as a comma-joined string, not a JS array: drizzle expands
+  // an array parameter into `($1, $2)`, which Postgres reads as a `record`
+  // and refuses to cast to text[] ("cannot cast type record to text[]",
+  // measured in production on the first PUT). The vocabulary is a closed set
+  // of dotted names, so no element can contain the separator.
+  const events = (
+    input.events ?? ['quota.threshold', 'quota.exhausted', 'period.renewed']
+  ).join(',');
   // Generated for every call, used only when the CASE below keeps it. That
   // keeps one INSERT statement for both paths (no read-then-write race).
   const rows = (await db.execute(sql`
@@ -85,7 +93,7 @@ export async function upsertOrgWebhook(
       ${organizationId}::uuid,
       ${input.url},
       ${candidate},
-      ${input.events ?? ['quota.threshold', 'quota.exhausted', 'period.renewed']}::text[],
+      string_to_array(${events}, ',')::text[],
       ${input.active ?? true}
     )
     ON CONFLICT (organization_id) DO UPDATE
