@@ -105,6 +105,7 @@ export const DOCS_SECTIONS = [
   { id: "codex", label: "Codex" },
   { id: "claude-code", label: "Claude Code" },
   { id: "keys", label: "Keys & limits" },
+  { id: "api", label: "API & webhooks" },
   { id: "migration", label: "Migrating the base URL" },
 ] as const;
 

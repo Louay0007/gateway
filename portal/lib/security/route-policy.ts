@@ -95,6 +95,12 @@ export const PUBLIC_API: readonly PublicRoute[] = [
     why: 'desktop panel: Bearer zn- key hashed against api_keys, org resolved from the key (lib/device/auth)',
   },
 
+  // ── Public API v1, authenticated by a gateway key ──────────────────
+  {
+    path: '/api/v1/*',
+    why: 'documented API: Bearer zn- key hashed against api_keys, org resolved from the key (lib/api/v1); every answer is scoped to that org',
+  },
+
   // ── Agent surfaces, authenticated by a service token ───────────────
   {
     path: '/api/agent/*',

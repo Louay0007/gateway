@@ -40,6 +40,8 @@ import { detectAnomalies } from '@/lib/jobs/anomaly-alerts';
 import { runTrialExpiry } from '@/lib/jobs/trial-expiry';
 import { runDueSchedules } from '@/lib/chat/schedule-run';
 import { enforceRetention } from '@/lib/chat/service';
+import { deliverWebhooks } from '@/lib/webhooks/deliver';
+import { emitWebhookEvents } from '@/lib/webhooks/emit';
 import { log } from '@/lib/log';
 
 /** A lock older than this is assumed to belong to a dead process. */
@@ -143,6 +145,22 @@ const JOBS: readonly Job[] = [
     name: 'customer_quota_alerts',
     everyMs: 15 * 60_000,
     run: () => runCustomerQuotaAlerts(),
+  },
+  {
+    // Outbound webhooks, part 1: turn plan state into events. Same cadence
+    // as the email threshold job; the ledger's UNIQUE (org, event_id) is
+    // what makes a 15-minute cadence send each event once.
+    name: 'webhook_events',
+    everyMs: 15 * 60_000,
+    run: () => emitWebhookEvents(),
+  },
+  {
+    // Outbound webhooks, part 2: send what part 1 wrote. Every minute,
+    // because each row is a network call a customer's automation waits on
+    // and the retry backoff is measured in minutes, not hours.
+    name: 'webhook_deliveries',
+    everyMs: 60_000,
+    run: () => deliverWebhooks(),
   },
   {
     name: 'detect_anomalies',

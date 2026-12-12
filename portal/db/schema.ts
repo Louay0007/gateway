@@ -696,6 +696,50 @@ export const jobRuns = pgTable('job_runs', {
   lastError: text('last_error'),
 });
 
+/**
+ * Outbound webhooks (migration 0067).
+ *
+ * ONE ENDPOINT PER ORG. `secret` signs every delivery (HMAC-SHA256) and is
+ * returned in plaintext exactly once, at creation or rotation. `events` is
+ * the subscription filter; the emitter never sends an event not listed.
+ */
+export const orgWebhooks = pgTable('org_webhooks', {
+  organizationId: uuid('organization_id').primaryKey().references(() => organizations.id, { onDelete: 'cascade' }),
+  url:            text('url').notNull(),
+  secret:         text('secret').notNull(),
+  events:         text('events').array().notNull().default(sql`ARRAY['quota.threshold','quota.exhausted','period.renewed']::text[]`),
+  active:         boolean('active').notNull().default(true),
+  createdAt:      timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt:      timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * The delivery ledger (migration 0067).
+ *
+ * `UNIQUE (organization_id, event_id)` is the idempotency: the emitter
+ * inserts with ON CONFLICT DO NOTHING, so a 15-minute job cannot send the
+ * same threshold four times an hour. `next_attempt_at` is a retry lease,
+ * claimed with SKIP LOCKED so two runners never send one row twice.
+ */
+export const webhookDeliveries = pgTable('webhook_deliveries', {
+  id:             uuid('id').primaryKey().defaultRandom(),
+  organizationId: uuid('organization_id').notNull().references(() => organizations.id, { onDelete: 'cascade' }),
+  eventId:        text('event_id').notNull(),
+  event:          text('event').notNull(),
+  payload:        jsonb('payload').notNull(),
+  status:         text('status').notNull().default('pending'),
+  attempts:       integer('attempts').notNull().default(0),
+  nextAttemptAt:  timestamp('next_attempt_at', { withTimezone: true }).notNull().defaultNow(),
+  responseStatus: integer('response_status'),
+  lastError:      text('last_error'),
+  createdAt:      timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  deliveredAt:    timestamp('delivered_at', { withTimezone: true }),
+}, (t) => ({
+  orgEventUnique: unique('webhook_deliveries_org_event').on(t.organizationId, t.eventId),
+  dueIdx:         index('webhook_deliveries_due_idx').on(t.nextAttemptAt),
+  orgCreatedIdx:  index('webhook_deliveries_org_created_idx').on(t.organizationId, t.createdAt),
+}));
+
 // ───────────────────────────────────────────────────────────────────────
 //  Auth.js (NextAuth v5) — 0002_auth_local.sql
 //

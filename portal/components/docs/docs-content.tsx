@@ -11,6 +11,7 @@ import { AnthropicSection, OpenAISection } from "@/components/docs/docs-wire";
 import { CodexSection } from "@/components/docs/docs-codex";
 import { ClaudeCodeSection } from "@/components/docs/docs-claude";
 import { KeysLimitsSection } from "@/components/docs/docs-keys";
+import { ApiSection } from "@/components/docs/docs-api";
 import { MigrationSection } from "@/components/docs/docs-migration";
 import { PUBLIC_BASE_URL } from "@/components/docs/docs-data";
 import { DOCS_GRID, DOCS_SECTIONS, DOCS_WRAP } from "@/components/docs/docs-layout";
@@ -54,6 +55,7 @@ export function DocsContent({ dashboard = false }: { dashboard?: boolean }) {
               <CodexSection />
               <ClaudeCodeSection />
               <KeysLimitsSection dashboard={dashboard} />
+              <ApiSection />
               <MigrationSection />
             </div>
 

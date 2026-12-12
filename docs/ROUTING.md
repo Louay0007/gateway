@@ -57,6 +57,12 @@ carry a per-key concurrency cap of 2 at the edge (chat has none — that promise
 was always about chat), because they run on our CPU rather than a remote
 provider.
 
+The portal's own customer API is a separate surface on the portal host:
+`/api/v1/*` (usage, models, webhook configuration) authenticates with the same
+`zn-` bearer, is scoped to the key's organization, and is documented in
+`docs/api-v1.md`. It is on `PUBLIC_API` only because the proxy has no session to
+offer a machine client; the handler's key check is the authentication.
+
 ---
 
 ## Public
