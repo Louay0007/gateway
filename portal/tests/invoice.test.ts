@@ -140,6 +140,26 @@ describe('the document built from a payment', () => {
     expect(d.totalMillimes).toBe(d.subtotalMillimes + d.vatMillimes);
   });
 
+  it('shows the monthly period, falling back to the subscription when the payment has none', () => {
+    // Monthly means activation → +1 month (12 Dec → 12 Jan), never a
+    // calendar month.
+    const d = invoiceDocumentFor(
+      {
+        ...row,
+        period_start: null,
+        period_end: null,
+        subscription_period_start: '2026-12-12T00:00:00Z',
+        subscription_period_end: '2027-01-12T00:00:00Z',
+      },
+      seller,
+      0,
+      'ZA-2026-000003',
+      new Date('2026-12-12T09:00:00Z'),
+    );
+    expect(d.lines[0].periodStart).toBe('2026-12-12T00:00:00.000Z');
+    expect(d.lines[0].periodEnd).toBe('2027-01-12T00:00:00.000Z');
+  });
+
   it('numbers with the year and six digits', () => {
     expect(invoiceNumber(2026, 1)).toBe('ZA-2026-000001');
     expect(invoiceNumber(2026, 123456)).toBe('ZA-2026-123456');

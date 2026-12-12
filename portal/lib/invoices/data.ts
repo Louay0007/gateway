@@ -49,6 +49,8 @@ async function paidPaymentsWithoutInvoice(
            p.verified_at,
            p.period_start,
            p.period_end,
+           s.current_period_start AS subscription_period_start,
+           s.current_period_end   AS subscription_period_end,
            o.name              AS org_name,
            u.name              AS owner_name,
            u.email             AS owner_email,

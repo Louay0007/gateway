@@ -20,6 +20,9 @@ export interface PaidPaymentRow {
   verified_at: Date | string | null;
   period_start: Date | string | null;
   period_end: Date | string | null;
+  /** Fallback when the payment row carries no period (pre-0007, or a failed correction). */
+  subscription_period_start?: Date | string | null;
+  subscription_period_end?: Date | string | null;
   org_name: string;
   owner_name: string | null;
   owner_email: string | null;
@@ -63,8 +66,11 @@ export function invoiceDocumentFor(
     lines: [
       {
         description: `Abonnement ${row.plan_name}`,
-        periodStart: iso(row.period_start),
-        periodEnd: iso(row.period_end),
+        // The payment's period is the one the customer paid for; the
+        // subscription's is the same window and exists even when the
+        // payment correction did not run.
+        periodStart: iso(row.period_start ?? row.subscription_period_start),
+        periodEnd: iso(row.period_end ?? row.subscription_period_end),
         quantity: 1,
         unitMillimes: subtotal,
         totalMillimes: subtotal,

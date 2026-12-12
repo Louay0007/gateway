@@ -42,8 +42,10 @@ function sample(
     lines: [
       {
         description: max ? 'Abonnement Zaino Max' : 'Abonnement Zaino Pro',
-        periodStart: '2026-12-01T00:00:00Z',
-        periodEnd: '2027-01-01T00:00:00Z',
+        // Monthly, from the activation date: 12 Dec → 12 Jan, not a
+        // calendar month (lib/billing/service.ts rolls +1 month).
+        periodStart: '2026-12-12T00:00:00Z',
+        periodEnd: '2027-01-12T00:00:00Z',
         quantity: 1,
         unitMillimes: subtotal,
         totalMillimes: subtotal,
