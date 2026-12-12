@@ -54,8 +54,7 @@ rename or re-price cannot rewrite an issued invoice.
 | `INVOICE_SELLER_MF` | unset | Matricule fiscal. Set it when the SUARL exists. |
 | `INVOICE_SELLER_RC` | unset | Registre de commerce / RNE |
 | `INVOICE_VAT_BPS` | `0` | TVA in basis points: `1900` = 19%. Keep 0 until registration. |
-| `INVOICE_VERIFY_SECRET` | unset | HMAC secret for the QR seal. **Unset = no QR.** 32 random bytes as hex. |
-| `INVOICE_VERIFY_BASE_URL` | `https://zaino-ai.com` | Origin the QR points at |
+| `INVOICE_VERIFY_SECRET` | unset | HMAC secret for the barcode. **Unset = no barcode.** 32 random bytes as hex. |
 | `INVOICE_LATEX_BACKEND` | `tectonic` | `tectonic` (local, private) or `http` |
 | `INVOICE_LATEX_HTTP_URL` | `https://latex.ytotech.com/builds/sync` | Only for `http` |
 
@@ -80,28 +79,34 @@ scales cleanly: it is a font, not an embedded SVG.
 The customer block (“Facturé à”) was removed from the paper on request. The
 recipient is still in `invoices.document` and on the verification page.
 
-## The authenticity QR
+## The authenticity barcode
 
-Every PDF carries a QR (vector, drawn by the `qrcode` package) encoding:
+Every PDF carries a horizontal Code 128 barcode (vector: bars drawn as LaTeX
+rules by `lib/invoices/code128.ts`, no package, no image) encoding:
 
 ```
-https://zaino-ai.com/admin/invoices/verify?v=1&n=ZA-2026-000042&t=70000&d=2026-12-12&s=<signature>
+ZA-2026-000042-<nonce10>-<signature10>
 ```
 
-The signature is HMAC-SHA256 over `v1|<number>|<total millimes>|<issuedOn>`
-with `INVOICE_VERIFY_SECRET`, truncated to 16 bytes (22 base64url chars).
+The same string is printed in mono under the bars, so a scanner and a person
+read the same thing.
 
-Scanning it opens a staff-only page that performs **two independent checks**
-and shows them separately:
+- `nonce` = `base32(sha256(invoice id))[0..10]` (Crockford: no I, L, O, U).
+  It is derived from the row's uuid, so **one code belongs to one invoice**;
+  a code copied from another invoice fails the lookup.
+- `signature` = `base32(HMAC-SHA256(secret, v1|number|total|issuedOn|nonce))[0..10]`.
+  Editing the total or the date breaks it.
 
-1. **Signature** — the fields are what we signed (editing the total breaks it).
-2. **Database** — the number exists, with the same total and date, and is
-   `issued` (a valid signature for a document we never issued fails this).
+The console at `/admin/invoices/verify` accepts the scanned or typed code
+(a USB scanner is a keyboard; the form is a plain GET) and shows three checks
+separately: the code belongs to this invoice, the signature is valid, and the
+stored invoice is still issued. Only all three display “Authentic invoice”.
+It also shows the stored total: the signature proves the code, not the amount
+printed on the paper.
 
-Only both together display “Authentic invoice”. Rotating the secret
-invalidates the seal on every old PDF: it is a long-lived secret and should be
-treated as such. With no secret set, the QR is omitted rather than signed with
-a default.
+Rotating `INVOICE_VERIFY_SECRET` invalidates every old barcode: treat it as a
+long-lived secret. With no secret set, the barcode is omitted rather than
+signed with a default.
 
 ## The two compile backends
 

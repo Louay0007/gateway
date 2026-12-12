@@ -1,93 +1,129 @@
 import { describe, it, expect } from 'vitest';
 
 import {
-  SEAL_VERSION,
-  invoiceVerifyBaseUrl,
+  CODE128_PATTERNS,
+  code128Latex,
+  code128Runs,
+  code128Symbols,
+} from '@/lib/invoices/code128';
+import {
+  barcodeTokenFor,
   invoiceVerifySecret,
-  parseSealParams,
-  sealMessage,
-  sealOf,
-  sealQuery,
-  signSeal,
-  verifySeal,
+  nonceForInvoice,
+  parseBarcodeToken,
+  verifyBarcodeToken,
+  type InvoiceIdentity,
 } from '@/lib/invoices/verify';
 
 const SECRET = 'a'.repeat(64);
-const SEAL = sealOf('ZA-2026-000042', 70_000, '2026-12-12');
+const INV: InvoiceIdentity = {
+  id: '00000000-0000-4000-8000-000000000042',
+  number: 'ZA-2026-000042',
+  totalMillimes: 70_000,
+  issuedOn: '2026-12-12',
+};
+const OTHER: InvoiceIdentity = {
+  id: '11111111-1111-4111-8111-111111111111',
+  number: 'ZA-2026-000043',
+  totalMillimes: 40_000,
+  issuedOn: '2026-12-11',
+};
 
-describe('invoice seal', () => {
-  it('signs the four fields in one canonical message', () => {
-    expect(sealMessage(SEAL)).toBe('v1|ZA-2026-000042|70000|2026-12-12');
+describe('Code 128', () => {
+  it('has the 107 standard patterns: 103 data, 3 start, 1 stop', () => {
+    expect(CODE128_PATTERNS).toHaveLength(107);
+    for (const p of CODE128_PATTERNS.slice(0, 106)) expect(p).toHaveLength(11);
+    expect(CODE128_PATTERNS[106]).toHaveLength(13);
   });
 
-  it('round-trips: a fresh signature verifies', () => {
-    expect(verifySeal(SECRET, SEAL, signSeal(SECRET, SEAL))).toBe(true);
+  it('every pattern starts with a bar', () => {
+    for (const p of CODE128_PATTERNS) expect(p[0]).toBe('1');
   });
 
-  it('is 22 base64url characters (16 bytes)', () => {
-    expect(signSeal(SECRET, SEAL)).toMatch(/^[A-Za-z0-9_-]{22}$/);
+  it('encodes start B, the data, the mod-103 checksum and stop', () => {
+    // "AB" in Set B is 33, 34; checksum = (104 + 1×33 + 2×34) % 103 = 102.
+    expect(code128Symbols('AB')).toEqual([104, 33, 34, 102, 106]);
   });
 
-  it('refuses every tampered field', () => {
-    const sig = signSeal(SECRET, SEAL);
-    expect(verifySeal(SECRET, { ...SEAL, number: 'ZA-2026-000043' }, sig)).toBe(false);
-    expect(verifySeal(SECRET, { ...SEAL, totalMillimes: 69_999 }, sig)).toBe(false);
-    expect(verifySeal(SECRET, { ...SEAL, issuedOn: '2026-12-13' }, sig)).toBe(false);
+  it('refuses characters outside Set B instead of printing a wrong code', () => {
+    expect(() => code128Symbols('é')).toThrow(/Set B/);
+    expect(() => code128Symbols('a\nb')).toThrow(/Set B/);
   });
 
-  it('refuses another secret', () => {
-    expect(verifySeal('b'.repeat(64), SEAL, signSeal(SECRET, SEAL))).toBe(false);
+  it('runs sum to the symbol module count', () => {
+    // One char: start (11) + data (11) + checksum (11) + stop (13).
+    expect(code128Runs('A').reduce((a, b) => a + b, 0)).toBe(46);
   });
 
-  it('fails closed on empty or wrong-length values', () => {
-    expect(verifySeal('', SEAL, signSeal(SECRET, SEAL))).toBe(false);
-    expect(verifySeal(SECRET, SEAL, '')).toBe(false);
-    expect(verifySeal(SECRET, SEAL, 'short')).toBe(false);
-  });
-
-  it('is deterministic: the same fields never produce two signatures', () => {
-    expect(signSeal(SECRET, SEAL)).toBe(signSeal(SECRET, SEAL));
+  it('renders vector rules, never an image', () => {
+    const tex = code128Latex('ZA-2026-000042-K7Q2M9P3H8-A1B2C3D4E5');
+    expect(tex).toContain('\\rule{');
+    expect(tex).toContain('\\hspace');
+    expect(tex).not.toContain('includegraphics');
   });
 });
 
-describe('the verification link', () => {
-  const params = Object.fromEntries(sealQuery(SEAL, signSeal(SECRET, SEAL)));
+describe('the invoice code', () => {
+  it('derives a nonce from the id: stable for one invoice, different across invoices', () => {
+    expect(nonceForInvoice(INV.id)).toBe(nonceForInvoice(INV.id));
+    expect(nonceForInvoice(INV.id)).not.toBe(nonceForInvoice(OTHER.id));
+  });
 
-  it('carries version, number, total, date and signature', () => {
-    expect(params).toEqual({
-      v: SEAL_VERSION,
-      n: 'ZA-2026-000042',
-      t: '70000',
-      d: '2026-12-12',
-      s: signSeal(SECRET, SEAL),
+  it('uses Crockford base32, so a typed code has no I, L, O or U', () => {
+    const alphabet = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+    for (const c of nonceForInvoice(INV.id)) expect(alphabet).toContain(c);
+  });
+
+  it('round-trips: the printed code parses and verifies against its own invoice', () => {
+    const parsed = parseBarcodeToken(barcodeTokenFor(SECRET, INV));
+    expect(parsed).not.toBeNull();
+    expect(parsed!.number).toBe(INV.number);
+    expect(verifyBarcodeToken(SECRET, parsed!, INV)).toEqual({
+      nonceOk: true,
+      signatureOk: true,
     });
   });
 
-  it('parses back into the same seal', () => {
-    const parsed = parseSealParams(params);
-    expect(parsed).not.toBeNull();
-    expect(parsed!.seal).toEqual(SEAL);
-    expect(verifySeal(SECRET, parsed!.seal, parsed!.signature)).toBe(true);
+  it('does not verify another invoice', () => {
+    const parsed = parseBarcodeToken(barcodeTokenFor(SECRET, INV))!;
+    expect(verifyBarcodeToken(SECRET, parsed, OTHER)).toEqual({
+      nonceOk: false,
+      signatureOk: false,
+    });
   });
 
-  it('rejects malformed links instead of guessing', () => {
-    const bad = [
-      {},
-      { ...params, v: '2' },
-      { ...params, n: 'INV-1' },
-      { ...params, t: '-1' },
-      { ...params, t: '7.5' },
-      { ...params, d: '12/12/2026' },
-      { ...params, s: 'too-short' },
-      { ...params, s: 'not base64url at all!!' },
-    ];
-    for (const p of bad) expect(parseSealParams(p)).toBeNull();
+  it('detects a changed total, date or number', () => {
+    const parsed = parseBarcodeToken(barcodeTokenFor(SECRET, INV))!;
+    expect(verifyBarcodeToken(SECRET, parsed, { ...INV, totalMillimes: 69_999 }).signatureOk).toBe(false);
+    expect(verifyBarcodeToken(SECRET, parsed, { ...INV, issuedOn: '2026-12-13' }).signatureOk).toBe(false);
+    expect(verifyBarcodeToken(SECRET, parsed, { ...INV, number: 'ZA-2026-000099' }).signatureOk).toBe(false);
   });
 
-  it('takes the first value of a repeated query parameter', () => {
-    expect(parseSealParams({ ...params, n: ['ZA-2026-000042', 'ZA-2026-000099'] })?.seal.number).toBe(
+  it('detects a swapped nonce', () => {
+    const parsed = parseBarcodeToken(barcodeTokenFor(SECRET, INV))!;
+    expect(verifyBarcodeToken(SECRET, { ...parsed, nonce: 'AAAAAAAAAA' }, INV).nonceOk).toBe(false);
+  });
+
+  it('refuses a different secret', () => {
+    const parsed = parseBarcodeToken(barcodeTokenFor(SECRET, INV))!;
+    expect(verifyBarcodeToken('b'.repeat(64), parsed, INV).signatureOk).toBe(false);
+  });
+
+  it('accepts a lowercased scan', () => {
+    expect(parseBarcodeToken(barcodeTokenFor(SECRET, INV).toLowerCase())).not.toBeNull();
+  });
+
+  it('rejects malformed codes instead of guessing', () => {
+    for (const bad of [
+      '',
       'ZA-2026-000042',
-    );
+      'ZA-2026-000042-TOO-SHORT',
+      'ZA-2026-000042-AAAAAAAAAA',
+      'INV-2026-000042-AAAAAAAAAA-BBBBBBBBBB',
+      'ZA-26-000042-AAAAAAAAAA-BBBBBBBBBB',
+    ]) {
+      expect(parseBarcodeToken(bad), bad).toBeNull();
+    }
   });
 });
 
@@ -100,12 +136,5 @@ describe('the seal configuration', () => {
 
   it('accepts a real one', () => {
     expect(invoiceVerifySecret({ INVOICE_VERIFY_SECRET: SECRET })).toBe(SECRET);
-  });
-
-  it('defaults the base URL to the portal and allows an override', () => {
-    expect(invoiceVerifyBaseUrl({})).toBe('https://zaino-ai.com');
-    expect(invoiceVerifyBaseUrl({ INVOICE_VERIFY_BASE_URL: 'https://staging.example' })).toBe(
-      'https://staging.example',
-    );
   });
 });

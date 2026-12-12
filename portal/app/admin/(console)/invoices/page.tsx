@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/table";
 import { formatDateFr, formatMillimes } from "@/lib/invoices/format";
 import { listInvoicesForAdmin } from "@/lib/invoices/data";
-import { invoiceVerifySecret, sealOf, sealQuery, signSeal } from "@/lib/invoices/verify";
+import { barcodeTokenFor, invoiceVerifySecret } from "@/lib/invoices/verify";
 import { tunisDateIso } from "@/lib/invoices/format";
 
 export const metadata: Metadata = { title: "Invoices" };
@@ -66,13 +66,15 @@ export default async function AdminInvoicesPage() {
             </TableHeader>
             <TableBody>
               {rows.map((row) => {
-                const seal = sealOf(
-                  row.number,
-                  row.totalMillimes,
-                  tunisDateIso(row.issuedAt),
-                );
                 const href = secret
-                  ? `/admin/invoices/verify?${sealQuery(seal, signSeal(secret, seal)).toString()}`
+                  ? `/admin/invoices/verify?code=${encodeURIComponent(
+                      barcodeTokenFor(secret, {
+                        id: row.id,
+                        number: row.number,
+                        totalMillimes: row.totalMillimes,
+                        issuedOn: tunisDateIso(row.issuedAt),
+                      }),
+                    )}`
                   : `/admin/invoices/verify?n=${encodeURIComponent(row.number)}`;
                 return (
                   <TableRow key={row.number}>

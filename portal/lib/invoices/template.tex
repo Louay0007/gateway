@@ -27,9 +27,8 @@
 \usepackage{array}
 \usepackage{microtype}
 \usepackage{fancyhdr}
-%% The authenticity code. `qrcode` is pgf-based (vector, prints sharp) and
-%% `fontawesome5` supplies the WhatsApp brand glyph next to the phone.
-\usepackage{qrcode}
+%% The WhatsApp brand glyph next to the phone. The authenticity barcode needs
+%% no package: it is drawn with \rule (lib/invoices/code128.ts).
 \usepackage{fontawesome5}
 
 \definecolor{ink}{gray}{0}
@@ -112,10 +111,10 @@
 \vfill
 
 %% ── Legal identity ─────────────────────────────────────────────────
-%% The QR sits on its own line, right-aligned: `\qrcode` cannot be measured
-%% inside a tabularx cell (it expands to a pgf picture and the trial pass
-%% breaks), and a verification code that fails to compile is worse than none.
-\noindent\hfill {{QR}}\par
+%% The barcode sits on its own line, centred: the bars are drawn as LaTeX
+%% rules by lib/invoices/code128.ts (no package), and the code under them is
+%% the exact string they encode.
+\noindent\hfill{{BARCODE}}\hfill\relax\par
 \vspace{2mm}
 \hair[0.3pt]
 \vspace{2.5mm}

@@ -1,131 +1,153 @@
 /**
- * The invoice seal: a short HMAC that makes a printed invoice checkable.
+ * The invoice code: a short, per-invoice string that authenticates ONE
+ * document.
  *
  * THE PROBLEM. A PDF is trivial to edit and re-print. A customer, a bank or a
  * committee holding a paper invoice needs a way to tell "this is what Zaino
  * issued" from "this is a plausible-looking document".
  *
- * THE SHAPE. The seal covers the fields a forger would change and a reader can
- * compare by eye:
+ * THE SHAPE. Each invoice prints a Code 128 barcode carrying
  *
- *     v1|<number>|<total millimes>|<issuedOn YYYY-MM-DD>
+ *     ZA-2026-000042-<nonce10>-<signature10>
  *
- * HMAC-SHA256 with a server-held secret, truncated to 16 bytes and encoded
- * base64url (22 characters). 128 bits is far beyond guessing and short enough
- * that the whole verification URL fits in a small QR.
+ * where
  *
- * THE QR CARRIES A URL, NOT A BLOB. Scanning it opens
- * /admin/invoices/verify with the four fields and the signature as query
- * parameters, so a human with a phone camera lands on a page that recomputes
- * the MAC and compares it with the database row. The URL is not the proof;
- * the secret is. The page is staff-only, so the URL alone reveals nothing.
+ *   nonce     = base32(sha256(invoice id))[0..10]
+ *   signature = base32(HMAC-SHA256(secret, v1|number|total|issuedOn|nonce))[0..10]
  *
- * NO SECRET, NO SEAL. When INVOICE_VERIFY_SECRET is unset the QR is omitted
- * from the invoice rather than signed with a default: a seal everyone can
- * compute is worse than none.
+ * THE NONCE IS WHAT MAKES IT ONE INVOICE. It is derived from the row's uuid,
+ * so two invoices never share a code, and a code copied from invoice A cannot
+ * verify invoice B: the page looks B up and derives B's nonce, which differs.
+ *
+ * THE SIGNATURE IS WHAT MAKES IT AUTHENTIC. It covers the number, the total
+ * and the issue date, with a secret that never leaves the server. Editing the
+ * amount on the paper does not change the stored row, so the page still shows
+ * the real amount beside a valid signature for the real one.
+ *
+ * WHY THE ID IS NOT IN THE TOKEN. It is 36 characters and the barcode has to
+ * stay scannable. The nonce is a one-way digest of it: the page has the id,
+ * the paper does not, and the digest is enough to bind the two.
+ *
+ * BASE32 CROCKFORD. No I, L, O or U, so a human typing the code under the
+ * bars cannot confuse 1/I, 0/O. 32 divides 256 exactly, so `byte % 32` is
+ * uniform: no modulo bias. 10 characters are 50 bits each for the nonce and
+ * the signature.
+ *
+ * NO SECRET, NO CODE. When INVOICE_VERIFY_SECRET is unset the barcode is
+ * omitted rather than signed with a default: a seal everyone can compute is
+ * worse than none.
  */
 
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 
-export interface InvoiceSeal {
+/** Crockford base32: no I, L, O, U. */
+const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+export const NONCE_CHARS = 10;
+export const SIG_CHARS = 10;
+
+function base32(bytes: Buffer, length: number): string {
+  let out = '';
+  for (const byte of bytes) {
+    out += ALPHABET[byte % 32];
+    if (out.length === length) break;
+  }
+  return out;
+}
+
+function sameText(a: string, b: string): boolean {
+  const x = Buffer.from(a);
+  const y = Buffer.from(b);
+  return x.length === y.length && timingSafeEqual(x, y);
+}
+
+/** The per-invoice nonce: stable for a row, different for every row. */
+export function nonceForInvoice(invoiceId: string): string {
+  return base32(createHash('sha256').update(invoiceId, 'utf8').digest(), NONCE_CHARS);
+}
+
+export interface TokenFields {
   number: string;
   totalMillimes: number;
   /** Tunis calendar date, `YYYY-MM-DD`. */
   issuedOn: string;
+  nonce: string;
 }
 
-export const SEAL_VERSION = '1';
-const SIG_BYTES = 16;
-
-/** The exact bytes a signature covers. One spelling, used by sign and verify. */
-export function sealMessage(seal: InvoiceSeal): string {
-  return `v${SEAL_VERSION}|${seal.number}|${Math.round(seal.totalMillimes)}|${seal.issuedOn}`;
+/** The exact bytes the signature covers. One spelling, used by both sides. */
+export function tokenMessage({ number, totalMillimes, issuedOn, nonce }: TokenFields): string {
+  return `v1|${number}|${Math.round(totalMillimes)}|${issuedOn}|${nonce}`;
 }
 
-export function signSeal(secret: string, seal: InvoiceSeal): string {
-  return createHmac('sha256', secret)
-    .update(sealMessage(seal), 'utf8')
-    .digest()
-    .subarray(0, SIG_BYTES)
-    .toString('base64url');
+export function signToken(secret: string, fields: TokenFields): string {
+  return base32(
+    createHmac('sha256', secret).update(tokenMessage(fields), 'utf8').digest(),
+    SIG_CHARS,
+  );
+}
+
+export interface InvoiceIdentity {
+  id: string;
+  number: string;
+  totalMillimes: number;
+  issuedOn: string;
+}
+
+/** The full barcode payload for one invoice. */
+export function barcodeTokenFor(secret: string, invoice: InvoiceIdentity): string {
+  const nonce = nonceForInvoice(invoice.id);
+  const signature = signToken(secret, { ...invoice, nonce });
+  return `${invoice.number}-${nonce}-${signature}`;
+}
+
+export interface ParsedToken {
+  number: string;
+  nonce: string;
+  signature: string;
 }
 
 /**
- * Whether `signature` is this seal's. Fails closed on anything malformed, and
- * compares in constant time (the length check first: timingSafeEqual throws on
- * different lengths).
+ * Parse what a scanner typed.
+ *
+ * Uppercased first: scanners default to upper, and a human retyping may use
+ * lower. The alphabet is case-insensitive by construction.
  */
-export function verifySeal(secret: string, seal: InvoiceSeal, signature: string): boolean {
-  if (!secret || !signature) return false;
-  const expected = signSeal(secret, seal);
-  const a = Buffer.from(signature);
-  const b = Buffer.from(expected);
-  return a.length === b.length && timingSafeEqual(a, b);
+export function parseBarcodeToken(raw: string): ParsedToken | null {
+  const token = String(raw ?? '').trim().toUpperCase();
+  const m = /^(ZA-\d{4}-\d{6})-([0-9A-Z]{10})-([0-9A-Z]{10})$/.exec(token);
+  if (!m) return null;
+  return { number: m[1]!, nonce: m[2]!, signature: m[3]! };
+}
+
+export interface TokenVerdict {
+  /** The code was issued for THIS invoice (its nonce matches the row id). */
+  nonceOk: boolean;
+  /** The number, total and date carry a valid HMAC from this deployment. */
+  signatureOk: boolean;
+}
+
+export function verifyBarcodeToken(
+  secret: string,
+  parsed: ParsedToken,
+  invoice: InvoiceIdentity,
+): TokenVerdict {
+  const nonce = nonceForInvoice(invoice.id);
+  const signature = signToken(secret, { ...invoice, nonce });
+  return {
+    nonceOk: sameText(parsed.nonce, nonce),
+    signatureOk: sameText(parsed.signature, signature),
+  };
 }
 
 /**
  * The seal's secret, or null.
  *
- * A short value is refused (null) rather than used: a 3-character secret is
- * a forgeable invoice, and failing to a missing QR is visible while a weak
- * seal is not. Production holds 32 random bytes as hex (64 chars).
+ * A short value is refused (null) rather than used: a 3-character secret is a
+ * forgeable invoice, and a missing barcode is visible while a weak one is
+ * not. Production holds 32 random bytes as hex (64 chars).
  */
 export function invoiceVerifySecret(
   env: Record<string, string | undefined> = process.env,
 ): string | null {
   const value = env.INVOICE_VERIFY_SECRET?.trim();
   return value && value.length >= 16 ? value : null;
-}
-
-export function invoiceVerifyBaseUrl(
-  env: Record<string, string | undefined> = process.env,
-): string {
-  return env.INVOICE_VERIFY_BASE_URL?.trim() || 'https://zaino-ai.com';
-}
-
-/** The canonical seal for a document field set. */
-export function sealOf(number: string, totalMillimes: number, issuedOn: string): InvoiceSeal {
-  return { number, totalMillimes, issuedOn };
-}
-
-/** The query string the QR (and the console's links) carry. One spelling. */
-export function sealQuery(seal: InvoiceSeal, signature: string): URLSearchParams {
-  const params = new URLSearchParams();
-  params.set('v', SEAL_VERSION);
-  params.set('n', seal.number);
-  params.set('t', String(Math.round(seal.totalMillimes)));
-  params.set('d', seal.issuedOn);
-  params.set('s', signature);
-  return params;
-}
-
-/**
- * Parse the verify page's query parameters.
- *
- * Deliberately strict: a number that is not `ZA-YYYY-NNNNNN`, a total that is
- * not a non-negative integer, or a date that is not `YYYY-MM-DD` is a
- * malformed link, not a seal to check. Returns the seal and the signature.
- */
-export function parseSealParams(
-  params: Record<string, string | string[] | undefined>,
-): { seal: InvoiceSeal; signature: string } | null {
-  const one = (k: string): string | null => {
-    const v = params[k];
-    const s = Array.isArray(v) ? v[0] : v;
-    return typeof s === 'string' && s.length > 0 ? s : null;
-  };
-
-  const version = one('v');
-  const number = one('n');
-  const total = one('t');
-  const issuedOn = one('d');
-  const signature = one('s');
-  if (version !== SEAL_VERSION || !number || !total || !issuedOn || !signature) return null;
-  if (!/^ZA-[0-9]{4}-[0-9]{6}$/.test(number)) return null;
-  if (!/^[0-9]{1,12}$/.test(total)) return null;
-  if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(issuedOn)) return null;
-  // base64url of 16 bytes is exactly 22 characters.
-  if (!/^[A-Za-z0-9_-]{22}$/.test(signature)) return null;
-
-  return { seal: sealOf(number, Number(total), issuedOn), signature };
 }

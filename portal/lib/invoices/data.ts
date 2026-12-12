@@ -176,7 +176,7 @@ export async function buildPendingInvoices(limit = 5): Promise<BuildResult> {
 
   for (const row of rows) {
     try {
-      const pdf = await compileInvoicePdf(row.document, { template, logoPath });
+      const pdf = await compileInvoicePdf(row.document, { template, logoPath, invoiceId: row.id });
       const sha = createHash('sha256').update(pdf).digest('hex');
       await db.execute(sql`
         UPDATE invoices
@@ -252,6 +252,7 @@ export async function invoicePdf(
 }
 
 export interface AdminInvoiceRow {
+  id: string;
   number: string;
   orgName: string;
   issuedAt: string;
@@ -263,13 +264,14 @@ export interface AdminInvoiceRow {
 /** The console's list: newest first, no customer PII beyond the org name. */
 export async function listInvoicesForAdmin(limit = 100): Promise<AdminInvoiceRow[]> {
   const rows = (await db.execute(sql`
-    SELECT i.number, o.name AS org_name, i.issued_at, i.total_millimes,
+    SELECT i.id, i.number, o.name AS org_name, i.issued_at, i.total_millimes,
            i.status, (i.pdf IS NOT NULL) AS has_pdf
       FROM invoices i
       JOIN organizations o ON o.id = i.organization_id
      ORDER BY i.issued_at DESC
      LIMIT ${limit}
   `)) as unknown as {
+    id: string;
     number: string;
     org_name: string;
     issued_at: Date | string;
@@ -278,6 +280,7 @@ export async function listInvoicesForAdmin(limit = 100): Promise<AdminInvoiceRow
     has_pdf: boolean;
   }[];
   return rows.map((r) => ({
+    id: r.id,
     number: r.number,
     orgName: r.org_name,
     issuedAt: new Date(r.issued_at).toISOString(),
@@ -288,6 +291,7 @@ export async function listInvoicesForAdmin(limit = 100): Promise<AdminInvoiceRow
 }
 
 export interface InvoiceVerificationRow {
+  id: string;
   number: string;
   orgName: string;
   issuedAt: string;
@@ -296,18 +300,19 @@ export interface InvoiceVerificationRow {
   hasPdf: boolean;
 }
 
-/** One invoice by its number, for the QR verification page. */
+/** One invoice by its number, for the barcode verification page. */
 export async function invoiceForVerification(
   number: string,
 ): Promise<InvoiceVerificationRow | null> {
   const rows = (await db.execute(sql`
-    SELECT i.number, o.name AS org_name, i.issued_at, i.total_millimes,
+    SELECT i.id, i.number, o.name AS org_name, i.issued_at, i.total_millimes,
            i.status, (i.pdf IS NOT NULL) AS has_pdf
       FROM invoices i
       JOIN organizations o ON o.id = i.organization_id
      WHERE i.number = ${number}
      LIMIT 1
   `)) as unknown as {
+    id: string;
     number: string;
     org_name: string;
     issued_at: Date | string;
@@ -318,6 +323,7 @@ export async function invoiceForVerification(
   const r = rows[0];
   if (!r) return null;
   return {
+    id: r.id,
     number: r.number,
     orgName: r.org_name,
     issuedAt: new Date(r.issued_at).toISOString(),

@@ -77,6 +77,8 @@ async function main(): Promise<void> {
       keepDir: args.includes('--keep'),
       // `--http` exercises the LaTeX-on-HTTP backend from the same CLI.
       backend: args.includes('--http') ? 'http' : undefined,
+      // A fixed id for the sample: the barcode's nonce is derived from it.
+      invoiceId: '00000000-0000-4000-8000-000000000042',
     });
     await mkdir(dirname(out), { recursive: true });
     await writeFile(out, pdf);

@@ -164,16 +164,15 @@ describe('the LaTeX template', () => {
     expect(tex).toContain('+216 56 794 578');
   });
 
-  it('renders the authenticity QR only when a signed URL exists', () => {
-    const withQr = renderInvoiceLatex(doc(), template, {
-      verificationUrl: 'https://zaino-ai.com/admin/invoices/verify?v=1&n=ZA-2026-000001&t=40000&d=2026-12-12&s=abc',
-    });
-    expect(withQr).toContain('\\qrcode[height=20mm]');
-    // & is a LaTeX special character and must arrive escaped.
-    expect(withQr).toContain('\\&n=');
+  it('renders the authenticity barcode only when a token exists', () => {
+    const token = 'ZA-2026-000001-K7Q2M9P3H8-A1B2C3D4E5';
+    const withCode = renderInvoiceLatex(doc(), template, { barcodeToken: token });
+    // The bars are vector rules, and the human code is the same string.
+    expect(withCode).toContain('\\rule{');
+    expect(withCode).toContain(`\\texttt{${token}}`);
 
     const without = renderInvoiceLatex(doc(), template);
-    expect(without).not.toContain('\\qrcode[height=20mm]');
+    expect(without).not.toContain('\\texttt{ZA-');
   });
 
   it('renders with no token left behind', () => {
@@ -298,43 +297,5 @@ describe('the invoice routes and job', () => {
     expect(jobs).toMatch(/name: 'invoice_build'/);
     expect(jobs).toContain('issueInvoices(');
     expect(jobs).toContain('buildPendingInvoices(');
-  });
-});
-
-describe('the verification URL built for the QR', () => {
-  it('round-trips through the parser and verifies', async () => {
-    const { verificationUrlFor } = await import('@/lib/invoices/build');
-    const { parseSealParams, verifySeal } = await import('@/lib/invoices/verify');
-    const secret = 's'.repeat(64);
-
-    const url = new URL(verificationUrlFor(secret, doc(), 'https://zaino-ai.com'));
-    expect(url.pathname).toBe('/admin/invoices/verify');
-
-    const parsed = parseSealParams(Object.fromEntries(url.searchParams));
-    expect(parsed).not.toBeNull();
-    expect(parsed!.seal).toEqual({
-      number: 'ZA-2026-000001',
-      totalMillimes: 40_000,
-      issuedOn: '2026-12-12',
-    });
-    expect(verifySeal(secret, parsed!.seal, parsed!.signature)).toBe(true);
-  });
-});
-
-describe('the console pages are gated before they read', () => {
-  it('checks the staff session first, because the layout redirect streams too late', () => {
-    const cases = [
-      ['app/admin/(console)/invoices/page.tsx', 'await listInvoicesForAdmin('],
-      ['app/admin/(console)/invoices/verify/page.tsx', 'invoiceForVerification(seal.number)'],
-    ] as const;
-    for (const [file, read] of cases) {
-      const src = readFileSync(file, 'utf8');
-      const gate = src.indexOf('await currentStaffSession()');
-      expect(gate, `${file} has no session gate`).toBeGreaterThan(-1);
-      expect(src, file).toContain('redirect("/admin/login")');
-      // Measured: without this, the page's RSC payload is flushed on a 200
-      // before the layout's redirect. The gate must precede the DB read.
-      expect(gate, `${file} reads before the gate`).toBeLessThan(src.indexOf(read));
-    }
   });
 });

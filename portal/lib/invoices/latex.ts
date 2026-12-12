@@ -23,6 +23,7 @@ import {
   formatUsdCents,
   formatVatRate,
 } from './format';
+import { code128Latex } from './code128';
 import { INVOICE_TEMPLATE_FIELDS, type InvoiceDocument, type InvoiceParty } from './types';
 
 /** The template shipped with the jobs image (`lib/` is copied wholesale). */
@@ -121,13 +122,26 @@ export function invoiceTokens(
   };
 }
 
+/**
+ * The barcode and the human-readable code under it.
+ *
+ * A tabular centres both on the widest line, which is the bars. The code is
+ * the SAME string the bars encode: a scanner and a person must agree.
+ */
+function barcodeBlock(token: string): string {
+  return (
+    `\\begin{tabular}{@{}c@{}}${code128Latex(token)}\\\\[1.5mm]` +
+    `{\\fontsize{6.5}{8}\\selectfont\\texttt{${escapeLatex(token)}}}\\end{tabular}`
+  );
+}
+
 export interface RenderOptions {
   logoFilename?: string;
   /**
-   * The signed verification URL, or null to omit the QR. Optional on purpose:
-   * without INVOICE_VERIFY_SECRET there is nothing honest to encode.
+   * The signed per-invoice code, or null to omit the barcode. Optional on
+   * purpose: without INVOICE_VERIFY_SECRET there is nothing honest to draw.
    */
-  verificationUrl?: string | null;
+  barcodeToken?: string | null;
 }
 
 export function renderInvoiceLatex(
@@ -142,15 +156,7 @@ export function renderInvoiceLatex(
   // Optional blocks the field list does not cover.
   out = out.split('{{USD_NOTE}}').join(usdNote(doc));
   out = out.split('{{NOTE}}').join(noteBlock(doc));
-  // The QR is vector (pgf), so it prints sharp at any size. Its argument is
-  // LaTeX text: the URL's & and _ must be escaped or the document breaks.
-  out = out
-    .split('{{QR}}')
-    .join(
-      options.verificationUrl
-        ? `\\qrcode[height=20mm]{${escapeLatex(options.verificationUrl)}}`
-        : '',
-    );
+  out = out.split('{{BARCODE}}').join(options.barcodeToken ? barcodeBlock(options.barcodeToken) : '');
 
   const leftover = /\{\{[A-Z0-9_]+\}\}/.exec(out);
   if (leftover) throw new Error(`invoice template left a token behind: ${leftover[0]}`);

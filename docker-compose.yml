@@ -297,7 +297,6 @@ services:
       # container signs with the same value. Unset = no QR on the PDF
       # (never a default secret). Set it in .env.
       INVOICE_VERIFY_SECRET: ${INVOICE_VERIFY_SECRET:-}
-      INVOICE_VERIFY_BASE_URL: https://${PORTAL_DOMAIN:?set in .env}
 
     volumes:
       - ./prices:/app/prices:ro
@@ -388,7 +387,6 @@ services:
       INVOICE_SELLER_RC: ${INVOICE_SELLER_RC:-}
       INVOICE_VAT_BPS: ${INVOICE_VAT_BPS:-0}
       INVOICE_VERIFY_SECRET: ${INVOICE_VERIFY_SECRET:-}
-      INVOICE_VERIFY_BASE_URL: https://${PORTAL_DOMAIN:?set in .env}
       # tectonic ships in this image; `http` would send the rendered
       # invoice to latex.ytotech.com (docs/invoices.md).
       INVOICE_LATEX_BACKEND: ${INVOICE_LATEX_BACKEND:-tectonic}
