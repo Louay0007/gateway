@@ -42,6 +42,7 @@ import { runDueSchedules } from '@/lib/chat/schedule-run';
 import { enforceRetention } from '@/lib/chat/service';
 import { deliverWebhooks } from '@/lib/webhooks/deliver';
 import { emitWebhookEvents } from '@/lib/webhooks/emit';
+import { buildPendingInvoices, issueInvoices } from '@/lib/invoices/data';
 import { log } from '@/lib/log';
 
 /** A lock older than this is assumed to belong to a dead process. */
@@ -161,6 +162,18 @@ const JOBS: readonly Job[] = [
     name: 'webhook_deliveries',
     everyMs: 60_000,
     run: () => deliverWebhooks(),
+  },
+  {
+    // Invoices: issue a numbered document for every newly paid payment,
+    // then compile the ones missing their PDF. Both halves are idempotent
+    // (UNIQUE payment id, pdf IS NULL), so a restart costs nothing.
+    name: 'invoice_build',
+    everyMs: 15 * 60_000,
+    run: async () => {
+      const issued = await issueInvoices(10);
+      const built = await buildPendingInvoices(5);
+      return { ...issued, ...built };
+    },
   },
   {
     name: 'detect_anomalies',

@@ -688,6 +688,47 @@ export const orgAlertSent = pgTable('org_alert_sent', {
   periodIdx: index('org_alert_sent_period_idx').on(t.periodStart),
 }));
 
+/**
+ * Numbered invoices (migration 0068).
+ *
+ * `document` is the issue-time snapshot the PDF is rendered from; `pdf` is
+ * the compiled artefact with its hash. `number` is allocated by
+ * `invoice_counters` inside the same transaction as the insert, so the
+ * series has no gaps.
+ */
+export const invoiceCounters = pgTable('invoice_counters', {
+  year:       integer('year').primaryKey(),
+  lastNumber: integer('last_number').notNull().default(0),
+  updatedAt:  timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const invoices = pgTable('invoices', {
+  id:               uuid('id').primaryKey().defaultRandom(),
+  number:           text('number').notNull().unique(),
+  organizationId:   uuid('organization_id').notNull().references(() => organizations.id, { onDelete: 'restrict' }),
+  paymentD17Id:     uuid('payment_d17_id').unique().references(() => paymentsD17.id, { onDelete: 'restrict' }),
+  subscriptionId:   uuid('subscription_id').references(() => subscriptions.id, { onDelete: 'set null' }),
+  planCode:         text('plan_code'),
+  currency:         text('currency').notNull().default('TND'),
+  subtotalMillimes: integer('subtotal_millimes').notNull(),
+  vatRateBps:       integer('vat_rate_bps').notNull().default(0),
+  vatMillimes:      integer('vat_millimes').notNull().default(0),
+  totalMillimes:    integer('total_millimes').notNull(),
+  usdAmountCents:   integer('usd_amount_cents'),
+  fxRate:           numeric('fx_rate', { precision: 10, scale: 4 }),
+  document:         jsonb('document').notNull(),
+  status:           text('status').notNull().default('issued'),
+  issuedAt:         timestamp('issued_at', { withTimezone: true }).notNull().defaultNow(),
+  pdf:              bytea('pdf'),
+  pdfSha256:        text('pdf_sha256'),
+  attempts:         integer('attempts').notNull().default(0),
+  lastError:        text('last_error'),
+  createdAt:        timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt:        timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => ({
+  orgIssuedIdx: index('invoices_org_issued_idx').on(t.organizationId, t.issuedAt),
+}));
+
 export const jobRuns = pgTable('job_runs', {
   name:      text('name').primaryKey(),
   lastRunAt: timestamp('last_run_at', { withTimezone: true }),

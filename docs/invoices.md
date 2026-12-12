@@ -1,0 +1,109 @@
+# Invoices
+
+Every paid payment gets one numbered invoice, rendered to a black-and-white
+A4 PDF from a LaTeX template. The row is the legal record; the PDF is its
+artefact.
+
+## When one is issued
+
+`invoice_build` (every 15 minutes, `portal/scripts/jobs.ts`) does two things:
+
+1. **Issue** — for every `payments_d17` row with `status = 'paid'` and
+   `verified_at` set that has no invoice yet: take the next number, snapshot
+   the document, insert the row.
+2. **Build** — compile the PDF for every issued invoice whose `pdf` is still
+   NULL (three attempts, then it gives up with `last_error` stored).
+
+Both halves are idempotent: `invoices.payment_d17_id` is UNIQUE and the scan
+is `NOT EXISTS`; the builder only reads `pdf IS NULL`. Re-running is a no-op.
+
+## The number
+
+`ZA-<year>-<6 digits>` (`ZA-2026-000001`), allocated from `invoice_counters`
+in the **same transaction** as the insert. A rolled-back insert rolls the
+counter back, so the series has no gaps. One series per calendar year.
+
+## Where the variables come from
+
+| On the invoice | Source |
+|---|---|
+| Seller name, address, e-mail, phone | `INVOICE_SELLER_*` env (no table: pre-incorporation) |
+| Seller matricule fiscal / RC | `INVOICE_SELLER_MF`, `INVOICE_SELLER_RC` (unset until the SUARL exists) |
+| Customer name | `organizations.name` |
+| Customer e-mail | owner `users.email` |
+| Line description | `Abonnement <plans.name>` |
+| Period | `payments_d17.period_start` / `period_end` |
+| Amount HT | `payments_d17.amount_millimes` (TND × 1000) |
+| TVA | `INVOICE_VAT_BPS` (default 0) applied to the HT, rounded to the millime |
+| USD equivalent / rate | `payments_d17.usd_amount_cents`, `fx_rate` |
+| Payment reference | `payments_d17.authorization_number` |
+| Paid on | `payments_d17.verified_at` |
+
+The snapshot is stored in `invoices.document` (JSON) at issue time. The PDF is
+always rendered from that snapshot, never from the live tables, so a later
+rename or re-price cannot rewrite an issued invoice.
+
+## Configuration
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `INVOICE_SELLER_NAME` | `Zaino AI` | Seller identity on the document |
+| `INVOICE_SELLER_ADDRESS` | `Tunis, Tunisie` | |
+| `INVOICE_SELLER_EMAIL` | `team@zaino-ai.com` | |
+| `INVOICE_SELLER_PHONE` | `+216 56 794 578` | |
+| `INVOICE_SELLER_MF` | unset | Matricule fiscal. Set it when the SUARL exists. |
+| `INVOICE_SELLER_RC` | unset | Registre de commerce / RNE |
+| `INVOICE_VAT_BPS` | `0` | TVA in basis points: `1900` = 19%. Keep 0 until registration. |
+| `INVOICE_LATEX_BACKEND` | `tectonic` | `tectonic` (local, private) or `http` |
+| `INVOICE_LATEX_HTTP_URL` | `https://latex.ytotech.com/builds/sync` | Only for `http` |
+
+## The LaTeX
+
+`portal/lib/invoices/template.tex` is the document; `latex.ts` substitutes
+`{{TOKEN}}` values and **throws if any token is left behind**. Values are
+escaped by `format.ts` (`escapeLatex`), in one pass, so `& % _ # $ { } ~ ^ \`
+cannot break the document. Non-Latin script is replaced with `?` rather than
+rendered blank: the font stack is Latin-only, and an Arabic invoice needs an
+RTL font and bidi, which is a future change.
+
+The engine is XeTeX, so the font is loaded by file name with `fontspec`
+(TeX Gyre Heros, the Helvetica clone in TeX Live) and the accents are UTF-8.
+
+The logo is `portal/public/logo/zaino-invoice-lockup.png`, rasterised at
+2400 px from `brand/01-logo/svg/zaino-lockup-mono-black.svg` (`sharp`) because
+TeX has no native SVG support.
+
+## The two compile backends
+
+- **`tectonic` (default)** — a 10 MB static binary installed in the `jobs`
+  image (`portal/Dockerfile`), with the TeX bundle warmed at build time. The
+  document never leaves the box.
+- **`http`** — LaTeX-on-HTTP (`latex.ytotech.com`), an open beta with no key.
+  It compiles the same XeLaTeX document in about two seconds and needs no
+  image change. **It sends the rendered invoice to a third party**: customer
+  name, e-mail, amount. Use it for previews and emergencies, not as the
+  silent production default.
+
+## Operating it
+
+```bash
+cd portal
+npm run invoice -- --preview tmp/invoice.pdf        # sample, local engine
+npm run invoice -- --preview tmp/invoice.pdf --http # sample, HTTP backend
+npm run invoice -- --payment <payments_d17 id>      # issue one, by hand
+npm run invoice -- --build 5                        # build 5 pending PDFs
+```
+
+Customer download: `GET /api/invoices` (list) and
+`GET /api/invoices/<id>` (the PDF; `409` while it is still being generated).
+
+## What is deliberately not here
+
+- **Card invoices.** Dodo payments are not stored with an amount anywhere the
+  portal can read (`billing_events` keeps the event id and processing state,
+  not the payload). A card invoice needs the provider's amount retained
+  first.
+- **Credit notes.** `credit_notes` records refunds but has no PDF or number.
+- **VAT before registration.** The invoice prints “TVA non applicable” at 0;
+  it becomes a real VAT line when `INVOICE_VAT_BPS` and the matricule fiscal
+  are set.

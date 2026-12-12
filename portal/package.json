@@ -17,7 +17,8 @@
     "smoke": "./scripts/smoke.sh",
     "jobs": "node --experimental-transform-types --import ./scripts/register-ts-resolve.mjs scripts/jobs.ts",
     "jobs:once": "node --experimental-transform-types --import ./scripts/register-ts-resolve.mjs scripts/jobs.ts once",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "invoice": "node --experimental-transform-types --import ./scripts/register-ts-resolve.mjs scripts/invoice.ts"
   },
   "dependencies": {
     "@astryxdesign/cli": "^0.7.17",

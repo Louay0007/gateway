@@ -1,0 +1,29 @@
+%% Warm-up document for the Tectonic bundle cache.
+%%
+%% WHY. Tectonic downloads TeX packages on demand. The first invoice would
+%% therefore fetch them at RUNTIME, inside a job, where a network failure is
+%% a missing customer document. The jobs image compiles this file at BUILD
+%% time, which pulls exactly the packages template.tex needs into
+%% $XDG_CACHE_HOME, so the first real invoice is offline-fast.
+%%
+%% KEEP IT IN STEP WITH template.tex. A package added there and not here is
+%% not fatal (Tectonic fetches it at runtime) but it defeats the warm-up.
+\documentclass[10pt,a4paper]{article}
+\usepackage{fontspec}
+\setmainfont{texgyreheros}[
+  Extension=.otf,
+  UprightFont=*-regular,
+  BoldFont=*-bold,
+  ItalicFont=*-italic,
+  BoldItalicFont=*-bolditalic,
+]
+\usepackage[a4paper,left=18mm,right=18mm,top=15mm,bottom=22mm]{geometry}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{microtype}
+\usepackage{fancyhdr}
+\begin{document}
+Warm-up: TeX Gyre Heros, geometry, graphicx, xcolor, tabularx, array, microtype, fancyhdr.
+\end{document}

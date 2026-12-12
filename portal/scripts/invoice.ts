@@ -1,0 +1,109 @@
+#!/usr/bin/env node
+/**
+ * Invoice CLI.
+ *
+ *   npm run invoice -- --preview [out.pdf]   render a sample, no database
+ *   npm run invoice -- --payment <uuid>     render one paid D17 payment
+ *   npm run invoice -- --build [n]          issue + render pending invoices
+ *
+ * The preview path exists so the design can be checked without a database
+ * or a payment, and so a TeX change is visible before it reaches a customer.
+ */
+
+import '../scripts/env.mjs';
+
+import { mkdir, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+
+import { compileInvoicePdf } from '@/lib/invoices/build';
+import { loadTemplate } from '@/lib/invoices/latex';
+import { sellerFromEnv } from '@/lib/invoices/seller';
+import type { InvoiceDocument } from '@/lib/invoices/types';
+
+function logoPath(): string {
+  return join(process.cwd(), 'public', 'logo', 'zaino-invoice-lockup.png');
+}
+
+function sample(seller: ReturnType<typeof sellerFromEnv>): InvoiceDocument {
+  const subtotal = 40_000;
+  const vat = 0;
+  return {
+    number: 'ZA-2026-000001',
+    issuedAt: '2026-12-12T09:00:00Z',
+    currency: 'TND',
+    seller,
+    customer: {
+      name: 'Société Exemple SARL',
+      email: 'compta@exemple.tn',
+    },
+    lines: [
+      {
+        description: 'Abonnement Zaino Pro',
+        periodStart: '2026-12-01T00:00:00Z',
+        periodEnd: '2027-01-01T00:00:00Z',
+        quantity: 1,
+        unitMillimes: subtotal,
+        totalMillimes: subtotal,
+      },
+    ],
+    subtotalMillimes: subtotal,
+    vatRateBps: 0,
+    vatMillimes: vat,
+    totalMillimes: subtotal + vat,
+    usdAmountCents: 1600,
+    fxRate: 3.1,
+    payment: {
+      method: 'virement D17',
+      reference: 'D17-2026-000123',
+      status: 'paid',
+      paidAt: '2026-12-10T14:32:00Z',
+    },
+  };
+}
+
+async function main(): Promise<void> {
+  const args = process.argv.slice(2);
+  const mode = args[0] ?? '--preview';
+
+  if (mode === '--preview') {
+    const out = args[1] ?? join(process.cwd(), 'tmp', 'invoice-preview.pdf');
+    const doc = sample(sellerFromEnv());
+    const pdf = await compileInvoicePdf(doc, {
+      template: loadTemplate(),
+      logoPath: logoPath(),
+      keepDir: args.includes('--keep'),
+      // `--http` exercises the LaTeX-on-HTTP backend from the same CLI.
+      backend: args.includes('--http') ? 'http' : undefined,
+    });
+    await mkdir(dirname(out), { recursive: true });
+    await writeFile(out, pdf);
+    // eslint-disable-next-line no-console
+    console.log(`${out} (${pdf.length} bytes)`);
+    return;
+  }
+
+  const { buildPendingInvoices, issueInvoiceForPayment } = await import('@/lib/invoices/data');
+  if (mode === '--payment') {
+    const id = args[1];
+    if (!id) throw new Error('usage: --payment <payments_d17 id>');
+    const number = await issueInvoiceForPayment(id);
+    // eslint-disable-next-line no-console
+    console.log(number ?? 'no invoice issued (not paid, or already invoiced)');
+    return;
+  }
+  if (mode === '--build') {
+    const limit = Number(args[1] ?? 5);
+    const result = await buildPendingInvoices(limit);
+    // eslint-disable-next-line no-console
+    console.log(JSON.stringify(result));
+    return;
+  }
+
+  throw new Error(`unknown mode ${mode}`);
+}
+
+main().catch((e) => {
+  // eslint-disable-next-line no-console
+  console.error(e instanceof Error ? e.message : String(e));
+  process.exit(1);
+});

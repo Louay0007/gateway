@@ -136,6 +136,32 @@ COPY public/logo ./public/logo
 # containers as one uid is the durable fix; chmod-ing the host directory
 # only works until the next bind mount or a fresh checkout.
 RUN addgroup -S -g 1001 nextjs && adduser -S -u 1001 -G nextjs nextjs
+
+# ── Tectonic: the LaTeX engine for invoice PDFs ──────────────────────
+# Static musl binary, checksum-pinned, matching this Alpine base. It is the
+# PRIVATE backend: the document never leaves the box. INVOICE_LATEX_BACKEND
+# can opt into the public HTTP service instead, but that sends the customer's
+# name and amount to a third party (docs/invoices.md).
+ARG TECTONIC_VERSION=0.17.0
+ARG TECTONIC_SHA256=8533d07f9ccbd7a65824b9e0459041bca34af1eb33daba48f59215593753a3b7
+RUN apk add --no-cache curl ca-certificates \
+ && curl -fsSL -o /tmp/tectonic.tar.gz \
+      "https://github.com/tectonic-typesetting/tectonic/releases/download/tectonic%40${TECTONIC_VERSION}/tectonic-${TECTONIC_VERSION}-x86_64-unknown-linux-musl.tar.gz" \
+ && echo "${TECTONIC_SHA256}  /tmp/tectonic.tar.gz" | sha256sum -c - \
+ && tar -xzf /tmp/tectonic.tar.gz -C /usr/local/bin \
+ && rm /tmp/tectonic.tar.gz \
+ && tectonic --version
+
+# Warm the TeX bundle NOW (see lib/invoices/warm.tex): at runtime a first
+# compile would download packages inside the invoice job. The cache is owned
+# by the runtime user because Tectonic re-checks the bundle periodically.
+ENV XDG_CACHE_HOME=/var/cache/tectonic
+RUN mkdir -p /var/cache/tectonic /tmp/warm \
+ && cp /app/lib/invoices/warm.tex /tmp/warm/ \
+ && cd /tmp/warm && tectonic warm.tex \
+ && rm -rf /tmp/warm \
+ && chown -R nextjs:nextjs /var/cache/tectonic
+
 USER nextjs
 
 # --experimental-transform-types is required, not --experimental-strip-types:
