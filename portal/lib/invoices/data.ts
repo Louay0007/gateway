@@ -250,3 +250,79 @@ export async function invoicePdf(
   const row = rows[0];
   return row ? { number: row.number, pdf: row.pdf } : null;
 }
+
+export interface AdminInvoiceRow {
+  number: string;
+  orgName: string;
+  issuedAt: string;
+  totalMillimes: number;
+  status: string;
+  hasPdf: boolean;
+}
+
+/** The console's list: newest first, no customer PII beyond the org name. */
+export async function listInvoicesForAdmin(limit = 100): Promise<AdminInvoiceRow[]> {
+  const rows = (await db.execute(sql`
+    SELECT i.number, o.name AS org_name, i.issued_at, i.total_millimes,
+           i.status, (i.pdf IS NOT NULL) AS has_pdf
+      FROM invoices i
+      JOIN organizations o ON o.id = i.organization_id
+     ORDER BY i.issued_at DESC
+     LIMIT ${limit}
+  `)) as unknown as {
+    number: string;
+    org_name: string;
+    issued_at: Date | string;
+    total_millimes: number;
+    status: string;
+    has_pdf: boolean;
+  }[];
+  return rows.map((r) => ({
+    number: r.number,
+    orgName: r.org_name,
+    issuedAt: new Date(r.issued_at).toISOString(),
+    totalMillimes: Number(r.total_millimes),
+    status: r.status,
+    hasPdf: r.has_pdf,
+  }));
+}
+
+export interface InvoiceVerificationRow {
+  number: string;
+  orgName: string;
+  issuedAt: string;
+  totalMillimes: number;
+  status: string;
+  hasPdf: boolean;
+}
+
+/** One invoice by its number, for the QR verification page. */
+export async function invoiceForVerification(
+  number: string,
+): Promise<InvoiceVerificationRow | null> {
+  const rows = (await db.execute(sql`
+    SELECT i.number, o.name AS org_name, i.issued_at, i.total_millimes,
+           i.status, (i.pdf IS NOT NULL) AS has_pdf
+      FROM invoices i
+      JOIN organizations o ON o.id = i.organization_id
+     WHERE i.number = ${number}
+     LIMIT 1
+  `)) as unknown as {
+    number: string;
+    org_name: string;
+    issued_at: Date | string;
+    total_millimes: number;
+    status: string;
+    has_pdf: boolean;
+  }[];
+  const r = rows[0];
+  if (!r) return null;
+  return {
+    number: r.number,
+    orgName: r.org_name,
+    issuedAt: new Date(r.issued_at).toISOString(),
+    totalMillimes: Number(r.total_millimes),
+    status: r.status,
+    hasPdf: r.has_pdf,
+  };
+}

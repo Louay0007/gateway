@@ -292,6 +292,13 @@ services:
       D17_VERIFY_MAX_PROOF_AGE_HOURS: ${D17_VERIFY_MAX_PROOF_AGE_HOURS:-48}
       D17_QUEUE_WARN_HOURS: ${D17_QUEUE_WARN_HOURS:-4}
 
+      # ── Invoices: the seal the QR carries ────────────────────────────
+      # The admin verification page recomputes this HMAC; the jobs
+      # container signs with the same value. Unset = no QR on the PDF
+      # (never a default secret). Set it in .env.
+      INVOICE_VERIFY_SECRET: ${INVOICE_VERIFY_SECRET:-}
+      INVOICE_VERIFY_BASE_URL: https://${PORTAL_DOMAIN:?set in .env}
+
     volumes:
       - ./prices:/app/prices:ro
       # D17 proof screenshots: outside the web root, staff-only reads.
@@ -367,6 +374,25 @@ services:
       D17_REVIEW_THRESHOLD: ${D17_REVIEW_THRESHOLD:-3}
       D17_REVIEW_WINDOW_MINUTES: ${D17_REVIEW_WINDOW_MINUTES:-60}
       D17_MAX_PROOF_PER_HOUR: ${D17_MAX_PROOF_PER_HOUR:-5}
+
+      # ── Invoices (0068) ──────────────────────────────────────────────
+      # What the PDF prints. The matricule fiscal and the TVA stay unset
+      # until the SUARL exists: the document then says "TVA non
+      # applicable" instead of inventing a number. The seal is shared
+      # with the portal, which verifies it.
+      INVOICE_SELLER_NAME: "${INVOICE_SELLER_NAME:-Zaino AI}"
+      INVOICE_SELLER_ADDRESS: "${INVOICE_SELLER_ADDRESS:-Tunis, Tunisie}"
+      INVOICE_SELLER_EMAIL: "${INVOICE_SELLER_EMAIL:-team@zaino-ai.com}"
+      INVOICE_SELLER_PHONE: "${INVOICE_SELLER_PHONE:-+216 56 794 578}"
+      INVOICE_SELLER_MF: ${INVOICE_SELLER_MF:-}
+      INVOICE_SELLER_RC: ${INVOICE_SELLER_RC:-}
+      INVOICE_VAT_BPS: ${INVOICE_VAT_BPS:-0}
+      INVOICE_VERIFY_SECRET: ${INVOICE_VERIFY_SECRET:-}
+      INVOICE_VERIFY_BASE_URL: https://${PORTAL_DOMAIN:?set in .env}
+      # tectonic ships in this image; `http` would send the rendered
+      # invoice to latex.ytotech.com (docs/invoices.md).
+      INVOICE_LATEX_BACKEND: ${INVOICE_LATEX_BACKEND:-tectonic}
+
     volumes:
       - ./prices:/app/prices:ro
       # Proof screenshots live OUTSIDE the web root (the standalone

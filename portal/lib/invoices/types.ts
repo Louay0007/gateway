@@ -78,7 +78,6 @@ export const INVOICE_TEMPLATE_FIELDS = [
   'ISSUED',
   'LOGO',
   'SELLER',
-  'CUSTOMER',
   'LINES',
   'SUBTOTAL',
   'VAT',

@@ -54,6 +54,8 @@ rename or re-price cannot rewrite an issued invoice.
 | `INVOICE_SELLER_MF` | unset | Matricule fiscal. Set it when the SUARL exists. |
 | `INVOICE_SELLER_RC` | unset | Registre de commerce / RNE |
 | `INVOICE_VAT_BPS` | `0` | TVA in basis points: `1900` = 19%. Keep 0 until registration. |
+| `INVOICE_VERIFY_SECRET` | unset | HMAC secret for the QR seal. **Unset = no QR.** 32 random bytes as hex. |
+| `INVOICE_VERIFY_BASE_URL` | `https://zaino-ai.com` | Origin the QR points at |
 | `INVOICE_LATEX_BACKEND` | `tectonic` | `tectonic` (local, private) or `http` |
 | `INVOICE_LATEX_HTTP_URL` | `https://latex.ytotech.com/builds/sync` | Only for `http` |
 
@@ -71,7 +73,35 @@ The engine is XeTeX, so the font is loaded by file name with `fontspec`
 
 The logo is `portal/public/logo/zaino-invoice-lockup.png`, rasterised at
 2400 px from `brand/01-logo/svg/zaino-lockup-mono-black.svg` (`sharp`) because
-TeX has no native SVG support.
+TeX has no native SVG support. The WhatsApp mark on the phone number is a
+`fontawesome5` vector glyph (`\faWhatsapp`), which is why it is black and
+scales cleanly: it is a font, not an embedded SVG.
+
+The customer block (“Facturé à”) was removed from the paper on request. The
+recipient is still in `invoices.document` and on the verification page.
+
+## The authenticity QR
+
+Every PDF carries a QR (vector, drawn by the `qrcode` package) encoding:
+
+```
+https://zaino-ai.com/admin/invoices/verify?v=1&n=ZA-2026-000042&t=70000&d=2026-12-12&s=<signature>
+```
+
+The signature is HMAC-SHA256 over `v1|<number>|<total millimes>|<issuedOn>`
+with `INVOICE_VERIFY_SECRET`, truncated to 16 bytes (22 base64url chars).
+
+Scanning it opens a staff-only page that performs **two independent checks**
+and shows them separately:
+
+1. **Signature** — the fields are what we signed (editing the total breaks it).
+2. **Database** — the number exists, with the same total and date, and is
+   `issued` (a valid signature for a document we never issued fails this).
+
+Only both together display “Authentic invoice”. Rotating the secret
+invalidates the seal on every old PDF: it is a long-lived secret and should be
+treated as such. With no secret set, the QR is omitted rather than signed with
+a default.
 
 ## The two compile backends
 

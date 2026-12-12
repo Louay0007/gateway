@@ -37,7 +37,11 @@ export function loadTemplate(cwd: string = process.cwd()): string {
 function partyBlock(party: InvoiceParty): string {
   const lines: string[] = [`\\textbf{${escapeLatex(party.name)}}`];
   if (party.address) lines.push(escapeLatex(party.address));
-  const contact = [party.email, party.phone].filter(Boolean).map((v) => escapeLatex(v!));
+  // The phone carries the WhatsApp mark (fontawesome5, a vector glyph that
+  // inherits the black text colour). The e-mail follows it, plain.
+  const contact: string[] = [];
+  if (party.phone) contact.push(`\\faWhatsapp{} ${escapeLatex(party.phone)}`);
+  if (party.email) contact.push(escapeLatex(party.email));
   if (contact.length > 0) lines.push(contact.join(' · '));
   if (party.taxId) lines.push(`MF : ${escapeLatex(party.taxId)}`);
   if (party.registry) lines.push(`RC : ${escapeLatex(party.registry)}`);
@@ -108,7 +112,6 @@ export function invoiceTokens(
     ISSUED: formatDateFr(doc.issuedAt),
     LOGO: logoFilename,
     SELLER: partyBlock(doc.seller),
-    CUSTOMER: partyBlock(doc.customer),
     LINES: lineRows(doc),
     SUBTOTAL: formatMillimes(doc.subtotalMillimes),
     VAT: vatRow(doc),
@@ -118,18 +121,36 @@ export function invoiceTokens(
   };
 }
 
+export interface RenderOptions {
+  logoFilename?: string;
+  /**
+   * The signed verification URL, or null to omit the QR. Optional on purpose:
+   * without INVOICE_VERIFY_SECRET there is nothing honest to encode.
+   */
+  verificationUrl?: string | null;
+}
+
 export function renderInvoiceLatex(
   doc: InvoiceDocument,
   template: string,
-  logoFilename = 'logo.png',
+  options: RenderOptions = {},
 ): string {
   let out = template;
-  for (const [token, value] of Object.entries(invoiceTokens(doc, logoFilename))) {
+  for (const [token, value] of Object.entries(invoiceTokens(doc, options.logoFilename ?? 'logo.png'))) {
     out = out.split(`{{${token}}}`).join(value);
   }
   // Optional blocks the field list does not cover.
   out = out.split('{{USD_NOTE}}').join(usdNote(doc));
   out = out.split('{{NOTE}}').join(noteBlock(doc));
+  // The QR is vector (pgf), so it prints sharp at any size. Its argument is
+  // LaTeX text: the URL's & and _ must be escaped or the document breaks.
+  out = out
+    .split('{{QR}}')
+    .join(
+      options.verificationUrl
+        ? `\\qrcode[height=20mm]{${escapeLatex(options.verificationUrl)}}`
+        : '',
+    );
 
   const leftover = /\{\{[A-Z0-9_]+\}\}/.exec(out);
   if (leftover) throw new Error(`invoice template left a token behind: ${leftover[0]}`);

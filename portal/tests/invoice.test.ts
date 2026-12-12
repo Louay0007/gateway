@@ -153,6 +153,29 @@ describe('the LaTeX template', () => {
     }
   });
 
+  it('carries no customer block (removed on request)', () => {
+    expect(template).not.toContain('{{CUSTOMER}}');
+    expect(template).not.toContain('Facturé à');
+  });
+
+  it('renders the WhatsApp mark on the phone number', () => {
+    const tex = renderInvoiceLatex(doc(), template);
+    expect(tex).toContain('\\faWhatsapp{}');
+    expect(tex).toContain('+216 56 794 578');
+  });
+
+  it('renders the authenticity QR only when a signed URL exists', () => {
+    const withQr = renderInvoiceLatex(doc(), template, {
+      verificationUrl: 'https://zaino-ai.com/admin/invoices/verify?v=1&n=ZA-2026-000001&t=40000&d=2026-12-12&s=abc',
+    });
+    expect(withQr).toContain('\\qrcode[height=20mm]');
+    // & is a LaTeX special character and must arrive escaped.
+    expect(withQr).toContain('\\&n=');
+
+    const without = renderInvoiceLatex(doc(), template);
+    expect(without).not.toContain('\\qrcode[height=20mm]');
+  });
+
   it('renders with no token left behind', () => {
     const tex = renderInvoiceLatex(doc(), template);
     expect(tex).not.toMatch(/\{\{[A-Z0-9_]+\}\}/);
@@ -162,7 +185,21 @@ describe('the LaTeX template', () => {
   });
 
   it('escapes customer text on the way in', () => {
-    const tex = renderInvoiceLatex(doc({ customer: { name: 'A & B_%' } }), template);
+    // The line description is customer-influenced text that still prints
+    // (the customer block itself was removed from the document).
+    const tex = renderInvoiceLatex(
+      doc({
+        lines: [
+          {
+            description: 'A & B_%',
+            quantity: 1,
+            unitMillimes: 1000,
+            totalMillimes: 1000,
+          },
+        ],
+      }),
+      template,
+    );
     expect(tex).toContain('A \\& B\\_\\%');
   });
 
@@ -194,8 +231,7 @@ describe('the LaTeX template', () => {
   });
 });
 
-describe('the compile backend', () => {
-  it('defaults to the local engine', () => {
+describe('the compile backend', () => {  it('defaults to the local engine', () => {
     expect(latexBackendFromEnv({})).toBe('tectonic');
     expect(latexBackendFromEnv({ INVOICE_LATEX_BACKEND: 'TECTONIC' })).toBe('tectonic');
     expect(latexBackendFromEnv({ INVOICE_LATEX_BACKEND: 'nonsense' })).toBe('tectonic');
@@ -262,5 +298,25 @@ describe('the invoice routes and job', () => {
     expect(jobs).toMatch(/name: 'invoice_build'/);
     expect(jobs).toContain('issueInvoices(');
     expect(jobs).toContain('buildPendingInvoices(');
+  });
+});
+
+describe('the verification URL built for the QR', () => {
+  it('round-trips through the parser and verifies', async () => {
+    const { verificationUrlFor } = await import('@/lib/invoices/build');
+    const { parseSealParams, verifySeal } = await import('@/lib/invoices/verify');
+    const secret = 's'.repeat(64);
+
+    const url = new URL(verificationUrlFor(secret, doc(), 'https://zaino-ai.com'));
+    expect(url.pathname).toBe('/admin/invoices/verify');
+
+    const parsed = parseSealParams(Object.fromEntries(url.searchParams));
+    expect(parsed).not.toBeNull();
+    expect(parsed!.seal).toEqual({
+      number: 'ZA-2026-000001',
+      totalMillimes: 40_000,
+      issuedOn: '2026-12-12',
+    });
+    expect(verifySeal(secret, parsed!.seal, parsed!.signature)).toBe(true);
   });
 });

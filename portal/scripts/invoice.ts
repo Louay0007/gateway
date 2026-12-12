@@ -24,11 +24,14 @@ function logoPath(): string {
   return join(process.cwd(), 'public', 'logo', 'zaino-invoice-lockup.png');
 }
 
-function sample(seller: ReturnType<typeof sellerFromEnv>): InvoiceDocument {
-  const subtotal = 40_000;
-  const vat = 0;
+function sample(
+  seller: ReturnType<typeof sellerFromEnv>,
+  plan: 'pro' | 'max' = 'pro',
+): InvoiceDocument {
+  const max = plan === 'max';
+  const subtotal = max ? 70_000 : 40_000;
   return {
-    number: 'ZA-2026-000001',
+    number: max ? 'ZA-2026-000042' : 'ZA-2026-000001',
     issuedAt: '2026-12-12T09:00:00Z',
     currency: 'TND',
     seller,
@@ -38,7 +41,7 @@ function sample(seller: ReturnType<typeof sellerFromEnv>): InvoiceDocument {
     },
     lines: [
       {
-        description: 'Abonnement Zaino Pro',
+        description: max ? 'Abonnement Zaino Max' : 'Abonnement Zaino Pro',
         periodStart: '2026-12-01T00:00:00Z',
         periodEnd: '2027-01-01T00:00:00Z',
         quantity: 1,
@@ -48,13 +51,13 @@ function sample(seller: ReturnType<typeof sellerFromEnv>): InvoiceDocument {
     ],
     subtotalMillimes: subtotal,
     vatRateBps: 0,
-    vatMillimes: vat,
-    totalMillimes: subtotal + vat,
-    usdAmountCents: 1600,
+    vatMillimes: 0,
+    totalMillimes: subtotal,
+    usdAmountCents: max ? 2900 : 1600,
     fxRate: 3.1,
     payment: {
       method: 'virement D17',
-      reference: 'D17-2026-000123',
+      reference: max ? 'D17-2026-000456' : 'D17-2026-000123',
       status: 'paid',
       paidAt: '2026-12-10T14:32:00Z',
     },
@@ -67,7 +70,7 @@ async function main(): Promise<void> {
 
   if (mode === '--preview') {
     const out = args[1] ?? join(process.cwd(), 'tmp', 'invoice-preview.pdf');
-    const doc = sample(sellerFromEnv());
+    const doc = sample(sellerFromEnv(), args.includes('--max') ? 'max' : 'pro');
     const pdf = await compileInvoicePdf(doc, {
       template: loadTemplate(),
       logoPath: logoPath(),

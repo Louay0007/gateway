@@ -27,6 +27,10 @@
 \usepackage{array}
 \usepackage{microtype}
 \usepackage{fancyhdr}
+%% The authenticity code. `qrcode` is pgf-based (vector, prints sharp) and
+%% `fontawesome5` supplies the WhatsApp brand glyph next to the phone.
+\usepackage{qrcode}
+\usepackage{fontawesome5}
 
 \definecolor{ink}{gray}{0}
 \definecolor{mid}{gray}{0.45}
@@ -63,10 +67,10 @@
 \vspace{7mm}
 
 %% ── Parties ─────────────────────────────────────────────────────────
-\begin{tabularx}{\linewidth}{@{}X X@{}}
-  \lbl{Émetteur} & \lbl{Facturé à} \\[2.5mm]
-  {{SELLER}} & {{CUSTOMER}}
-\end{tabularx}
+%% The customer block was removed on request: the recipient's identity
+%% stays in the database and on the verification page, not on the paper.
+\lbl{Émetteur}\\[2.5mm]
+{{SELLER}}
 
 \vspace{10mm}
 
@@ -108,6 +112,11 @@
 \vfill
 
 %% ── Legal identity ─────────────────────────────────────────────────
+%% The QR sits on its own line, right-aligned: `\qrcode` cannot be measured
+%% inside a tabularx cell (it expands to a pgf picture and the trial pass
+%% breaks), and a verification code that fails to compile is worse than none.
+\noindent\hfill {{QR}}\par
+\vspace{2mm}
 \hair[0.3pt]
 \vspace{2.5mm}
 {\fontsize{7}{9}\selectfont\color{mid}

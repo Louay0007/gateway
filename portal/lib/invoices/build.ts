@@ -28,7 +28,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 
+import { tunisDateIso } from './format';
 import { renderInvoiceLatex } from './latex';
+import { invoiceVerifyBaseUrl, invoiceVerifySecret, sealOf, sealQuery, signSeal } from './verify';
 import type { InvoiceDocument } from './types';
 
 const run = promisify(execFile);
@@ -44,6 +46,18 @@ export function latexBackendFromEnv(env: Record<string, string | undefined> = pr
 
 export function latexHttpUrlFromEnv(env: Record<string, string | undefined> = process.env): string {
   return env.INVOICE_LATEX_HTTP_URL?.trim() || DEFAULT_LATEX_HTTP_URL;
+}
+
+/** The URL the QR encodes: the seal's fields plus its signature. */
+export function verificationUrlFor(
+  secret: string,
+  doc: InvoiceDocument,
+  baseUrl: string,
+): string {
+  const seal = sealOf(doc.number, doc.totalMillimes, tunisDateIso(doc.issuedAt));
+  const url = new URL('/admin/invoices/verify', baseUrl);
+  url.search = sealQuery(seal, signSeal(secret, seal)).toString();
+  return url.toString();
 }
 
 export interface CompileOptions {
@@ -102,7 +116,12 @@ export async function compileInvoicePdf(
   if (!options.template.includes('{{TOTAL}}')) {
     throw new Error('invoice template is empty or not the invoice template');
   }
-  const tex = renderInvoiceLatex(doc, options.template, 'logo.png');
+  const secret = invoiceVerifySecret();
+  const verificationUrl = secret ? verificationUrlFor(secret, doc, invoiceVerifyBaseUrl()) : null;
+  const tex = renderInvoiceLatex(doc, options.template, {
+    logoFilename: 'logo.png',
+    verificationUrl,
+  });
 
   const backend = options.backend ?? latexBackendFromEnv();
   if (backend === 'http') {

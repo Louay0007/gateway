@@ -36,6 +36,14 @@ export function formatDateFr(value: Date | string | null | undefined): string {
   return `${t.getUTCDate()} ${MONTHS_FR[t.getUTCMonth()]} ${t.getUTCFullYear()}`;
 }
 
+/** `2026-12-12T10:00:00Z` → `2026-12-12`, on the Tunis calendar day. */
+export function tunisDateIso(value: Date | string | null | undefined): string {
+  if (!value) return '';
+  const raw = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(raw.getTime())) return '';
+  return new Date(raw.getTime() + TUNIS_OFFSET_MS).toISOString().slice(0, 10);
+}
+
 /**
  * `1900` bps → `19 %`.
  *
