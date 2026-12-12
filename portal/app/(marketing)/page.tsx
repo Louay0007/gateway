@@ -8,6 +8,7 @@ import AnimatedBeamSection from '@/components/marketing/animated-beam-section';
 import DevicesSection from '@/components/marketing/devices-section';
 import ProductsSection from '@/components/marketing/products-section';
 import UptimeSection from '@/components/marketing/uptime-section';
+import TeamSection from '@/components/marketing/team-section';
 import PricingComponent from '@/components/ui/interactive-pricing-component';
 import FaqSection from '@/components/marketing/faq-section';
 import CTA from '@/components/shadcn-space/blocks/cta-01/cta';
@@ -131,6 +132,7 @@ export default function LandingPage() {
                 <DevicesSection />
                 <ProductsSection />
                 <UptimeSection />
+                <TeamSection />
                 <PricingComponent />
                 <FaqSection />
                 <CTA />
