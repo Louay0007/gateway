@@ -125,9 +125,7 @@ The secret is never returned here.
   "rotate_secret": false }
 ```
 
-All fields except `url` are optional. `events` defaults to all three. The
-response includes `"secret": "…"` **only when the secret was just created or
-rotated** (`secret_shown_once: true`). Store it then; it cannot be read again.
+All fields except `url` are optional. `events` defaults to all three. **`PUT` replaces the configuration**: omitting `events` on an existing endpoint resets it to all three, and omitting `active` re-enables it. The response includes `"secret": "…"` **only when the secret was just created or rotated** (`secret_shown_once: true`). Store it then; it cannot be read again.
 
 `rotate_secret: true` invalidates the previous secret immediately.
 
