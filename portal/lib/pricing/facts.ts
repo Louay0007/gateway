@@ -182,9 +182,13 @@ export const FEATURED_PLAN: PlanCode = "pro";
 /**
  * Per-alias list rates, dollars per million blended tokens.
  *
- * These are the RETAIL rates the shop window quotes, not the operator's
- * wholesale cost (0.20 DT per 1M — see PRICING-MODEL-2026-11.md). Do not
- * "fix" this table from a supplier invoice.
+ * These are the RETAIL rates the shop window quotes, never the operator's
+ * cost. The cost basis is UNPROVEN: no upstream invoice exists, and several
+ * mutually exclusive figures circulate (see
+ * `Zaino-Drive/02-FINANCE/02-COSTS/Cost-Basis.md` and
+ * `The-Contradictions.md` #2). Do not derive a margin from this table, and do
+ * not "fix" it from a supplier invoice either — the table is the published
+ * price, the invoice is a separate fact.
  */
 export const RATES: {
   alias: string;

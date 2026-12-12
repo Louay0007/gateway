@@ -16,7 +16,11 @@
  *   collected     — money that actually arrived (a D17 transfer verified).
  *   recognised    — subscriptions that are live right now (plan price).
  *   usage revenue — metered customer spend in the window.
- *   upstream cost — what those tokens cost the provider.
+ *   upstream cost — what the published list-rate table says those tokens
+ *                   cost. It is an ESTIMATE, not an invoice: the upstream
+ *                   publishes no per-token price, so `grossMarginPct` here
+ *                   is conditional until a real supplier invoice exists
+ *                   (Zaino-Drive/02-FINANCE/02-COSTS/Cost-Basis.md).
  *
  * They are NOT equal and never reconcile to equality in a given window:
  * D17 payment timing, trials that consume spend without revenue,

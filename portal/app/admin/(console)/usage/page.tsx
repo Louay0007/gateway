@@ -91,11 +91,11 @@ export default async function AdminUsagePage({
 
       <dl className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <AdminStat label="Revenue (listed)" value={usd(totalRevenue)} hint={`Top ${rows.length} accounts by revenue`} />
-        <AdminStat label="Upstream cost" value={usd(totalUpstream)} hint="What those tokens cost" />
+        <AdminStat label="Upstream cost" value={usd(totalUpstream)} hint="At published list rates, not invoiced" />
         <AdminStat
           label="Margin"
           value={marginPct === null ? null : `${marginPct.toFixed(1)}%`}
-          hint={marginPct === null ? "No metered revenue in the window" : usd(totalRevenue - totalUpstream)}
+          hint={marginPct === null ? "No metered revenue in the window" : `${usd(totalRevenue - totalUpstream)} at list rates`}
           tone={marginPct === null ? "neutral" : marginPct > 0 ? "positive" : "danger"}
         />
         <AdminStat label="Prompts" value={compact(totalPrompts)} hint={`Last ${windowDays} days · quota`} />
