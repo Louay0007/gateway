@@ -25,21 +25,14 @@ import {
   CONTEXT_WINDOW,
   MAX_OUTPUT_TOKENS,
   PUBLIC_BASE_URL,
+  PUBLIC_ORIGIN,
+  CLAUDE_ENV,
+  CLAUDE_SETTINGS,
   EMBED_TIERS,
   EMBED_DIMENSIONS,
 } from '@/components/docs/docs-data';
 
 const REPO_ROOT = new URL('../../', import.meta.url);
-// Pool totals (0039) plus the later trial adjustments (0047, 0049). The trial
-// grant has been widened twice, so a mirror that stops at 0039 — or at 0047 —
-// would lock the docs to a number the database no longer holds.
-const sql = [
-  '0039_pool_totals.sql',
-  '0047_partner_trial_code.sql',
-  '0049_partner_trial_widen.sql',
-]
-  .map((file) => readFileSync(new URL(`portal/db/migrations/${file}`, REPO_ROOT), 'utf8'))
-  .join('\n');
 
 describe('docs alias catalog', () => {
   it('lists exactly the four aliases the gateway serves', () => {
@@ -144,40 +137,42 @@ describe('docs allowances match migration 0061', () => {
     expect(ent?.promptsLabel).toBe('Custom');
   });
 
-  it('the trial publishes unlimited tokens, matching the plan row', () => {
-    // Unlimited is the EMPTY map, not a big number: 0049 sets the trial plan's
-    // token_limits to '{}' and tokenPoolFromLimits() reads that as no wall.
-    // Asserting on a magic large number here would let the docs drift from
-    // whatever the migration actually wrote.
+  it('the trial publishes the prompt allowance migration 0061 writes', () => {
+    // 0049 (unlimited + a daily cap) is SUPERSEDED. 0061 gave the trial a
+    // 50-prompt ceiling shared by chat and API, a 30M `smart` token wall behind
+    // it, and dropped max_keys to 5; 0062 removes `daily_token_cap` entirely.
+    // The old assertions here pinned 0049 — so the guard that exists to catch
+    // docs drift was itself frozen in history. Read the live migration.
     const trial = readFileSync(
-      new URL('portal/db/migrations/0049_partner_trial_widen.sql', REPO_ROOT),
+      new URL('portal/db/migrations/0061_prompt_plan_ladder.sql', REPO_ROOT),
       'utf8',
     );
-    expect(trial).toMatch(/UPDATE plans SET[\s\S]*?token_limits\s*=\s*'\{\}'::jsonb/);
-    // Scoped to 0049, not the concatenation: 0047 still contains the 4M map as
-    // history, and a migration file is forward-only — rewriting it would not
-    // change any database that already ran it.
-    expect(trial).not.toContain('"fast": 4000000');
-    expect(TRIAL.tokens).toBeNull();
-    expect(TRIAL.tokensLabel).toBe('Unlimited');
+    // Scoped to the trial's UPDATE block, not the whole file: 0061 also writes
+    // the priced plans, and their `{"all": N}` rows must not satisfy this.
+    const block = /UPDATE plans SET[\s\S]*?WHERE code = 'trial'/.exec(trial);
+    expect(block, 'trial UPDATE block missing from 0061').toBeTruthy();
+    const body = block![0];
+    expect(body).toContain(`'{"all": 50}'::jsonb`);
+    expect(body).toContain(`'{"smart": 30000000}'::jsonb`);
+    expect(body).toMatch(/max_keys\s+= 5/);
+    expect(body).toMatch(/trial_days\s+= 3/);
+
+    expect(TRIAL.prompts).toBe(50);
+    expect(TRIAL.tokens).toBe(30_000_000);
     expect(TRIAL.days).toBe(3);
-    expect(TRIAL.maxKeys).toBe(15);
-    expect(TRIAL.models).toEqual(['smart', 'frontier', 'fable']);
+    expect(TRIAL.maxKeys).toBe(5);
+    expect(TRIAL.models).toEqual(['smart', 'frontier', 'fable', 'embed', 'embed-query']);
   });
 
-  it('the trial has a daily cap, because with no pool it is the only brake', () => {
-    const trial = readFileSync(
-      new URL('portal/db/migrations/0049_partner_trial_widen.sql', REPO_ROOT),
-      'utf8',
-    );
-    expect(trial).toContain('daily_token_cap = 15000000');
-    expect(TRIAL.dailyTokenCap).toBe(15_000_000);
-  });
-
-  it('the note explains that one message is one prompt', () => {
-    // The product claim, in the docs. A reader must not have to infer it.
+  it('the note meters the API, and does not claim chat pauses', () => {
+    // 0066: paid chat is unlimited, so the prompt wall stops the API only. The
+    // note used to say "every model on that plan pauses", which contradicted
+    // faq.ts on the same site. Assert the API-only framing so it cannot regress.
     expect(POOL_NOTE.toLowerCase()).toContain('one message');
     expect(POOL_NOTE.toLowerCase()).toContain('prompt');
+    expect(POOL_NOTE.toLowerCase()).toContain('api');
+    expect(POOL_NOTE.toLowerCase()).toContain('chat');
+    expect(POOL_NOTE.toLowerCase()).not.toContain('every model on that plan pauses');
   });
 });
 
@@ -190,6 +185,19 @@ describe('docs technical constants', () => {
 
   it('the documented base URL is the production edge', () => {
     expect(PUBLIC_BASE_URL).toBe('https://api.zaino-ai.com/v1');
+  });
+
+  it('the Anthropic origin has no /v1 suffix', () => {
+    // The SDK appends /v1/messages, so a /v1 base URL becomes /v1/v1/messages
+    // and 404s. This is the value every Claude Code snippet must use.
+    expect(PUBLIC_ORIGIN).toBe('https://api.zaino-ai.com');
+  });
+
+  it('the Claude Code snippets point at the origin, never the /v1 base', () => {
+    expect(CLAUDE_ENV).toContain(`ANTHROPIC_BASE_URL="${PUBLIC_ORIGIN}"`);
+    expect(CLAUDE_ENV).not.toContain(`ANTHROPIC_BASE_URL="${PUBLIC_BASE_URL}"`);
+    expect(CLAUDE_SETTINGS).toContain(`"ANTHROPIC_BASE_URL": "${PUBLIC_ORIGIN}"`);
+    expect(CLAUDE_SETTINGS).not.toContain(`"ANTHROPIC_BASE_URL": "${PUBLIC_BASE_URL}"`);
   });
 });
 

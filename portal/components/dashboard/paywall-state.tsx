@@ -33,16 +33,12 @@ const PLAN_FEATURES: Record<string, string[]> = {
   pro: [
     'billing.feat_pool_tokens',
     'billing.feat_keys',
-    'billing.feat_rpm',
-    'billing.feat_tpm',
     'billing.feat_support',
   ],
   // Zaino Max: Pro plus Fable and double the prompts.
   max: [
     'billing.feat_pool_tokens',
     'billing.feat_keys',
-    'billing.feat_rpm',
-    'billing.feat_tpm',
     'billing.feat_support',
   ],
   // Enterprise is quoted, not listed. It carries no per-account limits on
@@ -68,14 +64,10 @@ const DEFAULT_FEATURE_VALUES: Record<string, Record<string, string>> = {
   pro: {
     'billing.feat_pool_tokens': '500 prompts',
     'billing.feat_keys': '5',
-    'billing.feat_rpm': '300',
-    'billing.feat_tpm': '500,000',
   },
   max: {
     'billing.feat_pool_tokens': '1,000 prompts',
     'billing.feat_keys': '10',
-    'billing.feat_rpm': '600',
-    'billing.feat_tpm': '4,000,000',
   },
   enterprise: {},
 };
@@ -100,6 +92,9 @@ function planFeatureValues(plan: PlanSummary): Record<string, string> {
     0,
   );
   if (pool > 0) values['billing.feat_pool_tokens'] = compact(pool);
+  // The prompt allowance is what a plan is actually sold by (0061) and the
+  // only number that withdraws access — lead with it, not the token pool.
+  if (plan.promptLimit) values['billing.feat_pool_tokens'] = `${plan.promptLimit.toLocaleString()} prompts`;
   return values;
 }
 

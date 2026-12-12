@@ -183,25 +183,17 @@ const entries: ChangelogEntry[] = [
   {
     version: 'v1.1.5',
     date: 'Oct 22, 2026',
-    title: 'Standalone Desktop Beta — macOS, Windows & Linux',
+    title: 'Desktop client — in development',
     description:
-      'The Zaino AI Agent ships as its own standalone desktop client for the first time: native installers for macOS (Apple Silicon + Intel), Windows (x64 + ARM64) and Linux (AppImage, .deb, .rpm on x86_64 + ARM64), with in-app auto-updates from our official GitHub releases. Download it directly from our server on the download page — no account needed.',
+      'A standalone Zaino AI Agent (macOS, Windows and Linux) is in development, built from its own repository (Louay0007/zaino-desktop). It is not downloadable yet: there are no installers on this server and no desktop release to fetch. The CLI and the VS Code extension are the shipped clients today.',
     details: [
       {
-        heading: 'Standalone client, own releases',
-        body: 'The desktop app is now built and published from its own repository (Louay0007/zaino-desktop) instead of riding upstream builds. Every installer bundles its matching sidecar CLI, so the engine and the window always agree. Installers are mirrored on our server under /downloads/v1.1.5 and stay available even if GitHub is slow.',
+        heading: 'Not downloadable yet — corrected',
+        body: 'This entry previously promised macOS .dmg, Windows .exe and Linux .deb/.rpm/AppImage artefacts mirrored under /downloads/v1.1.5, with in-app auto-updates. None of those files exist on the server (every URL 404s), so the promise is withdrawn until they ship. The download page lists only what is actually served.',
       },
       {
-        heading: 'Every platform, both architectures',
-        body: 'macOS ships Apple Silicon and Intel DMGs. Windows ships x64 and ARM64 installers with WebView2 embedded. Linux ships AppImage, .deb and .rpm for x86_64 and ARM64. System requirements on the download page now list both architectures per OS.',
-      },
-      {
-        heading: 'In-app auto-updates',
-        body: 'The Beta checks our GitHub release feed in the background and installs updates in place. You see the release notes the first time you open a new version — nothing to reinstall, ever.',
-      },
-      {
-        heading: 'Sign in with Zaino',
-        body: 'First launch opens your browser to approve the device — no key to copy. The key it receives lives in your OS keychain, never on disk. Only the models your plan allows appear in the picker: Fast and Smart on Starter, plus Frontier on Pro.',
+        heading: 'What to use today',
+        body: 'The CLI (`npm install -g zaino-ai`, v4.0.1) and the VS Code extension (zaino-1.0.1.vsix) run the same agent core against the same Zaino plan. When the desktop build is published, this entry will be replaced with the real artefact list and the download page updated in the same commit.',
       },
     ],
   },
@@ -237,9 +229,9 @@ const entries: ChangelogEntry[] = [
   {
     version: 'v1.0.1',
     date: 'Oct 17, 2026',
-    title: 'Official Launch — Codex & Claude Code Integrations, Desktop App',
+    title: 'Official Launch — Codex & Claude Code Integrations',
     description:
-      'Zaino AI v1.0.1 marks our official public launch. Connect your existing AI coding workflows through native integrations with OpenAI Codex and Anthropic Claude Code, and manage everything from our new cross-platform desktop application.',
+      'Zaino AI v1.0.1 marks our official public launch. Connect your existing AI coding workflows through native integrations with OpenAI Codex and Anthropic Claude Code.',
     details: [
       {
         heading: 'Codex Integration',
@@ -251,7 +243,7 @@ const entries: ChangelogEntry[] = [
       },
       {
         heading: 'Desktop Application',
-        body: 'Our new cross-platform desktop app gives you a unified view of all your integrations, real-time usage analytics, API key management, and billing controls — all from a single window. Built with Electron for macOS, Windows, and Linux with native system tray integration and auto-updates.',
+        body: 'A cross-platform desktop app (macOS, Windows and Linux) was on the launch roadmap. It has not shipped: there are no installers to download, so the CLI and the VS Code extension are the clients available today. See the v1.1.5 entry for the current status.',
       },
       {
         heading: 'Unified Dashboard',

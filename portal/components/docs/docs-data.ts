@@ -21,6 +21,22 @@
  */
 export const PUBLIC_BASE_URL = "https://api.zaino-ai.com/v1";
 
+/**
+ * The ORIGIN the Anthropic wire format lives on — no `/v1`.
+ *
+ * THE BUG THIS EXISTS TO KILL. The Anthropic SDK appends `/v1/messages` to
+ * whatever `ANTHROPIC_BASE_URL` holds. Pointing it at `PUBLIC_BASE_URL`
+ * therefore requests `/v1/v1/messages`, which the edge answers 404 — measured,
+ * and it reads like a broken key. `/docs` shipped exactly that snippet as its
+ * Claude Code instructions, i.e. the primary developer-acquisition copy failed
+ * for every user who pasted it. Anything that configures a client reading this
+ * variable must use the origin.
+ *
+ * `connect-snippets.test.ts` and `docs-truth.test.ts` assert both halves: the
+ * Claude Code block must name this value, and must NOT name the /v1 form.
+ */
+export const PUBLIC_ORIGIN = PUBLIC_BASE_URL.replace(/\/v1\/?$/, "");
+
 export const CONTEXT_WINDOW = 1048576;
 export const MAX_OUTPUT_TOKENS = 65536;
 
@@ -79,22 +95,41 @@ export const POOL_PLANS: {
 ];
 
 /**
- * Trial is code-gated, 3 days, and uncapped — see 0049_partner_trial_widen.sql.
- * `tokens: null` is the unlimited case, matching the empty `token_limits` map
- * on the plan row. The daily cap still bounds any single day.
+ * Trial — mirrored from migration 0061, the row that superseded 0049.
+ *
+ * WHAT CHANGED. 0049 gave the trial an EMPTY token map (unlimited) and leaned
+ * on `daily_token_cap` as the only brake. 0061 replaced both: the trial is now
+ * bounded by PROMPTS like every other tier (50, shared between chat and API
+ * because it is an evaluation, not a free month), a real 30M `smart` token
+ * ceiling sits behind that, and 0062 drops the daily-cap column entirely.
+ *
+ * Nothing renders this today. It was a landmine — the constant and its test
+ * still described 0049, so the first author to reach for `TRIAL` would publish
+ * a trial the database no longer grants. Kept (rather than deleted) and
+ * re-pointed at 0061 so the next reader has the live shape in front of them,
+ * with `docs-truth.test.ts` reading the same migration.
  */
 export const TRIAL = {
   days: 3,
-  tokens: null,
-  tokensLabel: "Unlimited",
-  models: ["smart", "frontier", "fable"],
-  maxKeys: 15,
-  dailyTokenCap: 15_000_000,
+  /** Shared chat + API prompts. 0061 writes `prompt_limits = {"all": 50}`. */
+  prompts: 50,
+  /** The token ceiling behind the prompt wall — `{"smart": 30000000}`. */
+  tokens: 30_000_000,
+  models: ["smart", "frontier", "fable", "embed", "embed-query"],
+  maxKeys: 5,
 };
 
-/** What the ceiling looks like, stated once so every section can reuse it. */
+/** What the ceiling looks like, stated once so every section can reuse it.
+ *
+ * THE SECOND SENTENCE USED TO SAY the whole plan pauses when prompts run out,
+ * which stopped being true at 0066: the prompt wall empties the API model list
+ * only, and chat is unlimited on every paid plan (`allowed-models.ts`, and
+ * `lib/content/faq.ts` states the same thing). Two live pages answering one
+ * question differently is exactly the contradiction this sentence creates, so
+ * it now names the API as the thing that stops. The free tier's daily chat cap
+ * is the one pause left, and the FAQ covers it. */
 export const POOL_NOTE =
-  "One prompt is one message you send, whatever client sends it: a tool call, a retried request and a replayed history all count zero. Spend your prompts on any model your plan includes, in any proportion. When they run out, every model on that plan pauses until the next period.";
+  "One prompt is one message you send, whatever client sends it: a tool call, a retried request and a replayed history all count zero. Spend your prompts on any model your plan includes, in any proportion. They meter the API only — when they run out, the API pauses until the next period, while chat stays unlimited on a paid plan.";
 
 /**
  * The inference aliases — `/v1/embeddings` and `/v1/rerank`.
@@ -279,11 +314,18 @@ const resp = await client.chat.completions.create({
 console.log(resp.choices[0]?.message?.content);`;
 }
 
+/**
+ * The Anthropic SDK snippet. `base` arrives as `PUBLIC_BASE_URL` (with `/v1`)
+ * from the shared quickstart toggle, but the SDK appends `/v1/messages` to it —
+ * so this strips the suffix, exactly as `docs-migration.tsx` and the README do.
+ * Without it the snippet requests `/v1/v1/messages` and 404s.
+ */
 export function anthropicSnippet(base: string, model: string): string {
+  const origin = base.replace(/\/v1\/?$/, "");
   return `import Anthropic from "@anthropic-ai/sdk";
 
 const client = new Anthropic({
-  baseURL: "${base}",
+  baseURL: "${origin}",
   apiKey: process.env.ZAINO_API_KEY, // zn-…
 });
 
@@ -339,7 +381,13 @@ export const CODEX_RUN = `export ZAINO_API_KEY='zn-…'
 # global default, which the gateway correctly rejects with 403.
 codex -c model_provider=zaino -c model=fast`;
 
-export const CLAUDE_ENV = `export ANTHROPIC_BASE_URL="${PUBLIC_BASE_URL}"
+/**
+ * Claude Code — the Anthropic-format wiring. `ANTHROPIC_BASE_URL` takes the
+ * ORIGIN, not `PUBLIC_BASE_URL`: the SDK appends `/v1/messages`, so the /v1
+ * form lands on `/v1/v1/messages` and 404s (measured). This is the single most
+ * copy-pasted block on the page, so it is the one the tests pin hardest.
+ */
+export const CLAUDE_ENV = `export ANTHROPIC_BASE_URL="${PUBLIC_ORIGIN}"
 export ANTHROPIC_AUTH_TOKEN="zn-…"
 
 # Pick the tier Claude Code should drive (any plan: fast | smart | frontier).
@@ -350,7 +398,7 @@ export const CLAUDE_SETTINGS = `{
   // Credentials come from the environment (ANTHROPIC_AUTH_TOKEN),
   // never from this file.
   "env": {
-    "ANTHROPIC_BASE_URL": "${PUBLIC_BASE_URL}",
+    "ANTHROPIC_BASE_URL": "${PUBLIC_ORIGIN}",
     "ANTHROPIC_MODEL": "fast"
   }
 }`;

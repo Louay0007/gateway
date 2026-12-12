@@ -383,11 +383,17 @@ function PlanDialog({
           </label>
 
           <label className="grid gap-1.5 text-sm">
-            <span className="font-medium">RPM (blank = unlimited)</span>
+            {/* CATALOG METADATA, NOT A LIMITER. `entitlements/sync.ts` pushes
+                rpm/tpm/concurrency as null on every sync on purpose: the model
+                allowlist is the only request-blocking control. So a value typed
+                here is recorded and can be quoted, but nothing enforces it —
+                and a customer who read it as a promise would be right to. The
+                label says so, because the field looked enforceable. */}
+            <span className="font-medium">RPM (recorded, not enforced)</span>
             <input type="number" value={rpm} onChange={(e) => setRpm(e.target.value)} className={FIELD} />
           </label>
           <label className="grid gap-1.5 text-sm">
-            <span className="font-medium">TPM (blank = unlimited)</span>
+            <span className="font-medium">TPM (recorded, not enforced)</span>
             <input type="number" value={tpm} onChange={(e) => setTpm(e.target.value)} className={FIELD} />
           </label>
 

@@ -19,10 +19,12 @@ wire formats. Behind that key, four model aliases resolve to upstream
 deployments; the customer never sees an upstream model name, so the engine
 under an alias can be swapped without breaking a single integration.
 
-The gateway enforces one thing: a **shared monthly token pool** per plan,
-measured in weighted units over the subscription period. There are no
-per-minute rate limits, no concurrency ceilings and no dollar caps standing
-between a paying customer and inference.
+The gateway enforces one thing: a **shared monthly prompt allowance** per plan
+(0061), plus the plan's model allowlist. There are no per-minute rate limits and
+no dollar caps standing between a paying customer and inference. The one
+concurrency ceiling is on the local retrieval routes — `embed`, `embed-query`
+and `rerank` admit two requests at a time per key, because the embedding CPU is
+here rather than upstream (`docs/ROUTING.md`).
 
 ## Architecture
 

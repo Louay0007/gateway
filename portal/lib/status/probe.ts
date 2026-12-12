@@ -7,20 +7,39 @@
  * container healthcheck works under, and it is why this module probes
  * rather than reporting what each service knows about itself.
  *
- * WHY PROBE INSTEAD OF READ PROMETHEUS. The plan called for Prometheus,
- * and `docker-compose.monitoring.yml` exists — but it is not running, and a
- * status page that depends on a stack nobody started is a status page that
- * always says "unknown". Probing the two real endpoints costs milliseconds
- * and is true today. Prometheus history is the follow-up, not the blocker.
+ * WHAT THIS USED TO GET WRONG. The "API gateway" and "Credential edge" rows
+ * were the SAME fetch to `LITELLM_BASE/health/readiness` (two `sample()`
+ * calls, one URL), and the "Portal" row was a `SELECT 1` rather than a portal
+ * request. So one measurement was displayed twice, one label named a thing it
+ * never touched, and no probe ever left the box — which makes the page unable
+ * to answer the only question a status page exists for: can a visitor reach
+ * us from where they are?
  *
- * LATENCY IS THE HONEST SIGNAL. Up/down alone hides a degraded gateway; the
- * median round trip is what tells a developer the difference.
+ * WHAT IT DOES NOW. Three DISTINCT probes, two of them over the public path:
+ *
+ *   api     GET https://$API_DOMAIN/v1/models  — anonymous request. A 401 is
+ *           the healthy answer: it proves Caddy, the credential edge and
+ *           LiteLLM all answered. Any HTTP status counts; only a network
+ *           failure or a timeout is "down".
+ *   edge    the same host with a deliberately malformed `zn-` key. The edge
+ *           rejects it with an `auth_edge_error` body; if the auth-edge were
+ *           not in the path, LiteLLM would answer with its own error shape.
+ *           So this distinguishes the credential boundary from the gateway
+ *           behind it, which the old page never did.
+ *   portal  GET https://$PORTAL_DOMAIN/api/health — a real portal request,
+ *           not a database ping.
+ *   database SELECT 1 — kept, and labelled as an internal dependency rather
+ *           than pretending to be the portal.
+ *
+ * CACHED, because the page is `force-dynamic` and eight rounds x 120 ms of
+ * probes is ~1 s of server work per request (one measured 1.3 s outlier was
+ * exactly that). Thirty seconds is long enough to make a reload cheap and
+ * short enough that a visitor who reloads after an incident sees it clear.
  */
 
 import { sql } from 'drizzle-orm';
 
 import { db } from '@/db';
-import { LITELLM_BASE } from '@/lib/litellm/endpoint';
 
 export type ComponentState = 'operational' | 'degraded' | 'down' | 'unknown';
 
@@ -37,6 +56,26 @@ export interface ComponentStatus {
 
 const ROUNDS = 8;
 const SPACING_MS = 120;
+const CACHE_MS = 30_000;
+
+/**
+ * Public origins, from the same variables the rest of the portal reads.
+ *
+ * `AGENT_API_ORIGIN` is the API host compose derives from `API_DOMAIN`;
+ * `APP_URL` is the portal origin. The literals are the production defaults so
+ * a dev checkout without either variable still probes something real instead
+ * of failing at import time.
+ */
+const API_ORIGIN = (
+  process.env.AGENT_API_ORIGIN ??
+  (process.env.API_DOMAIN ? `https://${process.env.API_DOMAIN}` : 'https://api.zaino-ai.com')
+).replace(/\/+$/, '');
+
+const PORTAL_ORIGIN = (
+  process.env.APP_URL ??
+  process.env.NEXT_PUBLIC_APP_URL ??
+  'https://zaino-ai.com'
+).replace(/\/+$/, '');
 
 async function timed(fn: () => Promise<unknown>): Promise<{ ok: boolean; ms: number }> {
   const start = Date.now();
@@ -78,29 +117,48 @@ function stateOf(history: ComponentStatus['history'], medianMs: number | null): 
   return 'operational';
 }
 
-export async function probeAll(): Promise<ComponentStatus[]> {
-  const [edge, gateway, database] = await Promise.all([
-    // The public edge answers a request for an unknown model with 401 —
-    // that is a healthy edge doing its job, so any HTTP answer counts.
-    sample(() =>
-      fetch(`${LITELLM_BASE}/health/readiness`, {
+/** Any HTTP answer means the whole path is up; only a transport failure is not. */
+async function publicReach(url: string, init?: RequestInit): Promise<void> {
+  await fetch(url, {
+    cache: 'no-store',
+    redirect: 'manual',
+    signal: AbortSignal.timeout(4_000),
+    ...init,
+  });
+}
+
+async function probeAllUncached(): Promise<ComponentStatus[]> {
+  const [gateway, edge, portal, database] = await Promise.all([
+    // The public API host, anonymous. A 401 is a healthy gateway answering.
+    sample(() => publicReach(`${API_ORIGIN}/v1/models`)),
+
+    // The credential boundary, proven rather than assumed: a `zn-` key with a
+    // body shorter than MIN_BODY is refused BY THE EDGE with `auth_edge_error`.
+    // Any other shape means the request bypassed the edge.
+    sample(async () => {
+      const res = await fetch(`${API_ORIGIN}/v1/models`, {
         cache: 'no-store',
+        redirect: 'manual',
         signal: AbortSignal.timeout(4_000),
-      }).then((r) => {
-        if (!r.ok) throw new Error(String(r.status));
-      }),
-    ),
-    // The gateway is probed through its own readiness route, which is the
-    // cheap unauthenticated "proxy is initialised" signal (see
-    // app/api/health/route.ts for why not /health).
-    sample(() =>
-      fetch(`${LITELLM_BASE}/health/readiness`, {
+        headers: { authorization: 'Bearer zn-short' },
+      });
+      if (res.status !== 401) throw new Error(`edge ${res.status}`);
+      const body = (await res.json().catch(() => null)) as
+        | { error?: { type?: string } }
+        | null;
+      if (body?.error?.type !== 'auth_edge_error') throw new Error('edge bypassed');
+    }),
+
+    // The portal's own liveness route — a real request, not a DB ping.
+    sample(async () => {
+      const res = await fetch(`${PORTAL_ORIGIN}/api/health`, {
         cache: 'no-store',
-        signal: AbortSignal.timeout(4_000),
-      }).then((r) => {
-        if (!r.ok) throw new Error(String(r.status));
-      }),
-    ),
+        redirect: 'manual',
+        signal: AbortSignal.timeout(5_000),
+      });
+      if (!res.ok) throw new Error(String(res.status));
+    }),
+
     sample(() => db.execute(sql`SELECT 1`)),
   ]);
 
@@ -114,14 +172,6 @@ export async function probeAll(): Promise<ComponentStatus[]> {
       history: gateway.history,
     },
     {
-      id: 'portal',
-      name: 'Portal',
-      what: 'zaino-ai.com — dashboard, checkout and docs',
-      state: stateOf(database.history, database.medianMs),
-      latencyMs: database.medianMs,
-      history: database.history,
-    },
-    {
       id: 'edge',
       name: 'Credential edge',
       what: 'zn- key normalisation on the request path',
@@ -129,7 +179,49 @@ export async function probeAll(): Promise<ComponentStatus[]> {
       latencyMs: edge.medianMs,
       history: edge.history,
     },
+    {
+      id: 'portal',
+      name: 'Portal',
+      what: 'zaino-ai.com — dashboard, checkout and docs',
+      state: stateOf(portal.history, portal.medianMs),
+      latencyMs: portal.medianMs,
+      history: portal.history,
+    },
+    {
+      id: 'database',
+      name: 'Ledger database',
+      what: 'Internal — plans, keys and the usage ledger',
+      state: stateOf(database.history, database.medianMs),
+      latencyMs: database.medianMs,
+      history: database.history,
+    },
   ];
+}
+
+/**
+ * Last result and when it was taken. Module scope, so every request on this
+ * process shares one measurement for its TTL instead of re-probing.
+ */
+let cached: { at: number; components: ComponentStatus[] } | null = null;
+let inFlight: Promise<ComponentStatus[]> | null = null;
+
+export async function probeAll(): Promise<ComponentStatus[]> {
+  const now = Date.now();
+  if (cached && now - cached.at < CACHE_MS) return cached.components;
+  // One probe at a time: a burst of reloads must not multiply the work the
+  // status page does to the services it is measuring.
+  if (inFlight) return inFlight;
+
+  inFlight = probeAllUncached()
+    .then((components) => {
+      cached = { at: Date.now(), components };
+      return components;
+    })
+    .finally(() => {
+      inFlight = null;
+    });
+
+  return inFlight;
 }
 
 /** One line for the page header: the worst state across components. */

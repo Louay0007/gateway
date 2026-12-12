@@ -23,8 +23,8 @@ export function KeysLimitsSection({ dashboard = false }: { dashboard?: boolean }
           Keys are Bearer credentials with a{" "}
           <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[13px]">zn-</code>{" "}
           prefix, shown once at creation. The gateway rewrites the prefix at the
-          edge and enforces budgets, rate limits, and plan tiers on every
-          request.
+          edge and enforces the plan's model allowlist and prompt allowance on
+          every request — there are no per-minute rate limits to hit.
         </>
       }
     >
@@ -57,8 +57,13 @@ export function KeysLimitsSection({ dashboard = false }: { dashboard?: boolean }
             <tbody>
               {[
                 ["401", "Missing, revoked, or wrong-door key"],
-                ["403", "Tier outside your plan"],
-                ["429", "Budget, RPM, or TPM ceiling hit"],
+                ["403", "Tier outside your plan, or the prompt allowance spent"],
+                // NOT "Budget, RPM, or TPM ceiling hit". Entitlement sync
+                // pushes rpm/tpm/concurrency as null on purpose (the model
+                // allowlist is the only request-blocking control), so a 429
+                // here is the per-key inference concurrency cap or a LiteLLM
+                // budget — never a per-minute rate that no limiter enforces.
+                ["429", "Too many concurrent inference requests, or a budget cap"],
                 ["402", "No live subscription (dashboard)"],
               ].map(([code, meaning]) => (
                 <tr key={code} className="">

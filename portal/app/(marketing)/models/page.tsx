@@ -98,10 +98,19 @@ export default async function ModelsPage() {
             </div>
 
             <p className="mt-6 max-w-[62ch] text-xs leading-relaxed text-muted-foreground">
-              Rates are per 1M blended tokens and are the list rates. Your
-              plan&apos;s multiplier applies on top. Volume is measured over the
-              last seven days across every customer — the same ledger the
-              dashboard reads.
+              {/* The rate provenance, stated instead of hidden. `prices/models.yaml`
+                  calls these Claude-equivalent list rates and marks them
+                  placeholders until a real upstream invoice exists; the vendor
+                  publishes no per-token price. Printing them as "the list
+                  rates" told a developer they were the vendor's own numbers —
+                  they are not: Haiku-class list is ~10× lower. Say what they
+                  are so a comparison against the vendor's page is fair. */}
+              Rates are per 1M tokens, in USD, and are Zaino&apos;s published
+              retail rates — not the upstream vendor&apos;s list prices, which
+              differ and are not what you are billed. Your plan&apos;s allowance
+              is what meters a request; tokens are reported for cost only.
+              Volume is measured over the last seven days across every customer
+              — the same ledger the dashboard reads.
             </p>
           </div>
         </section>

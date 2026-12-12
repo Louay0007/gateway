@@ -832,10 +832,19 @@ function PlanComparisonTable({
       );
       return total > 0 ? `${compact(total)} / period` : "—";
     }, hideIfAllEmpty: true },
-    { key: "rpm", label: "Calls / minute (rate limit)", getValue: (p: typeof plans[0]) => (p.rpmLimit ?? 0).toLocaleString() },
-    { key: "tpm", label: "Tokens / minute", getValue: (p: typeof plans[0]) => compact(p.tpmLimit ?? 0) },
+    { key: "prompts", label: "API prompts / period", getValue: (p: typeof plans[0]) =>
+      p.promptLimit ? p.promptLimit.toLocaleString() : "Negotiated"
+    },
+    // RPM/TPM were rendered from `p.rpmLimit ?? 0`, i.e. a plan whose row is
+    // null (every synced plan — `entitlements/sync.ts` pushes null on purpose
+    // because the model allowlist is the only request-blocking control) showed
+    // "0 calls/minute", which reads as "you cannot call the API at all". They
+    // are catalog metadata, never an enforced limit, so only show a row when a
+    // value actually exists — otherwise omit it rather than print a lie.
+    { key: "rpm", label: "Calls / minute (rate limit)", getValue: (p: typeof plans[0]) => p.rpmLimit ? p.rpmLimit.toLocaleString() : "", hideIfAllEmpty: true },
+    { key: "tpm", label: "Tokens / minute", getValue: (p: typeof plans[0]) => p.tpmLimit ? compact(p.tpmLimit) : "", hideIfAllEmpty: true },
     { key: "keys", label: "API keys", getValue: (p: typeof plans[0]) => p.maxKeys.toString() },
-    { key: "concurrency", label: "Max concurrency", getValue: (p: typeof plans[0]) => p.maxConcurrentRequests?.toString() ?? "—" },
+    { key: "concurrency", label: "Max concurrency", getValue: (p: typeof plans[0]) => p.maxConcurrentRequests?.toString() ?? "", hideIfAllEmpty: true },
   ];
 
   return (

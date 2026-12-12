@@ -24,8 +24,12 @@ export const CLI_FACTS = {
   install: 'npm install -g zaino-ai',
   /** Pinned so a reader can try it without installing anything globally. */
   oneOff: 'npx zaino-ai@4.0.1 --version',
+  /** Minimum Node for the launcher; the agent binary embeds Bun itself. */
+  node: '22',
   signIn: 'zaino auth',
   smoke: 'zaino "reply with the single word: ready"',
+  /** The non-interactive credential. Read by the shipped CLI (`-P zaino`). */
+  ciExport: 'export ZAINO_API_KEY=zn-...',
   configDir: '~/.zaino',
   dataDir: '~/.zaino/data',
   worktreeDir: '~/.zaino/worktrees/',

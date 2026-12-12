@@ -9,20 +9,22 @@ import { cn } from "@/lib/utils";
 export const metadata: Metadata = {
   title: "Status",
   description:
-    "Live reachability and round-trip latency for the Zaino API gateway, portal and credential edge.",
+    "Live reachability and round-trip latency for the Zaino API gateway, credential edge, portal and ledger database.",
   alternates: { canonical: "/status" },
 };
 
 /**
- * /status — checked on every request, not a snapshot.
+ * /status — probed over the public path and cached for 30 s.
  *
  * Competitors host a status page off-site with 90-day history. That is the
  * right end state and it needs Prometheus running (see
  * `docker-compose.monitoring.yml`). This page is the honest first step: it
- * probes the real endpoints each time you load it and says so, rather than
- * displaying a green dot somebody last updated by hand.
+ * probes the real public endpoints and says so, rather than displaying a green
+ * dot somebody last updated by hand.
  *
- * `force-dynamic` is load-bearing — a prerendered status page is a lie.
+ * `force-dynamic` is load-bearing — a prerendered status page is a lie. The
+ * probe itself is cached for 30 s inside `probe.ts` so a reload does not spend
+ * a second re-measuring.
  */
 export const dynamic = "force-dynamic";
 
@@ -69,8 +71,9 @@ export default async function StatusPage() {
               {state === "operational" ? "All systems operational" : headline.label}
             </h1>
             <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground">
-              Measured when this page loaded — eight probes per component, plus
-              a latency median. Nothing here is a hand-updated badge.
+              Measured from the public path when this page loaded — eight probes
+              per component, a latency median, and the result cached for thirty
+              seconds. Nothing here is a hand-updated badge.
             </p>
           </div>
         </section>

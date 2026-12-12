@@ -19,11 +19,11 @@
 import { describe, it, expect } from 'vitest';
 
 import { TOOLS, TOOL_GROUPS, snippetFor, type ToolId } from '@/lib/connect/tools';
-import { PUBLIC_BASE_URL } from '@/components/docs/docs-data';
+import { PUBLIC_BASE_URL, PUBLIC_ORIGIN, anthropicSnippet } from '@/components/docs/docs-data';
 
 const ALIASES = ['fast', 'smart', 'frontier', 'fable'];
 const KEY = 'zn-testkey1234567890';
-const ANTHROPIC_BASE = PUBLIC_BASE_URL.replace(/\/v1\/?$/, '');
+const ANTHROPIC_BASE = PUBLIC_ORIGIN;
 
 describe('tool catalogue', () => {
   it('covers every tool the roadmap promised', () => {
@@ -132,6 +132,15 @@ describe('wire-format correctness', () => {
     const s = snippetFor('anthropic-python', 'smart', KEY);
     expect(s.code).toContain(`base_url="${ANTHROPIC_BASE}"`);
     expect(s.code).not.toContain(`${PUBLIC_BASE_URL}"`);
+  });
+
+  it('the docs anthropic SDK snippet strips the /v1 suffix too', () => {
+    // The quickstart passes PUBLIC_BASE_URL (…/v1) into anthropicSnippet. The
+    // function must strip it, or the /docs Anthropic block requests
+    // /v1/v1/messages and 404s — the same class of bug as W3.
+    const code = anthropicSnippet(PUBLIC_BASE_URL, 'smart');
+    expect(code).toContain(`baseURL: "${ANTHROPIC_BASE}"`);
+    expect(code).not.toContain(`${PUBLIC_BASE_URL}"`);
   });
 
   it('Claude Code gets the ANTHROPIC_API_KEY="" trap, with an explanation', () => {
