@@ -1,8 +1,10 @@
 'use client';
 
+import Link from 'next/link';
 import { MacbookPro } from '@/components/ui/macbook-pro';
 import IPhoneMockup from '@/components/ui/iphone-mockup';
 import { Ambient } from '@/components/marketing/ambient';
+import { ZainoCliIcon, ZainoVsCodeIcon } from '@/components/marketing/zaino-device-icons';
 import { TextReveal } from '@/components/shadcn-space/animated-text/animated-text-06';
 import { cn } from '@/lib/utils';
 
@@ -117,6 +119,56 @@ export default function DevicesSection({ className }: { className?: string }) {
                 className="h-10 opacity-80 transition-opacity hover:opacity-100"
               />
             </a>
+          </div>
+
+          {/* Said plainly beside the store badges rather than left implied:
+              both apps are still being built, so a visitor who taps a badge
+              should know what they are getting before they land in a store. */}
+          <p className="pt-1 text-xs leading-relaxed text-mkt-faint">
+            The mobile and desktop apps are still under work.
+          </p>
+
+          {/* ── What IS shipping: the CLI and the editor extension ───────
+              Two products that already run, each with its own mark and a
+              button that routes to its own page. The section is about
+              screens, but these are the surfaces a visitor can use today,
+              so they belong beside the badges rather than in a footnote. */}
+          <div className="grid gap-3 pt-4 sm:grid-cols-2">
+            <div className="flex items-center gap-3 rounded-xl border border-mkt-line bg-mkt-surface/70 p-3">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-mkt-line bg-mkt-bg text-mkt-ink">
+                <ZainoCliIcon className="size-7" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold leading-tight text-mkt-ink">CLI</p>
+                <p className="text-xs leading-relaxed text-mkt-muted">
+                  Officially working.
+                </p>
+              </div>
+              <Link
+                href="/cli"
+                className="shrink-0 rounded-full border border-mkt-line px-3 py-1.5 text-xs font-medium text-mkt-ink transition-colors hover:bg-mkt-ink hover:text-mkt-bg"
+              >
+                Open
+              </Link>
+            </div>
+
+            <div className="flex items-center gap-3 rounded-xl border border-mkt-line bg-mkt-surface/70 p-3">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-mkt-line bg-mkt-bg text-mkt-ink">
+                <ZainoVsCodeIcon className="size-7" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold leading-tight text-mkt-ink">
+                  VS Code extension
+                </p>
+                <p className="text-xs leading-relaxed text-mkt-muted">Working.</p>
+              </div>
+              <Link
+                href="/download#vs-code"
+                className="shrink-0 rounded-full border border-mkt-line px-3 py-1.5 text-xs font-medium text-mkt-ink transition-colors hover:bg-mkt-ink hover:text-mkt-bg"
+              >
+                Install
+              </Link>
+            </div>
           </div>
         </div>
 

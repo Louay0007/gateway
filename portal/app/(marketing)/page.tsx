@@ -3,7 +3,6 @@ import SiteNav from '@/components/marketing/site-nav';
 import Hero33 from '@/components/shadcn-space/blocks/hero-33/hero';
 import { Ambient } from '@/components/marketing/ambient';
 import { LogoCloud } from '@/components/ui/logo-cloud-3';
-import { WhatYouGet } from '@/components/marketing/what-you-get';
 import AnimatedBeamSection from '@/components/marketing/animated-beam-section';
 import DevicesSection from '@/components/marketing/devices-section';
 import ProductsSection from '@/components/marketing/products-section';
@@ -127,7 +126,6 @@ export default function LandingPage() {
                   </div>
                 </section>
 
-                <WhatYouGet />
                 <AnimatedBeamSection />
                 <DevicesSection />
                 <ProductsSection />
