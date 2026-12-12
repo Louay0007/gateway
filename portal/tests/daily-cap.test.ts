@@ -64,8 +64,14 @@ describe('token caps do not gate', () => {
   });
 
   it('does not wall a pinned subscription by an allowance it never bought', () => {
-    // 0060: a pre-0061 subscription keeps the terms it paid for.
-    expect(src).toContain('pinned\n    ? null');
+    // 0060: a pre-0061 subscription keeps the terms it paid for. The WALL
+    // stays null for it…
+    expect(src).toContain('const promptLimit = pinned ? null : catalogPromptLimit;');
+    // …while the REPORTED meter is still filled from the catalogue and marked
+    // as not enforced, so the API can answer "used / limit / remaining".
+    expect(src).toContain(
+      'promptAllowance: promptAllowanceOf(catalogPromptLimit, promptsUsed, promptLimit !== null)',
+    );
   });
 
   it('resolves a KIND for every account, so the wall can branch correctly', () => {

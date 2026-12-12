@@ -80,6 +80,13 @@ describe('the v1 API surface', () => {
     expect(src).not.toContain("route IN ('messages','responses')");
   });
 
+  it('the quota route renders the reported allowance, pinned terms included', () => {
+    const src = source(join(PORTAL, 'app/api/v1/usage/route.ts'));
+    // The number must come from AllowedModelsResult.promptAllowance, which is
+    // filled from the catalogue limit even when the wall is pinned off.
+    expect(src).toContain('prompts: wall.promptAllowance');
+  });
+
   it('the models route is alias-only', () => {
     const src = source(join(PORTAL, 'app/api/v1/models/route.ts'));
     expect(src).toContain('getAllowedModels(');

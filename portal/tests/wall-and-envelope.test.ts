@@ -21,6 +21,7 @@ function wall(partial: Partial<AllowedModelsResult>): AllowedModelsResult {
     usedTokensBy: {},
     promptsUsed: null,
     promptLimit: null,
+    promptAllowance: null,
     period: null,
     planCode: 'pro',
     ...partial,

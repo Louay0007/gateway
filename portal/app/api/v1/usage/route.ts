@@ -8,8 +8,10 @@
  *
  * THE UNIT IS THE PROMPT. One prompt is one human message, counted DISTINCT
  * on `prompt_id` (0059) over API routes only (0066): tool calls, retries and
- * chat turns do not spend it. `prompts: null` means the subscription is
- * pinned to pre-0061 terms with no prompt allowance at all.
+ * chat turns do not spend it. `prompts` is `{used, limit, remaining,
+ * enforced}` when the plan publishes an allowance, and `enforced: false`
+ * marks a pinned subscription that is shown the number without being cut by
+ * it. `prompts: null` means no allowance is published at all (Enterprise).
  *
  * TOKENS ARE REPORTED AND NEVER BLOCK. Since the prompt ladder they are the
  * cost view, not a quota; `blocks_spend: false` says so in the payload so a
@@ -30,22 +32,16 @@ export async function GET(request: Request): Promise<Response> {
   try {
     const wall = await getAllowedModels(auth.caller.organizationId);
 
-    const prompts =
-      wall.promptLimit === null
-        ? null
-        : {
-            used: wall.promptsUsed ?? 0,
-            limit: wall.promptLimit,
-            remaining: Math.max(0, wall.promptLimit - (wall.promptsUsed ?? 0)),
-          };
-
     return v1Json({
       object: 'usage',
       plan: { code: wall.planCode, kind: wall.kind },
       period: wall.period
         ? { start: wall.period.start.toISOString(), end: wall.period.end.toISOString() }
         : null,
-      prompts,
+      // The meter as reported: used / limit / remaining / enforced. Present
+      // even on pinned pre-0061 terms (enforced: false), because "how many
+      // have I used, out of what" is a fair question on any account.
+      prompts: wall.promptAllowance,
       chat: {
         // Paid chat is unlimited (0066); the trial shares its prompts and
         // the free tier is capped per Tunis day.

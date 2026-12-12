@@ -46,7 +46,7 @@ curl https://zaino-ai.com/api/v1/usage -H "Authorization: Bearer zn-…"
   "object": "usage",
   "plan": { "code": "pro", "kind": "paid" },
   "period": { "start": "2026-12-01T00:00:00.000Z", "end": "2027-01-01T00:00:00.000Z" },
-  "prompts": { "used": 123, "limit": 500, "remaining": 377 },
+  "prompts": { "used": 123, "limit": 500, "remaining": 377, "enforced": true },
   "chat": { "unlimited": true, "daily": null },
   "models": {
     "entitled": ["fast", "smart", "frontier", "embed", "embed-query", "rerank"],
@@ -66,7 +66,7 @@ curl https://zaino-ai.com/api/v1/usage -H "Authorization: Bearer zn-…"
 |---|---|
 | `plan.kind` | `paid`, `trial`, `free`, or `cut` (paused/suspended) |
 | `period` | The subscription period the counts cover. `null` on the free tier, whose meter is daily. |
-| `prompts` | `null` when the subscription is pinned to pre-prompt terms (no prompt allowance). Otherwise the API prompt meter. |
+| `prompts` | The API prompt meter: `used`, `limit`, `remaining`, and `enforced`. `enforced: false` means the subscription is pinned to pre-prompt terms: the number is shown but does not cut access. `null` when the plan publishes no allowance (Enterprise). |
 | `chat.unlimited` | True on paid plans: chat is not metered (0066). |
 | `chat.daily` | Free tier only: today's messages and the cap, resetting at midnight Tunis. |
 | `models.chat` / `models.api` | What chat may use now / what the API may use now. They differ when the API prompts are spent. |

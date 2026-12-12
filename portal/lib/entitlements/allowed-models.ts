@@ -29,6 +29,7 @@ import {
 } from '@/lib/entitlements/quota';
 import { effectForStatus, type Effect } from '@/lib/entitlements/policy';
 import { planKindFor, type PlanKind } from '@/lib/entitlements/plan-kind';
+import { promptAllowanceOf, type PromptAllowance } from '@/lib/entitlements/prompt-allowance';
 import { readFreeChatUsage } from '@/lib/chat/daily-quota';
 
 /**
@@ -195,6 +196,14 @@ export interface AllowedModelsResult {
   promptsUsed: number | null;
   /** The plan's API prompt allowance, or null for a pinned pre-0061 subscription. */
   promptLimit: number | null;
+  /**
+   * The prompt meter as a REPORT: used, limit, remaining, and whether it is
+   * enforced. Filled even when `promptLimit` is null because the subscription
+   * is pinned (then `enforced: false`) or when the plan publishes no
+   * allowance (null). The API renders this; the wall still uses
+   * `promptLimit`/`promptsUsed`.
+   */
+  promptAllowance: PromptAllowance | null;
   period: { start: Date; end: Date } | null;
   planCode: string | null;
 }
@@ -258,6 +267,9 @@ export async function getAllowedModels(
       usedTokensBy: {},
       promptsUsed: null,
       promptLimit: null,
+      // No subscription, no prompt meter: the free tier's quota is the
+      // daily chat counter, reported as `dailyChat`.
+      promptAllowance: null,
       // The reset is the Tunis day, which the counter owns; a null period
       // here keeps every window-reader honest that free has no monthly one.
       period: null,
@@ -310,6 +322,9 @@ export async function getAllowedModels(
       usedTokensBy: {},
       promptsUsed: null,
       promptLimit: null,
+      // No subscription, no prompt meter: the free tier's quota is the
+      // daily chat counter, reported as `dailyChat`.
+      promptAllowance: null,
       period: null,
       planCode: row.plan_code,
     };
@@ -329,6 +344,8 @@ export async function getAllowedModels(
       usedTokensBy: {},
       promptsUsed: null,
       promptLimit: null,
+      // Cut account: nothing is spendable, so there is no meter to show.
+      promptAllowance: null,
       period: window,
       planCode: row.plan_code,
     };
@@ -357,6 +374,13 @@ export async function getAllowedModels(
   // subscription carries no prompt allowance, and must NOT be cut by one it
   // never agreed to — its terms are the token pool above.
   //
+  // THE CATALOGUE LIMIT IS READ EVEN WHEN PINNED. `promptLimit` (the wall)
+  // stays null for pinned rows, but `promptAllowance` reports the catalogue's
+  // number with `enforced: false`, because "how many have I used, out of
+  // what" is a legitimate question on any account and `null` read as a broken
+  // meter. The extra aggregate runs only for pinned orgs, which are
+  // temporary by construction (they end at current_period_end).
+  //
   // Counted DISTINCT on `prompt_id` so a retried request cannot bill a second
   // prompt (0059), plus the rows with no id via `prompt_count` so a missing id
   // never reads as "unused". `null` allowance = no prompt wall.
@@ -369,15 +393,12 @@ export async function getAllowedModels(
   // chat key used from a scripted client still lands on route 'chat', but
   // excluding the key too means the count survives even if a future client
   // mislabels the route.
-  const rawPromptLimit = pinned
-    ? null
-    : Number((row.prompt_limits as Record<string, unknown>)?.all ?? 0);
-  const promptLimit =
-    Number.isFinite(rawPromptLimit) && (rawPromptLimit as number) > 0
-      ? (rawPromptLimit as number)
-      : null;
+  const rawPromptLimit = Number((row.prompt_limits as Record<string, unknown>)?.all ?? 0);
+  const catalogPromptLimit =
+    Number.isFinite(rawPromptLimit) && rawPromptLimit > 0 ? rawPromptLimit : null;
+  const promptLimit = pinned ? null : catalogPromptLimit;
   let promptsUsed = 0;
-  if (promptLimit !== null) {
+  if (catalogPromptLimit !== null) {
     const promptRows = (await db.execute(sql`
       SELECT COALESCE(COUNT(DISTINCT u.prompt_id), 0)
            + COALESCE(SUM(CASE WHEN u.prompt_id IS NULL THEN u.prompt_count ELSE 0 END), 0) AS prompts
@@ -426,5 +447,6 @@ export async function getAllowedModels(
     planCode: row.plan_code,
     promptsUsed: promptLimit === null ? null : promptsUsed,
     promptLimit,
+    promptAllowance: promptAllowanceOf(catalogPromptLimit, promptsUsed, promptLimit !== null),
   };
 }
