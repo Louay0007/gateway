@@ -14,11 +14,11 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR/.."
 
 for db in portal agentgateway agentgateway_logs; do
-  if docker compose exec -T postgres psql -U litellm -d litellm -tAc \
+  if docker compose exec -T postgres psql -U litellm -d postgres -tAc \
        "SELECT 1 FROM pg_database WHERE datname='$db'" | grep -q 1; then
     echo "  $db database : already exists"
   else
-    docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U litellm -d litellm \
+    docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U litellm -d postgres \
       -c "CREATE DATABASE $db"
     echo "  $db database : created"
   fi

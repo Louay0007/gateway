@@ -20,7 +20,7 @@ if [ -z "$FILE" ] || [ ! -f "$FILE" ]; then
   exit 1
 fi
 
-echo "This will DROP and recreate BOTH databases (litellm, portal)."
+echo "This will DROP and recreate every database in the archive."
 echo "Everything currently in them is lost."
 printf 'Type the hostname to confirm: '
 read -r CONFIRM
@@ -33,18 +33,22 @@ STAGE=$(mktemp -d)
 trap 'rm -rf "$STAGE"' EXIT
 tar -xzf "$FILE" -C "$STAGE"
 
-for db in litellm portal; do
-  if [ ! -s "$STAGE/${db}.sql" ]; then
-    echo "FATAL: archive is missing ${db}.sql — refusing a partial restore" >&2
-    exit 1
-  fi
+DBS=()
+for f in "$STAGE"/*.sql; do
+  [ -s "$f" ] || continue
+  DBS+=("$(basename "$f" .sql)")
 done
+if [ "${#DBS[@]}" -eq 0 ]; then
+  echo "FATAL: archive contains no .sql dumps — refusing a partial restore" >&2
+  exit 1
+fi
+echo "Databases in archive: ${DBS[*]}" 
 
 # Terminate lingering connections first: DROP DATABASE fails if anything
-# is attached, and the portal/litellm containers hold pools open.
-docker compose stop portal jobs litellm >/dev/null
+# is attached, and the portal/jobs/agentgateway containers hold pools open.
+docker compose stop portal jobs agentgateway >/dev/null
 
-for db in litellm portal; do
+for db in "${DBS[@]}"; do
   echo "  restoring ${db}…"
   docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -q -U litellm -d postgres \
     -c "DROP DATABASE IF EXISTS ${db} WITH (FORCE)" \

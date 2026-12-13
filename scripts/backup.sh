@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Nightly Postgres backup — BOTH databases.  crontab: 17 3 * * *
 #
-# One archive, two dumps. The portal database holds every number the
+# One archive, all live dumps. The portal database holds every number the
 # business runs on — subscriptions, invoices-to-be, the usage ledger that
 # Stripe meters are computed from. Losing it is not an inconvenience; it
 # is the company. Backing up only `litellm` (as this script used to) was
@@ -16,7 +16,7 @@ ARCHIVE="backup-${STAMP}.tar.gz"
 STAGE=$(mktemp -d)
 trap 'rm -rf "$STAGE"' EXIT
 
-for db in litellm portal; do
+for db in portal agentgateway agentgateway_logs; do
   # pg_dump is logical and schema-only changes are captured, but roles and
   # grants are not: the `litellm` role is recreated by POSTGRES_USER on
   # container init, which is why that variable must stay in .env.
@@ -30,7 +30,7 @@ for db in litellm portal; do
   fi
 done
 
-tar -czf "$ARCHIVE" -C "$STAGE" litellm.sql portal.sql
+(cd "$STAGE" && tar -czf "$OLDPWD/$ARCHIVE" *.sql)
 
 # Off-site, encrypted copy.
 #
@@ -60,6 +60,3 @@ find . -name 'backup-*.tar.gz' -mtime +7 -delete
 
 echo "backup ok: $ARCHIVE"
 echo
-echo "REMINDER: is LITELLM_SALT_KEY backed up separately? It is NOT in"
-echo "this dump. Losing it makes every stored provider credential"
-echo "permanently unreadable."
