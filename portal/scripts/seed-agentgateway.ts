@@ -162,8 +162,10 @@ async function main(): Promise<void> {
       },
       models,
       reconcile: async (token) => {
+        // key_hash becomes the zn- hash the collector joins on (it held
+        // the sk- form's hash before cutover).
         await db.execute(sql`
-          UPDATE api_keys SET litellm_key_hash = ${token} WHERE id = ${row.api_key_id}::uuid
+          UPDATE api_keys SET litellm_key_hash = ${token}, key_hash = ${hash} WHERE id = ${row.api_key_id}::uuid
         `);
         await db.execute(sql`
           UPDATE chat_credentials SET litellm_key_hash = ${token}

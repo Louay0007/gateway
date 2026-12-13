@@ -302,3 +302,4 @@ frontendPolicies:
         zaino_key_id: '(has(apiKey.zaino_key_id) ? apiKey.zaino_key_id : "")'
         zaino_org_id: '(has(apiKey.zaino_org_id) ? apiKey.zaino_org_id : "")'
         zaino_user_id: '(has(apiKey.zaino_user_id) ? apiKey.zaino_user_id : "")'
+        zaino_key_hash: '(has(apiKey.zaino_key_hash) ? apiKey.zaino_key_hash : "")'
