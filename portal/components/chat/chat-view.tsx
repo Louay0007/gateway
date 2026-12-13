@@ -34,7 +34,6 @@ import {
 } from "@/components/ui/message-scroller";
 import { Message, MessageActions, MessageContent } from "@/components/ui/message";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
-import { Loader } from "@/components/ui/loader";
 import AIReasoning, { type ReasoningStep } from "@/components/kokonutui/ai-reasoning";
 import { Sources, type SourceItem } from "@/components/ai/sources";
 import { FeedbackBar } from "@/components/ai/feedback-bar";
@@ -1286,11 +1285,12 @@ function Turn({
     );
   }
 
-  // The thinking detail lives while the stream is open and the answer
-  // has not started — INCLUDING when the model is reasoning (heavy
-  // tasks stream deliberation first). Hiding it once reasoning arrived
-  // is exactly the "no indicator" bug: the orb + shimmer + elapsed
-  // seconds must stay up until the first answer token lands.
+  // The thinking indicator lives while the stream is open and the answer
+  // has not started — INCLUDING when the model is reasoning (heavy tasks
+  // stream deliberation first). Hiding it once reasoning arrived is exactly
+  // the "no indicator" bug: the Kokonut header (spark + shimmer + elapsed
+  // seconds) must stay up until the first answer token lands, and it covers
+  // the wait BEFORE any reasoning text exists too (empty step list).
   const thinking = streaming && message.content === "";
   // Truncation is its own state: the model hit the ceiling rather than
   // choosing to stop. Reporting both as "Stopped" would tell the user to
@@ -1305,37 +1305,40 @@ function Turn({
             Sources and Reasoning carry `mb-4` of their own (they are used
             standalone elsewhere), so spacing them here as well produced
             16px in one gap and 0px in the next — the Sources pill sat flush
-            under the thinking skeleton. A gap column plus `mb-0` at the call
+            under the thinking header. A gap column plus `mb-0` at the call
             site gives every block the same rhythm instead of whichever
             component happened to have a margin. */}
         <div className="flex flex-col gap-4">
-        {thinking ? (
-          <Loader label="Thinking" />
-        ) : null}
         <>
             {message.sources && message.sources.length > 0 ? (
               <Sources sources={message.sources} className="mb-0" />
             ) : null}
 
-            {message.reasoning ? (
-              // Kokonut AI Reasoning (shadcn registry): one thought step for
-              // the streamed deliberation text. No `answer` prop — the reply
-              // below is ours (Streamdown markdown) and must not be
-              // duplicated inside the component, whose answer slot is for
-              // plain-text renderers. While streaming, the last step is lit
-              // and the header counts seconds; ~1s after the turn ends the
-              // chain folds to "Thought for Ns". History mounts folded.
+            {thinking || message.reasoning ? (
+              // Kokonut AI Reasoning (shadcn registry) is the ONLY thinking
+              // surface now — the old orb/skeleton Loader is gone. It mounts
+              // the moment the turn starts: with no reasoning text yet the
+              // step list is empty and only the header shows (spark glyph,
+              // shimmer "Thinking", elapsed seconds). As deliberation
+              // streams in it becomes the live thought step; once the first
+              // answer token lands (`thinking` goes false) the chain folds
+              // to "Thought for Ns". No `answer` prop — the reply below is
+              // ours (Streamdown markdown) and must not be duplicated inside
+              // the component, whose answer slot is for plain-text renderers.
+              // History rows mount folded.
               <AIReasoning
                 steps={
-                  [
-                    {
-                      id: `${message.id}-reasoning`,
-                      kind: "thought",
-                      text: message.reasoning,
-                    },
-                  ] satisfies ReasoningStep[]
+                  message.reasoning
+                    ? [
+                        {
+                          id: `${message.id}-reasoning`,
+                          kind: "thought",
+                          text: message.reasoning,
+                        },
+                      ] satisfies ReasoningStep[]
+                    : []
                 }
-                streaming={streaming}
+                streaming={thinking}
                 className="mb-0 max-w-none"
               />
             ) : null}
