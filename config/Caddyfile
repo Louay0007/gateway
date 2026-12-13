@@ -34,6 +34,44 @@
 	# Never 0.0.0.0/0 on a reachable origin.
 }
 
+# ── agentgateway proxy snippets ────────────────────────────────────
+# Two variants because the x-api-key copy needs `header_up` (a REQUEST
+# header), which the plain `header` directive cannot do (response only —
+# the first attempt at this silently set a response header and every
+# x-api-key request still 401'd, verified live). Anthropic-dialect
+# clients (Claude Code, the Anthropic SDKs) present the key as
+# `x-api-key`; agentgateway's apiKey policy reads only the Authorization
+# header, so those requests take the _from_xapikey variant. An explicit
+# Authorization always wins (matcher requires its absence).
+(agw_plain) {
+	reverse_proxy {$AGW_UPSTREAM:127.0.0.1:4000} {
+		flush_interval -1
+		transport http {
+			dial_timeout 10s
+			response_header_timeout 300s
+			read_timeout 900s
+			write_timeout 900s
+			keepalive_interval 30s
+			keepalive_idle_conns_per_host 64
+		}
+	}
+}
+
+(agw_from_xapikey) {
+	reverse_proxy {$AGW_UPSTREAM:127.0.0.1:4000} {
+		header_up Authorization "Bearer {http.request.header.X-Api-Key}"
+		flush_interval -1
+		transport http {
+			dial_timeout 10s
+			response_header_timeout 300s
+			read_timeout 900s
+			write_timeout 900s
+			keepalive_interval 30s
+			keepalive_idle_conns_per_host 64
+		}
+	}
+}
+
 # ── Public API ──────────────────────────────────────────────────────
 {$CADDY_SCHEME:}{$API_DOMAIN} {
 	# SSE must not be compressed: the encoder holds bytes until its block
@@ -84,49 +122,21 @@
 		-Upstream-Url
 	}
 
-	# Anthropic-dialect clients (Claude Code, the Anthropic SDKs) present
-	# the key as `x-api-key`, not `Authorization: Bearer`. LiteLLM read
-	# both interchangeably; agentgateway's apiKey policy has ONE location
-	# (the Authorization header), so copy x-api-key into Authorization
-	# when the client sent only that. An explicit Authorization always
-	# wins — this never overwrites it.
-	@xApiKeyOnly {
-		header x-api-key *
-		not header Authorization *
-	}
-	header @xApiKeyOnly Authorization "Bearer {http.request.header.x-api-key}"
-
 	# → agentgateway directly. Customers hold `zn-<body>` keys and
 	# agentgateway authenticates any key string natively, so the old
 	# auth-edge prefix rewrite is gone.
 	handle @modelApi {
-		reverse_proxy {$AGW_UPSTREAM:127.0.0.1:4000} {
-			# SSE. Low-latency mode: flush after every write.
-			# Caddy also auto-detects text/event-stream and unknown
-			# Content-Length, but this is set explicitly rather than
-			# inferred — buffering is the single most common gateway bug.
-			flush_interval -1
-
-			# Long generations must not be cut off mid-stream.
-			transport http {
-				dial_timeout 10s
-
-				# First-byte ceiling. 300s, not 120s: reasoning models
-				# legitimately take 12–150s to first token (LATENCY.md §3.2).
-				# A lower value converts slow thinking into a client-side
-				# 502 and a wasted full-price upstream call.
-				response_header_timeout 300s
-				read_timeout 900s
-				write_timeout 900s
-
-				# Connection reuse. New TLS+TCP handshakes cost more than
-				# the entire gateway overhead (LATENCY.md §10.2). Caddy
-				# keep-alives to the upstream by default; these raise the
-				# per-host idle pool for sustained concurrent streams.
-				# (Client-facing keep-alive needs no config — it is on.)
-				keepalive_interval 30s
-				keepalive_idle_conns_per_host 64
-			}
+		@xApiKeyOnly {
+			header x-api-key *
+			not header Authorization *
+		}
+		# First match wins: x-api-key-only clients get the header_up copy,
+		# everyone else (Bearer, or no credential) goes through plain.
+		handle @xApiKeyOnly {
+			import agw_from_xapikey
+		}
+		handle {
+			import agw_plain
 		}
 	}
 
