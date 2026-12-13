@@ -52,12 +52,12 @@ describe('mergeSettings', () => {
     });
   });
 
-  it('defaults only the fast alias to low effort (2026-12-13 audit)', () => {
-    expect(defaultReasoningEffort('fast')).toBe('low');
-    expect(defaultReasoningEffort('claude-fast')).toBe('low');
-    expect(defaultReasoningEffort('smart')).toBeUndefined();
-    expect(defaultReasoningEffort('frontier')).toBeUndefined();
-    expect(defaultReasoningEffort('fable')).toBeUndefined();
+  it('defaults every alias to minimal effort — reasoning off by default', () => {
+    expect(defaultReasoningEffort('fast')).toBe('minimal');
+    expect(defaultReasoningEffort('claude-fast')).toBe('minimal');
+    expect(defaultReasoningEffort('smart')).toBe('minimal');
+    expect(defaultReasoningEffort('frontier')).toBe('minimal');
+    expect(defaultReasoningEffort('fable')).toBe('minimal');
   });
 
   it('ignores empty strings and zero-ish absent values without dropping a real 0', () => {

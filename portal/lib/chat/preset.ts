@@ -29,7 +29,7 @@ import { PONYTAIL_LEVELS } from './ponytail';
  * before the first visible token and never streamed on this upstream, so the
  * effort floor IS the chat TTFT floor (2026-12-13 audit: p50 TTFT 2.8–4.3s at
  * the deployment's pinned `medium`, against <1k-token prompts). The chat
- * route defaults `fast` to `low` when no preset sets a value
+ * route defaults every alias to `minimal` when no preset sets a value
  * (`defaultReasoningEffort` below); every other alias keeps the deployment's
  * pinned effort unless the user sets one here.
  */
@@ -39,15 +39,15 @@ export type ReasoningEffort = (typeof REASONING_EFFORTS)[number];
 /**
  * The effort an interactive chat turn gets when no preset layer sets one.
  *
- * Only `fast` is pinned down: it is the alias a human types at, its measured
- * TTFT floor at the deployment's `medium` was the worst of the cheap tiers,
- * and `low` was measured upstream at roughly half the reasoning tokens of
- * `medium` on trivial prompts. `smart` and above keep the deployment default
- * — a user who chose that tier chose depth; the preset dial is theirs to move.
- * The public coding API is untouched: it never passes through here.
+ * `minimal` on every alias (2026-12-13, operator decision): reasoning is off
+ * by default across the product. `minimal` is the upstream's floor — measured
+ * ≈122 reasoning tokens on a trivial prompt vs ≈400–1015 at `medium`, and
+ * `none` does not disable thinking upstream at all — so this is as close to
+ * no-thinking as the wire allows. A user preset can still raise it; the
+ * public coding API gets the same floor from the deployment pin.
  */
-export function defaultReasoningEffort(alias: string): ReasoningEffort | undefined {
-  return alias === 'fast' || alias === 'claude-fast' ? 'low' : undefined;
+export function defaultReasoningEffort(_alias: string): ReasoningEffort {
+  return 'minimal';
 }
 
 export const GenerationSettings = z.object({

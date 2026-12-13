@@ -673,11 +673,9 @@ async function openStream(input: {
       turnKey: input.turnKey,
       temperature: input.settings.temperature,
       maxOutputTokens: input.settings.maxOutputTokens,
-      // Absent means the per-surface default: `fast` drops to `low` for
-      // interactive chat (lib/chat/preset.ts `defaultReasoningEffort`) —
-      // reasoning precedes the first visible token on this upstream, so the
-      // deployment's pinned `medium` was the TTFT floor for a typing human.
-      // Every other alias keeps the deployment default unless preset.
+      // Absent means the per-surface default: `minimal` on every alias
+      // (lib/chat/preset.ts `defaultReasoningEffort`) — reasoning is off by
+      // default across the product; `minimal` is this upstream's floor.
       reasoningEffort: input.settings.reasoningEffort ?? defaultReasoningEffort(input.alias),
       signal: input.signal,
     });
