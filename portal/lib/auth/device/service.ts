@@ -451,6 +451,9 @@ export async function pollDeviceToken(
         id: code.userId ?? '',
         email: code.userEmail ?? '',
         name: code.userName ?? null,
+        // Profile picture data URL (single-digit KB, migration 0012), so
+        // the device sidebar can show the account photo. Null while unset.
+        image: code.userImage ?? null,
       },
       organization: {
         id: code.organizationId ?? '',

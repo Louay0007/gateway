@@ -31,6 +31,8 @@ export interface DeviceCodeIdentity {
   lastPolledAt: Date | null;
   userEmail: string | null;
   userName: string | null;
+  /** Approving user's profile picture (data URL), so the device can show it. */
+  userImage: string | null;
   organizationSlug: string | null;
   organizationName: string | null;
   createdAt: Date | null;
@@ -109,6 +111,7 @@ function toIdentity(row: Record<string, unknown>): DeviceCodeIdentity {
     keyExpiresAt: row.key_expires_at ? new Date(String(row.key_expires_at)) : null,
     userEmail: row.user_email as string | null,
     userName: row.user_name as string | null,
+    userImage: row.user_image as string | null,
     organizationSlug: row.organization_slug as string | null,
     organizationName: row.organization_name as string | null,
     createdAt: row.created_at ? new Date(String(row.created_at)) : null,
@@ -134,6 +137,7 @@ const IDENTITY_SELECT = `
          api_keys.expires_at AS key_expires_at,
          users.email AS user_email,
          users.name AS user_name,
+         users.image AS user_image,
          organizations.slug AS organization_slug,
          organizations.name AS organization_name
   FROM device_codes

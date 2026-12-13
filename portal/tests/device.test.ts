@@ -111,6 +111,7 @@ function fakeDeviceStore(over: Partial<FakeDeviceStoreState> = {}): FakeDeviceSt
         lastPolledAt: row.lastPolledAt,
         userEmail: row.userId ? 'user@example.com' : null,
         userName: row.userId ? 'Test User' : null,
+        userImage: row.userId ? 'data:image/png;base64,Zm9v' : null,
         organizationSlug: row.organizationId ? 'acme' : null,
         organizationName: row.organizationId ? 'Acme' : null,
         createdAt: new Date('2026-10-01T00:00:00Z'),
@@ -587,6 +588,8 @@ describe('pollDeviceToken', () => {
     expect(outcome.token).toMatch(/^zn-/);
     expect(outcome.models).toEqual(['fast', 'smart', 'frontier']);
     expect(outcome.user).toMatchObject({ id: 'user-1', email: 'user@example.com' });
+    // The approving user's profile picture rides along for the device sidebar.
+    expect(outcome.user.image).toBe('data:image/png;base64,Zm9v');
     expect(outcome.organization).toMatchObject({ id: 'org-1', slug: 'acme' });
     // The key's expiry rides along so the app can warn before it lapses
     // instead of discovering it on a failed prompt.

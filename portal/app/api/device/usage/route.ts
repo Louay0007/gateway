@@ -17,6 +17,8 @@
  * the current billing period. No PII, no spend figures, no admin data.
  */
 
+import { sql } from 'drizzle-orm';
+import { db } from '@/db';
 import { subscriptionBundle } from '@/lib/billing';
 import {
   isTokenExhausted,
@@ -124,8 +126,21 @@ export async function GET(request: Request): Promise<Response> {
       );
     }
 
+    // The org owner's profile picture for the device sidebar (data URL,
+    // single-digit KB per migration 0012). Key-authenticated like the rest
+    // of this route: the key already proves this org, and the image is the
+    // account's own. Null while unset — clients keep their placeholder.
+    const [owner] = (await db.execute(sql`
+      SELECT u.image
+        FROM users u
+        JOIN organization_members m ON m.user_id = u.id
+       WHERE m.organization_id = ${orgId}::uuid AND m.role = 'owner'
+       LIMIT 1
+    `)) as unknown as { image: string | null }[];
+
     return Response.json({
       planCode: bundle.plan?.code ?? null,
+      avatarImage: owner?.image ?? null,
       models: entitled,
       tokenLimits,
       tokensByModel: bundle.tokensByModel ?? {},

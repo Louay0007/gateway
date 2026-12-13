@@ -53,7 +53,7 @@ export interface DeviceTokenGranted {
    * fails against the gateway wall.
    */
   expiresAt: string | null;
-  user: { id: string; email: string; name: string | null };
+  user: { id: string; email: string; name: string | null; image: string | null };
   organization: { id: string; slug: string; name: string };
 }
 
