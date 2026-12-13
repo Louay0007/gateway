@@ -157,13 +157,9 @@ export function mapRequestLogRow(row: RequestLogRow): NormalizedLog {
     cacheWriteTokens,
     ttlBreakdownMissing: cacheWriteTokens > 0,
     latencyMs:
-      typeof row.duration_ms === 'number' && Number.isFinite(row.duration_ms) && row.duration_ms >= 0
-        ? Math.round(row.duration_ms)
-        : null,
+      row.duration_ms == null ? null : Math.max(0, Math.round(num(row.duration_ms))),
     ttftMs:
-      typeof row.time_to_first_token_ms === 'number' && Number.isFinite(row.time_to_first_token_ms)
-        ? Math.round(row.time_to_first_token_ms)
-        : null,
+      row.time_to_first_token_ms == null ? null : Math.round(num(row.time_to_first_token_ms)),
     catalogCostUsd: typeof row.cost === 'number' && Number.isFinite(row.cost) ? row.cost : null,
     attributes,
   };
