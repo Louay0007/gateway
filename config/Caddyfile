@@ -73,9 +73,8 @@
 	}
 
 	# Strip headers a client could use to forge identity or routing.
-	# LiteLLM reads Authorization and x-api-key interchangeably, so
-	# clients can still use either style — we only remove the ones
-	# that would let a caller assert a different identity or endpoint.
+	# We only remove the ones that would let a caller assert a different
+	# identity or endpoint.
 	header {
 		-X-Forwarded-For
 		-X-Real-IP
@@ -84,6 +83,18 @@
 		-Api-Base
 		-Upstream-Url
 	}
+
+	# Anthropic-dialect clients (Claude Code, the Anthropic SDKs) present
+	# the key as `x-api-key`, not `Authorization: Bearer`. LiteLLM read
+	# both interchangeably; agentgateway's apiKey policy has ONE location
+	# (the Authorization header), so copy x-api-key into Authorization
+	# when the client sent only that. An explicit Authorization always
+	# wins — this never overwrites it.
+	@xApiKeyOnly {
+		header x-api-key *
+		not header Authorization *
+	}
+	header @xApiKeyOnly Authorization "Bearer {http.request.header.x-api-key}"
 
 	# → agentgateway directly. Customers hold `zn-<body>` keys and
 	# agentgateway authenticates any key string natively, so the old
