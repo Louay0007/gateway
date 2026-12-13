@@ -145,64 +145,6 @@ services:
 
       # Public gateway host, for the quickstart snippet on /dashboard/keys.
       API_DOMAIN: ${API_DOMAIN:?set in .env}
-      NEXT_PUBLIC_APP_URL: https://${PORTAL_DOMAIN:?set in .env}
-    restart: unless-stopped
-    environment:
-      # Our own database. db/index.ts REFUSES to start against `litellm`,
-      # so a copy-paste error here fails loudly
-      # instead of silently writing into LiteLLM's schema.
-      DATABASE_URL: postgresql://litellm:${POSTGRES_PASSWORD}@postgres:5432/portal
-
-      # Gateway over the compose network: inference port for model calls,
-      # admin port for the config-resource API (key minting/sync). The
-      # admin port is unauthenticated and container-network-only.
-      AGENTGATEWAY_INTERNAL_URL: http://agentgateway:4000
-      AGENTGATEWAY_ADMIN_BASE: http://agentgateway:15000
-
-      # Auth.js self-hosted. AUTH_TRUST_HOST is safe here and only here:
-      # Caddy is the only thing in front of this port and it sets Host
-      # from the TLS SNI. Never enable AUTH_DEBUG in production — it logs
-      # the sign-in POST body, password included (auth.ts).
-      AUTH_SECRET: ${AUTH_SECRET:?set in .env}
-      AUTH_URL: https://${PORTAL_DOMAIN:?set in .env}
-      AUTH_TRUST_HOST: "true"
-      AUTH_DEBUG: "false"
-
-      # Seals each org's chat gateway key at rest (lib/crypto/sealed.ts).
-      # A SEPARATE value from AUTH_SECRET on purpose: rotating one must not
-      # rotate the other, and a leak of the session-signing key must not
-      # also yield every stored gateway credential. Generate with
-      # `openssl rand -base64 32`; 32 bytes, base64, no passphrase.
-      CHAT_KEY_SECRET: ${CHAT_KEY_SECRET:?set in .env}
-
-      # Document extraction + conversation search, over the compose
-      # network. Deliberately DEFAULTED to empty, not required: an operator
-      # who does not run the engine must still get a working chat product,
-      # and lib/engine/client.ts treats an empty token as "feature off"
-      # rather than "service down". Setting :? here would take the whole
-      # portal down for a feature that degrades cleanly.
-      ENGINE_URL: http://engine:8099
-      ENGINE_TOKEN: ${ENGINE_TOKEN:-}
-      ENGINE_MAX_UPLOAD_BYTES: ${ENGINE_MAX_UPLOAD_BYTES:-26214400}
-
-      # Web search (lib/chat/web-search.ts). DEFAULTED EMPTY, not required:
-      # no backend means the Search button is simply not offered, which is
-      # the same fail-closed posture as ENGINE_TOKEN above.
-      #
-      # This block is the difference between "configured" and "works" — the
-      # GHOSTCLI_API_KEY outage was exactly this: present in .env, never
-      # passed into the container, so searchProvider() answered 'none' and
-      # the button vanished with no error anywhere.
-      # Defaulted to the service below, not empty: search is part of the
-      # stack now, and an operator who never sets this would otherwise get
-      # no Search button and no reason why. Point it at an external
-      # instance to override.
-      SEARXNG_URL: ${SEARXNG_URL:-http://searxng:8080}
-      BRAVE_SEARCH_KEY: ${BRAVE_SEARCH_KEY:-}
-      TAVILY_API_KEY: ${TAVILY_API_KEY:-}
-
-      # Public gateway host, for the quickstart snippet on /dashboard/keys.
-      API_DOMAIN: ${API_DOMAIN:?set in .env}
       # No AGENT_API_ORIGIN: agentgateway authenticates `zn-` keys on the
       # internal port natively, so /api/playground posts straight there
       # (lib/agentgateway/endpoint.ts CUSTOMER_KEY_BASE defaults to it).
