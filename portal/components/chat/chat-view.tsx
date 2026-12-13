@@ -35,7 +35,7 @@ import {
 import { Message, MessageActions, MessageContent } from "@/components/ui/message";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import { Loader } from "@/components/ui/loader";
-import { Reasoning } from "@/components/ai/reasoning";
+import AIReasoning, { type ReasoningStep } from "@/components/kokonutui/ai-reasoning";
 import { Sources, type SourceItem } from "@/components/ai/sources";
 import { FeedbackBar } from "@/components/ai/feedback-bar";
 import { SystemMessage } from "@/components/ai/system-message";
@@ -1318,7 +1318,26 @@ function Turn({
             ) : null}
 
             {message.reasoning ? (
-              <Reasoning text={message.reasoning} live={streaming} className="mb-0" />
+              // Kokonut AI Reasoning (shadcn registry): one thought step for
+              // the streamed deliberation text. No `answer` prop — the reply
+              // below is ours (Streamdown markdown) and must not be
+              // duplicated inside the component, whose answer slot is for
+              // plain-text renderers. While streaming, the last step is lit
+              // and the header counts seconds; ~1s after the turn ends the
+              // chain folds to "Thought for Ns". History mounts folded.
+              <AIReasoning
+                steps={
+                  [
+                    {
+                      id: `${message.id}-reasoning`,
+                      kind: "thought",
+                      text: message.reasoning,
+                    },
+                  ] satisfies ReasoningStep[]
+                }
+                streaming={streaming}
+                className="mb-0 max-w-none"
+              />
             ) : null}
 
             {message.content ? (
