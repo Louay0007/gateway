@@ -105,8 +105,20 @@ function parseAttributes(raw: RequestLogRow['attributes_json']): Record<string, 
   }
 }
 
-const num = (v: unknown): number =>
-  typeof v === 'number' && Number.isFinite(v) ? v : 0;
+/**
+ * postgres.js returns int8 columns as STRINGS (bigint), int4 as numbers —
+ * agentgateway's token/duration columns are int8, so a typeof-number-only
+ * coercion silently zeroes every count (caught live on the VPS: rows
+ * landed with input_tokens=0). Accept both.
+ */
+const num = (v: unknown): number => {
+  if (typeof v === 'number' && Number.isFinite(v)) return v;
+  if (typeof v === 'string' && v.trim() !== '') {
+    const n = Number(v);
+    return Number.isFinite(n) ? n : 0;
+  }
+  return 0;
+};
 
 /**
  * Pure mapper: one request_log row → normalized ledger inputs.
