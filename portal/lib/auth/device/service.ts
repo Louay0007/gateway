@@ -79,13 +79,12 @@ export async function issueDeviceKey(
   if (!org) {
     throw new DeviceServiceError('Organization not found.', 'not_found', 404);
   }
-  if (!org.litellmTeamId) {
-    throw new DeviceServiceError(
-      'This organization is not connected to the gateway yet.',
-      'upstream',
-      502,
-    );
-  }
+  // No gateway-side tenant to attach to any more: agentgateway keys are
+  // flat resources whose metadata carries the org id, and the allowlist
+  // pushed at mint IS the enforcement. `litellm_team_id` is always NULL
+  // for post-migration orgs (lib/auth/provision.ts), so gating on it here
+  // refused every new org's device sign-in — the same obsolete gate
+  // createApiKey() in lib/keys/service.ts already dropped.
 
   const plan = await keys.planForOrg(input.organizationId);
   if (!plan) {

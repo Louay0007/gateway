@@ -399,6 +399,26 @@ describe('approveDeviceCode', () => {
     expect(JSON.stringify(keys.self.audits)).not.toContain(held);
   });
 
+  // Regression: post-migration provisioning leaves litellm_team_id NULL
+  // (lib/auth/provision.ts); approval used to refuse those orgs upstream.
+  it('approves orgs with no litellm team (post-migration provisioning)', async () => {
+    const device = fakeDeviceStore();
+    const keys = fakeKeys({
+      org: { id: 'org-1', name: 'Acme', slug: 'acme', litellmTeamId: null },
+    });
+    const created = await requestDeviceCode(deps(device, keys), {
+      now: new Date('2026-10-16T00:00:00Z'),
+    });
+    const result = await approveDeviceCode(deps(device, keys), {
+      userCode: created.userCode,
+      actorUserId: 'user-1',
+      organizationId: 'org-1',
+      role: OWNER,
+    });
+    expect(result.approved).toBe(true);
+    expect(keys.self.rows).toHaveLength(1);
+  });
+
   it('refuses unknown codes with 400', async () => {
     const device = fakeDeviceStore();
     const keys = fakeKeys();
