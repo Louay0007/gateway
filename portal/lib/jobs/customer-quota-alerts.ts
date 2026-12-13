@@ -203,7 +203,7 @@ export async function runCustomerQuotaAlerts(): Promise<CustomerQuotaAlertsResul
       // loses a race, someone already mailed it — skip rather than duplicate.
       const claimed = (await db.execute(sql`
         INSERT INTO org_alert_sent (organization_id, period_start, threshold)
-        VALUES (${row.organization_id}::uuid, ${new Date(row.period_start!)}::timestamptz, ${decision.threshold})
+        VALUES (${row.organization_id}::uuid, ${new Date(row.period_start!).toISOString()}::timestamptz, ${decision.threshold})
         ON CONFLICT (organization_id, period_start, threshold) DO NOTHING
         RETURNING threshold
       `)) as unknown as { threshold: number }[];
