@@ -89,6 +89,36 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 const sha256Hex = (s: string) => createHash('sha256').update(s).digest('hex');
 
+/**
+ * Claude Desktop's picker names (`claude-fast`, …) are separate
+ * `llm.models` entries in config.yaml, so a key must list them EXPLICITLY
+ * to call them — agentgateway has no rewrite step (the edge used to map
+ * claude-* → tier before the allowlist check). Portal plans speak tiers
+ * only, so every push expands tier → tier + twin here, the single place.
+ * `getKeyInfo` strips the twins back off for display: customers see the
+ * tier names their plan actually sells.
+ */
+const TIER_TWINS: Record<string, string> = {
+  fast: 'claude-fast',
+  smart: 'claude-smart',
+  frontier: 'claude-frontier',
+  fable: 'claude-fable',
+};
+
+export function withClaudeTwins(models: string[]): string[] {
+  const out = new Set(models);
+  for (const m of models) {
+    const twin = TIER_TWINS[m];
+    if (twin) out.add(twin);
+  }
+  return [...out];
+}
+
+function withoutClaudeTwins(models: string[]): string[] {
+  const twins = new Set(Object.values(TIER_TWINS));
+  return models.filter((m) => !twins.has(m));
+}
+
 // ─────────────────────────────────────────────────────────────────────
 //  API keys (llm.apiKey resources)
 // ─────────────────────────────────────────────────────────────────────
@@ -138,7 +168,7 @@ export async function generateKey(input: {
               zaino_key_hash: sha256Hex(input.key),
               ...(input.metadata ?? {}),
             },
-            allowedModels: input.models,
+            allowedModels: withClaudeTwins(input.models),
           },
         },
       ],
@@ -153,7 +183,7 @@ export async function generateKey(input: {
     key: input.key,
     key_name: input.keyAlias ?? 'key',
     token: created.id,
-    models: created.value.allowedModels ?? input.models,
+    models: input.models,
   };
 }
 
@@ -178,7 +208,7 @@ export async function createKeyByHash(input: {
           value: {
             keyHash: `sha256:${input.keyHashHex}`,
             metadata: { name: input.name, ...(input.metadata ?? {}) },
-            allowedModels: input.models,
+            allowedModels: withClaudeTwins(input.models),
           },
         },
       ],
@@ -221,7 +251,7 @@ export async function updateKey(token: string, limits: { models: string[] }): Pr
         // so this is only for hand-seeded rows.
         ...(current.value.keyHash ? {} : { key: current.value.key }),
         metadata: current.value.metadata ?? {},
-        allowedModels: limits.models,
+        allowedModels: withClaudeTwins(limits.models),
       },
     }),
   });
@@ -262,7 +292,7 @@ export async function getKeyInfo(token: string): Promise<{
     // (request_logs → usage_records) is the spend truth now.
     spend: 0,
     max_budget: null,
-    models: found.value.allowedModels ?? [],
+    models: withoutClaudeTwins(found.value.allowedModels ?? []),
     last_active: null,
   };
 }

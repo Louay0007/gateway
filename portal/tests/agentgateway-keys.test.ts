@@ -86,7 +86,9 @@ describe('generateKey', () => {
     const expectedHash = createHash('sha256').update('zn-abc123').digest('hex');
     expect(value.keyHash).toBe(`sha256:${expectedHash}`);
     expect(value).not.toHaveProperty('key');
-    expect(value.allowedModels).toEqual(['fast', 'smart']);
+    // Tier pushes expand to include the claude-* picker twins: agentgateway
+    // has no rewrite step, so a key without them 403s on claude-* calls.
+    expect(value.allowedModels).toEqual(['fast', 'smart', 'claude-fast', 'claude-smart']);
     const metadata = value.metadata as Record<string, unknown>;
     expect(metadata.zaino_org_id).toBe('org-1');
     expect(metadata.zaino_user_id).toBe('user-9');
@@ -157,7 +159,7 @@ describe('createKeyByHash (migration seed path)', () => {
     const value = (put.body as { resources: Array<{ value: Record<string, unknown> }> }).resources[0]!.value;
     expect(value.keyHash).toBe(`sha256:${hex}`);
     expect(value).not.toHaveProperty('key');
-    expect(value.allowedModels).toEqual(['fast']);
+    expect(value.allowedModels).toEqual(['fast', 'claude-fast']);
   });
 });
 
@@ -171,5 +173,9 @@ describe('listKeys / getKeyInfo', () => {
     expect(await listKeys()).toHaveLength(1);
     const info = await getKeyInfo('res-7');
     expect(info.models).toEqual(['smart']);
+    // Twins are a push-time expansion only; display strips them back off.
+    const { withClaudeTwins } = await import('@/lib/agentgateway/client');
+    expect(withClaudeTwins(['fast'])).toEqual(['fast', 'claude-fast']);
+    expect(withClaudeTwins(['embed'])).toEqual(['embed']);
   });
 });

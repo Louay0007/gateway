@@ -27,7 +27,7 @@
 import { createHash } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import { db } from '@/db';
-import { createKeyByHash, listKeys } from '@/lib/agentgateway/client';
+import { createKeyByHash, listKeys, updateKey } from '@/lib/agentgateway/client';
 import { getAllowedModels, keyKindForToken, modelsForKeyKind } from '@/lib/entitlements/allowed-models';
 import { open } from '@/lib/crypto/sealed';
 import { log } from '@/lib/log';
@@ -56,6 +56,10 @@ async function main(): Promise<void> {
     try {
       let token = byHash.get(input.keyHashHex);
       if (token) {
+        // Already seeded: still push the CURRENT allowlist (expands
+        // claude-* twins in the client), so re-running this seed after a
+        // client change converges existing keys instead of skipping them.
+        await updateKey(token, { models: input.models });
         skipped++;
       } else {
         const issued = await createKeyByHash({
