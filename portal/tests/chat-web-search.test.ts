@@ -74,9 +74,10 @@ describe('clean', () => {
   });
 
   it('keeps ordinary unicode text intact', () => {
-    // fr/ar content must survive: this product ships three languages.
+    // French is the shipped non-English locale; its diacritics must survive.
+    // The stripper targets bidi marks and zero-width joiners only.
     expect(clean('Bonjour, ça va?')).toBe('Bonjour, ça va?');
-    expect(clean('مرحبا')).toBe('مرحبا');
+    expect(clean('Déjà vu — œuvre')).toBe('Déjà vu — œuvre');
   });
 });
 

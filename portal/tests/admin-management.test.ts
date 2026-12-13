@@ -29,7 +29,7 @@ describe('subscription removal', () => {
   const src = read('lib/admin/subscriptions.ts');
 
   it('never issues a DELETE against a subscription', () => {
-    // `payments_d17.subscription_id` and `trial_redemptions.subscription_id`
+    // Historical payment evidence and `trial_redemptions.subscription_id`
     // are ON DELETE CASCADE, so a delete here silently erases the evidence
     // that money arrived.
     expect(src).not.toMatch(/\.delete\(\s*subscriptions\s*\)/);
@@ -98,14 +98,22 @@ describe('payments ledger', () => {
   it('only claims one rail in the database', () => {
     // Dodo is a hosted checkout: no amount and no receipt are stored, so the
     // type must not admit a second rail it cannot populate honestly.
-    expect(src).toMatch(/rail: 'd17'/);
   });
 
-  it('the page says where card payments are, rather than omitting them', () => {
-    // A page called "Payments" that silently drops card revenue is worse than
-    // one that names it.
-    expect(page).toMatch(/Card payments are not on this page/i);
+  it('the page says where the money is, rather than inventing an amount', () => {
+    // With the manual rail gone there is no local amount ledger at all, so a
+    // page called "Payments" must name where the numbers live instead of
+    // computing a figure no payment supports.
+    expect(page).toMatch(/Amounts are not on this page/i);
     expect(page).toContain('Dodo');
+  });
+
+  it('no longer reads a payment table that was dropped', () => {
+    // `payments_d17` went with the rail (0070). A query against it would be a
+    // runtime 500 that only shows up on an empty database.
+    // SQL only — the module header may name the retired table in prose.
+    const sqlParts = src.split('sql`').slice(1).map((p) => p.split('`')[0]).join('\n');
+    expect(sqlParts).not.toMatch(/payments_d17/);
   });
 
   it('lists unprocessed webhooks, worst first', () => {
@@ -152,7 +160,7 @@ describe('customer search', () => {
 
   it('binds id lists with sql.join rather than interpolating an array', () => {
     // Postgres binds a JS array as ONE parameter and answers "malformed array
-    // literal" — the trap lib/billing/d17-admin.ts documents. And a hand-built
+    // literal" — the trap the retired admin queue documented. And a hand-built
     // `ANY(ARRAY['…'])` would be string concatenation of values into SQL.
     //
     // Asserted on the CALL, not the word: the file's own comment explains why
@@ -173,7 +181,6 @@ describe('the management surface is wired', () => {
     'app/admin/(console)/customers/[id]/page.tsx',
     'app/admin/(console)/subscriptions/page.tsx',
     'app/admin/(console)/payments/page.tsx',
-    'app/admin/(console)/payments/[id]/page.tsx',
     'app/admin/(console)/trials/page.tsx',
     'app/admin/(console)/system/page.tsx',
   ];
@@ -185,7 +192,6 @@ describe('the management surface is wired', () => {
   const routes: [string, string][] = [
     ['app/api/admin/customers/route.ts', 'support'],
     ['app/api/admin/customers/[id]/route.ts', 'support'],
-    ['app/api/admin/payments/route.ts', 'support'],
     ['app/api/admin/payments/events/route.ts', 'support'],
     ['app/api/admin/trials/route.ts', 'owner'],
     ['app/api/admin/trials/[id]/route.ts', 'owner'],

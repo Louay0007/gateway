@@ -44,7 +44,6 @@ import {
   billingEvents,
   entitlements,
   organizations,
-  paymentsD17,
   plans,
   subscriptions,
   usageRecords,
@@ -65,7 +64,6 @@ import {
   tokensUsedInWindow,
 } from '@/lib/entitlements/quota';
 import { billingProvider, resolveBillingProvider } from './index';
-import { loadD17Payment } from './d17';
 import { log } from '@/lib/log';
 import type { ProviderEvent } from './types';
 
@@ -77,8 +75,7 @@ import type { ProviderEvent } from './types';
  *
  * Newest-first by created_at so that if an org ever has multiple rows
  * (e.g., after a migration bug or a future multi-subscription feature),
- * we always read the latest rather than an arbitrary one. Mirrors the
- * same pattern used by loadD17Payment() for the same reason. */
+ * we always read the latest rather than an arbitrary one. */
 async function loadSubscription(organizationId: string) {
   return db.query.subscriptions.findFirst({
     where: eq(subscriptions.organizationId, organizationId),
@@ -101,24 +98,15 @@ export async function planStateFor(organizationId: string): Promise<{
 
   let state = planStateFromStatus(sub.status);
 
-  // `incomplete` alone means NOTHING happened: the customer opened a
-  // checkout (D17 or Dodo) and closed it without paying. Showing "payment
-  // pending" for that turns an abandoned checkout into a stuck-looking
-  // plan, so it stays `no_subscription` — the paywall. An incomplete row
-  // only reads `pending` once there is real payment evidence: a D17 proof
-  // awaiting staff verification. Dodo has no local evidence before its
-  // webhook — an unpaid Dodo checkout never lights up anything here.
-  //
-  // The queue reserving a D17 row at checkout time has status
-  // `pending_payment` and does NOT count — reserving is a window, not a
-  // payment. `rejected`/`expired` proof also reads as no evidence again.
+  // `incomplete` alone means NOTHING happened: the customer opened a card
+  // checkout and closed it without paying. Showing "payment pending" for
+  // that turns an abandoned checkout into a stuck-looking plan, so it stays
+  // `no_subscription` — the paywall. The card rail keeps no local payment
+  // row before its webhook, so an unpaid checkout never lights up anything
+  // here. (This used to consult the retired manual rail's proof table; that
+  // rail and its table are gone — see 0070.)
   if (sub.status === 'incomplete' && state === 'pending') {
-    const [proof] = await db
-      .select({ id: paymentsD17.id })
-      .from(paymentsD17)
-      .where(and(eq(paymentsD17.subscriptionId, sub.id), eq(paymentsD17.status, 'proof_submitted')))
-      .limit(1);
-    if (!proof) state = 'no_subscription';
+    state = 'no_subscription';
   }
 
   return {
@@ -200,7 +188,7 @@ export async function subscriptionBundle(organizationId: string): Promise<{
   state: PlanState;
   plan: PlanSummary | null;
   subscription: {
-    /** Also the D17 checkout path segment — see the projection below. */
+    /** The subscription id; the console addresses rows by it. */
     id: string;
     status: string;
     currentPeriodStart: string | null;
@@ -259,7 +247,6 @@ export async function subscriptionBundle(organizationId: string): Promise<{
   promptLimit: number | null;
   limits: PlanSummary | null;
   keys: { active: number; max: number | null };
-  d17PaymentStatus: string | null;
 }> {
   const [{ state, plan, subscription }, ent, usage, activeKeys] = await Promise.all([
     planStateFor(organizationId),
@@ -419,11 +406,8 @@ export async function subscriptionBundle(organizationId: string): Promise<{
     plan,
     subscription: subscription
       ? {
-          // The id is the D17 checkout page's path segment
-          // (/checkout/d17/[subscriptionId]). Exposing it to the customer's
-          // own session is not a disclosure — the route re-checks org
-          // ownership — and without it the pending state cannot offer a
-          // "continue your transfer" link.
+          // Exposing the id to the customer's own session is not a
+          // disclosure — every route re-checks org ownership.
           id: subscription.id,
           status: subscription.status,
           currentPeriodStart: subscription.currentPeriodStart?.toISOString() ?? null,
@@ -477,9 +461,6 @@ export async function subscriptionBundle(organizationId: string): Promise<{
     promptLimit,
     limits: plan,
     keys: { active: Number(activeKeys[0]?.count ?? 0), max: plan?.maxKeys ?? null },
-    d17PaymentStatus: subscription
-      ? (await loadD17Payment(subscription.id))?.status ?? null
-      : null,
   };
 }
 
@@ -519,9 +500,8 @@ async function planByCode(planCode: string) {
  * Start checkout. Creates (or reuses) the org's single subscription row
  * in `incomplete` and asks the provider where to pay.
  *
- * `providerName` is the customer's payment-method choice ('d17' picks
- * the La Poste flow even when another provider is the deployment
- * default). Absent → the configured provider. Reuse rather than insert:
+ * `providerName` is the customer's payment-method choice. Absent → the
+ * configured provider; the only customer-startable rail is the card one. Reuse rather than insert:
  * the org has exactly one subscription row across its lifetime. A second
  * live row would violate `subscriptions_one_live_idx`, and a row per
  * attempt would leave canceled debris for the admin tooling to sweep.
@@ -570,7 +550,7 @@ export async function beginCheckout(
     // trialing is live: a redeemed trial grants full access for its window
     // (lib/trial/service.ts, migration 0017). Omitting it here would let
     // beginCheckout clobber an active trial by resetting status to
-    // incomplete — the same class of bug that destroyed activated D17
+    // incomplete — the same class of bug that once destroyed activated
     // subscriptions when a second checkout ran after approval.
     const live = ['active', 'past_due', 'paused', 'trialing'].includes(existing.status);
     if (live) {
@@ -584,31 +564,8 @@ export async function beginCheckout(
       if (!isRenewable(existing)) {
         throw new BillingError('conflict', 'You are already subscribed to this plan.');
       }
-      // In window: fall through to provider.begin, which creates a new
-      // payment row for the next period (d17.ts reuses an open row if one
-      // is already alive, so double-clicking checkout cannot pile up).
-    } else {
-      // Non-live but a paid D17 payment exists: the subscription was
-      // activated and then clobbered (or the activation raced with a
-      // second checkout). Refuse rather than create another pending
-      // payment on top of money already received. The customer should
-      // contact support or use the admin retry-entitlement-sync surface;
-      // starting a new checkout would orphan the paid row.
-      // D17-SHAPED ON PURPOSE. Only the D17 rail leaves a `payments_d17`
-      // row, so a Dodo subscription always falls through this guard
-      // harmlessly — there is nothing to query and nothing to orphan.
-      const paidD17 = await db.query.paymentsD17.findFirst({
-        where: and(
-          eq(paymentsD17.subscriptionId, existing.id),
-          eq(paymentsD17.status, 'paid' as never),
-        ),
-      });
-      if (paidD17) {
-        throw new BillingError(
-          'conflict',
-          'A payment for this subscription was already approved. Contact support if your plan has not activated.',
-        );
-      }
+      // In window: fall through to provider.begin, which starts the next
+      // period's payment with the card rail.
     }
   }
 
@@ -819,8 +776,9 @@ export async function applyCallback(event: ProviderEvent): Promise<{
       targetType: 'subscription',
       targetId: sub.id,
       before,
-      // The row's own rail, NOT the configured one: with Dodo live, a D17
-      // approval stamped `dodo` on the audit trail.
+      // The row's own rail, NOT the configured one: a subscription sold by
+      // one rail and reconciled after a config change must not be stamped
+      // with the wrong provider.
       after: { ...after, provider: sub.provider ?? billingProvider.name },
     });
 
@@ -848,7 +806,7 @@ export async function applyCallback(event: ProviderEvent): Promise<{
  *
  * The local row and the gateway limits change immediately; the
  * provider-side price change is a renewal-time swap until the chosen
- * PSP's proration API is wired (recorded in lib/billing/d17.ts).
+ * PSP's proration API is wired.
  */
 export async function changePlan(
   organizationId: string,

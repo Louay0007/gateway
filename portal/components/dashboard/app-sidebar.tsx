@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useT } from "@/lib/i18n/client";
 import { useTheme } from "next-themes";
 import {
   LogOut,
@@ -48,18 +49,19 @@ import { Button } from "@/components/ui/button";
  *
  * The desktop nav is the whole information architecture of the signed-in
  * app (Overview / Usage / API keys / Billing, then Settings and the
- * staff-only D17 queue); below `md` the shadcn sidebar component turns
+ * staff-only console); below `md` the shadcn sidebar component turns
  * the same tree into a Sheet, so there is one nav list to maintain.
  * `tooltip` on each button is what makes the collapsed rail usable:
  * labels appear on hover when the icons-only strip is showing.
  *
  * `isStaff` comes from the layout, which resolved it from `staff_users`
  * on the server. `staffOnly` entries are FILTERED OUT rather than
- * disabled: a customer has no reason to see "D17 queue" at all, and a
+ * disabled: a customer has no reason to see the staff console at all, and a
  * disabled link to a 403 is noise. The routes stay the authority — this
  * only decides what is offered.
  */
 export function AppSidebar({ isStaff = false }: { isStaff?: boolean } = {}) {
+  const t = useT();
   const { state } = useSidebar();
   const { org } = useShellIdentity();
   const pathname = usePathname();
@@ -93,7 +95,7 @@ export function AppSidebar({ isStaff = false }: { isStaff?: boolean } = {}) {
 
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>Platform</SidebarGroupLabel>
+          <SidebarGroupLabel>{t("nav.platform")}</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               {navMain.map((item) => (
@@ -101,10 +103,10 @@ export function AppSidebar({ isStaff = false }: { isStaff?: boolean } = {}) {
                   <SidebarMenuButton
                     render={<Link href={item.href} />}
                     isActive={active(item.href)}
-                    tooltip={item.title}
+                    tooltip={t(item.key)}
                   >
                     <item.icon />
-                    <span>{item.title}</span>
+                    <span>{t(item.key)}</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}
@@ -123,10 +125,10 @@ export function AppSidebar({ isStaff = false }: { isStaff?: boolean } = {}) {
                   <SidebarMenuButton
                     render={<Link href={item.href} />}
                     isActive={active(item.href)}
-                    tooltip={item.title}
+                    tooltip={t(item.key)}
                   >
                     <item.icon />
-                    <span>{item.title}</span>
+                    <span>{t(item.key)}</span>
                   </SidebarMenuButton>
                   {item.staffOnly ? (
                     <Badge

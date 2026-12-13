@@ -13,33 +13,34 @@
 import { PlanCard } from './plan-card';
 import { whatsappHref } from './payment-method-dialog';
 import type { PlanSummary } from '@/lib/billing/state';
-import type { BillingLang } from '@/lib/i18n/billing';
-import { tBilling } from '@/lib/i18n/billing';
+import { useT } from '@/lib/i18n/client';
+import type { Locale } from '@/lib/i18n/config';
 import { usdPrice, tndPrice, compact } from '@/lib/dashboard/format';
 
 interface PaywallStateProps {
   plans: PlanSummary[];
-  lang: BillingLang;
+  /** Kept for callers that still pass it; the translator reads the provider. */
+  lang?: Locale;
   onCheckout: (planCode: string) => void;
   disabled?: boolean;
 }
 
 /**
  * Feature lists per plan code. These are i18n keys resolved at render time
- * so the same component serves all three languages. Adding a new plan requires
- * adding its feature keys here and in d17.ts.
+ * so the same component serves both languages. Adding a new plan requires
+ * adding its feature keys here and in lib/i18n/dictionaries.ts.
  */
 const PLAN_FEATURES: Record<string, string[]> = {
   pro: [
-    'billing.feat_pool_tokens',
-    'billing.feat_keys',
-    'billing.feat_support',
+    'plan.feat.pool',
+    'plan.feat.keys',
+    'plan.feat.support',
   ],
   // Zaino Max: Pro plus Fable and double the prompts.
   max: [
-    'billing.feat_pool_tokens',
-    'billing.feat_keys',
-    'billing.feat_support',
+    'plan.feat.pool',
+    'plan.feat.keys',
+    'plan.feat.support',
   ],
   // Enterprise is quoted, not listed. It carries no per-account limits on
   // this screen because there are none until a contract sets them.
@@ -62,12 +63,12 @@ const PLAN_FEATURES: Record<string, string[]> = {
  */
 const DEFAULT_FEATURE_VALUES: Record<string, Record<string, string>> = {
   pro: {
-    'billing.feat_pool_tokens': '500 prompts',
-    'billing.feat_keys': '5',
+    'plan.feat.pool': '500 prompts',
+    'plan.feat.keys': '5',
   },
   max: {
-    'billing.feat_pool_tokens': '1,000 prompts',
-    'billing.feat_keys': '10',
+    'plan.feat.pool': '1,000 prompts',
+    'plan.feat.keys': '10',
   },
   enterprise: {},
 };
@@ -83,28 +84,27 @@ const DEFAULT_FEATURE_VALUES: Record<string, Record<string, string>> = {
  */
 function planFeatureValues(plan: PlanSummary): Record<string, string> {
   const values: Record<string, string> = {
-    'billing.feat_keys': String(plan.maxKeys),
-    'billing.feat_rpm': plan.rpmLimit ? String(plan.rpmLimit) : '',
-    'billing.feat_tpm': plan.tpmLimit ? compact(plan.tpmLimit) : '',
+    'plan.feat.keys': String(plan.maxKeys),
+    'plan.feat.rpm': plan.rpmLimit ? String(plan.rpmLimit) : '',
+    'plan.feat.tpm': plan.tpmLimit ? compact(plan.tpmLimit) : '',
   };
   const pool = Object.values(plan.tokenLimits ?? {}).reduce(
     (sum, n) => sum + (Number(n) > 0 ? Number(n) : 0),
     0,
   );
-  if (pool > 0) values['billing.feat_pool_tokens'] = compact(pool);
+  if (pool > 0) values['plan.feat.pool'] = compact(pool);
   // The prompt allowance is what a plan is actually sold by (0061) and the
   // only number that withdraws access — lead with it, not the token pool.
-  if (plan.promptLimit) values['billing.feat_pool_tokens'] = `${plan.promptLimit.toLocaleString()} prompts`;
+  if (plan.promptLimit) values['plan.feat.pool'] = `${plan.promptLimit.toLocaleString()} prompts`;
   return values;
 }
 
 export function PaywallState({
   plans,
-  lang,
   onCheckout,
   disabled = false,
 }: PaywallStateProps) {
-  const t = (key: string, vars?: Record<string, string>) => tBilling(lang, key, vars);
+  const t = useT();
 
   return (
     <div className="grid gap-6">
@@ -151,7 +151,7 @@ export function PaywallState({
               // The catalog name, not a two-way ternary: with five tiers
               // the old `isPro ? 'Pro' : 'Starter'` would have labelled
               // Solo, Team and Business all as "Starter". Names are brand
-              // words and identical in all three languages, so translating
+              // words and identical in both languages, so translating
               // them bought nothing and cost correctness.
               name={plan.name}
               priceLabel={priceUsd}
@@ -161,10 +161,10 @@ export function PaywallState({
                 plan.promo ? usdPrice(plan.promo.originalPriceCents) : undefined
               }
               promoLabel={plan.promo ? `${plan.promo.percentOff}% off — ${plan.promo.label}` : undefined}
-              recommendedLabel={t('billing.plan_recommended')}
+              recommendedLabel={t('billing.plan.recommended')}
               features={features}
               isRecommended={isPro}
-              ctaLabel={isQuoted ? t('billing.plan_talk') : t('billing.plan_choose')}
+              ctaLabel={isQuoted ? t('billing.plan.talkToUs') : t('billing.plan.choose')}
               onChoose={() => onCheckout(plan.code)}
               {...(isQuoted
                 ? { ctaHref: whatsappHref(plan), ctaExternal: true }

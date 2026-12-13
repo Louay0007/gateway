@@ -25,7 +25,7 @@ export type PlanState =
  * Internal row states → customer-facing states.
  *
  * `incomplete` maps to `pending` here, but `planStateFor` narrows it down:
- * an incomplete row WITHOUT payment evidence (no D17 proof submitted)
+ * an incomplete row WITHOUT payment evidence
  * stays `no_subscription` — an abandoned checkout must not read as a
  * pending payment. See service.ts.
  *
@@ -51,7 +51,7 @@ export interface PlanSummary {
   priceCents: number;
   /**
    * Exact dinar ask, or null when the plan has none and the price is
-   * USD-only. Two independent prices since 0037: the D17 rail charges
+   * USD-only. Two independent prices since 0037: the local rail charged
    * `priceTndMillimes`, Dodo charges `priceCents`. Nothing converts
    * between them at checkout, so display code must NOT derive one from
    * the other either.

@@ -11,7 +11,7 @@
  * Dodo's.
  *
  * The manual path still EXISTS, as staff action (`grantPlan`) and as staff
- * history (`payments_d17`), because a Tunisian buyer whose card will not
+ * history, because a buyer whose card will not
  * clear a foreign charge is the customer that rail was built for. What
  * changed is who runs it: a WhatsApp message rather than a proof form.
  *

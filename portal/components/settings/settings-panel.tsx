@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { TabsContent } from "@/components/ui/tabs";
 import { SettingsTabs } from "@/components/settings/settings-tabs";
+import { LanguageCard } from "@/components/settings/language-card";
 import { NotificationsCard } from "@/components/settings/notifications-card";
 import {
   DangerCard,
@@ -134,6 +135,7 @@ export function SettingsPanel({
 
         <TabsContent value="profile" className="grid gap-4 sm:gap-5">
           <ProfileCard />
+          <LanguageCard />
           <PasswordCard />
         </TabsContent>
 

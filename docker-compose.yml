@@ -230,10 +230,11 @@ services:
 
       LITELLM_LOG: ERROR
 
-      # Billing. Provider-agnostic: `dev` runs the simulated payment
-      # (BILLING_DEV_SECRET mirrors the jobs service so the callback
-      # signature verifies identically from either side); `d17` is the
-      # real PSP once finalised. See lib/billing/types.ts.
+      # Billing. `dev` runs the simulated payment (BILLING_DEV_SECRET
+      # mirrors the jobs service so the callback signature verifies
+      # identically from either side); `dodo` is the card merchant of
+      # record. The manual dinar rail was deleted on 2026-12-13 and its
+      # name now refuses to boot. See lib/billing/index.ts.
       BILLING_PROVIDER: ${BILLING_PROVIDER:-dev}
       BILLING_DEV_SECRET: ${BILLING_DEV_SECRET:?set in .env}
       DODO_PAYMENTS_API_KEY: ${DODO_PAYMENTS_API_KEY:-}
@@ -265,32 +266,9 @@ services:
       # every box whose .env no longer sets it — the opposite of the loud
       # failure that guard was written for.
 
-      # D17 manual payments (La Poste Tunisienne) — the customer pages
-      # and the admin queue both run in this container.
-      D17_RECEIVER_PHONE: ${D17_RECEIVER_PHONE:-}
       PAYMENT_WINDOW_HOURS: ${PAYMENT_WINDOW_HOURS:-24}
       AUTH_NUMBER_REGEX: ${AUTH_NUMBER_REGEX:-^[A-Za-z0-9]{4,32}$}
-      D17_USD_TND_RATE: ${D17_USD_TND_RATE:-3.1}
-      D17_UPLOADS_DIR: /app/data/d17-uploads
-      D17_REVIEW_THRESHOLD: ${D17_REVIEW_THRESHOLD:-3}
-      D17_REVIEW_WINDOW_MINUTES: ${D17_REVIEW_WINDOW_MINUTES:-60}
-      D17_MAX_PROOF_PER_HOUR: ${D17_MAX_PROOF_PER_HOUR:-5}
 
-      # Automatic proof verification. All defaulted, not required,
-      # on purpose: an operator who never sets the token gets the manual
-      # queue exactly as before, and the agent routes answer 503 rather than
-      # running unauthenticated. `D17_AGENT_TOKEN` must be >=32 chars or
-      # d17-agent-auth.ts treats it as unset — a short token is a typo, not
-      # a policy.
-      #
-      # AUTO_APPROVE defaults to false. The switch is a deployment decision
-      # after two weeks of shadow mode, never a default.
-      D17_AGENT_TOKEN: ${D17_AGENT_TOKEN:-}
-      D17_VERIFY_AUTO_APPROVE: ${D17_VERIFY_AUTO_APPROVE:-false}
-      D17_VERIFY_MIN_SCORE: ${D17_VERIFY_MIN_SCORE:-85}
-      D17_VERIFY_AMOUNT_TOLERANCE_MILLIMES: ${D17_VERIFY_AMOUNT_TOLERANCE_MILLIMES:-50}
-      D17_VERIFY_MAX_PROOF_AGE_HOURS: ${D17_VERIFY_MAX_PROOF_AGE_HOURS:-48}
-      D17_QUEUE_WARN_HOURS: ${D17_QUEUE_WARN_HOURS:-4}
 
       # ── Invoices: the seal the QR carries ────────────────────────────
       # The admin verification page recomputes this HMAC; the jobs
@@ -300,8 +278,6 @@ services:
 
     volumes:
       - ./prices:/app/prices:ro
-      # D17 proof screenshots: outside the web root, staff-only reads.
-      - ./data/d17-uploads:/app/data/d17-uploads
       # Self-hosted desktop installers, read by /api/downloads to list
       # what's published. Read-only; Caddy serves the bytes directly.
       - ./data/downloads:/app/data/downloads:ro
@@ -363,16 +339,8 @@ services:
       SMTP_PASS: ${SMTP_PASS:-}
       OPS_ALERT_EMAIL: ${OPS_ALERT_EMAIL:-}
 
-      # D17 manual payments (La Poste Tunisienne). No API — a human
-      # verifies each transfer; these are the queue's settings.
-      D17_RECEIVER_PHONE: ${D17_RECEIVER_PHONE:-}
       PAYMENT_WINDOW_HOURS: ${PAYMENT_WINDOW_HOURS:-24}
       AUTH_NUMBER_REGEX: ${AUTH_NUMBER_REGEX:-^[A-Za-z0-9]{4,32}$}
-      D17_USD_TND_RATE: ${D17_USD_TND_RATE:-3.1}
-      D17_UPLOADS_DIR: /app/data/d17-uploads
-      D17_REVIEW_THRESHOLD: ${D17_REVIEW_THRESHOLD:-3}
-      D17_REVIEW_WINDOW_MINUTES: ${D17_REVIEW_WINDOW_MINUTES:-60}
-      D17_MAX_PROOF_PER_HOUR: ${D17_MAX_PROOF_PER_HOUR:-5}
 
       # ── Invoices (0068) ──────────────────────────────────────────────
       # What the PDF prints. The matricule fiscal and the TVA stay unset
@@ -396,7 +364,6 @@ services:
       # Proof screenshots live OUTSIDE the web root (the standalone
       # bundle serves nothing from here) and are only ever read by the
       # staff-only route after an authorization check.
-      - ./data/d17-uploads:/app/data/d17-uploads
     depends_on:
       postgres: { condition: service_healthy }
       litellm: { condition: service_started }

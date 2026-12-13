@@ -45,7 +45,7 @@ publient un *call for sponsors* avec des paliers (bronze/argent/or). C'est le fo
 | Communauté | Ce qu'elle est | Contact / canal |
 |---|---|---|
 | **AI Community Days (AICD)** | network mondial (60+ villes), branche Tunis très active, co-organisée avec la **Tunisian AI Society** | `info@aicommunitydays.ai` |
-| **Tunisian AI Society** (جمعية المجتمع التونسي للذكاء الاصطناعي) | association, co-organisatrice de l'AICD Summit | via AICD / LinkedIn |
+| **Tunisian AI Society** | association, co-organisatrice de l'AICD Summit | via AICD / LinkedIn |
 | **GDG Carthage** | Google Developer Group, meetups + Google Developer Roadshow | meetup.com/gdgcarthage · Facebook @OfficialGDGCarthage |
 | **GDG Monastir** | antenne GDG à Monastir (2ᵉ pôle) | facebook.com/gdgmonastir |
 | **GDSC Tunisia** (Google Developer Student Clubs) | réseau universitaire, 20+ clubs | facebook.com/DSC.TUNISIA |

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { signInAction, type AuthFormState } from "@/lib/auth/actions";
 import { AuthField } from "@/components/auth/auth-fields";
 import { AuthSubmitButton } from "@/components/auth/submit-button";
+import { useT } from "@/lib/i18n/client";
 
 /**
  * SignInForm — email + password, nothing else.
@@ -19,6 +20,7 @@ import { AuthSubmitButton } from "@/components/auth/submit-button";
 const INITIAL: AuthFormState = {};
 
 export function SignInForm({ callbackUrl }: { callbackUrl: string }) {
+  const t = useT();
   const [state, action] = useActionState(signInAction, INITIAL);
   return (
     <form action={action} className="space-y-5" noValidate={false}>
@@ -26,7 +28,7 @@ export function SignInForm({ callbackUrl }: { callbackUrl: string }) {
       <AuthField
         id="email"
         name="email"
-        label="Email"
+        label={t("auth.signIn.email")}
         type="email"
         autoComplete="email"
         error={state.fieldErrors?.email}
@@ -35,7 +37,7 @@ export function SignInForm({ callbackUrl }: { callbackUrl: string }) {
         <AuthField
           id="password"
           name="password"
-          label="Password"
+          label={t("auth.signIn.password")}
           type="password"
           autoComplete="current-password"
           error={state.fieldErrors?.password}
@@ -45,7 +47,7 @@ export function SignInForm({ callbackUrl }: { callbackUrl: string }) {
             href="/reset-password"
             className="inline-flex min-h-11 items-center rounded text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline dark:hover:text-foreground focus-visible:ring-2 focus-visible:ring-foreground/40 dark:focus-visible:ring-border/40 focus-visible:outline-none"
           >
-            Forgot password?
+            {t("auth.signIn.forgot")}
           </Link>
         </div>
       </div>
@@ -54,7 +56,7 @@ export function SignInForm({ callbackUrl }: { callbackUrl: string }) {
           {state.error}
         </p>
       ) : null}
-      <AuthSubmitButton label="Sign in" pendingLabel="Signing in…" />
+      <AuthSubmitButton label={t("auth.signIn.submit")} pendingLabel={t("auth.signIn.submitting")} />
     </form>
   );
 }

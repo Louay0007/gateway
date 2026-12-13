@@ -3,6 +3,8 @@
 import * as React from "react";
 import { useTheme } from "next-themes";
 import { usePathname, useRouter } from "next/navigation";
+import { useT, useLocale } from "@/lib/i18n/client";
+import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 import {
   Bell,
   Command,
@@ -52,6 +54,8 @@ import { SidebarTrigger } from "@/components/ui/sidebar";
 export function SiteHeader() {
   const pathname = usePathname();
   const router = useRouter();
+  const t = useT();
+  const locale = useLocale();
   const [searchOpen, setSearchOpen] = React.useState(false);
 
   React.useEffect(() => {
@@ -67,20 +71,30 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/80 sm:px-6">
-      <SidebarTrigger aria-label="Toggle navigation" />
+      <SidebarTrigger aria-label={t("nav.openMenu")} />
       <h1 className="truncate text-base font-semibold sm:text-lg">
-        {titleForPath(pathname)}
+        {t(titleForPath(pathname))}
       </h1>
       <div className="ml-auto flex items-center gap-1">
+        {/* Between search and account: a preference belongs with the account
+            cluster, not beside the page title where it would read as
+            navigation. Compact (globe + the current code) because this row is
+            16px tall and a full switcher would out-weigh the page title. */}
+        <LanguageSwitcher
+          locale={locale}
+          label={t("lang.label")}
+          labels={{ en: t("lang.en"), fr: t("lang.fr") }}
+          align="end"
+        />
         <Button
           variant="ghost"
           size="sm"
           onClick={() => setSearchOpen(true)}
           className="hidden items-center gap-2 text-muted-foreground sm:flex"
-          aria-label="Search pages and actions"
+          aria-label={t("header.searchPlaceholder")}
         >
           <Search />
-          <span>Search</span>
+          <span>{t("common.search")}</span>
           <kbd className="pointer-events-none ml-2 hidden items-center gap-0.5 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground lg:inline-flex">
             <Command className="size-3" />K
           </kbd>
@@ -141,6 +155,7 @@ function HeaderThemeToggle() {
  * means something again.
  */
 function AccountStatusMenu() {
+  const t = useT();
   const { bundle } = useShellIdentity();
   const plan = bundle?.plan ?? null;
   const spent = bundle?.usage.costCustomerUsd ?? 0;
@@ -166,7 +181,7 @@ function AccountStatusMenu() {
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button variant="ghost" size="icon" aria-label="Account status">
+          <Button variant="ghost" size="icon" aria-label={t("header.accountStatus")}>
             <span className="relative">
               <Bell />
               {problem ? (
@@ -181,7 +196,7 @@ function AccountStatusMenu() {
       />
       <DropdownMenuContent align="end" className="w-80">
         <DropdownMenuGroup>
-          <DropdownMenuLabel>Account status</DropdownMenuLabel>
+          <DropdownMenuLabel>{t("header.accountStatus")}</DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <dl className="grid gap-2 px-2 py-1.5 text-sm">
@@ -208,12 +223,13 @@ function AccountStatusMenu() {
 }
 
 function HeaderUserMenu({ onNavigate }: { onNavigate: () => void }) {
+  const t = useT();
   const { user, role } = useShellIdentity();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button variant="ghost" size="icon" className="ml-1 rounded-full" aria-label="Account menu">
+          <Button variant="ghost" size="icon" className="ml-1 rounded-full" aria-label={t("nav.account")}>
             <Avatar className="size-8 shrink-0">
               {user?.image ? (
                 <AvatarImage src={user.image} alt={user.name || "Account"} />
@@ -229,7 +245,7 @@ function HeaderUserMenu({ onNavigate }: { onNavigate: () => void }) {
         <DropdownMenuGroup>
           <DropdownMenuLabel className="grid gap-0.5 font-normal">
             <span className="truncate text-sm font-medium">
-              {user?.name || user?.email || "Account"}
+              {user?.name || user?.email || t("nav.account")}
             </span>
             <span className="truncate text-xs text-muted-foreground">
               {[user?.email, role ? `Role: ${role}` : null].filter(Boolean).join("  •  ")}
@@ -237,7 +253,7 @@ function HeaderUserMenu({ onNavigate }: { onNavigate: () => void }) {
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={onNavigate}>Account settings</DropdownMenuItem>
+        <DropdownMenuItem onSelect={onNavigate}>{t("nav.settings")}</DropdownMenuItem>
         <DropdownMenuSeparator />
         <form action={signOutAction}>
           <Button
@@ -245,7 +261,7 @@ function HeaderUserMenu({ onNavigate }: { onNavigate: () => void }) {
             variant="ghost"
             className="w-full justify-start gap-2 px-2 py-1.5 text-sm text-destructive hover:bg-destructive/10 hover:text-destructive"
           >
-            Sign out
+            {t("nav.signOut")}
           </Button>
         </form>
       </DropdownMenuContent>
@@ -261,31 +277,32 @@ function SearchDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const t = useT();
   const router = useRouter();
   const [query, setQuery] = React.useState("");
 
   const results = React.useMemo(() => {
     const items = [
-      { label: "Overview", href: "/dashboard", hint: "Tokens, budgets, keys" },
-      { label: "Docs", href: "/dashboard/docs", hint: "Snippets, tiers, Codex, Claude Code" },
-      { label: "Usage", href: "/dashboard/usage", hint: "Ledger and charts" },
-      { label: "API keys", href: "/dashboard/keys", hint: "Create and revoke" },
-      { label: "Billing", href: "/dashboard/billing", hint: "Plan and payments" },
-      { label: "Settings", href: "/dashboard/settings", hint: "Account and org" },
+      { label: t("nav.dashboard"), href: "/dashboard", hint: t("header.search.overview") },
+      { label: t("nav.docs"), href: "/dashboard/docs", hint: t("header.search.docs") },
+      { label: t("nav.usage"), href: "/dashboard/usage", hint: t("header.search.usage") },
+      { label: t("nav.keys"), href: "/dashboard/keys", hint: t("header.search.keys") },
+      { label: t("nav.billing"), href: "/dashboard/billing", hint: t("header.search.billing") },
+      { label: t("nav.settings"), href: "/dashboard/settings", hint: t("header.search.settings") },
     ];
     const q = query.trim().toLowerCase();
     if (!q) return items;
     return items.filter((item) =>
       `${item.label} ${item.hint}`.toLowerCase().includes(q),
     );
-  }, [query]);
+  }, [query, t]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="top-[20%] translate-y-0 gap-0 p-0 sm:max-w-md">
         <DialogHeader className="sr-only">
-          <DialogTitle>Search</DialogTitle>
-          <DialogDescription>Jump to a page or action.</DialogDescription>
+          <DialogTitle>{t("common.search")}</DialogTitle>
+          <DialogDescription>{t("header.searchHint")}</DialogDescription>
         </DialogHeader>
         <div className="flex items-center gap-2 border-b px-3">
           <Search className="size-4 text-muted-foreground" />
@@ -299,8 +316,8 @@ function SearchDialog({
                 router.push(results[0].href);
               }
             }}
-            placeholder="Search pages…"
-            aria-label="Search pages"
+            placeholder={t("header.searchPlaceholder")}
+            aria-label={t("header.searchPlaceholder")}
             className="border-0 shadow-none focus-visible:ring-0"
           />
         </div>

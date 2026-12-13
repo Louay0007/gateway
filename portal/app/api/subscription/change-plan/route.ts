@@ -3,7 +3,7 @@
  *
  * Owner only. The gateway limits change immediately through the
  * entitlement sync; the provider-side price swap lands on renewal
- * (recorded in lib/billing/d17.ts until the PSP is wired).
+ * (until the PSP's proration API is wired).
  */
 
 import { z } from 'zod';

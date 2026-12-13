@@ -332,8 +332,9 @@ async function totalsFor(
            (SELECT COALESCE(sum(ur.cost_customer_usd), 0)::float8 FROM usage_records ur
              WHERE ur.organization_id IN (${idList})
                AND ur.occurred_at > now() - interval '30 days')             AS revenue_30d,
-           (SELECT count(*)::int FROM payments_d17 pay
-             WHERE pay.organization_id IN (${idList}))                       AS payment_count
+           (SELECT count(*)::int FROM audit_log al
+             WHERE al.organization_id IN (${idList})
+               AND al.action = 'subscription.subscription.activated')        AS payment_count
   `)) as unknown as { active_keys: number; revenue_30d: number; payment_count: number }[];
 
   return {

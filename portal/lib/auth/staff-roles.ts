@@ -45,7 +45,7 @@ export function isStaffRole(value: unknown): value is StaffRole {
  *  ladder is documented where it is used rather than only in a table. */
 export const STAFF_ROLE_SUMMARY: Record<StaffRole, string> = {
   read_only: 'View every account, payment and audit entry. Cannot change anything.',
-  support: 'Everything read_only can do, plus approve D17 payments and retry entitlement syncs.',
+  support: 'Everything read_only can do, plus record credits and retry entitlement syncs.',
   admin: 'Everything support can do, plus suspend accounts and record credit notes.',
   owner: 'Everything admin can do, plus grant, change and revoke staff access.',
 };

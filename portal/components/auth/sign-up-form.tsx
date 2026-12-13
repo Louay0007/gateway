@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { signUpAction, type SignUpState } from "@/lib/auth/signup-actions";
 import { AuthField } from "@/components/auth/auth-fields";
 import { AuthSubmitButton } from "@/components/auth/submit-button";
+import { useT } from "@/lib/i18n/client";
 import { PasswordChecklist } from "@/components/auth/password-checklist";
 
 /**
@@ -18,6 +19,7 @@ import { PasswordChecklist } from "@/components/auth/password-checklist";
 const INITIAL: SignUpState = {};
 
 export function SignUpForm() {
+  const t = useT();
   const [state, action] = useActionState(signUpAction, INITIAL);
   const [password, setPassword] = useState("");
   return (
@@ -25,14 +27,14 @@ export function SignUpForm() {
       <AuthField
         id="name"
         name="name"
-        label="Name (optional)"
+        label={`${t("auth.signUp.name")} (${t("common.optional")})`}
         type="text"
         autoComplete="name"
       />
       <AuthField
         id="email"
         name="email"
-        label="Email"
+        label={t("auth.signUp.email")}
         type="email"
         autoComplete="email"
         error={state.fieldErrors?.email}
@@ -40,7 +42,7 @@ export function SignUpForm() {
       <AuthField
         id="password"
         name="password"
-        label="Password"
+        label={t("auth.signUp.password")}
         type="password"
         autoComplete="new-password"
         error={state.fieldErrors?.password}
@@ -51,7 +53,7 @@ export function SignUpForm() {
       <AuthField
         id="confirm"
         name="confirm"
-        label="Confirm password"
+        label={t("auth.reset.confirmPassword")}
         type="password"
         autoComplete="new-password"
         error={state.fieldErrors?.confirm}
@@ -61,7 +63,7 @@ export function SignUpForm() {
           {state.error}
         </p>
       ) : null}
-      <AuthSubmitButton label="Create account" pendingLabel="Creating account…" />
+      <AuthSubmitButton label={t("auth.signUp.submit")} pendingLabel={t("auth.signUp.submitting")} />
     </form>
   );
 }

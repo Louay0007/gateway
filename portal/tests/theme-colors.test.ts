@@ -4,7 +4,7 @@
  * THE BUG THIS PREVENTS. `bg-white` on a themed surface is invisible while
  * the theme is light and turns into a white box under near-white text the
  * moment `class="dark"` lands on <html>. It shipped on the sign-in fields,
- * the D17 instruction bubbles and the dashboard billing table, and it is
+ * the checkout surfaces and the dashboard billing table, and it is
  * invisible in review because the reviewer's default theme is light.
  *
  * THE RULE, and it is narrow on purpose: inside the AUTHENTICATED app and
@@ -34,7 +34,6 @@ const ROOT = resolve(__dirname, '..');
 const THEMED_ROOTS = [
   'components/auth/',
   'components/dashboard/',
-  'components/d17/',
   'components/chat/',
   'components/admin/',
   'components/settings/',

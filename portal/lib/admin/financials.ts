@@ -13,7 +13,11 @@
  * FOUR DIFFERENT NUMBERS, KEPT SEPARATE ON PURPOSE. Conflating them is
  * the error this module exists to prevent:
  *
- *   collected     — money that actually arrived (a D17 transfer verified).
+ *   collected     — money that actually arrived. Since the manual rail was
+ *                   deleted (2026-12-13) nothing in this database records an
+ *                   arrival, so this figure is now expressed from the card
+ *                   rail's ACTIVATIONS and says so in its own name; the
+ *                   amounts themselves live at Dodo.
  *   recognised    — subscriptions that are live right now (plan price).
  *   usage revenue — metered customer spend in the window.
  *   upstream cost — what the published list-rate table says those tokens
@@ -23,7 +27,7 @@
  *                   (Zaino-Drive/02-FINANCE/02-COSTS/Cost-Basis.md).
  *
  * They are NOT equal and never reconcile to equality in a given window:
- * D17 payment timing, trials that consume spend without revenue,
+ * payment timing, trials that consume spend without revenue,
  * and the window boundary all make them diverge legitimately. The
  * divergence is the point. Hiding it behind one "revenue" number is how
  * a business ends up unable to explain a bank balance.
@@ -34,9 +38,15 @@ import { db } from '@/db';
 
 export interface FinancialSummary {
   windowDays: number;
-  /** Money that arrived, in USD, from verified D17 payments. */
+  /**
+   * Subscription activations in the window, valued at plan list price.
+   *
+   * NOT a bank figure. The card rail's money lives at Dodo; this is the
+   * price of what was activated, which is the best local proxy and is
+   * labelled as a proxy rather than dressed up as cash received.
+   */
   collectedUsd: number;
-  /** Verified transfers in the window. */
+  /** Activations in the window. */
   collectedCount: number;
   /** Credit notes in the window. Signed: negative refunded, positive credited. */
   creditsUsd: number;
@@ -92,15 +102,22 @@ export async function financialSummary(
     cache_read_tokens: string;
   }[];
 
-  // NOTE (0037): `collectedUsd` is now D17-collected only. Dodo revenue
-  // is not in payments_d17 at all, so this figure reads as "D17
-  // collected", not "total collected".
+  // ACTIVATION VALUE, NOT CASH. The manual rail's paid rows were the only
+  // record of money arriving and they were dropped with it (0070). What is
+  // left is every activation the audit trail recorded, priced at the plan's
+  // current list price. Two honest caveats, both stated on the screen: a
+  // re-priced plan makes history move, and a promo means the charged amount
+  // differed from list.
   const [payments] = (await db.execute(sql`
-    SELECT COALESCE(sum(p.usd_amount_cents), 0)::float8 / 100 AS collected_usd,
-           count(*)::int                                       AS collected_count
-      FROM payments_d17 p
-     WHERE p.status = 'paid'
-       AND p.verified_at > now() - (${days} * interval '1 day')
+    SELECT COALESCE(sum(pl.price_cents), 0)::float8 / 100 AS collected_usd,
+           count(*)::int                                  AS collected_count
+      FROM audit_log a
+      JOIN organizations o ON o.id = a.organization_id
+      JOIN subscriptions s ON s.organization_id = a.organization_id
+      JOIN plans pl        ON pl.id = s.plan_id
+     WHERE a.action = 'subscription.subscription.activated'
+       AND a.after->>'planCode' IS NOT NULL
+       AND a.created_at > now() - (${days} * interval '1 day')
   `)) as unknown as { collected_usd: number; collected_count: number }[];
 
   const [credits] = (await db.execute(sql`
@@ -189,11 +206,17 @@ export async function financialSeries(
        GROUP BY 1
     ),
     collected AS (
-      SELECT (verified_at AT TIME ZONE 'UTC')::date AS day,
-             sum(usd_amount_cents)::float8 / 100 AS collected_usd
-        FROM payments_d17
-       WHERE status = 'paid'
-         AND verified_at > now() - (${days} * interval '1 day')
+      -- Activation value per day, priced at plan list (see the note on
+      -- collectedUsd): the local record of a sale, not a bank statement.
+      SELECT (a.created_at AT TIME ZONE 'UTC')::date AS day,
+             sum(pl.price_cents)::float8 / 100 AS collected_usd
+        FROM audit_log a
+        JOIN organizations o ON o.id = a.organization_id
+        JOIN subscriptions s ON s.organization_id = a.organization_id
+        JOIN plans pl        ON pl.id = s.plan_id
+       WHERE a.action = 'subscription.subscription.activated'
+         AND a.after->>'planCode' IS NOT NULL
+         AND a.created_at > now() - (${days} * interval '1 day')
        GROUP BY 1
     )
     SELECT to_char(d.day, 'YYYY-MM-DD') AS day,

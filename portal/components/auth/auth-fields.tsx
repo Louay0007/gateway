@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/lib/i18n/client";
 
 /**
  * AuthField — label + input + error, the only field shape in auth.
@@ -52,6 +53,7 @@ export function AuthField({
   describedBy?: string;
   onChange?: (value: string) => void;
 }) {
+  const t = useT();
   const [revealed, setRevealed] = useState(false);
   const isPassword = type === "password";
   const errorId = error ? `${id}-error` : undefined;
@@ -93,7 +95,7 @@ export function AuthField({
             variant="ghost"
             onClick={() => setRevealed((v) => !v)}
             onMouseDown={(e) => e.preventDefault()}
-            aria-label={revealed ? "Hide password" : "Show password"}
+            aria-label={revealed ? t("auth.field.hidePassword") : t("auth.field.showPassword")}
             aria-pressed={revealed}
             className="absolute inset-y-0 right-0 h-auto w-11 rounded-l-none rounded-r-lg border-0 px-0 text-muted-foreground"
           >

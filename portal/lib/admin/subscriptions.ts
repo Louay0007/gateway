@@ -5,7 +5,7 @@
  * initiated plan changes, and it requires a live subscription to change
  * (`active | past_due | paused`). That is the wrong precondition for the
  * case this module exists for, which is the opposite of a live one: a
- * comped account with no subscription row at all, an `incomplete` D17
+ * comped account with no subscription row at all, an `incomplete`
  * claim that has to be given service now, or a lapsed org an operator has
  * decided to make whole. `applyCallback()` is the other write path and it
  * needs a provider event id that a manual grant does not have.
@@ -31,7 +31,7 @@
  *   action twice leaves one interval, not two. See `periodFor`.
  *
  *   PROVIDER COLUMNS ARE LEFT ALONE. `provider_subscription_id` and
- *   `last_provider_event_id` stay as they are, so D17 renewal lookups and
+ *   `last_provider_event_id` stay as they are, so renewal lookups and
  *   payment history keep resolving after a comped period.
  *
  *   SYNC FAILURE IS NOT A WRITE FAILURE. The row is committed, the result
@@ -110,7 +110,7 @@ export async function grantPlan(
   const { start, end } = periodFor(interval, now);
 
   // One transaction so the "which row" decision cannot be raced by a
-  // webhook landing a D17 approval at the same moment.
+  // webhook landing an approval at the same moment.
   const previous = await db.transaction(async (tx) => {
     const existing = (await tx.execute(RESOLVE_SUBSCRIPTION(orgId))) as unknown as {
       id: string;
@@ -392,7 +392,7 @@ export async function adminResumeSubscription(
 /**
  * End a subscription IMMEDIATELY.
  *
- * WHY THIS IS NOT A DELETE. `payments_d17.subscription_id` and
+ * WHY THIS IS NOT A DELETE. Historical payment evidence and
  * `trial_redemptions.subscription_id` are `ON DELETE CASCADE`, so deleting the
  * row would take the payment history — the evidence that money arrived — with
  * it. The row survives forever; its STATUS is what changes, and three columns

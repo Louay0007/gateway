@@ -3,10 +3,7 @@
  *
  *   1. "Cancel at period end" subscriptions whose period has ended flip
  *      to canceled and the cut is pushed.
- *   2. D17 payments whose payment window elapsed are marked expired, so
- *      the verification queue stays clean and an old authorization
- *      number cannot activate a plan months later.
- *   3. LAPSED renewals (D1): an active subscription whose period ended
+ *   2. LAPSED renewals (D1): an active subscription whose period ended
  *      WITHOUT cancel_at_period_end is a customer who has not paid for
  *      the next period — not a customer who asked to leave. It goes
  *      past_due (grace, access continues) for GRACE_DAYS, then unpaid
@@ -30,7 +27,6 @@ export const RENEWAL_GRACE_DAYS = 7;
 export async function expireSubscriptions(): Promise<{
   expired: number;
   failed: number;
-  paymentsExpired: number;
   lapsed: number;
   graceCut: number;
 }> {
@@ -62,36 +58,11 @@ export async function expireSubscriptions(): Promise<{
     }
   }
 
-  // D17 payments nobody paid inside the window. The subscription row
-  // itself stays `incomplete` (which the entitlement system already
-  // treats as a cut); only the payment claim expires. Since 0007 a
-  // subscription may have MANY rows, so expiring one pending row never
-  // touches the subscription — a fresh checkout inserts a new row.
-  const stalePayments = (await db.execute(sql`
-    UPDATE payments_d17
-       SET status = 'expired', updated_at = now()
-     WHERE status = 'pending_payment'
-       AND expires_at < now()
-     RETURNING id, organization_id
-  `)) as unknown as { id: string; organization_id: string }[];
-
-  for (const row of stalePayments) {
-    await appendAudit({
-      actorType: 'system',
-      actorId: null,
-      organizationId: row.organization_id,
-      action: 'd17.expired',
-      targetType: 'payment_d17',
-      targetId: row.id,
-      after: { reason: 'window_elapsed' },
-    });
-  }
-
-  if (stalePayments.length) {
-    log.info('expire_subscriptions: D17 payments expired', {
-      count: stalePayments.length,
-    });
-  }
+  // The second job this file used to do — expiring unpaid manual-transfer
+  // claims — read the manual payment table, dropped with its rail on
+  // 2026-12-13
+  // (0070). Nothing local expires on a payment window now: the card rail's
+  // checkout has no claim row to go stale.
 
   // ── Lapsed renewals: active period ended without cancel flag ──────
   // Not a cancellation — the customer simply has not paid for the next
@@ -160,7 +131,6 @@ export async function expireSubscriptions(): Promise<{
   return {
     expired: flipped.length,
     failed,
-    paymentsExpired: stalePayments.length,
     lapsed: lapsed.length,
     graceCut: graceCut.length,
   };

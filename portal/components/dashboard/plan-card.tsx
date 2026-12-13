@@ -35,7 +35,7 @@ interface PlanCardProps {
    * The CTA is a LINK rather than a checkout action, and this is its target.
    *
    * A quoted plan has no price and no product, so pressing "Choose" could only
-   * fail — Enterprise used to reach checkout and get a 500, or a D17 row for
+   * fail — Enterprise used to reach checkout and get a 500, or a payment row for
    * 0.000 DT. Rendering the same card with a link that opens the conversation
    * is the honest form of the same button.
    */

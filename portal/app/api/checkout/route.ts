@@ -10,7 +10,7 @@
  * no customer-startable path that creates a payment claim we have to chase.
  *
  * The field stays optional and still validates a closed set: an older client
- * that sends 'd17' gets a 400 rather than silently paying by card, which
+ * that sends a retired rail name gets a 400 rather than silently paying by card, which
  * would be the worst possible answer to "I chose a transfer".
  *
  * The org comes from the session, never the body — a checkout that trusted
@@ -28,7 +28,7 @@ export const dynamic = 'force-dynamic';
 
 const schema = z.object({
   planCode: z.string().trim().min(1).max(40),
-  // Only the card rail is customer-startable. `d17` is deliberately NOT in
+  // Only the card rail is customer-startable. No other rail name is in
   // this list: a client still offering it should fail loudly here rather
   // than have the transfer silently become a card charge.
   method: z.enum(['dodo']).optional(),

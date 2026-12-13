@@ -43,7 +43,7 @@ function doc(partial: Partial<InvoiceDocument> = {}): InvoiceDocument {
     vatRateBps: 0,
     vatMillimes: 0,
     totalMillimes: 40_000,
-    payment: { method: 'virement D17', reference: 'D17-1', status: 'paid', paidAt: '2026-12-10T14:32:00Z' },
+    payment: { method: 'carte bancaire', reference: 'PAY-1', status: 'paid', paidAt: '2026-12-10T14:32:00Z' },
     ...partial,
   };
 }
@@ -94,8 +94,9 @@ describe('LaTeX escaping', () => {
   });
 
   it('replaces non-Latin script rather than rendering it blank', () => {
-    // helvet has no Arabic glyphs; a silent blank name is worse than a mark.
-    expect(escapeLatex('شركة')).toBe('????');
+    // helvet has no CJK glyphs; a silent blank name is worse than a mark.
+    // (The fixture is CJK, not Arabic — Arabic is no longer a shipped locale.)
+    expect(escapeLatex('公司')).toBe('??');
     expect(escapeLatex('Café')).toBe('Café');
   });
 });
@@ -109,7 +110,7 @@ describe('the document built from a payment', () => {
     currency: 'TND',
     usd_amount_cents: 1600,
     fx_rate: '3.1000',
-    authorization_number: 'D17-000123',
+    authorization_number: 'PAY-000123',
     verified_at: '2026-12-10T14:32:00Z',
     period_start: '2026-12-01T00:00:00Z',
     period_end: '2027-01-01T00:00:00Z',
@@ -129,7 +130,7 @@ describe('the document built from a payment', () => {
       periodEnd: '2027-01-01T00:00:00.000Z',
       totalMillimes: 40_000,
     });
-    expect(d.payment).toMatchObject({ method: 'virement D17', reference: 'D17-000123', paidAt: '2026-12-10T14:32:00.000Z' });
+    expect(d.payment).toMatchObject({ method: 'carte bancaire', reference: 'PAY-000123', paidAt: '2026-12-10T14:32:00.000Z' });
     expect(d.usdAmountCents).toBe(1600);
     expect(d.fxRate).toBe(3.1);
   });
@@ -156,8 +157,9 @@ describe('the document built from a payment', () => {
       'ZA-2026-000003',
       new Date('2026-12-12T09:00:00Z'),
     );
-    expect(d.lines[0].periodStart).toBe('2026-12-12T00:00:00.000Z');
-    expect(d.lines[0].periodEnd).toBe('2027-01-12T00:00:00.000Z');
+    // `noUncheckedIndexedAccess` is on, so index access is checked.
+    expect(d.lines[0]!.periodStart).toBe('2026-12-12T00:00:00.000Z');
+    expect(d.lines[0]!.periodEnd).toBe('2027-01-12T00:00:00.000Z');
   });
 
   it('numbers with the year and six digits', () => {
@@ -274,6 +276,11 @@ describe('migration 0068', () => {
 
   it('makes one payment produce at most one invoice', () => {
     expect(sql).toMatch(/payment_d17_id\s+uuid UNIQUE/);
+    // 0070 re-points this at the activation event; the invoice survives the
+    // rail that created it.
+    const m0070 = readFileSync('db/migrations/0070_drop_manual_payment_rail.sql', 'utf8');
+    expect(m0070).toMatch(/ADD COLUMN IF NOT EXISTS activation_event_id/);
+    expect(m0070).toMatch(/DROP COLUMN IF EXISTS payment_d17_id/);
   });
 
   it('constrains the number format and the arithmetic', () => {

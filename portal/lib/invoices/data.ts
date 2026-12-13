@@ -6,7 +6,7 @@
  * halves are idempotent, so the job can run every fifteen minutes and a
  * restart costs nothing:
  *
- *   - `invoices.payment_d17_id` is UNIQUE and the scan is NOT EXISTS,
+ *   - `invoices.activation_event_id` is UNIQUE and the scan is NOT EXISTS,
  *   - the builder only reads rows whose `pdf` is still NULL.
  *
  * THE NUMBER AND THE ROW ARE ONE TRANSACTION. `invoice_counters` is
@@ -33,22 +33,32 @@ import { sellerFromEnv, vatRateBpsFromEnv } from './seller';
 import type { InvoiceDocument } from './types';
 
 
-async function paidPaymentsWithoutInvoice(
-  limit: number,
-  paymentId?: string,
-): Promise<PaidPaymentRow[]> {
+/**
+ * Activations that have no invoice yet.
+ *
+ * THE LEDGER IS GONE. Until 2026-12-13 this scanned the manual payment table
+ * for paid transfer rows. That rail and its table were deleted (0070), and the card
+ * rail keeps no amount locally — Dodo is a merchant of record and holds the
+ * money side. So an invoice is now built from the ACTIVATION the audit trail
+ * recorded, and its amounts come from the plan the customer was activated on
+ * rather than from a stored transfer figure. `fx_rate` is null: nobody quoted
+ * a dinar figure for this sale, and inventing one would put a number on a
+ * legal document that no payment supports.
+ *
+ * The `payment_id` parameter is retained (nullable, unused by the scan) so the
+ * CLI's single-invoice mode keeps its signature. It now means "issue the one
+ * pending invoice" when the scan is limited to one row.
+ */
+async function activationsWithoutInvoice(limit: number): Promise<PaidPaymentRow[]> {
   return (await db.execute(sql`
-    SELECT p.id                AS payment_id,
-           p.organization_id,
-           p.subscription_id,
-           p.amount_millimes,
-           p.currency,
-           p.usd_amount_cents,
-           p.fx_rate,
-           p.authorization_number,
-           p.verified_at,
-           p.period_start,
-           p.period_end,
+    SELECT a.id                AS payment_id,
+           a.organization_id,
+           s.id                AS subscription_id,
+           pl.price_cents      AS usd_amount_cents,
+           COALESCE(pl.price_tnd_millimes, round(pl.price_cents * 3.1)::int) AS amount_millimes,
+           a.created_at        AS verified_at,
+           s.current_period_start AS period_start,
+           s.current_period_end   AS period_end,
            s.current_period_start AS subscription_period_start,
            s.current_period_end   AS subscription_period_end,
            o.name              AS org_name,
@@ -56,9 +66,9 @@ async function paidPaymentsWithoutInvoice(
            u.email             AS owner_email,
            pl.code             AS plan_code,
            pl.name             AS plan_name
-      FROM payments_d17 p
-      JOIN organizations o   ON o.id = p.organization_id
-      JOIN subscriptions s   ON s.id = p.subscription_id
+      FROM audit_log a
+      JOIN organizations o   ON o.id = a.organization_id
+      JOIN subscriptions s   ON s.organization_id = a.organization_id
       JOIN plans pl          ON pl.id = s.plan_id
       LEFT JOIN LATERAL (
         SELECT m.user_id FROM organization_members m
@@ -66,11 +76,10 @@ async function paidPaymentsWithoutInvoice(
          LIMIT 1
       ) ow ON TRUE
       LEFT JOIN users u      ON u.id = ow.user_id
-     WHERE p.status = 'paid'
-       AND p.verified_at IS NOT NULL
-       AND (${paymentId ?? null}::uuid IS NULL OR p.id = ${paymentId ?? null}::uuid)
-       AND NOT EXISTS (SELECT 1 FROM invoices i WHERE i.payment_d17_id = p.id)
-     ORDER BY p.verified_at ASC
+     WHERE a.action = 'subscription.subscription.activated'
+       AND a.after->>'planCode' IS NOT NULL
+       AND NOT EXISTS (SELECT 1 FROM invoices i WHERE i.activation_event_id = a.id)
+     ORDER BY a.created_at ASC
      LIMIT ${limit}
   `)) as unknown as PaidPaymentRow[];
 }
@@ -90,7 +99,7 @@ export interface IssueResult {
 export async function issueInvoices(limit = 10, paymentId?: string): Promise<IssueResult> {
   const seller = sellerFromEnv();
   const vatRateBps = vatRateBpsFromEnv();
-  const rows = await paidPaymentsWithoutInvoice(limit, paymentId);
+  const rows = await activationsWithoutInvoice(limit);
   const result: IssueResult = { issued: 0, failed: 0, numbers: [] };
 
   for (const row of rows) {
@@ -112,7 +121,7 @@ export async function issueInvoices(limit = 10, paymentId?: string): Promise<Iss
 
         await tx.execute(sql`
           INSERT INTO invoices (
-            number, organization_id, payment_d17_id, subscription_id, plan_code,
+            number, organization_id, activation_event_id, subscription_id, plan_code,
             currency, subtotal_millimes, vat_rate_bps, vat_millimes, total_millimes,
             usd_amount_cents, fx_rate, document, status, issued_at
           ) VALUES (

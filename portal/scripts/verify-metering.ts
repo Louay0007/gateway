@@ -78,7 +78,7 @@ import './env.mjs';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { and, eq, sql } from 'drizzle-orm';
 import { db, sql as pg } from '@/db';
-import { apiKeys, auditLog, entitlements, organizations, paymentsD17, subscriptions, systemAlerts, usagePeriods, usageRecords, users } from '@/db/schema';
+import { apiKeys, auditLog, entitlements, organizations, subscriptions, systemAlerts, usagePeriods, usageRecords, users } from '@/db/schema';
 import { createLocalUser } from '@/lib/auth/create-user';
 import { ensurePersonalOrg } from '@/lib/auth/provision';
 import { createKey, revokeKey } from '@/lib/keys';
@@ -194,7 +194,7 @@ async function infer(plaintext: string): Promise<{ status: number; body: any }> 
 /**
  * Sign in through the real Auth.js credentials flow and return the session
  * cookie, ready to be sent as a `Cookie:` header. Mirrors the helper in
- * verify-d17: the cookie is `__Secure-` prefixed (browsers only send it
+ * Every verify script: the cookie is `__Secure-` prefixed (browsers only send it
  * over HTTPS), so setting the header explicitly is what lets this run
  * against the loopback portal.
  */
@@ -1342,72 +1342,9 @@ async function main(): Promise<void> {
     .from(subscriptions)
     .where(eq(subscriptions.organizationId, org.id));
 
-  // (a) mule phone: ONE number paying for TWO orgs.
-  //
-  // `payments_d17_one_open_idx` is UNIQUE on `subscription_id` where the
-  // status is open (pending_payment / proof_submitted / rejected). Two open
-  // rows on the SAME subscription therefore violate it — which the earlier
-  // version of this fixture did, crashing the proof at section 25 with
-  // "duplicate key value violates unique constraint". The scenario this
-  // test exists to prove is a shared phone across accounts, so the second
-  // row needs its own subscription, exactly as the comment always said.
-  await db.insert(paymentsD17).values({
-    subscriptionId: mainSub!.id,
-    organizationId: org.id,
-    amountMillimes: 1000,
-    usdAmountCents: 100,
-    fxRate: '3.1000',
-    authorizationNumber: `ANOM-A-${runTag}`,
-    senderPhone: phone,
-    status: 'proof_submitted',
-    expiresAt: new Date(),
-  });
-
-  // A second org on the same phone. Created directly (not via
-  // ensurePersonalOrg) so it carries no members and no keys: the anomaly
-  // scan only needs the payment row and the phone match.
-  const [muleOrg] = await db
-    .insert(organizations)
-    .values({
-      name: `Anomaly Mule ${runTag}`,
-      slug: `anomaly-mule-${runTag}`.toLowerCase().slice(0, 60),
-      status: 'active',
-    })
-    .returning();
-  const [muleSub] = await db
-    .insert(subscriptions)
-    .values({
-      organizationId: muleOrg!.id,
-      planId: mainSub!.planId,
-      status: 'active',
-      currentPeriodStart: new Date(),
-      currentPeriodEnd: new Date(Date.now() + 30 * 86_400_000),
-      // FALSE to match what production writes since 0038: the mule's
-      // allowance is summed over the period it just opened, not the day.
-      dailyQuota: false,
-    })
-    .returning();
-  await db.insert(paymentsD17).values({
-    subscriptionId: muleSub!.id,
-    organizationId: muleOrg!.id,
-    amountMillimes: 1000,
-    usdAmountCents: 100,
-    fxRate: '3.1000',
-    authorizationNumber: `ANOM-B-${runTag}`,
-    senderPhone: phone,
-    status: 'proof_submitted',
-    expiresAt: new Date(),
-  });
-
-  // (b) rejected-proof burst: three rejections in 24h on the org.
-  for (let i = 0; i < 3; i++) {
-    await db.insert(auditLog).values({
-      actorType: 'system',
-      action: 'd17.rejected',
-      organizationId: org.id,
-      after: { synthetic: true, i },
-    });
-  }
+  // The mule-phone and rejected-proof-burst signals were retired with the
+  // manual payment rail (0070): they read a table that no longer exists. The
+  // remaining signals are the cap breach and the oversized request below.
 
   // (c) hard-cap breach: the org spent past its cap for
   // the period (starter caps at $100). (d) a single oversized request.
@@ -1445,15 +1382,6 @@ async function main(): Promise<void> {
 
   const scan1 = await detectAnomalies();
   check(
-    'the scan flags one phone paying for two orgs',
-    await alertExists(`anomaly:phone_reuse:${phone}`),
-    `findings=${scan1.findings}`,
-  );
-  check(
-    'the scan flags a rejected-proof burst',
-    await alertExists(`anomaly:rejected_burst:${org.id}`),
-  );
-  check(
     'the scan flags a hard-cap breach (the limiter did not hold)',
     await alertExists(`anomaly:cap_breach:${org.id}`),
   );
@@ -1469,11 +1397,6 @@ async function main(): Promise<void> {
     JSON.stringify(scan2),
   );
 
-  // Recovery WITHOUT deleting evidence: the two payments expire.
-  await db
-    .update(paymentsD17)
-    .set({ status: 'expired', updatedAt: new Date() })
-    .where(eq(paymentsD17.senderPhone, phone));
   const scan3 = await detectAnomalies();
   check(
     'clearing the condition clears its alert (recovery, no delete)',

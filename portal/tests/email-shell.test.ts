@@ -49,9 +49,13 @@ describe('email shell', () => {
     expect(html).toContain('zaino-ai.com');
   });
 
-  it('flips text direction for RTL', () => {
-    expect(wrapEmail('<p>x</p>', { dir: 'rtl' })).toContain('dir="rtl"');
-    expect(wrapEmail('<p>x</p>')).toContain('dir="ltr"');
+  it('is always left-to-right', () => {
+    // The product ships French and English only (2026-12-13), so the shell has
+    // no RTL mode to flip into. A `dir="rtl"` here would be dead code that
+    // reads as a supported locale.
+    const html = wrapEmail('<p>x</p>');
+    expect(html).toContain('dir="ltr"');
+    expect(html).not.toContain('dir="rtl"');
   });
 
   it('supports a Reply-To on the message shape', () => {

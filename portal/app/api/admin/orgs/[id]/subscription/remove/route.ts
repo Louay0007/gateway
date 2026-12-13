@@ -6,7 +6,7 @@
  * the same tier as editing the plan catalog, for the same reason: it changes
  * what we owe someone.
  *
- * NOT A DELETE. `payments_d17.subscription_id` cascades, so deleting the row
+ * NOT A DELETE. Historical payment evidence and trial redemptions cascade, so deleting the row
  * would take the payment history with it. The subscription is marked
  * `canceled`, three columns record who/why, and the entitlement sync cuts the
  * account at the gateway (see migration 0055).

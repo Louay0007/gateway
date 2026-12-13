@@ -51,7 +51,7 @@ const TARGETS: Target[] = [
     program: '216 Capital × Plug and Play',
     greeting: 'Bonjour l’équipe 216 Capital,',
     hook:
-      "Je vous écris au sujet de votre accélérateur lancé avec Plug and Play. Zaino AI est une passerelle IA tunisienne en production : une seule clé vers les meilleurs modèles, une facture en dinars payée par D17 — là où la seule alternative pour un développeur tunisien est une carte en devises.",
+      "Je vous écris au sujet de votre accélérateur lancé avec Plug and Play. Zaino AI est une passerelle IA tunisienne en production : une seule clé vers les meilleurs modèles, une facture en dinars — là où la seule alternative pour un développeur tunisien est une carte en devises.",
     ask:
       "entrer dans le programme d’accélération, et profiter du réseau Plug and Play pour la partie distribution — le produit et l’infrastructure sont prêts, c’est le go-to-market qu’il faut accélérer.",
     to: 'hello@216capital.vc',
@@ -75,7 +75,7 @@ const TARGETS: Target[] = [
     program: 'Elgazala Incubator (Ariana)',
     greeting: 'Bonjour l’équipe Elgazala,',
     hook:
-      "Je candidate à votre incubateur. Zaino AI est une passerelle IA tunisienne en production : une seule clé, une facture en dinars par D17, et plus de 1 500 tests automatisés au vert — le produit est construit, il faut maintenant le commercialiser.",
+      "Je candidate à votre incubateur. Zaino AI est une passerelle IA tunisienne en production : une seule clé, une facture en dinars, et plus de 1 500 tests automatisés au vert — le produit est construit, il faut maintenant le commercialiser.",
     ask:
       "l’incubation et l’accès à l’écosystème ICT du technopôle — hébergement, mentorat et mise en relation avec vos entreprises résidentes.",
     to: 'contact@elgazala.tn',
@@ -123,10 +123,10 @@ function renderText(t: Target): string {
   return (
     `${t.greeting}\n\n` +
     `${t.hook}\n\n` +
-    `Zaino AI vend aux développeurs tunisiens un accès aux meilleurs modèles — une seule clé, une facture en dinars, payée par D17 — là où la seule alternative aujourd'hui est une carte bancaire en devises ou un compte partagé. Le produit n'est pas le modèle : c'est le compteur, le quota et la facturation autour.\n\n` +
+    `Zaino AI vend aux développeurs tunisiens un accès aux meilleurs modèles — une seule clé, une facture en dinars — là où la seule alternative aujourd'hui est une carte bancaire en devises ou un compte partagé. Le produit n'est pas le modèle : c'est le compteur, le quota et la facturation autour.\n\n` +
     `Ce qui existe déjà :\n` +
     `- Produit : passerelle LLM en production, compatible OpenAI et Anthropic, cinq offres de 39 à 500 DT/mois.\n` +
-    `- Paiement : D17 en production (validation humaine, idempotente) ; rail carte implémenté, en mode test.\n` +
+    `- Paiement : rail carte en production ; facturation et factures en dinars.\n` +
     `- Ingénierie : plus de 1 500 tests automatisés au vert, 57 migrations tracées, un seul VPS, déploiement continu.\n` +
     `- Équipe : un fondateur, ingénieur full-stack et IA, basé à Tunis.\n` +
     `- Stade : produit prêt, premiers clients payants en cours d'acquisition. Pas encore de revenu récurrent à montrer.\n\n` +

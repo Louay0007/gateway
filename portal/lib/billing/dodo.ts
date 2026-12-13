@@ -3,7 +3,8 @@
  *
  * Dodo Payments is a Merchant of Record: it hosts the checkout, charges
  * the card, renews it, handles tax/VAT, dunning and chargebacks. Unlike
- * D17 there is nothing manual here — a customer is redirected to Dodo,
+ * With the manual rail retired there is nothing manual here — a customer is
+ * redirected to Dodo,
  * pays, and comes back to a subscription that is already live.
  *
  * The seam is unchanged. This file is the third implementation of

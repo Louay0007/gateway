@@ -35,7 +35,7 @@
  *
  * THE TOASTER STAYS MOUNTED HERE, and that is not cosmetic. These pages sit
  * outside the `(app)` group where the Toaster is otherwise mounted, so every
- * `toast.*` call in `admin-orgs.tsx` or `d17-admin-queue.tsx` was emitted into
+ * `toast.*` call in `admin-orgs.tsx` or another client component was emitted into
  * a context that renders nothing — an operator clicked Suspend, the row
  * updated, and no message ever appeared.
  */
@@ -48,7 +48,6 @@ import { Toaster } from "@/components/ui/sonner";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { currentStaffSession } from "@/lib/auth/staff-session";
-import { listD17Queue } from "@/lib/billing/d17-admin";
 
 export const dynamic = "force-dynamic";
 
@@ -59,19 +58,11 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   // target renders instead of re-entering this guard.
   if (!staff) redirect("/admin/login");
 
-  // A failure here must not take the whole console down — an operator can
-  // still work, they just do not get a badge. The queue query is a
-  // convenience, not a gate.
-  //
-  // Only `proof_submitted` is counted. `listD17Queue` also returns
-  // paid/rejected/expired rows so an operator can see what they just did, and
-  // a badge counting those would never reach zero.
-  let waitingCount = 0;
-  try {
-    waitingCount = (await listD17Queue(["proof_submitted"])).length;
-  } catch {
-    waitingCount = 0;
-  }
+  // No badge count: the manual payment queue was the only thing in the
+  // console that ever needed one, and it was deleted with its rail on
+  // 2026-12-13. `waitingCount` is kept at 0 (not removed) because the
+  // sidebar's prop is part of its pinned interface.
+  const waitingCount = 0;
 
   return (
     <TooltipProvider>

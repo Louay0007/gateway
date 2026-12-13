@@ -253,7 +253,6 @@ npm run build        # next build (standalone)
 | `make verify-edge` | The edge: identity, reasoning headroom, and the real proxy against a mock upstream |
 | `make verify-engine` | Rust extraction and search, no Docker needed |
 | `make verify-metering` | Metering end to end: ledger, cost, dedupe, revoke |
-| `make verify-d17` | The retained manual rail: duplicate, expiry, double-approve, staff gate |
 | `make verify-dodo` | The card path: checkout, signed webhook, replay, grace, cancel |
 | `make verify-grant` | Manual plan grant: one row, idempotent window, audit, cut |
 | `make smoke KEY=…` | The acceptance suite (A-1…A-16) against a live tenant key |
@@ -301,9 +300,7 @@ copies `.env`.
 | [`docs/claude-desktop.md`](docs/claude-desktop.md) | Claude Desktop against the gateway |
 | [`docs/opencode-desktop.md`](docs/opencode-desktop.md) | OpenCode Desktop client setup |
 | [`docs/device-code-flow.md`](docs/device-code-flow.md) | Desktop sign-in without pasting a key |
-| [`docs/d17-payments.md`](docs/d17-payments.md) | D17 (La Poste Tunisienne) — the staff-only manual rail |
-| [`docs/d17-removal-dossier.md`](docs/d17-removal-dossier.md) | Every touchpoint of the retired rail, and what replaced it |
-| [`docs/dodo-payments.md`](docs/dodo-payments.md) | Dodo Payments — the international card rail |
+| [`docs/dodo-payments.md`](docs/dodo-payments.md) | Dodo Payments — the card rail (the only one) |
 | [`docs/usage-tracking-gaps.md`](docs/usage-tracking-gaps.md) | The portal ↔ desktop usage contract, and every gap in it |
 | [`docs/ux-world-class-plan.md`](docs/ux-world-class-plan.md) | The UX, IA and design plan |
 | [`portal/docs/dashboard-architecture.md`](portal/docs/dashboard-architecture.md) | Dashboard architecture |
@@ -328,16 +325,14 @@ One self-serve rail, one conversation:
   `POST /api/admin/orgs/[id]/grant-plan`. There is no self-serve transfer
   checkout: the customer never starts a payment we then have to chase.
 
-**D17 (La Poste Tunisienne) is retired from the customer surface** and kept as
-a staff rail: `payments_d17` is the record of money received, `/admin/d17`
-approves and exports it, and `make verify-d17` still drives it for any
-deployment whose `BILLING_PROVIDER` is `d17`. See
-[`docs/d17-payments.md`](docs/d17-payments.md).
+**The manual dinar rail (La Poste Tunisienne) was deleted on 2026-12-13** —
+every route, page, module, asset and test, plus its two tables
+(`0070_drop_manual_payment_rail.sql`). `BILLING_PROVIDER=d17` now refuses to
+boot rather than taking no money quietly. There is one rail: the card
+merchant of record.
 
 Dinar prices are shown beside the dollar price for every plan and neither is
 derived from the other (`0037_dodo_and_seat_prices.sql`).
-`BILLING_PROVIDER` sets the default rail; the customer's choice at checkout
-overrides it per session.
 
 ## Operations console
 
@@ -356,11 +351,10 @@ no impersonation.
 | `/admin/customers` | Search a **person**, every org they belong to |
 | `/admin/customers/[id]` | One human: orgs, verification, login state, unlock / re-send |
 | `/admin/orgs` | Account roster: retry sync, grant plan, record credit, suspend, reactivate |
-| `/admin/orgs/[id]` | One account: actions, subscription lifecycle, keys (revoke), devices, notes, members, D17 payments, history |
+| `/admin/orgs/[id]` | One account: actions, subscription lifecycle, keys (revoke), devices, notes, members, card activations, history |
 | `/admin/subscriptions` | What expires next: cancel, resume, remove, extend |
-| `/admin/payments` | Cross-org D17 ledger + the webhooks that never completed |
+| `/admin/payments` | Cross-org card activations + the webhooks that never completed |
 | `/admin/payments/[id]` | One payment: transfer, decision, automatic-verifier readings |
-| `/admin/d17` | Approve or reject a payment proof |
 | `/admin/usage` | Per-account revenue, upstream cost, margin |
 | `/admin/credits` | The refund ledger, read back |
 | `/admin/trials` | Campaign codes: create, cap, deactivate, redemptions |
@@ -369,8 +363,9 @@ no impersonation.
 | `/admin/audit` | Who changed what |
 | `/admin/staff` | Grant, change, revoke staff access (owner only) |
 
-Removing a subscription is a **status change, not a DELETE**: `payments_d17`
-cascades from it, so a delete would take the evidence that money arrived.
+Removing a subscription is a **status change, not a DELETE**: historical
+payment evidence and trial redemptions cascade from it, so a delete would
+take the record of what was paid and what was granted.
 
 LiteLLM's own Admin UI has **no public vhost**. Reach it over SSH:
 

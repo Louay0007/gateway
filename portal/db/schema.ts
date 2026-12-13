@@ -198,7 +198,7 @@ export const plans = pgTable('plans', {
   providerPriceId:      text('provider_price_id').unique(),
   /** USD list price, charged by Dodo. Migration 0037. */
   priceCents:            integer('price_cents').notNull().default(0),
-  /** Exact dinar ask, charged by D17 (0037). NULL = derive from priceCents. */
+  /** Exact dinar ask, quoted in TND (0037). NULL = derive from priceCents. */
   priceTndMillimes:      integer('price_tnd_millimes'),
   interval:              planInterval('interval').notNull().default('month'),
   includedSpendCents:    integer('included_spend_cents').notNull().default(0),
@@ -259,7 +259,8 @@ export const subscriptions = pgTable('subscriptions', {
   organizationId:       uuid('organization_id').notNull().references(() => organizations.id, { onDelete: 'cascade' }),
   planId:               uuid('plan_id').notNull().references(() => plans.id),
   status:               subStatus('status').notNull(),
-  /** Which rail sold this row: 'dodo' | 'd17' | NULL (legacy/dev). 0037. */
+  /** Which rail sold this row: 'dodo' | NULL (legacy). 'd17' survives only on
+   *  rows sold before the rail was deleted (2026-12-13). 0037. */
   provider:             text('provider'),
   providerCustomerId:   text('provider_customer_id'),
   providerSubscriptionId: text('provider_subscription_id').unique(),
@@ -288,9 +289,9 @@ export const subscriptions = pgTable('subscriptions', {
   lastProviderEventId:  text('last_provider_event_id'),
   lastProviderEventAt:  timestamp('last_provider_event_at', { withTimezone: true }),
   /**
-   * Operator removal (0055). NEVER a delete: `payments_d17` and
-   * `trial_redemptions` cascade from this row, so deleting it would take the
-   * evidence that money arrived with it. An operator "removes" a
+   * Operator removal (0055). NEVER a delete: `trial_redemptions` and the
+   * historical payment evidence cascade from this row, so deleting it would
+   * take the record of what was paid and granted with it. An operator "removes" a
    * subscription by moving `status`, and these three columns say who did it,
    * when, and why — which is what distinguishes an operator removal from a
    * customer cancellation at reconciliation time.
@@ -420,7 +421,7 @@ export const systemAlerts = pgTable('system_alerts', {
 /**
  * Staff-recorded goodwill credits / refunds (0009, admin console).
  *
- * D17 has no refund API, so a refund is a manual transfer the ops team
+ * No refund API is wired, so a refund is a manual transfer the ops team
  * makes by hand; this table is the record of it, tied to the org so the
  * ledger explains why money moved. Append-only — like audit_log, nothing
  * updates or deletes a row here. Amount is SIGNED: negative = refunded to
@@ -440,109 +441,11 @@ export const creditNotes = pgTable('credit_notes', {
   createdIdx: index('credit_notes_created_idx').on(t.createdAt),
 }));
 
-/**
- * Manual D17 payments (La Poste Tunisienne) — a verification queue.
- *
- * There is no D17 merchant API, so a row here is a CLAIM of payment the
- * way a bank transfer claim always was: the customer states they paid,
- * an admin confirms it against the D17 app, and only then does the
- * subscription activate. See lib/billing/d17.ts.
- */
-export const d17PaymentStatus = pgEnum('d17_payment_status', [
-  'pending_payment',
-  'proof_submitted',
-  'paid',
-  'rejected',
-  'expired',
-]);
-
-export const paymentsD17 = pgTable('payments_d17', {
-  id:                   uuid('id').primaryKey().defaultRandom(),
-  // NOT unique since 0007: one row per renewal attempt, newest first.
-  // `begin()` reuses an open row rather than piling up attempts; history
-  // shows paid rows plus the latest open one.
-  subscriptionId:       uuid('subscription_id').notNull().references(() => subscriptions.id, { onDelete: 'cascade' }),
-  organizationId:       uuid('organization_id').notNull().references(() => organizations.id, { onDelete: 'cascade' }),
-
-  amountMillimes:       integer('amount_millimes').notNull(),
-  currency:             text('currency').notNull().default('TND'),
-  usdAmountCents:       integer('usd_amount_cents').notNull(),
-  fxRate:               numeric('fx_rate', { precision: 10, scale: 4 }).notNull(),
-
-  /** Normalized (trimmed, uppercased). UNIQUE: one transfer pays one subscription. */
-  authorizationNumber:  text('authorization_number').unique(),
-  senderPhone:          text('sender_phone'),
-  screenshotPath:       text('screenshot_path'),
-  status:               d17PaymentStatus('status').notNull().default('pending_payment'),
-
-  submittedAt:          timestamp('submitted_at', { withTimezone: true }),
-  verifiedAt:           timestamp('verified_at', { withTimezone: true }),
-  verifiedBy:           text('verified_by'),
-  rejectReason:         text('reject_reason'),
-  flaggedReview:        boolean('flagged_review').notNull().default(false),
-
-  ip:                   text('ip'),
-  userAgent:            text('user_agent'),
-
-  /** Customer's chosen language at proof submission time (fr/ar/en).
-   *  Used by admin approval/rejection emails so they match the language
-   *  the customer used at checkout. NULL for pre-0016 rows; admin falls
-   *  back to 'fr' in that case. */
-  lang:                 text('lang'),
-
-  expiresAt:            timestamp('expires_at', { withTimezone: true }).notNull(),
-  createdAt:            timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-  updatedAt:            timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
-  // Which subscription period this payment covers (0007). Provisional at
-  // creation, corrected on approval. NULL for pre-0007 rows.
-  periodStart:          timestamp('period_start', { withTimezone: true }),
-  periodEnd:            timestamp('period_end', { withTimezone: true }),
-}, (t) => ({
-  queueIdx:    index('payments_d17_queue_idx').on(t.submittedAt),
-  senderIdx:   index('payments_d17_sender_idx').on(t.senderPhone, t.submittedAt),
-  expiryIdx:   index('payments_d17_expiry_idx').on(t.expiresAt),
-  subCreatedIdx: index('payments_d17_sub_created_idx').on(t.subscriptionId, t.createdAt),
-  subStatusIdx:  index('payments_d17_sub_status_idx').on(t.subscriptionId, t.status),
-  oneOpenIdx:    uniqueIndex('payments_d17_one_open_idx')
-    .on(t.subscriptionId)
-    .where(sql`status IN ('pending_payment', 'proof_submitted', 'rejected')`),
-}));
-
-export const d17VerifyVerdict = pgEnum('d17_verify_verdict', ['pass', 'review', 'fail']);
-
-/**
- * One row per reading of a proof screenshot. The evidence an automatic
- * approval leaves behind — see 0050 for why this is neither a log line nor
- * an audit row.
- */
-export const paymentsD17Verifications = pgTable('payments_d17_verifications', {
-  id:                   uuid('id').primaryKey().defaultRandom(),
-  paymentId:            uuid('payment_id').notNull().references(() => paymentsD17.id, { onDelete: 'cascade' }),
-
-  model:                text('model').notNull(),
-  promptVersion:        text('prompt_version').notNull(),
-
-  extractedAmount:      text('extracted_amount'),
-  extractedAuthNumber:  text('extracted_auth_number'),
-  extractedPhone:       text('extracted_phone'),
-  extractedReceiver:    text('extracted_receiver'),
-  extractedDate:        text('extracted_date'),
-
-  checks:               jsonb('checks').notNull().default({}),
-  score:                smallint('score').notNull(),
-  verdict:              d17VerifyVerdict('verdict').notNull(),
-  reason:               text('reason'),
-
-  approved:             boolean('approved').notNull().default(false),
-  blockedBy:            text('blocked_by'),
-
-  inputTokens:          integer('input_tokens'),
-  outputTokens:         integer('output_tokens'),
-
-  createdAt:            timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-}, (t) => ({
-  paymentIdx: index('payments_d17_verifications_payment_idx').on(t.paymentId, t.createdAt),
-}));
+// The manual D17 payment rail (La Poste Tunisienne) was deleted on
+// 2026-12-13. `d17_payment_status`, `d17_verify_verdict`, `payments_d17` and
+// `payments_d17_verifications` were dropped in migration 0070. Audit rows with
+// `d17.*` action names are kept: they are the record of approvals a human
+// made, and history is not deleted to tidy a retired feature.
 
 // Append-only ledger. Every dashboard number must be derivable from here.
 export const usageRecords = pgTable('usage_records', {
@@ -706,7 +609,8 @@ export const invoices = pgTable('invoices', {
   id:               uuid('id').primaryKey().defaultRandom(),
   number:           text('number').notNull().unique(),
   organizationId:   uuid('organization_id').notNull().references(() => organizations.id, { onDelete: 'restrict' }),
-  paymentD17Id:     uuid('payment_d17_id').unique().references(() => paymentsD17.id, { onDelete: 'restrict' }),
+  /** The activation event this invoice was built from (0070). */
+  activationEventId: text('activation_event_id').unique(),
   subscriptionId:   uuid('subscription_id').references(() => subscriptions.id, { onDelete: 'set null' }),
   planCode:         text('plan_code'),
   currency:         text('currency').notNull().default('TND'),

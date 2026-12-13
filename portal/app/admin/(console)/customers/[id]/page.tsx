@@ -89,7 +89,7 @@ export default async function AdminCustomerPage({
         <AdminStat label="Organizations" value={detail.totals.orgCount} hint="Accounts this person belongs to" />
         <AdminStat label="Active keys" value={detail.totals.activeKeys} hint="Across all their accounts" />
         <AdminStat label="Revenue, 30d" value={usd(detail.totals.revenue30dUsd)} hint="Metered customer spend" />
-        <AdminStat label="Payments" value={detail.totals.paymentCount} hint="D17 rows, all time" />
+        <AdminStat label="Activations" value={detail.totals.paymentCount} hint="Card activations, all time" />
       </dl>
 
       <div className="mt-8 grid gap-8">

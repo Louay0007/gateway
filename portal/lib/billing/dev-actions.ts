@@ -80,7 +80,8 @@ export async function payDevSubscription(
     return { error: 'This payment link is incomplete. Start again from your billing page.' };
   }
 
-  // The dev provider must be the live one. If a deployment selected d17,
+  // The dev provider must be the live one. If a deployment selected a
+  // retired rail,
   // this page must not be able to activate anything.
   if (billingProvider.name !== 'dev') {
     return { error: 'The test payment simulator is not enabled on this deployment.' };

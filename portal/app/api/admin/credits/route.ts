@@ -5,7 +5,7 @@
  * behalf is not a read-only act); GET requires only `read_only`, because
  * reading the refund ledger is exactly what that role is for.
  *
- * D17 has no refund API, so this table is the RECORD of a manual
+ * No refusal API is wired here, so this table is the RECORD of a manual
  * transfer ops makes by hand; it does not move money itself. Amounts are
  * SIGNED: negative refunds the customer, positive credits their next
  * bill.

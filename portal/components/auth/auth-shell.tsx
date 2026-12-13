@@ -2,6 +2,9 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import Logo from "@/assets/logo/logo";
+import { LanguageSwitcher } from "@/components/i18n/language-switcher";
+import { getLocale } from "@/lib/i18n/server";
+import { getDictionary } from "@/lib/i18n/dictionaries";
 
 /**
  * AuthShell — the single layout for every auth page.
@@ -18,7 +21,7 @@ import Logo from "@/assets/logo/logo";
  * - Focus is never removed: the logo link keeps a visible ring.
  * - `aria-labelledby` names the region for screen readers.
  */
-export function AuthShell({
+export async function AuthShell({
   title,
   subtitle,
   children,
@@ -32,7 +35,7 @@ export function AuthShell({
    * already active, a subscription not found, a dev simulator that is
    * simply disabled. Forcing a filler sentence there is worse than saying
    * nothing. Also used by the payment pages (billing/confirm,
-   * checkout/d17), which share this shell rather than duplicating it.
+   * checkout), which share this shell rather than duplicating it.
    */
   subtitle?: ReactNode;
   children: ReactNode;
@@ -40,19 +43,44 @@ export function AuthShell({
   className?: string;
   titleId?: string;
 }) {
+  // The shell owns the language switch because every auth page shares it and
+  // none of them has the marketing navbar or the product sidebar. Reading the
+  // locale here keeps the switch out of four call sites.
+  const { locale } = await getLocale();
+  const dict = getDictionary(locale);
+
   return (
     <main className="light-surface flex min-h-dvh items-center justify-center bg-background px-4 py-12">
       <div
         aria-labelledby={titleId}
         className={cn("animate-hero-rise w-full max-w-sm", className)}
       >
-        <Link
-          href="/"
-          aria-label="Zaino AI home"
-          className="mb-8 flex justify-center rounded-lg focus-visible:ring-2 focus-visible:ring-black/40 focus-visible:outline-none"
-        >
-          <Logo tone="light" />
-        </Link>
+        {/* The logo and the language share a row rather than stacking.
+            Stacked, the switch floated alone in the top-right with nothing
+            under it — an orphan glyph the eye reads as a stray icon. On one
+            row it is anchored to the brand: "this page, in your language".
+            `min-h-9` keeps the row's height stable so the heading below does
+            not shift between the two locales' button labels. */}
+        <div className="mb-8 flex min-h-9 items-center justify-between gap-3">
+          <Link
+            href="/"
+            aria-label="Zaino AI home"
+            className="flex rounded-lg focus-visible:ring-2 focus-visible:ring-black/40 focus-visible:outline-none"
+          >
+            <Logo tone="light" />
+          </Link>
+          <LanguageSwitcher
+            locale={locale}
+            label={dict["lang.label"] ?? "Language"}
+            labels={{ en: dict["lang.en"] ?? "English", fr: dict["lang.fr"] ?? "Français" }}
+            align="end"
+            // Opens rightward into the page margin rather than down over the
+            // heading: the trigger sits at the top of a narrow column, so a
+            // `bottom` popup lands on "Se connecter".
+            side="right"
+            className="text-muted-foreground"
+          />
+        </div>
         <h1
           id={titleId}
           className="text-center text-2xl font-semibold tracking-tight text-foreground"

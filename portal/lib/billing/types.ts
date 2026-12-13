@@ -2,13 +2,13 @@
  * Billing — the provider-agnostic subscription contract.
  *
  * DECISION (2026-10-11): subscriptions do NOT go through Stripe. The
- * payment provider is being finalised (referred to internally as D17);
+ * payment provider is the card merchant of record;
  * until it is, `DevBillingProvider` exercises the identical lifecycle so
  * the MVP is end-to-end working today.
  *
  * That means every provider-specific fact — payment intents, redirect
  * URLs, callback signatures, cancellation semantics — lives BEHIND this
- * interface. Wiring D17 later is one new file plus one env var; nothing
+ * interface. Adding a rail is one new file plus one env var; nothing
  * in the lifecycle service, the routes, the key gating, or the metering
  * proof changes. That boundary is the whole point of this module.
  *
@@ -66,7 +66,7 @@ export interface BeginCheckoutInput {
 }
 
 export interface BillingProvider {
-  readonly name: 'dev' | 'd17' | 'dodo';
+  readonly name: 'dev' | 'dodo';
 
   /** Create the provider-side payment and return where the user pays. */
   begin(input: BeginCheckoutInput): Promise<CheckoutIntent>;

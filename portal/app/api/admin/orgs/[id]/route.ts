@@ -2,7 +2,7 @@
  * GET /api/admin/orgs/[id] — the operator's drill-down.
  *
  * STAFF ONLY (`requireStaff('read_only')`). Everything here is a READ:
- * members, keys, subscriptions, credit notes, D17 payments and the
+ * members, keys, subscriptions, credit notes, card activations and the
  * audit trail for one account. It is deliberately the lowest gate —
  * `read_only` exists precisely so a support analyst can investigate a
  * customer's complaint without being able to change anything about it.

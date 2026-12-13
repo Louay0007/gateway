@@ -11,6 +11,8 @@ import type { Metadata, Viewport } from 'next';
 import { Inter } from 'next/font/google';
 import { cn } from '@/lib/utils';
 import { ThemeProvider } from '@/components/theme-provider';
+import { I18nProvider } from '@/lib/i18n/client';
+import { getLocale } from '@/lib/i18n/server';
 import { structuredDataGraph } from '@/lib/seo/structured-data';
 import { jsonLdScript } from '@/lib/seo/json-ld';
 import './globals.css';
@@ -114,14 +116,20 @@ export const metadata: Metadata = {
   category: 'technology',
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  // The locale is decided once, on the server, from the cookie. Reading it
+  // here is what keeps `<html lang>` and every server component's copy in
+  // agreement — and what makes the client provider hydrate with the same
+  // value instead of flashing the default language.
+  const { locale, tag } = await getLocale();
+
   return (
     <html
-      lang="en"
+      lang={tag}
       className={inter.variable}
       suppressHydrationWarning
     >
@@ -133,7 +141,9 @@ export default function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: jsonLdScript(structuredDataGraph()) }}
         />
-        <ThemeProvider>{children}</ThemeProvider>
+        <I18nProvider locale={locale}>
+          <ThemeProvider>{children}</ThemeProvider>
+        </I18nProvider>
       </body>
     </html>
   );

@@ -20,6 +20,9 @@ import { Banner } from "@/components/ui/banner";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ChevronRight, Equal, X } from "lucide-react";
 import { NAV_GROUPS } from "@/lib/marketing/nav";
+import { useT } from "@/lib/i18n/client";
+import { useLocale } from "@/lib/i18n/client";
+import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 
 /**
  * The marketing header.
@@ -74,6 +77,8 @@ const Navbar = ({
   image?: string | null;
   initials?: string | null;
 }) => {
+  const t = useT();
+  const locale = useLocale();
   const isLanding = tone === "light";
   const [openGroup, setOpenGroup] = useState<string | null>(null);
   const openTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -223,7 +228,7 @@ const Navbar = ({
                       isCurrent && (isLanding ? "text-[#14242f]" : "text-white"),
                     )}
                   >
-                    {group.label}
+                    {t(group.key ?? group.label)}
                     <ChevronRight
                       className={cn(
                         "size-3.5 rotate-90 opacity-60 transition-transform duration-200",
@@ -244,12 +249,23 @@ const Navbar = ({
                   : "text-white/70 hover:bg-white/8 hover:text-white",
               )}
             >
-              Pricing
+              {t("navmkt.link.pricing")}
             </Link>
           </div>
         </div>
 
         <div className="hidden items-center gap-4 lg:flex">
+          {/* The language switch sits with the account cluster, not in the
+              trigger row: it is a preference, not a destination. Inline
+              segments rather than a menu because this bar has room and a
+              marketing visitor should see both languages without a click. */}
+          <LanguageSwitcher
+            locale={locale}
+            label={t("lang.label")}
+            labels={{ en: t("lang.en"), fr: t("lang.fr") }}
+            variant="inline"
+            className="mr-1"
+          />
           {signedIn ? (
             <>
               <Link
@@ -322,7 +338,7 @@ const Navbar = ({
                       no hover, so a trigger that opened a panel on hover would
                       be dead here. The links are listed flat instead. */}
                   <h3 className="px-3 text-[11px] font-semibold tracking-[0.1em] text-muted-foreground uppercase">
-                    {group.label}
+                    {t(group.key ?? group.label)}
                   </h3>
                   {group.links.map((link) => (
                     <SheetClose
@@ -333,7 +349,7 @@ const Navbar = ({
                           href={link.href}
                           className="rounded-lg px-3 py-2 text-base font-normal text-foreground hover:bg-primary/10"
                         >
-                          {link.label}
+                          {t(link.key ?? link.label)}
                         </Link>
                       }
                     />
@@ -343,6 +359,19 @@ const Navbar = ({
             </div>
 
             <div className="mt-auto flex flex-col gap-3">
+              {/* A phone cannot reach the desktop cluster, so the switch has
+                  to live here or the language is unreachable on mobile. */}
+              <div className="flex items-center justify-between px-1">
+                <span className="text-xs font-medium text-muted-foreground">
+                  {t("lang.label")}
+                </span>
+                <LanguageSwitcher
+                  locale={locale}
+                  label={t("lang.label")}
+                  labels={{ en: t("lang.en"), fr: t("lang.fr") }}
+                  variant="inline"
+                />
+              </div>
               {signedIn ? (
                 <>
                   <div className="flex items-center gap-3 px-1">

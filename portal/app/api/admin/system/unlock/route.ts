@@ -3,7 +3,7 @@
  *
  * STAFF ONLY, `support`. Answering a customer who cannot sign in is exactly
  * the support tier's job, and clearing a throttle bucket is strictly less
- * powerful than the D17 approvals this role already makes.
+ * powerful than the refunds and credits this role already records.
  *
  * IT IS NOT A PASSWORD RESET. Staff cannot set a customer's password — that
  * would be impersonation by another name, which is the one thing the console

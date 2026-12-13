@@ -36,7 +36,7 @@ export function orgStatusTone(status: string | null | undefined): BadgeTone {
 }
 
 /**
- * `subscriptions.status`. `past_due` is a warning, not a failure: D17
+ * `subscriptions.status`. `past_due` is a warning, not a failure:
  * renewals are manual, so a customer mid-transfer sits here legitimately
  * for a day or two and should not be painted red. `canceled` and `unpaid`
  * are the states that have actually stopped service.
@@ -66,7 +66,7 @@ export function entitlementTone(status: string | null | undefined): BadgeTone {
 }
 
 /**
- * `payments_d17.status`. `rejected` is amber-adjacent: the customer may
+ * a payment state. `rejected` is amber-adjacent: the customer may
  * still resubmit once, so it is a stall rather than a loss. `paid` is the
  * only settled state.
  */
@@ -84,7 +84,7 @@ export function retiredTone(retired: boolean): BadgeTone {
 }
 
 /**
- * D17 amounts flash a warning when they are still open — the operator's
+ * Open claims flash a warning — the operator's
  * queue is "money claimed but not yet verified".
  */
 export function amountTone(cents: number): string {

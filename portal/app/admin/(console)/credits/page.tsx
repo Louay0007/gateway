@@ -98,7 +98,7 @@ export default async function AdminCreditsPage({
     <AdminPage>
       <AdminHeader
         title="Credit notes"
-        description="Manual refunds and goodwill credits. D17 has no refund API, so every one of these is money a human transferred by hand."
+        description="Manual refunds and goodwill credits. Dodo has no refund API wired here, so every one of these is money a human moved by hand."
       />
 
       <dl className="mt-6 grid gap-4 sm:grid-cols-3">

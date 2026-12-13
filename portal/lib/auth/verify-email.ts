@@ -2,7 +2,7 @@
  * Email verification — prove the address on the account is reachable.
  *
  * Why this exists: `users.email` is written at signup and never checked.
- * Everything the payment flow says about a manual D17 transfer — verified,
+ * Everything the payment flow promises — verified,
  * rejected with a reason, activated — is sent to that address. An address
  * the customer does not own is a customer who never learns their money was
  * received. This closes that hole before any payment can start.

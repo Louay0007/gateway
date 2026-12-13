@@ -30,7 +30,7 @@ describe('sealed', () => {
   });
 
   it('round-trips UTF-8 and the empty string', () => {
-    for (const value of ['', 'clé-arabe-مرحبا', 'line\nbreak\tand tab']) {
+    for (const value of ['', 'clé-française-éàü', 'line\nbreak\tand tab']) {
       expect(open(seal(value))).toBe(value);
     }
   });

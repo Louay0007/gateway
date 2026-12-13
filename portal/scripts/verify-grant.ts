@@ -16,7 +16,7 @@
  * The orgs created here have NO litellmTeamId, so syncOrganizationEntitlements
  * short-circuits before any LiteLLM HTTP call: no gateway required, and the
  * DB half of the sync (entitlements upsert) still runs for real. That is why
- * this is safe to run against a live stack, like verify-d17: it spends
+ * this is safe to run against a live stack: it spends
  * nothing and touches only rows it created and then deletes.
  *
  * Everything is namespaced `smoke-grant` and removed on the way out, even

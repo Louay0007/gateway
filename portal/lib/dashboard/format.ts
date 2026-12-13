@@ -147,7 +147,7 @@ export function initialsFor(name?: string | null, email?: string | null): string
 }
 
 /**
- * D17 rate for client-side DT display of USAGE figures (spend, included
+ * Display rate for client-side DT figures (spend, included
  * allowance), which are USD metered amounts with no dinar equivalent of
  * their own. Never for a PLAN PRICE: since 0037 the catalog carries both
  * prices and `formatPlanPrice` below reads them directly. ponytail: a
@@ -155,11 +155,11 @@ export function initialsFor(name?: string | null, email?: string | null): string
  * server-provided rate when spend is ever shown in DT to a customer who
  * can pay in DT.
  */
-const D17_RATE = 3.1;
+const TND_RATE = 3.1;
 
 /** Integer USD cents → DT as a number (whole Dinars, for arithmetic/display). */
 export function centsDtNumber(cents: number): number {
-  return Math.round((cents / 100) * D17_RATE);
+  return Math.round((cents / 100) * TND_RATE);
 }
 
 /** Integer USD cents → "50 DT" (Tunisian Dinars, no decimals for plan prices). */
@@ -207,14 +207,14 @@ const tndFormatter = new Intl.NumberFormat("fr-TN", {
   maximumFractionDigits: 2,
 });
 
-/** USD amount → TND string using the D17 rate. */
+/** USD amount → TND string using the display rate. */
 export function usdToTnd(usdAmount: number): string {
-  return tndFormatter.format(usdAmount * D17_RATE);
+  return tndFormatter.format(usdAmount * TND_RATE);
 }
 
-/** Integer USD cents → TND string using the D17 rate. */
+/** Integer USD cents → TND string using the display rate. */
 export function centsToTnd(cents: number): string {
-  return tndFormatter.format((cents / 100) * D17_RATE);
+  return tndFormatter.format((cents / 100) * TND_RATE);
 }
 
 /**
@@ -226,7 +226,7 @@ export function centsToTnd(cents: number): string {
  * "$50.00 TND": wrong symbol, and a number that is off by the exchange
  * rate for anyone who read it as dinars. Converting through
  * `centsToTnd`/`usdToTnd` would be equally wrong in the other direction,
- * because those convert DOLLARS at the D17 rate. A note already in TND
+ * because those convert DOLLARS at the display rate. A note already in TND
  * needs no conversion at all.
  *
  * The sign is applied by the caller (refund vs credit), so this formats

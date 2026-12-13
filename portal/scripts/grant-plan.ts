@@ -10,7 +10,7 @@
  * answers 402 "Choose a plan to start chatting." With a fresh database
  * that is EVERY account, so a local stack looks broken when it is
  * behaving exactly as designed. The two paths that normally grant access
- * are a D17 payment and a trial code — and the launch code
+ * are a card payment and a trial code — and the launch code
  * (ZAINO-LAUNCH-3M, 0045) closes on 20 January 2027, so once it has, a
  * redemption correctly fails.
  *

@@ -31,6 +31,13 @@
 
 export interface NavLink {
   label: string;
+  /**
+   * The dictionary key for `label`. Present on every entry whose label is
+   * prose; absent on a brand word ("Pro") that is not translated. The navbar
+   * renders `t(key) ?? label`, so a missing key degrades to English rather
+   * than to a raw identifier.
+   */
+  key?: string;
   href: string;
   /** One line under the label, in the panel only. */
   hint?: string;
@@ -41,6 +48,8 @@ export interface NavLink {
 export interface NavGroup {
   /** The trigger word. */
   label: string;
+  /** The dictionary key for `label`. */
+  key?: string;
   /**
    * A short line shown beside the links in the panel — the one-sentence answer
    * to "what is this section". Omitted on groups where a pitch would be noise.
@@ -52,25 +61,30 @@ export interface NavGroup {
 export const NAV_GROUPS: NavGroup[] = [
   {
     label: "Product",
+    key: "navmkt.group.product",
     blurb: "One key, one monthly prompt allowance, every model Zaino serves.",
     links: [
       {
         label: "Pricing",
+        key: "navmkt.link.pricing",
         href: "/pricing",
         hint: "Three plans, priced in dinars. 3-day trial, no card.",
       },
       {
         label: "Models",
+        key: "navmkt.link.models",
         href: "/models",
         hint: "Fast, Smart, Frontier and Fable — what each tier unlocks.",
       },
       {
         label: "Playground",
+        key: "navmkt.link.playground",
         href: "/playground",
         hint: "Try a prompt against your own key, with the real meter.",
       },
       {
         label: "Docs",
+        key: "navmkt.link.docs",
         href: "/docs",
         hint: "The API, the wire formats and a first request.",
       },
@@ -78,25 +92,30 @@ export const NAV_GROUPS: NavGroup[] = [
   },
   {
     label: "Resources",
+    key: "navmkt.group.resources",
     blurb: "Everything you need to wire Zaino into what you already use.",
     links: [
       {
         label: "Connect your tool",
+        key: "navmkt.link.connect",
         href: "/connect",
         hint: "Point an existing SDK at Zaino in one line.",
       },
       {
         label: "Zaino CLI",
+        key: "navmkt.link.cli",
         href: "/cli",
         hint: "The agent in your terminal — every mode, flag and command.",
       },
       {
         label: "CLI & VS Code extension",
+        key: "navmkt.link.download",
         href: "/download",
         hint: "Install for the terminal and the editor.",
       },
       {
         label: "Changelog",
+        key: "navmkt.link.changelog",
         href: "/changelog",
         hint: "What shipped, and when.",
       },
@@ -104,20 +123,24 @@ export const NAV_GROUPS: NavGroup[] = [
   },
   {
     label: "Company",
+    key: "navmkt.group.company",
     blurb: "A small team in Tunis. A message reaches someone who can change the product.",
     links: [
       {
         label: "Contact",
+        key: "navmkt.link.contact",
         href: "/contact",
         hint: "Email, WhatsApp or phone — no ticket queue.",
       },
       {
         label: "Status",
+        key: "navmkt.link.status",
         href: "/status",
         hint: "Live health of the gateway and the portal.",
       },
       {
         label: "FAQ",
+        key: "navmkt.link.faq",
         href: "/faq",
         hint: "Billing, prompts, models and privacy, answered.",
       },

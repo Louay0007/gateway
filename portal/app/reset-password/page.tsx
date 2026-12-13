@@ -2,14 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { RequestResetForm } from "@/components/auth/reset-forms";
+import { getT } from "@/lib/i18n/server";
 
 export const metadata: Metadata = { title: "Reset Password" };
 
-export default function ResetPasswordPage() {
+export default async function ResetPasswordPage() {
+  const { t } = await getT();
   return (
     <AuthShell
-      title="Reset your password"
-      subtitle="Enter your account email and we will send a reset link."
+      title={t("auth.reset.title")}
+      subtitle={t("auth.reset.subtitle")}
       footer={
         <>
           Remembered it?{" "}

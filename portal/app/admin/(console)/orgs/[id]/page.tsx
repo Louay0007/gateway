@@ -411,39 +411,33 @@ export default async function AdminOrgPage({
 
       {/* ── Payments ────────────────────────────────────────────────── */}
       <div className="mt-8">
-        <AdminSection title="D17 payments" description="Every transfer this account has claimed, verified or had rejected.">
+        <AdminSection
+          title="Card activations"
+          description="Every subscription activation this account recorded. Amounts and receipts live in the Dodo dashboard — the manual transfer rail and its ledger were removed on 2026-12-13."
+        >
           {payments.length === 0 ? (
-            <AdminEmptyState>No payments have been submitted.</AdminEmptyState>
+            <AdminEmptyState>No activations have been recorded.</AdminEmptyState>
           ) : (
             <div className="overflow-x-auto rounded-xl border border-border bg-card">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="pl-4">Amount</TableHead>
-                    <TableHead>Authorization</TableHead>
-                    <TableHead>Submitted</TableHead>
-                    <TableHead>Verified</TableHead>
-                    <TableHead className="pr-4">Status</TableHead>
+                    <TableHead className="pl-4">Plan</TableHead>
+                    <TableHead>Rail</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="pr-4 text-right">Activated</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {payments.map((p) => (
                     <TableRow key={p.id}>
-                      <TableCell className="pl-4 font-medium tabular-nums">
-                        {(p.amountMillimes / 1000).toFixed(3)} DT
-                        <span className="block text-xs text-muted-foreground">
-                          {usd(p.usdAmountCents / 100)}
-                        </span>
-                      </TableCell>
-                      <TableCell className="font-mono text-xs">{p.authorizationNumber ?? "—"}</TableCell>
-                      <TableCell className="text-xs text-muted-foreground">
-                        {p.submittedAt ? dateTime(p.submittedAt) : "—"}
-                      </TableCell>
-                      <TableCell className="text-xs text-muted-foreground">
-                        {p.verifiedAt ? dateTime(p.verifiedAt) : "—"}
-                      </TableCell>
-                      <TableCell className="pr-4">
+                      <TableCell className="pl-4 text-xs">{p.planCode ?? "—"}</TableCell>
+                      <TableCell className="text-xs text-muted-foreground">{p.rail}</TableCell>
+                      <TableCell>
                         <Badge variant={paymentTone(p.status)}>{p.status}</Badge>
+                      </TableCell>
+                      <TableCell className="pr-4 text-right text-xs text-muted-foreground">
+                        {dateTime(p.activatedAt)}
                       </TableCell>
                     </TableRow>
                   ))}

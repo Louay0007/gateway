@@ -39,20 +39,29 @@ import { GitHubIcon, GoogleIcon } from "@/assets/brand/provider-icons";
  */
 const PROVIDERS: Record<
   ProviderId,
-  { label: string; Icon: (p: { className?: string }) => React.ReactElement }
+  { label: string; key: string; Icon: (p: { className?: string }) => React.ReactElement }
 > = {
-  google: { label: "Continue with Google", Icon: GoogleIcon },
-  github: { label: "Continue with GitHub", Icon: GitHubIcon },
+  google: { label: "Continue with Google", key: "auth.signIn.google", Icon: GoogleIcon },
+  github: { label: "Continue with GitHub", key: "auth.signIn.github", Icon: GitHubIcon },
 };
 
 export function SocialButtons({
   providers,
   returnTo,
+  t,
 }: {
   /** Resolved on the server from env — never computed on the client. */
   providers: ProviderId[];
   /** Same-site path to land on after sign-in; validated server-side. */
   returnTo?: string;
+  /**
+   * The server translator, passed in rather than read here.
+   *
+   * This module renders from two server pages that each already hold one
+   * (`getT()`), so a prop keeps every component in the chain synchronous and
+   * avoids the server/client hook boundary that `useT` would cross.
+   */
+  t: (key: string, vars?: Record<string, string>) => string;
 }) {
   if (providers.length === 0) return null;
 
@@ -61,7 +70,7 @@ export function SocialButtons({
   return (
     <ul className="m-0 list-none space-y-2.5 p-0">
       {providers.map((id) => {
-        const { label, Icon } = PROVIDERS[id];
+        const { label, key, Icon } = PROVIDERS[id];
         return (
           <li key={id}>
             <a
@@ -76,7 +85,7 @@ export function SocialButtons({
                 the Apple row looks indented.
               */}
               <Icon className="size-[18px] shrink-0" />
-              <span>{label}</span>
+              <span>{t(key)}</span>
             </a>
           </li>
         );
@@ -98,15 +107,17 @@ export function SocialButtons({
 export function SocialBlock({
   providers,
   returnTo,
+  t,
 }: {
   providers: ProviderId[];
   returnTo?: string;
+  t: (key: string, vars?: Record<string, string>) => string;
 }) {
   if (providers.length === 0) return null;
   return (
     <>
-      <SocialButtons providers={providers} returnTo={returnTo} />
-      <SocialDivider />
+      <SocialButtons providers={providers} returnTo={returnTo} t={t} />
+      <SocialDivider t={t} />
     </>
   );
 }
@@ -121,12 +132,16 @@ export function SocialBlock({
  * the form; "or continue with email" read aloud between them adds nothing a
  * listener needs.
  */
-export function SocialDivider() {
+export function SocialDivider({
+  t,
+}: {
+  t: (key: string, vars?: Record<string, string>) => string;
+}) {
   return (
     <div className="my-5 flex items-center gap-3" aria-hidden="true">
       <span className="h-px flex-1 bg-border" />
       <span className="text-xs font-medium tracking-wide text-muted-foreground">
-        or continue with email
+        {t("auth.social.orEmail")}
       </span>
       <span className="h-px flex-1 bg-border" />
     </div>
@@ -168,6 +183,32 @@ const NOTICES: Readonly<Record<string, string>> = Object.freeze(
   } satisfies Record<string, string>),
 );
 
+/**
+ * The dictionary key for each reason.
+ *
+ * WHY NOT TRANSLATE `NOTICES` ITSELF. That table is a frozen, null-prototype
+ * map whose whole job is to be an allowlist — `?social=` is attacker-controlled
+ * and the pure function's contract is "returns canonical English or null",
+ * asserted by tests. Translation happens one layer up, in the component, so
+ * the security property and the copy stay independent.
+ */
+const NOTICE_KEYS: Readonly<Record<string, string>> = Object.freeze(
+  Object.assign(Object.create(null), {
+    cancelled: "auth.social.cancelled",
+    expired: "auth.social.expired",
+    failed: "auth.social.failed",
+    unavailable: "auth.social.unavailable",
+    unknown_provider: "auth.social.unknownProvider",
+    email_taken: "auth.social.emailTaken",
+  } satisfies Record<string, string>),
+);
+
+/** The dictionary key for a reason, or the generic one. */
+export function socialNoticeKey(reason: string | undefined): string | null {
+  if (!reason) return null;
+  return Object.hasOwn(NOTICE_KEYS, reason) ? (NOTICE_KEYS[reason] as string) : "auth.social.failed";
+}
+
 export function socialNotice(reason: string | undefined): string | null {
   if (!reason) return null;
   // Own-property check AND a string check: the first blocks prototype keys,
@@ -188,9 +229,16 @@ export function socialNotice(reason: string | undefined): string | null {
  * load rather than as a live update, but the polite live region is what makes
  * it announced after the redirect instead of silently present.
  */
-export function SocialNotice({ reason }: { reason: string | undefined }) {
-  const message = socialNotice(reason);
-  if (!message) return null;
+export function SocialNotice({
+  reason,
+  t,
+}: {
+  reason: string | undefined;
+  t: (key: string, vars?: Record<string, string>) => string;
+}) {
+  const key = socialNoticeKey(reason);
+  if (!key) return null;
+  const message = t(key);
   return (
     <p
       role="status"

@@ -25,6 +25,8 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useT, useLocale } from "@/lib/i18n/client";
+import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 import {
   Activity,
   Building2,
@@ -63,6 +65,8 @@ import {
 
 interface AdminNavItem {
   title: string;
+  /** Dictionary key for `title`; `title` stays as the English fallback. */
+  key: string;
   href: string;
   icon: LucideIcon;
   /** Minimum staff role that is OFFERED this link. Routes still gate. */
@@ -94,22 +98,21 @@ interface AdminNavItem {
  * pretend to.
  */
 const NAV: AdminNavItem[] = [
-  { title: "Pipeline", href: "/admin/ops", icon: Activity, minRole: "read_only" },
+  { title: "Pipeline", key: "admin.nav.ops", href: "/admin/ops", icon: Activity, minRole: "read_only" },
   // People before accounts: a support call almost always starts with a person
   // ("jane@acme.com"), and the org is only reachable once you know which one.
-  { title: "Customers", href: "/admin/customers", icon: UserSearch, minRole: "read_only" },
-  { title: "Accounts", href: "/admin/orgs", icon: Building2, minRole: "read_only" },
-  { title: "Subscriptions", href: "/admin/subscriptions", icon: Repeat, minRole: "read_only" },
-  { title: "Payments", href: "/admin/payments", icon: Wallet, minRole: "read_only" },
-  { title: "Transfer proofs", href: "/admin/d17", icon: Receipt, minRole: "read_only" },
-  { title: "Invoices", href: "/admin/invoices", icon: FileText, minRole: "read_only" },
-  { title: "Usage & margin", href: "/admin/usage", icon: LayoutDashboard, minRole: "read_only" },
-  { title: "Credits", href: "/admin/credits", icon: CreditCard, minRole: "read_only" },
-  { title: "Trials", href: "/admin/trials", icon: Ticket, minRole: "read_only" },
-  { title: "Audit", href: "/admin/audit", icon: FileClock, minRole: "read_only" },
-  { title: "Recovery", href: "/admin/system", icon: LifeBuoy, minRole: "read_only" },
-  { title: "Plans", href: "/admin/plans", icon: Layers, minRole: "read_only" },
-  { title: "Staff", href: "/admin/staff", icon: Users, minRole: "read_only" },
+  { title: "Customers", key: "admin.nav.customers", href: "/admin/customers", icon: UserSearch, minRole: "read_only" },
+  { title: "Accounts", key: "admin.nav.orgs", href: "/admin/orgs", icon: Building2, minRole: "read_only" },
+  { title: "Subscriptions", key: "admin.nav.subscriptions", href: "/admin/subscriptions", icon: Repeat, minRole: "read_only" },
+  { title: "Payments", key: "admin.nav.payments", href: "/admin/payments", icon: Wallet, minRole: "read_only" },
+  { title: "Invoices", key: "admin.nav.invoices", href: "/admin/invoices", icon: FileText, minRole: "read_only" },
+  { title: "Usage & margin", key: "admin.nav.usage", href: "/admin/usage", icon: LayoutDashboard, minRole: "read_only" },
+  { title: "Credits", key: "admin.nav.credits", href: "/admin/credits", icon: CreditCard, minRole: "read_only" },
+  { title: "Trials", key: "admin.nav.trials", href: "/admin/trials", icon: Ticket, minRole: "read_only" },
+  { title: "Audit", key: "admin.nav.audit", href: "/admin/audit", icon: FileClock, minRole: "read_only" },
+  { title: "Recovery", key: "admin.nav.system", href: "/admin/system", icon: LifeBuoy, minRole: "read_only" },
+  { title: "Plans", key: "admin.nav.plans", href: "/admin/plans", icon: Layers, minRole: "read_only" },
+  { title: "Staff", key: "admin.nav.staff", href: "/admin/staff", icon: Users, minRole: "read_only" },
 ];
 
 export function AdminSidebar({
@@ -122,6 +125,8 @@ export function AdminSidebar({
   username: string | null;
   waitingCount?: number;
 }) {
+  const t = useT();
+  const locale = useLocale();
   const pathname = usePathname();
 
   // Prefix match, so the drill-down at `/admin/orgs/<id>` keeps Accounts
@@ -141,7 +146,7 @@ export function AdminSidebar({
           aria-label="Zaino operations console"
           className="flex items-center rounded-md focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-none"
         >
-          <span className="px-2 text-sm font-semibold tracking-tight">Operations</span>
+          <span className="px-2 text-sm font-semibold tracking-tight">{t("admin.operations")}</span>
         </Link>
       </SidebarHeader>
 
@@ -151,16 +156,16 @@ export function AdminSidebar({
           <SidebarGroupContent>
             <SidebarMenu>
               {visible.map((item) => {
-                const count = item.href === "/admin/d17" ? waitingCount : 0;
+                const count = 0;
                 return (
                   <SidebarMenuItem key={item.href}>
                     <SidebarMenuButton
                       isActive={isActive(item.href)}
-                      tooltip={item.title}
+                      tooltip={t(item.key ?? item.title)}
                       render={<Link href={item.href} />}
                     >
                       <item.icon />
-                      <span>{item.title}</span>
+                      <span>{t(item.key ?? item.title)}</span>
                       {count > 0 ? (
                         <Badge variant="default" className="ml-auto tabular-nums">
                           {count}
@@ -185,18 +190,26 @@ export function AdminSidebar({
               </Badge>
             </div>
           ) : null}
+          <div className="border-t border-sidebar-border pt-2">
+            <LanguageSwitcher
+              locale={locale}
+              label={t("lang.label")}
+              labels={{ en: t("lang.en"), fr: t("lang.fr") }}
+              variant="inline"
+            />
+          </div>
           <Button
             variant="outline"
             size="sm"
             nativeButton={false}
             render={<Link href="/dashboard" />}
           >
-            Customer view
+            {t("nav.customerView")}
           </Button>
           <form action={adminSignOutAction}>
             <Button variant="ghost" size="sm" type="submit" className="w-full">
               <LogOut />
-              Sign out
+              {t("nav.signOut")}
             </Button>
           </form>
         </div>

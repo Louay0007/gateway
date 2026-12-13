@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useT } from "@/lib/i18n/client";
 import { useActionState } from "react";
 import { Lock } from "lucide-react";
 
@@ -38,6 +39,7 @@ export function AdminSignInForm({
   next: string;
   signedOut: boolean;
 }) {
+  const t = useT();
   const [state, action] = useActionState(adminSignInAction, INITIAL);
 
   return (
@@ -47,11 +49,9 @@ export function AdminSignInForm({
           <div className="mb-3 flex size-12 items-center justify-center rounded-full bg-muted">
             <Lock className="size-6 text-foreground" aria-hidden="true" />
           </div>
-          <h1 className="text-xl font-semibold tracking-tight">Operations Console</h1>
+          <h1 className="text-xl font-semibold tracking-tight">{t("admin.signIn.heading")}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {signedOut
-              ? "Signed out. Sign in again to continue."
-              : "Sign in with your operations account."}
+            {signedOut ? t("admin.signIn.signedOut") : t("admin.signIn.subtitle")}
           </p>
         </div>
 

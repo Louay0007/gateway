@@ -119,7 +119,6 @@ describe('API access policy', () => {
       '/api/usage',
       '/api/usage/export',
       '/api/admin/orgs',
-      '/api/admin/d17/export',
       '/api/account/delete',
       '/api/account/connections',
       '/api/orgs',
@@ -178,7 +177,6 @@ describe('page access policy', () => {
       '/reset-password/abc',
       '/device',
       '/share/abc',
-      '/checkout/d17/x',
       '/billing/confirm',
     ]) {
       expect(isPublicPage(p), `${p} must stay reachable`).toBe(true);

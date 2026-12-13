@@ -13,10 +13,10 @@ export interface PaidPaymentRow {
   organization_id: string;
   subscription_id: string | null;
   amount_millimes: number;
-  currency: string;
+  currency?: string;
   usd_amount_cents: number | null;
-  fx_rate: string | number | null;
-  authorization_number: string | null;
+  fx_rate?: string | number | null;
+  authorization_number?: string | null;
   verified_at: Date | string | null;
   period_start: Date | string | null;
   period_end: Date | string | null;
@@ -52,7 +52,7 @@ export function invoiceDocumentFor(
 ): InvoiceDocument {
   const subtotal = Math.max(0, Math.round(row.amount_millimes));
   const vat = Math.round((subtotal * vatRateBps) / 10_000);
-  const fx = row.fx_rate === null ? null : Number(row.fx_rate);
+  const fx = row.fx_rate == null ? null : Number(row.fx_rate);
 
   return {
     number,
@@ -83,7 +83,7 @@ export function invoiceDocumentFor(
     usdAmountCents: row.usd_amount_cents,
     fxRate: fx !== null && Number.isFinite(fx) ? fx : null,
     payment: {
-      method: 'virement D17',
+      method: 'carte bancaire',
       reference: row.authorization_number ?? undefined,
       status: 'paid',
       paidAt: iso(row.verified_at),

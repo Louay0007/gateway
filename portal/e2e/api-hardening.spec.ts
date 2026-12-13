@@ -86,62 +86,7 @@ test.describe('console login', () => {
   });
 });
 
-test.describe('D17 writes are not gate-only by accident', () => {
-  test('anonymous approve is 401', async ({ request }) => {
-    const res = await request.post(`/api/admin/d17/${MISSING_UUID}/approve`);
-    await expectEnvelope(res, 401, 'unauthorized');
-  });
 
-  test('anonymous reject is 401', async ({ request }) => {
-    const res = await request.post(`/api/admin/d17/${MISSING_UUID}/reject`, {
-      data: { reason: 'no proof' },
-    });
-    await expectEnvelope(res, 401, 'unauthorized');
-  });
-
-  test.skip(!STAFF_PASSWORD, 'needs a console session');
-  test('a signed-in operator gets past the proxy to a 403 on rank', async ({ page }) => {
-    // `passGate` establishes a real console session. Approving needs
-    // `support`; the seeded local operator is `admin`, so this reaches the
-    // service and answers 404 for the missing payment. A `read_only`
-    // operator would answer 403 here instead — that difference is the rank
-    // check, and `requireOperator` is where it lives.
-    const request = await passGate(page);
-    const res = await request.post(`/api/admin/d17/${MISSING_UUID}/approve`);
-    expect(
-      res.status(),
-      'a console session must reach the handler, not be stopped by the proxy',
-    ).toBe(404);
-  });
-});
-
-test.describe('proof screenshot', () => {
-  test.skip(!STAFF_PASSWORD, 'needs a console session');
-
-  test('anonymous is 401 — this route used to fail OPEN', async ({ request }) => {
-    // It checked the shared gate FIRST and fell back to the staff role only
-    // when the gate failed — and an unset ADMIN_GATE_SECRET made the gate
-    // "pass". So on any deployment without the secret, anyone could pull
-    // payment proof images. One check now, and it is the rank check.
-    await expectEnvelope(
-      await request.get(`/api/admin/d17/${MISSING_UUID}/screenshot`),
-      401,
-      'unauthorized',
-    );
-  });
-
-  test('a malformed id is 404, not a 500 cast error', async ({ page }) => {
-    const request = await passGate(page);
-    const res = await request.get('/api/admin/d17/not-a-uuid/screenshot');
-    await expectEnvelope(res, 404, 'not_found');
-  });
-
-  test('a well-formed id with no row is 404 with a screenshot message', async ({ page }) => {
-    const request = await passGate(page);
-    const res = await request.get(`/api/admin/d17/${MISSING_UUID}/screenshot`);
-    await expectEnvelope(res, 404, 'not_found');
-  });
-});
 
 test.describe('trial redeem', () => {
   test('anonymous is 401 with the shared envelope', async ({ request }) => {
@@ -197,13 +142,6 @@ test.describe('signed in', () => {
     await expectEnvelope(stranger, 404, 'not_found');
   });
 
-  test('a signed-in customer cannot approve a D17 payment', async ({ page }) => {
-    const request = await signIn(page);
-    const res = await request.post(`/api/admin/d17/${MISSING_UUID}/approve`);
-    // 403 forbidden: a customer is not staff. 401 only if the account has no
-    // staff row AND no gate cookie — both are refusals, never a 404 or 200.
-    expect([401, 403]).toContain(res.status());
-  });
 
   test('share revoke through the wrong conversation revokes nothing', async ({ page }) => {
     const request = await signIn(page);

@@ -143,11 +143,11 @@ const entries: ChangelogEntry[] = [
     date: 'Oct 26, 2026',
     title: 'Halloween Edition — 30% Off Every Plan Until 1 November',
     description:
-      'The whole product is wearing a costume for Halloween week. Landing page, navigation, pricing, docs, sign-in, dashboard and the D17 checkout now share one spooky look — and every plan is 30% off until 1 November 2026 at 00:00 Tunisia time. Starter is 35 DT instead of 50 DT; Pro is 63 DT instead of 90 DT, applied automatically when you pay.',
+      'The whole product is wearing a costume for Halloween week. Landing page, navigation, pricing, docs, sign-in, dashboard and the checkout now share one spooky look — and every plan is 30% off until 1 November 2026 at 00:00 Tunisia time. Starter is 35 DT instead of 50 DT; Pro is 63 DT instead of 90 DT, applied automatically when you pay.',
     details: [
       {
         heading: 'One discount, applied everywhere',
-        body: 'The Halloween promotion is a single code module, not a catalog rewrite: 30% off the list price while the window is open. Landing pricing, /pricing, the dashboard billing page, the paywall cards and the D17 checkout all read the same discounted number, so no surface can advertise a price another one will not charge. Annual billing keeps its usual 20% saving on top.',
+        body: 'The Halloween promotion is a single code module, not a catalog rewrite: 30% off the list price while the window is open. Landing pricing, /pricing, the dashboard billing page, the paywall cards and the checkout all read the same discounted number, so no surface can advertise a price another one will not charge. Annual billing keeps its usual 20% saving on top.',
       },
       {
         heading: 'Base prices corrected to 50 DT and 90 DT',
@@ -155,11 +155,11 @@ const entries: ChangelogEntry[] = [
       },
       {
         heading: 'Charged once, then locked',
-        body: 'The discount is applied at the moment the D17 payment row is created, which is the only place money moves. The amount the customer is asked to transfer and the USD cents stored as paid are both the sale price, and approving the proof later never re-prices the sale — even if the window has closed by then.',
+        body: 'The discount is applied at the moment the payment is created, which is the only place money moves. The amount charged and the USD cents stored as paid are both the sale price, so a later change never re-prices a sale that already happened.',
       },
       {
         heading: 'Whole-dinar transfers, in three languages',
-        body: 'D17 transfers are collected in whole dinars: 50.000 / 90.000 TND normally, 35.000 / 63.000 TND during the sale. The checkout summary shows the saving with the crossed-out original, and the promotion line is translated for FR, AR and EN. The window closes automatically at 00:00 Tunisia time on 1 November; list prices and the rest of the product are unaffected.',
+        body: 'Prices are quoted in whole dinars beside the dollar charge: 50.000 / 90.000 TND normally, 35.000 / 63.000 TND during the sale. The checkout summary shows the saving with the crossed-out original, and the promotion line is translated for FR and EN. The window closes automatically at 00:00 Tunisia time on 1 November; list prices and the rest of the product are unaffected.',
       },
     ],
   },
@@ -254,8 +254,8 @@ const entries: ChangelogEntry[] = [
         body: 'Pay only for what you use with transparent per-request pricing. Set hard spend ceilings that automatically pause integrations when reached — no surprise bills. Real-time cost visibility in both the web dashboard and desktop app.',
       },
       {
-        heading: 'D17 Payment for Tunisia',
-        body: 'First-class support for Tunisian D17 mobile payments. Top up your Zaino balance directly from your phone without needing an international credit card. Instant balance updates with SMS confirmation.',
+        heading: 'Local payment, local invoicing',
+        body: 'Pay in dinars with a Tunisian invoice, without needing an international credit card. The product has since moved to a card rail; the dinar price is still quoted on every plan.',
       },
     ],
   },

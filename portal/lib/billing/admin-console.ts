@@ -1,5 +1,5 @@
 /**
- * Admin console — the operations surface beyond the D17 queue.
+ * Admin console — the operations surface beyond the customer dashboard.
  *
  * What it is for. A money-moving product needs three manual powers that
  * the customer UI must never have:
@@ -13,7 +13,7 @@
  *     the org `failed`. The reconciler retries hourly; an operator
  *     answering a customer should not have to wait for the clock.
  *
- *   CREDIT NOTES — D17 has no refund API, so a refund is a manual
+ *   CREDIT NOTES — no refund API is wired, so a refund is a manual
  *     transfer ops makes by hand. `credit_notes` is the record of it.
  *
  * STAFF ONLY, and the ROUTES enforce that (`requireStaff`); this module

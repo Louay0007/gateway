@@ -2,7 +2,7 @@
  * Generic request throttle — "N per window", per bucket.
  *
  * One table (`auth_login_attempts`, already keyed by a free-text bucket)
- * rather than a new schema, same as the D17 proof limit. A bucket allows
+ * rather than a new schema. A bucket allows
  * `max` hits per rolling window; the (max+1)-th is refused. The window is
  * anchored at the last hit and resets after `windowMs` of silence — a
  * ponytail: fixed-window-with-reset can burst at a boundary, upgrade to a

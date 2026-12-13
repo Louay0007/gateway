@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { hasLiveSession } from "@/lib/auth/authorize";
 import { AuthShell } from "@/components/auth/auth-shell";
+import { getT } from "@/lib/i18n/server";
 import { SignUpForm } from "@/components/auth/sign-up-form";
 import { SocialBlock, SocialNotice } from "@/components/auth/social-buttons";
 import { offeredProviders } from "@/lib/auth/oauth";
@@ -26,6 +27,7 @@ export default async function SignUpPage({
 }: {
   searchParams: Promise<{ social?: string }>;
 }) {
+  const { t } = await getT();
   // Same gate as /sign-in: a parseable-but-stale token must reach a form
   // that replaces it, not a redirect pair it can never satisfy. Same
   // destination too — /chat, so signup, sign-in and the landing page all
@@ -37,19 +39,19 @@ export default async function SignUpPage({
 
   return (
     <AuthShell
-      title="Create your account"
-      subtitle="One account for keys, usage, and billing."
+      title={t("auth.signUp.title")}
+      subtitle={t("auth.signUp.subtitle")}
       footer={
         <>
-          Already have an account?{" "}
+          {t("auth.signUp.haveAccount")}{" "}
           <Link href="/sign-in" className="text-foreground underline-offset-4 hover:underline">
-            Sign in
+            {t("auth.signUp.signInLink")}
           </Link>
         </>
       }
     >
-      <SocialNotice reason={params.social} />
-      <SocialBlock providers={providers} returnTo="/chat" />
+      <SocialNotice reason={params.social} t={t} />
+      <SocialBlock providers={providers} returnTo="/chat" t={t} />
       <SignUpForm />
     </AuthShell>
   );

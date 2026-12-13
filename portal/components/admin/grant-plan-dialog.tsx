@@ -27,7 +27,7 @@ import type { AdminOrgItem } from "@/components/admin/admin-orgs";
  * GrantPlanDialog — put this account on a plan by hand.
  *
  * WHAT THIS IS FOR. Everything else in the console assumes billing works:
- * D17 approval needs a submitted transfer, `changePlan` needs a live
+ * A manual grant needs no payment evidence, `changePlan` needs a live
  * subscription. Neither covers "make this account Pro, now" — a comped
  * partner, a customer whose transfer cleared but whose row got stuck in
  * `incomplete`, or an operator making good on a support promise.

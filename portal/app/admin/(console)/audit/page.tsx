@@ -78,7 +78,7 @@ export default async function AdminAuditPage({
       <form method="get" action="/admin/audit" className="mt-6 flex flex-wrap items-end gap-3 rounded-xl border border-border bg-card p-4">
         <label className="grid gap-1.5 text-xs font-medium">
           Action prefix
-          <Input name="action" defaultValue={action} placeholder="e.g. organization. or d17." className="h-9 w-56" />
+          <Input name="action" defaultValue={action} placeholder="e.g. organization. or subscription." className="h-9 w-56" />
         </label>
         <label className="grid gap-1.5 text-xs font-medium">
           Actor

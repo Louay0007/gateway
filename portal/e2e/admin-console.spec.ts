@@ -38,7 +38,6 @@ const BASE_ORIGIN = process.env.E2E_BASE_URL ?? '';
 
 const CONSOLE_PAGES = [
   '/admin/ops',
-  '/admin/d17',
   '/admin/usage',
   '/admin/orgs',
   '/admin/plans',

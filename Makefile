@@ -14,7 +14,7 @@ LOCAL := http://127.0.0.1:4000
         report reconcile smoke latency backup restore pull deploy verify-config \
         check-format verify-caddy db-init db-migrate jobs jobs-once accounts \
         staff-username health-local test-local e2e plan pro-accounts \
-        verify-metering verify-d17 verify-dodo verify-grant verify-oauth backup-drill verify-engine \
+        verify-metering verify-dodo verify-grant verify-oauth backup-drill verify-engine \
         verify-edge
 
 help: ## Show this help
@@ -124,7 +124,7 @@ jobs: ## Run one pass of every due background job
 	@# service's dependencies first, and `jobs` depends on litellm with
 	@# `condition: service_started`, so with litellm already up this can
 	@# block for minutes before running a job that takes seconds. Matches
-	@# verify-d17 / verify-grant, which have always done this.
+	@# verify-grant, which has always done this.
 	$(COMPOSE) run --rm --no-deps jobs node --experimental-transform-types \
 	  --import ./scripts/register-ts-resolve.mjs scripts/jobs.ts once
 
@@ -268,7 +268,7 @@ pull: ## Pull a new gateway image (review release notes first)
 # `ssh -i` alias in ~/.ssh/config is silently ignored by rsync and the
 # deploy fails with "Permission denied (publickey)".
 #
-# `data/` is EXCLUDED from rsync. It holds the D17 payment-proof uploads
+# `data/` is EXCLUDED from rsync. It holds customer uploads
 # (bind-mounted into the portal container, owned by the container's uid),
 # and `--delete` tries to unlink the ones the dev box does not have — the
 # unlink fails with EACCES, rsync exits 23, and the `&&` chain aborts
@@ -508,10 +508,6 @@ real-upstream: ## Restart litellm against the real UPSTREAM_BASE_URL from .env
 # Uses the mock upstream so the proof is deterministic and repeatable
 # (`make verify-metering` as often as you like), then restores litellm
 # to the upstream in .env when it finishes.
-verify-d17: ## Prove the manual D17 payment path (duplicate, expiry, double-approve, staff gate)
-	@$(COMPOSE) build jobs
-	@$(COMPOSE) run --rm --no-deps jobs node --experimental-transform-types \
-	  --import ./scripts/register-ts-resolve.mjs scripts/verify-d17.ts
 
 verify-dodo: ## Prove the Dodo payment path (checkout, signed webhook, replay, grace, cancel)
 	@$(COMPOSE) build jobs
@@ -534,7 +530,7 @@ verify-metering: ## Prove metering end-to-end (usage_records, cost, dedupe, revo
 	@# This proof drives the REAL POST /api/billing/callback and signs with
 	@# the dev scheme (devSignBody). The PORTAL verifies with whatever
 	@# BILLING_PROVIDER it was started with — baked into the container, so a
-	@# shell override here cannot reach it. On a production box (d17) every
+	@# shell override here cannot reach it. On a production box every
 	@# callback came back 400 "Invalid callback signature".
 	@#
 	@# That failure used to surface at section 5 of 27, by which point the
@@ -560,9 +556,9 @@ verify-metering: ## Prove metering end-to-end (usage_records, cost, dedupe, revo
 	  echo ""; \
 	  echo "  To run it: set BILLING_PROVIDER=dev in .env, then"; \
 	  echo "    docker compose up -d portal && make verify-metering"; \
-	  echo "  and put it back to d17 afterwards. Everything else on this box"; \
-	  echo "  (health, smoke, verify-grant, verify-d17, backup-drill) runs"; \
-	  echo "  against d17 as-is."; \
+	  echo "  and put it back afterwards. Everything else on this box"; \
+	  echo "  (health, smoke, verify-grant, backup-drill) runs"; \
+	  echo "  as-is."; \
 	  echo ""; \
 	  exit 1; \
 	fi; \

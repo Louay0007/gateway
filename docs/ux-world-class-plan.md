@@ -280,8 +280,8 @@ Removing work is part of a plan:
 
 - **No own SDK.** OpenAI and Anthropic SDKs already speak our API. Shipping
   one would be pure waste and contradicts `/connect`.
-- **No dark/light toggle redesign, no i18n beyond FR/EN/AR.** Already decided
-  in `CPO_ROADMAP.md`; still right.
+- **No dark/light toggle redesign, no i18n beyond FR/EN.** Arabic was cut on
+  2026-12-13; see `docs/PRODUCT-AUDIT-2026-12-13.md`.
 - **No blog engine.** RSS on the existing changelog gets 90% of the value for
   5% of the work.
 - **No separate `app.zaino-ai.com` host.** Claude splits app from console

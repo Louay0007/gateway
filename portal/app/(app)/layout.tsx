@@ -48,7 +48,7 @@ export const dynamic = "force-dynamic";
  */
 export default async function AppLayout({ children }: { children: ReactNode }) {
   // Resolved on the server so the sidebar can hide staff-only destinations.
-  // `/admin/d17` is gated by its own page and routes; this decides only
+  // `/admin/*` is gated by its own layout and routes; this decides only
   // whether the link is offered at all.
   const isStaff = (await currentStaffRole()) !== null;
 

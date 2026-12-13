@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { useT } from "@/lib/i18n/client";
 import { AuthSubmitButton } from "@/components/auth/submit-button";
 import {
   confirmEmailAction,
@@ -17,6 +18,7 @@ import {
  * nobody confirmed and burn the token before the customer clicks it.
  */
 export function ConfirmEmailForm({ token }: { token: string }) {
+  const t = useT();
   const [state, action] = useActionState(confirmEmailAction, {} as ConfirmEmailState);
 
   if (state.done) {
@@ -25,10 +27,9 @@ export function ConfirmEmailForm({ token }: { token: string }) {
         role="status"
         className="rounded-lg border border-border bg-muted px-4 py-5 text-center"
       >
-        <p className="text-sm font-medium text-foreground">Email confirmed</p>
+        <p className="text-sm font-medium text-foreground">{t("auth.verify.confirmed")}</p>
         <p className="mt-1 text-sm text-muted-foreground">
-          {state.email ? `${state.email} is verified. ` : ""}You can create an
-          API key and start a subscription.
+          {state.email ? `${state.email} — ` : ""}{t("auth.verify.canStart")}
         </p>
       </div>
     );

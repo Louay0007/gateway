@@ -294,7 +294,7 @@ describe('the console layout must not wrap the login page', () => {
     // check — an unauthenticated console screen.
     for (const seg of [
       'ops', 'orgs', 'customers', 'subscriptions', 'payments',
-      'd17', 'usage', 'credits', 'trials', 'audit', 'system', 'plans', 'staff',
+      'usage', 'credits', 'trials', 'audit', 'system', 'plans', 'staff',
     ]) {
       expect(
         existsSync(join(admin, '(console)', seg, 'page.tsx')),

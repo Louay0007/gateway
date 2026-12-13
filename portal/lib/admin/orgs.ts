@@ -518,46 +518,35 @@ async function listOrgCredits(orgId: string): Promise<AdminOrgCredit[]> {
 }
 
 async function listOrgPayments(orgId: string): Promise<AdminOrgPayment[]> {
+  // The manual rail's payment rows were dropped with it (0070). What an
+  // account still has is its card activations, recorded in the audit trail by
+  // applyCallback(). No amount: Dodo holds that side.
   const rows = (await db.execute(sql`
-    SELECT p.id::text, p.status::text AS status, p.amount_millimes,
-           p.currency, p.usd_amount_cents, p.fx_rate,
-           p.authorization_number, p.sender_phone,
-           p.submitted_at, p.verified_at, p.reject_reason,
-           pl.code AS plan_code
-      FROM payments_d17 p
-      LEFT JOIN subscriptions s ON s.id = p.subscription_id
-      LEFT JOIN plans pl ON pl.id = s.plan_id
-     WHERE p.organization_id = ${orgId}::uuid
-     ORDER BY p.created_at DESC
+    SELECT a.id::text                              AS id,
+           'active'                                AS status,
+           a.after->>'planCode'                    AS plan_code,
+           COALESCE(a.after->>'provider', 'card')  AS rail,
+           a.created_at                            AS activated_at
+      FROM audit_log a
+     WHERE a.organization_id = ${orgId}::uuid
+       AND a.action = 'subscription.subscription.activated'
+       AND a.after->>'planCode' IS NOT NULL
+     ORDER BY a.created_at DESC
      LIMIT 200
   `)) as unknown as {
     id: string;
     status: string;
-    amount_millimes: number;
-    currency: string;
-    usd_amount_cents: number;
-    fx_rate: string;
-    authorization_number: string | null;
-    sender_phone: string | null;
-    submitted_at: Date | string | null;
-    verified_at: Date | string | null;
-    reject_reason: string | null;
     plan_code: string | null;
+    rail: string;
+    activated_at: Date | string;
   }[];
 
   return rows.map((r) => ({
     id: r.id,
     status: r.status,
     planCode: r.plan_code,
-    amountMillimes: Number(r.amount_millimes),
-    currency: r.currency,
-    usdAmountCents: Number(r.usd_amount_cents),
-    fxRate: Number(r.fx_rate),
-    authorizationNumber: r.authorization_number,
-    senderPhone: r.sender_phone,
-    submittedAt: iso(r.submitted_at),
-    verifiedAt: iso(r.verified_at),
-    rejectReason: r.reject_reason,
+    rail: r.rail,
+    activatedAt: new Date(r.activated_at).toISOString(),
   }));
 }
 
@@ -578,15 +567,10 @@ export interface AdminOrgPayment {
   id: string;
   status: string;
   planCode: string | null;
-  amountMillimes: number;
-  currency: string;
-  usdAmountCents: number;
-  fxRate: number;
-  authorizationNumber: string | null;
-  senderPhone: string | null;
-  submittedAt: string | null;
-  verifiedAt: string | null;
-  rejectReason: string | null;
+  /** The rail that produced the row. Only 'card' can be written today. */
+  rail: string;
+  /** When the activation was recorded, from the audit trail. */
+  activatedAt: string;
 }
 
 // ───────────────────────────────────────────────────────────────────────

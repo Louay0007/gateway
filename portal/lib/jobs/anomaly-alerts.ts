@@ -6,15 +6,12 @@
  * patterns that cost money quietly and are invisible in an individual
  * dashboard:
  *
- *   1. MULE PHONE — one sender phone paying for several different orgs.
- *      A real person has one account; a phone number across accounts is a
- *      reseller or a compromised proof relay. (`sender_phone` is not
- *      unique by design — a family may share a phone — so this is a
- *      REVIEW signal, not a block.)
- *
- *   2. REJECTED-PROOF BURST — an org with several rejected proofs in a
- *      day. Either a confused customer support should call, or someone
- *      fishing for an approval. (`d17.rejected` audit rows.)
+ * The first two signals this job shipped with — a mule phone shared across
+ * orgs, and a burst of rejected payment proofs — read the manual payment
+ * table. That rail and its table were deleted on 2026-12-13 (migration 0070), so those
+ * two are retired rather than approximated: the card rail's payer identity
+ * lives at Dodo, and a local heuristic over what is left would flag nothing
+ * while claiming coverage.
  *
  *   3. HARD-CAP BREACH — an org whose customer cost for the current
  *      period already exceeds its plan's hard cap. This MUST be
@@ -25,11 +22,6 @@
  *   4. LARGE SINGLE REQUEST — one request that cost more than a normal
  *      month. Usually a runaway prompt; sometimes a fat-fingered model
  *      id.
- *
- * Note on the signal NOT included: authorization-number reuse across
- * accounts is already impossible — `payments_d17.authorization_number` is
- * UNIQUE, so a second org cannot register the same transfer. The
- * constraint is the enforcement; alerting on it would alert on nothing.
  *
  * DEDUPE is per-finding, keyed by a stable name in `system_alerts`, so a
  * standing condition emails once and a cleared one emails a recovery.
@@ -46,7 +38,6 @@ import { logoAttachments, textToHtml, wrapEmail } from '@/lib/email/layout';
 import { log } from '@/lib/log';
 
 /** Rejections in 24h before an org is worth a look. */
-const DUPLICATE_PROOF_THRESHOLD = 3;
 /** Customer cost (cents) of a single request that warrants a look. */
 const LARGE_REQUEST_CENTS = 2500;
 
@@ -69,41 +60,17 @@ async function opsRecipients(): Promise<string[]> {
 async function collectFindings(): Promise<Finding[]> {
   const findings: Finding[] = [];
 
-  // ── 1. One phone, several orgs ───────────────────────────────────────
-  const phones = (await db.execute(sql`
-    SELECT p.sender_phone AS phone,
-           count(DISTINCT p.organization_id)::int AS orgs,
-           string_agg(DISTINCT o.name, ', ') AS names
-      FROM payments_d17 p
-      JOIN organizations o ON o.id = p.organization_id
-     WHERE p.sender_phone IS NOT NULL
-       AND p.status IN ('proof_submitted', 'paid')
-     GROUP BY p.sender_phone
-    HAVING count(DISTINCT p.organization_id) > 1
-  `)) as unknown as { phone: string; orgs: number; names: string }[];
-  for (const r of phones) {
-    findings.push({
-      name: `${PREFIX}phone_reuse:${r.phone}`,
-      message: `sender phone ${r.phone} paid for ${r.orgs} organizations (${r.names})`,
-    });
-  }
-
-  // ── 2. Rejected-proof burst ──────────────────────────────────────────
-  const bursts = (await db.execute(sql`
-    SELECT a.organization_id AS org_id, o.name AS org_name, count(*)::int AS n
-      FROM audit_log a
-      JOIN organizations o ON o.id = a.organization_id
-     WHERE a.action = 'd17.rejected'
-       AND a.created_at > now() - interval '24 hours'
-     GROUP BY a.organization_id, o.name
-    HAVING count(*) >= ${DUPLICATE_PROOF_THRESHOLD}
-  `)) as unknown as { org_id: string; org_name: string; n: number }[];
-  for (const r of bursts) {
-    findings.push({
-      name: `${PREFIX}rejected_burst:${r.org_id}`,
-      message: `${r.org_name} (${r.org_id}) had ${r.n} rejected D17 proofs in 24h`,
-    });
-  }
+  // ── 1. Manual rail retired ───────────────────────────────────────────
+  //
+  // The sender-phone mule signal and the rejected-proof burst both read
+  // the manual payment table, which was dropped with its rail on 2026-12-13
+  // (0070).
+  // There is no local payment record left to correlate, so the honest move is
+  // to stop guessing rather than to invent a proxy: a "suspicious phone"
+  // heuristic over audit rows would flag nothing and claim it was watching.
+  //
+  // The card rail's equivalents are provider-side (Dodo owns the payer), and
+  // the local signals that remain are below.
 
   // ── 3. Hard-cap breach (the limiter did not hold) ────────────────────
   const breaches = (await db.execute(sql`

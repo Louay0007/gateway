@@ -6,6 +6,7 @@ import { AuthShell } from "@/components/auth/auth-shell";
 import { SignInForm } from "@/components/auth/sign-in-form";
 import { SocialBlock, SocialNotice } from "@/components/auth/social-buttons";
 import { offeredProviders } from "@/lib/auth/oauth";
+import { getT } from "@/lib/i18n/server";
 
 export const metadata: Metadata = {
   title: "Sign In to Zaino AI",
@@ -58,27 +59,26 @@ export default async function SignInPage({
   const changed = params.passwordChanged === "1";
 
   const providers = offeredProviders();
+  const { t } = await getT();
 
   return (
     <AuthShell
-      title="Welcome back"
+      title={t("auth.signIn.title")}
       subtitle={
-        changed
-          ? "Password changed. Every device was signed out — sign in with your new password."
-          : "Sign in to manage your keys and usage."
+        changed ? t("auth.signIn.passwordChanged") : t("auth.signIn.subtitle")
       }
       footer={
         <>
-          No account yet?{" "}
+          {t("auth.signIn.noAccount")}{" "}
           <Link href="/sign-up" className="text-foreground underline underline-offset-4 hover:text-foreground/80">
-            Create one
+            {t("auth.signIn.createAccount")}
           </Link>
         </>
       }
     >
-      <SocialNotice reason={params.social} />
+      <SocialNotice reason={params.social} t={t} />
 
-      <SocialBlock providers={providers} returnTo={callbackUrl} />
+      <SocialBlock providers={providers} returnTo={callbackUrl} t={t} />
 
       <SignInForm callbackUrl={callbackUrl} />
     </AuthShell>

@@ -59,7 +59,7 @@ export type AdminOrgItem = AdminOrgRow;
  * entitlement retry, and a manual plan grant. All of them change state the
  * page cannot safely guess (the gateway's answer, the new entitlement
  * status, the period the server computed), so the row is re-read rather
- * than patched locally — the same rule the D17 queue follows.
+ * than patched locally.
  *
  * `canManage` gates suspend/reactivate/credit to staff `admin`; the routes
  * enforce it regardless (hiding is courtesy, the route is the authority).

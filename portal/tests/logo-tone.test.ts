@@ -7,7 +7,7 @@
  *   tone === "light" ? "text-black dark:text-white" : "text-foreground"
  *
  * `tone="light"` means "this surface is white in BOTH themes" (AuthShell,
- * the D17 checkout, the marketing hero). The auth pages render inside
+ * the card checkout, the marketing hero). The auth pages render inside
  * `.light-surface`, which re-declares the light CSS VARIABLES with
  * `!important` — but a `dark:` utility is not a variable. It reads
  * `--color-white` and applies whenever <html> has class="dark". So the

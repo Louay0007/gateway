@@ -156,7 +156,7 @@ export function BillingView() {
   const showActiveConfirmation =
     !justPaid &&
     b?.state === "active" &&
-    b.d17PaymentStatus === "paid";
+    b.state === "active";
 
   const renews = b?.subscription?.currentPeriodEnd
     ? new Date(b.subscription.currentPeriodEnd).toLocaleDateString("en-US", {

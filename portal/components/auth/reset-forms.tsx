@@ -9,6 +9,7 @@ import {
 } from "@/lib/auth/reset-actions";
 import { AuthField } from "@/components/auth/auth-fields";
 import { AuthSubmitButton } from "@/components/auth/submit-button";
+import { useT } from "@/lib/i18n/client";
 
 /**
  * RequestResetForm — email only. Data contract matches
@@ -17,11 +18,12 @@ import { AuthSubmitButton } from "@/components/auth/submit-button";
  * screen is identical so the endpoint leaks nothing).
  */
 export function RequestResetForm() {
+  const t = useT();
   const [state, action] = useActionState(requestResetAction, {} as ResetRequestState);
   if (state.done) {
     return (
       <div role="status" className="rounded-lg border border-border bg-muted px-4 py-5 text-center">
-        <p className="text-sm font-medium text-foreground">Check your inbox</p>
+        <p className="text-sm font-medium text-foreground">{t("auth.reset.sent")}</p>
         <p className="mt-1 text-sm text-muted-foreground">
           If an account exists for that address, a reset link is on its way.
           It expires in 30 minutes.
@@ -34,7 +36,7 @@ export function RequestResetForm() {
       <AuthField
         id="email"
         name="email"
-        label="Email"
+        label={t("auth.reset.email")}
         type="email"
         autoComplete="email"
         error={state.fieldErrors?.email}
@@ -44,7 +46,7 @@ export function RequestResetForm() {
           {state.error}
         </p>
       ) : null}
-      <AuthSubmitButton label="Send reset link" pendingLabel="Sending…" />
+      <AuthSubmitButton label={t("auth.reset.submit")} pendingLabel={t("auth.reset.submitting")} />
     </form>
   );
 }
@@ -56,11 +58,12 @@ export function RequestResetForm() {
  * expired, unknown, and already-used tokens.
  */
 export function CompleteResetForm({ token }: { token: string }) {
+  const t = useT();
   const [state, action] = useActionState(completeResetAction, {} as ResetConfirmState);
   if (state.done) {
     return (
       <div role="status" className="rounded-lg border border-border bg-muted px-4 py-5 text-center">
-        <p className="text-sm font-medium text-foreground">Password updated</p>
+        <p className="text-sm font-medium text-foreground">{t("auth.reset.update")}</p>
         <p className="mt-1 text-sm text-muted-foreground">
           You can now sign in with the new password.
         </p>
@@ -73,7 +76,7 @@ export function CompleteResetForm({ token }: { token: string }) {
       <AuthField
         id="password"
         name="password"
-        label="New password"
+        label={t("auth.reset.newPassword")}
         type="password"
         autoComplete="new-password"
         error={state.fieldErrors?.password}
@@ -81,7 +84,7 @@ export function CompleteResetForm({ token }: { token: string }) {
       <AuthField
         id="confirmPassword"
         name="confirmPassword"
-        label="Confirm new password"
+        label={t("auth.reset.confirmPassword")}
         type="password"
         autoComplete="new-password"
         error={state.fieldErrors?.confirmPassword}
@@ -91,7 +94,7 @@ export function CompleteResetForm({ token }: { token: string }) {
           {state.error}
         </p>
       ) : null}
-      <AuthSubmitButton label="Set new password" pendingLabel="Saving…" />
+      <AuthSubmitButton label={t("auth.reset.update")} pendingLabel={t("common.saving")} />
     </form>
   );
 }

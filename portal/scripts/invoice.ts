@@ -3,7 +3,7 @@
  * Invoice CLI.
  *
  *   npm run invoice -- --preview [out.pdf]   render a sample, no database
- *   npm run invoice -- --payment <uuid>     render one paid D17 payment
+ *   npm run invoice -- --payment <uuid>     render one pending invoice
  *   npm run invoice -- --build [n]          issue + render pending invoices
  *
  * The preview path exists so the design can be checked without a database
@@ -58,8 +58,8 @@ function sample(
     usdAmountCents: max ? 2900 : 1600,
     fxRate: 3.1,
     payment: {
-      method: 'virement D17',
-      reference: max ? 'D17-2026-000456' : 'D17-2026-000123',
+      method: 'carte bancaire',
+      reference: max ? 'PAY-2026-000456' : 'PAY-2026-000123',
       status: 'paid',
       paidAt: '2026-12-10T14:32:00Z',
     },
@@ -92,7 +92,7 @@ async function main(): Promise<void> {
   const { buildPendingInvoices, issueInvoiceForPayment } = await import('@/lib/invoices/data');
   if (mode === '--payment') {
     const id = args[1];
-    if (!id) throw new Error('usage: --payment <payments_d17 id>');
+    if (!id) throw new Error('usage: --payment <activation id>');
     const number = await issueInvoiceForPayment(id);
     // eslint-disable-next-line no-console
     console.log(number ?? 'no invoice issued (not paid, or already invoiced)');

@@ -11,11 +11,8 @@
  *   organizations.name / slug          customer identity
  *   users.name / email (owner)         customer contact
  *   plans.name / code                  what was sold
- *   payments_d17.amount_millimes       the money (TND, 1/1000 dinar)
- *   payments_d17.usd_amount_cents      the card-equivalent figure
- *   payments_d17.fx_rate               the rate used that day
- *   payments_d17.authorization_number  the transfer reference
- *   payments_d17.verified_at           when it was confirmed
+ *   plans.price_cents / price_tnd_millimes  what was sold, at list price
+ *   audit_log.created_at (activation)       when it took effect
  *   subscriptions.current_period_*     the period the money covers
  * Seller identity is configuration (INVOICE_SELLER_*), not a table: the
  * company is pre-incorporation and has no row anywhere yet.
@@ -44,7 +41,7 @@ export interface InvoiceLine {
 }
 
 export interface InvoicePayment {
-  /** `virement D17`, `carte bancaire`, … */
+  /** `carte bancaire`, … */
   method: string;
   /** Transfer authorization number / provider reference. Never a card PAN. */
   reference?: string;

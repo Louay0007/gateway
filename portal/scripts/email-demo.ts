@@ -16,7 +16,6 @@
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { buttonHtml, logoAttachments, textToHtml, wrapEmail } from '@/lib/email/layout';
-import { d17EmailTemplates } from '@/lib/email/d17-templates';
 
 const TO = process.argv[2] ?? 'louay.rjilii@gmail.com';
 const HTML_ONLY = process.argv.includes('--html');
@@ -78,36 +77,6 @@ const demos: Demo[] = [
     ),
   },
   {
-    name: '03-d17-received-fr',
-    subject: d17EmailTemplates('fr').receivedSubject({ plan: 'Scale', amount: '40.000', auth: 'D17-8842910', hours: '24' }),
-    text: d17EmailTemplates('fr').receivedBody({ plan: 'Scale', amount: '40.000', auth: 'D17-8842910', hours: '24' }),
-    html: wrapEmail(textToHtml(d17EmailTemplates('fr').receivedBody({ plan: 'Scale', amount: '40.000', auth: 'D17-8842910', hours: '24' }))),
-  },
-  {
-    name: '04-d17-received-ar',
-    subject: d17EmailTemplates('ar').receivedSubject({ plan: 'Scale', amount: '40.000', auth: 'D17-8842910', hours: '24' }),
-    text: d17EmailTemplates('ar').receivedBody({ plan: 'Scale', amount: '40.000', auth: 'D17-8842910', hours: '24' }),
-    html: wrapEmail(textToHtml(d17EmailTemplates('ar').receivedBody({ plan: 'Scale', amount: '40.000', auth: 'D17-8842910', hours: '24' })), { dir: 'rtl' }),
-  },
-  {
-    name: '05-d17-approved-fr',
-    subject: d17EmailTemplates('fr').approvedSubject({ plan: 'Scale', amount: '40.000' }),
-    text: d17EmailTemplates('fr').approvedBody({ plan: 'Scale', amount: '40.000' }),
-    html: wrapEmail(textToHtml(d17EmailTemplates('fr').approvedBody({ plan: 'Scale', amount: '40.000' }))),
-  },
-  {
-    name: '06-d17-rejected-fr',
-    subject: d17EmailTemplates('fr').rejectedSubject({}),
-    text: d17EmailTemplates('fr').rejectedBody({ amount: '40.000', reason: 'The authorization number does not match our records — please re-check the receipt from your transfer SMS and resubmit.' }),
-    html: wrapEmail(textToHtml(d17EmailTemplates('fr').rejectedBody({ amount: '40.000', reason: 'The authorization number does not match our records — please re-check the receipt from your transfer SMS and resubmit.' }))),
-  },
-  {
-    name: '07-d17-ops-admin',
-    subject: d17EmailTemplates('fr').adminSubject({ plan: 'Scale', amount: '40.000', auth: 'D17-8842910' }),
-    text: d17EmailTemplates('fr').adminBody({ plan: 'Scale', amount: '40.000', auth: 'D17-8842910', org: 'Acme Tunis', phone: '+216 22 333 444', submittedAt: new Date().toISOString() }),
-    html: wrapEmail(textToHtml(d17EmailTemplates('fr').adminBody({ plan: 'Scale', amount: '40.000', auth: 'D17-8842910', org: 'Acme Tunis', phone: '+216 22 333 444', submittedAt: new Date().toISOString() }))),
-  },
-  {
     name: '08-ops-alert-attention',
     subject: '[gateway] attention needed',
     text:
@@ -139,13 +108,13 @@ const demos: Demo[] = [
     text:
       '3 signal(s) need attention:\n' +
       '  • sender phone +216 22 333 444 paid for 2 organizations (Acme Tunis, Beta Sfax)\n' +
-      '  • Acme Tunis (0d2a) had 3 rejected D17 proofs in 24h\n' +
+      '  • Acme Tunis (0d2a) had 3 rejected payment proofs in 24h\n' +
       '  • Beta Sfax (71c9) had a single gpt-4o request costing $31.40\n\n' +
       '—\nSent by the detect_anomalies job.',
     html: wrapEmail(textToHtml(
       '3 signal(s) need attention:\n' +
       '  • sender phone +216 22 333 444 paid for 2 organizations (Acme Tunis, Beta Sfax)\n' +
-      '  • Acme Tunis (0d2a) had 3 rejected D17 proofs in 24h\n' +
+      '  • Acme Tunis (0d2a) had 3 rejected payment proofs in 24h\n' +
       '  • Beta Sfax (71c9) had a single gpt-4o request costing $31.40\n\n' +
       '—\nSent by the detect_anomalies job.',
     )),

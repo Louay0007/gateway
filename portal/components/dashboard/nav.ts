@@ -15,6 +15,12 @@ import {
 /** One nav entry. `staffOnly` items render for staff sessions only. */
 export type NavItem = {
   title: string;
+  /**
+   * Dictionary key for `title`. The sidebar renders `t(key)`, so the label
+   * follows the reader's language; `title` stays as the English fallback and
+   * as the value tests and the header match on.
+   */
+  key: string;
   href: string;
   icon: LucideIcon;
   staffOnly?: boolean;
@@ -44,18 +50,18 @@ export type NavItem = {
  * page, and it already has an entry in the public navigation.
  */
 export const navMain: NavItem[] = [
-  { title: "Chat", href: "/chat", icon: MessageSquare },
-  { title: "Overview", href: "/dashboard", icon: LayoutDashboard },
-  { title: "Usage", href: "/dashboard/usage", icon: BarChart3 },
-  { title: "API keys", href: "/dashboard/keys", icon: KeyRound },
-  { title: "Billing", href: "/dashboard/billing", icon: CreditCard },
-  { title: "Docs", href: "/dashboard/docs", icon: BookOpen },
+  { title: "Chat", key: "nav.chat", href: "/chat", icon: MessageSquare },
+  { title: "Overview", key: "nav.dashboard", href: "/dashboard", icon: LayoutDashboard },
+  { title: "Usage", key: "nav.usage", href: "/dashboard/usage", icon: BarChart3 },
+  { title: "API keys", key: "nav.keys", href: "/dashboard/keys", icon: KeyRound },
+  { title: "Billing", key: "nav.billing", href: "/dashboard/billing", icon: CreditCard },
+  { title: "Docs", key: "nav.docs", href: "/dashboard/docs", icon: BookOpen },
 ];
 
 /**
  * Account-level and staff-only destinations.
  *
- * ONE staff entry, not two. The console used to offer "Admin" and "D17
+ * ONE staff entry, not two. The console used to offer two entries
  * queue" as separate sidebar links; it now has its own navigation (the
  * operations shell), so a single "Operations" entry is the honest
  * representation. Listing the queue separately would imply it lives
@@ -73,10 +79,11 @@ export const navSecondary: NavItem[] = [
   // Billing / API keys, so a console user clicking "Settings" means the
   // account, not the plan they were just looking at. The page renders all
   // six tabs either way — this only picks the landing one.
-  { title: "Redeem a code", href: "/dashboard/redeem", icon: Gift },
-  { title: "Settings", href: "/dashboard/settings?tab=profile", icon: Settings },
+  { title: "Redeem a code", key: "nav.redeem", href: "/dashboard/redeem", icon: Gift },
+  { title: "Settings", key: "nav.settings", href: "/dashboard/settings?tab=profile", icon: Settings },
   {
     title: "Operations",
+    key: "nav.console",
     href: "/admin",
     icon: ShieldCheck,
     staffOnly: true,

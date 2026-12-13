@@ -2,7 +2,7 @@
  * Email-verification unit tests — the token rules.
  *
  * The lifecycle (row creation, the gate, single use) needs Postgres and is
- * proven end-to-end by `make verify-d17` case T12. Here we test the parts a
+ * proven end-to-end by the verify scripts. Here we test the parts a
  * silent regression would break without an error: the namespace that keeps
  * a reset token from verifying an account, and the link shape the
  * consuming page reads.

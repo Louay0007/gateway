@@ -179,19 +179,6 @@
 	@compressible not path /api/chat* /api/share/*
 	encode @compressible zstd gzip
 
-	# D17 proof submissions carry an OPTIONAL screenshot. SCREENSHOT_MAX_BYTES
-	# is 3MB (lib/billing/d17-config.ts) and the customer-facing copy in
-	# three languages says "3 Mo maximum" — so a 2MB ceiling would answer 413
-	# to a screenshot we told them to upload. 4MB = the 3MB cap plus
-	# multipart framing, so an over-size upload is still refused by the
-	# application with a readable error rather than by the edge.
-	#
-	# That 4MB lives in the matching `request_body` below, not in a `route`
-	# here: an inner block would be dead config, for the reason stated there.
-	# No separate proxy block is needed either — the vhost's own proxy
-	# already flushes and already has a 4MB-capable body once the matcher
-	# stops the blanket 2MB from running.
-
 	# ── Request body ceilings: ONE per path, by matcher ───────────────
 	# This used to be a blanket `request_body { max_size 2MB }` with a 4MB
 	# carve-out nested inside its `route`. That carve-out was dead config.
@@ -209,7 +196,6 @@
 	#         working. The handler's own per-message ceiling is 256KB and
 	#         that is the check with the readable error, so this is the
 	#         outer bound, not the product limit.
-	#   4MB   /api/checkout/d17/proof only, per the note above.
 	#   1MB   /api/profile only. The settings page accepts a 10MB profile
 	#         picture and the BROWSER downscales it to a 256px WebP before
 	#         the PATCH — so the body that lands is a few KB, not 10MB, and
@@ -219,18 +205,14 @@
 	#         file drop for a feature that is already shrunken by the time
 	#         it is sent.
 	@bodyChat path /api/chat*
-	@bodyProof path /api/checkout/d17/proof*
 	@bodyAvatar path /api/profile*
-	@bodyDefault not path /api/chat* /api/checkout/d17/proof* /api/profile*
+	@bodyDefault not path /api/chat* /api/profile*
 
 	request_body @bodyDefault {
 		max_size 2MB
 	}
 	request_body @bodyChat {
 		max_size 10MB
-	}
-	request_body @bodyProof {
-		max_size 4MB
 	}
 	request_body @bodyAvatar {
 		max_size 1MB
@@ -485,8 +467,8 @@
 }
 
 # ── Operations console (admin.$CONSOLE_DOMAIN) ──────────────────────
-# The staff-facing Next.js console — suspend accounts, verify D17
-# payments, read revenue and margin, manage plans and staff.
+# The staff-facing Next.js console — suspend accounts, read revenue and
+# margin, manage plans and staff.
 #
 # A DIFFERENT VHOST FROM LiteLLM'S OWN ADMIN UI, DELIBERATELY.
 #
@@ -523,22 +505,14 @@
 	# Removing the allowlist was what made that trade acceptable, so it is
 	# recorded here rather than left to be rediscovered.
 
-	# The same 2MB control-plane ceiling as the portal vhost, with the 4MB
-	# D17-proof carve-out: staff open payment screenshots here and a proof
-	# can be up to 3MB.
-	#
-	# By matcher, not by nesting, for exactly the reason the portal vhost
-	# explains: `request_body` runs BEFORE `route` in Caddy's directive
-	# order, so a carve-out nested inside a `route` never executes and the
-	# blanket ceiling always wins.
-	@consoleProof path /api/checkout/d17/proof*
-	@consoleDefault not path /api/checkout/d17/proof*
+	# The same 2MB control-plane ceiling as the portal vhost. By matcher,
+	# not by nesting: `request_body` runs BEFORE `route` in Caddy's
+	# directive order, so a carve-out nested inside a `route` never
+	# executes and the blanket ceiling always wins.
+	@consoleDefault path /
 
 	request_body @consoleDefault {
 		max_size 2MB
-	}
-	request_body @consoleProof {
-		max_size 4MB
 	}
 
 	# Redirect bare domain to the console entry point.

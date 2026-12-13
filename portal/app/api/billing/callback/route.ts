@@ -13,7 +13,7 @@
  * Unauthenticated by design: the signature IS the authentication.
  *
  * WHICH PROVIDER. Two rails can deliver here, and the configured default
- * is not necessarily the one that sent a given callback — D17 keeps
+ * is not necessarily the one that sent a given callback — an older rail keeps
  * arriving after Dodo goes live, and vice versa. Standard Webhooks'
  * `webhook-id` header is the discriminator: Dodo always sends it, the
  * dev provider never does. Getting this wrong means every Dodo webhook

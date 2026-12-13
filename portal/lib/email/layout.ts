@@ -53,7 +53,7 @@ let cachedLogo: EmailAttachment | null = null;
  * `attachments: [logoAttachment()]` — so a missing asset failed the whole
  * send rather than the styling. That is exactly what happened in the
  * `jobs` image, whose Dockerfile copied no public/ directory: every ops
- * alert and both D17 customer notifications threw ENOENT and were lost,
+ * alert and both customer notifications threw ENOENT and were lost,
  * with one log line as the only trace. A decoration must not be able to
  * veto a payment receipt, so it degrades to an unstyled header instead.
  *
@@ -96,8 +96,6 @@ export function logoAttachments(): EmailAttachment[] {
 export interface EmailLayoutOptions {
   /** Optional preheader text (hidden preview line in inbox). */
   preheader?: string;
-  /** RTL direction for Arabic emails. */
-  dir?: 'ltr' | 'rtl';
 }
 
 /**
@@ -109,12 +107,13 @@ export function wrapEmail(
   contentHtml: string,
   options: EmailLayoutOptions = {},
 ): string {
-  const { preheader, dir = 'ltr' } = options;
-  const align = dir === 'rtl' ? 'right' : 'left';
-  const textAlign = dir === 'rtl' ? 'right' : 'left';
+  const { preheader } = options;
+  // Direction is fixed LTR: the product ships French and English (2026-12-13).
+  const align = 'left';
+  const textAlign = 'left';
 
   return `<!DOCTYPE html>
-<html lang="en" dir="${dir}">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">

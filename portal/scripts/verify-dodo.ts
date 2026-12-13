@@ -1,7 +1,7 @@
 /**
  * Dodo verification — the Dodo payment path, end to end and offline.
  *
- * The sibling of scripts/verify-d17.ts for the international rail. It
+ * The end-to-end check for the international rail. It
  * proves the money path against the REAL code (service, state machine,
  * applyCallback, the live webhook route, real Dodo test-mode API calls)
  * with the two substitutions that make it deterministic and repeatable:
@@ -29,7 +29,7 @@
  *       (id already gone) still flips the local row to canceled
  *
  * Fixtures (orgs, subscriptions, billing_events) live in the portal DB.
- * Like verify-d17, this runs only against a development stack with the
+ * Like every verify script, this runs only against a development stack with the
  * portal on BILLING_PROVIDER=dev (the Makefile documents why); nothing
  * here writes to a customer's money, and Dodo test-mode sessions
  * created by T2/T3 expire unused after 24 h.
@@ -44,7 +44,6 @@ import { db, sql as pg } from '@/db';
 import {
   auditLog,
   billingEvents,
-  paymentsD17,
   plans,
   subscriptions,
 } from '@/db/schema';
@@ -61,10 +60,10 @@ import {
   dodoBaseUrl,
   dodoSign,
 } from '@/lib/billing/dodo';
-import { paymentWindowHours } from '@/lib/billing/d17-config';
+
 
 // ───────────────────────────────────────────────────────────────────────
-//  Assertion plumbing (identical shape to verify-d17)
+//  Assertion plumbing (identical shape to the other verify scripts)
 // ───────────────────────────────────────────────────────────────────────
 
 const failures: string[] = [];
@@ -280,44 +279,6 @@ async function main(): Promise<void> {
     'an incomplete Dodo row NEVER reads as pending (Dodo has no local evidence before its webhook)',
     (await planStateFor(buyerC.organizationId)).state === 'no_subscription',
   );
-  // Same incomplete row, but with the D17 evidence lifecycle walked under
-  // it: a reserved queue slot is not a payment; a submitted proof is.
-  // The proof_shape CHECK demands an authorization number + sender on any
-  // submitted row, so the proof fixture carries a real-shaped one.
-  const fakeProof = await db
-    .insert(paymentsD17)
-    .values({
-      subscriptionId: buyerC.subscriptionId,
-      organizationId: buyerC.organizationId,
-      amountMillimes: 90000,
-      usdAmountCents: 3000,
-      fxRate: '3.0000',
-      expiresAt: new Date(Date.now() + paymentWindowHours() * 3600000),
-    })
-    .returning({ id: paymentsD17.id });
-  const proofId = fakeProof[0]?.id;
-  if (!proofId) throw new Error('verify: payments_d17 insert returned nothing');
-  check(
-    'a reserved D17 queue slot (checkout opened, nothing transferred) still shows no plan',
-    (await planStateFor(buyerC.organizationId)).state === 'no_subscription',
-  );
-  await db
-    .update(paymentsD17)
-    .set({
-      status: 'proof_submitted',
-      authorizationNumber: `VERIFY-${run.toUpperCase()}`,
-      senderPhone: '+21600000000',
-      submittedAt: new Date(),
-    })
-    .where(eq(paymentsD17.id, proofId));
-  check(
-    'it flips to pending ONLY once the D17 proof is submitted',
-    (await planStateFor(buyerC.organizationId)).state === 'pending',
-  );
-  // Clean the fixture so the buyerC row returns to plain incomplete for
-  // the sections below — and so re-runs never pile up fake proofs.
-  await db.delete(paymentsD17).where(eq(paymentsD17.id, proofId));
-
   // ── T4: the live webhook route activates the subscription ────────────
   section('T4 signed subscription.active over the LIVE webhook route');
   const monthAhead = new Date(Date.now() + 31 * 86400000).toISOString();
