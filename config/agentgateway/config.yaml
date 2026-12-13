@@ -132,6 +132,12 @@ llm:
         baseUrl: ${UPSTREAM_BASE_URL}
         apiKey: ${UPSTREAM_API_KEY}
         model: haiku-5.5
+      # Coding defaults (built-in, not a user choice): deterministic-ish
+      # temperature when the client doesn't set one — coding agents and
+      # SDK callers that omit it previously inherited the upstream's own
+      # (hotter) sampling. A client-set temperature always wins.
+      defaults:
+        temperature: 0.2
       transformation:
         # TTFT #1 — the reasoning floor. Reasoning tokens are generated
         # BEFORE the first visible token and are never streamed on this
@@ -169,6 +175,12 @@ llm:
         baseUrl: ${UPSTREAM_BASE_URL}
         apiKey: ${UPSTREAM_API_KEY}
         model: sonnet-5.5
+      # Coding defaults (built-in, not a user choice): deterministic-ish
+      # temperature when the client doesn't set one — coding agents and
+      # SDK callers that omit it previously inherited the upstream's own
+      # (hotter) sampling. A client-set temperature always wins.
+      defaults:
+        temperature: 0.2
       transformation:
         # TTFT #1 — the reasoning floor. Reasoning tokens are generated
         # BEFORE the first visible token and are never streamed on this
@@ -206,6 +218,12 @@ llm:
         baseUrl: ${UPSTREAM_BASE_URL}
         apiKey: ${UPSTREAM_API_KEY}
         model: opus-5.5
+      # Coding defaults (built-in, not a user choice): deterministic-ish
+      # temperature when the client doesn't set one — coding agents and
+      # SDK callers that omit it previously inherited the upstream's own
+      # (hotter) sampling. A client-set temperature always wins.
+      defaults:
+        temperature: 0.2
       transformation:
         # TTFT #1 — the reasoning floor. Reasoning tokens are generated
         # BEFORE the first visible token and are never streamed on this
@@ -243,6 +261,12 @@ llm:
         baseUrl: ${UPSTREAM_BASE_URL}
         apiKey: ${UPSTREAM_API_KEY}
         model: gpt-6-astra
+      # Coding defaults (built-in, not a user choice): deterministic-ish
+      # temperature when the client doesn't set one — coding agents and
+      # SDK callers that omit it previously inherited the upstream's own
+      # (hotter) sampling. A client-set temperature always wins.
+      defaults:
+        temperature: 0.2
       transformation:
         # TTFT #1 — the reasoning floor. Reasoning tokens are generated
         # BEFORE the first visible token and are never streamed on this
@@ -280,6 +304,12 @@ llm:
         baseUrl: ${UPSTREAM_BASE_URL}
         apiKey: ${UPSTREAM_API_KEY}
         model: haiku-5.5
+      # Coding defaults (built-in, not a user choice): deterministic-ish
+      # temperature when the client doesn't set one — coding agents and
+      # SDK callers that omit it previously inherited the upstream's own
+      # (hotter) sampling. A client-set temperature always wins.
+      defaults:
+        temperature: 0.2
       transformation:
         # TTFT #1 — the reasoning floor. Reasoning tokens are generated
         # BEFORE the first visible token and are never streamed on this
@@ -315,6 +345,12 @@ llm:
         baseUrl: ${UPSTREAM_BASE_URL}
         apiKey: ${UPSTREAM_API_KEY}
         model: sonnet-5.5
+      # Coding defaults (built-in, not a user choice): deterministic-ish
+      # temperature when the client doesn't set one — coding agents and
+      # SDK callers that omit it previously inherited the upstream's own
+      # (hotter) sampling. A client-set temperature always wins.
+      defaults:
+        temperature: 0.2
       transformation:
         # TTFT #1 — the reasoning floor. Reasoning tokens are generated
         # BEFORE the first visible token and are never streamed on this
@@ -350,6 +386,12 @@ llm:
         baseUrl: ${UPSTREAM_BASE_URL}
         apiKey: ${UPSTREAM_API_KEY}
         model: opus-5.5
+      # Coding defaults (built-in, not a user choice): deterministic-ish
+      # temperature when the client doesn't set one — coding agents and
+      # SDK callers that omit it previously inherited the upstream's own
+      # (hotter) sampling. A client-set temperature always wins.
+      defaults:
+        temperature: 0.2
       transformation:
         # TTFT #1 — the reasoning floor. Reasoning tokens are generated
         # BEFORE the first visible token and are never streamed on this
@@ -385,6 +427,12 @@ llm:
         baseUrl: ${UPSTREAM_BASE_URL}
         apiKey: ${UPSTREAM_API_KEY}
         model: gpt-6-astra
+      # Coding defaults (built-in, not a user choice): deterministic-ish
+      # temperature when the client doesn't set one — coding agents and
+      # SDK callers that omit it previously inherited the upstream's own
+      # (hotter) sampling. A client-set temperature always wins.
+      defaults:
+        temperature: 0.2
       transformation:
         # TTFT #1 — the reasoning floor. Reasoning tokens are generated
         # BEFORE the first visible token and are never streamed on this
