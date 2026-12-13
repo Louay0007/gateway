@@ -139,6 +139,28 @@ describe('deleteKey', () => {
   });
 });
 
+describe('createKeyByHash (migration seed path)', () => {
+  it('PUTs the precomputed hash and returns the resource id', async () => {
+    const { calls } = fakeApi([]);
+    const { createKeyByHash } = await import('@/lib/agentgateway/client');
+
+    const hex = 'a'.repeat(64);
+    const issued = await createKeyByHash({
+      keyHashHex: hex,
+      name: 'seeded',
+      metadata: { zaino_org_id: 'org-1' },
+      models: ['fast'],
+    });
+
+    expect(issued.token).toBe('res-1');
+    const put = calls.find((c) => c.method === 'PUT')!;
+    const value = (put.body as { resources: Array<{ value: Record<string, unknown> }> }).resources[0]!.value;
+    expect(value.keyHash).toBe(`sha256:${hex}`);
+    expect(value).not.toHaveProperty('key');
+    expect(value.allowedModels).toEqual(['fast']);
+  });
+});
+
 describe('listKeys / getKeyInfo', () => {
   it('reads models back from the resource', async () => {
     fakeApi([

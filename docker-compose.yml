@@ -315,6 +315,9 @@ services:
       DATABASE_URL: postgresql://litellm:${POSTGRES_PASSWORD}@postgres:5432/portal
       AGENTGATEWAY_ADMIN_BASE: http://agentgateway:15000
       AGENTGATEWAY_LOG_DATABASE_URL: postgresql://litellm:${POSTGRES_PASSWORD}@postgres:5432/agentgateway_logs
+      # Seals/unseals chat credentials — the jobs runner needs it only for
+      # the one-time seed-agentgateway.ts migration; harmless otherwise.
+      CHAT_KEY_SECRET: ${CHAT_KEY_SECRET:?set in .env}
       PRICE_FILE: /app/prices/models.yaml
       # Billing (provider-agnostic; the dev provider needs the portal's
       # origin for its simulator URL and the callback it drives).

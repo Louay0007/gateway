@@ -157,6 +157,40 @@ export async function generateKey(input: {
   };
 }
 
+/**
+ * Create a key from a precomputed sha256 hex digest (the migration seed
+ * path). Identical PUT to generateKey, but the caller already holds only
+ * the hash — personal API keys were never stored in plaintext anywhere,
+ * and the hash of the customer-presented `zn-` key is exactly what
+ * agentgateway expects in `keyHash`.
+ */
+export async function createKeyByHash(input: {
+  keyHashHex: string;
+  name: string;
+  metadata?: Record<string, unknown>;
+  models: string[];
+}): Promise<{ token: string }> {
+  const body = await call<{ resources: KeyResource[] }>('/api/config/resources/llm.apiKey', {
+    method: 'PUT',
+    body: JSON.stringify({
+      resources: [
+        {
+          value: {
+            keyHash: `sha256:${input.keyHashHex}`,
+            metadata: { name: input.name, ...(input.metadata ?? {}) },
+            allowedModels: input.models,
+          },
+        },
+      ],
+    }),
+  });
+  const created = body.resources?.[0];
+  if (!created?.id) {
+    throw new AgentgatewayError('key create (by hash) returned no resource id', 500, body);
+  }
+  return { token: created.id };
+}
+
 /** Every key the gateway knows, verbatim resources. */
 export async function listKeys(): Promise<KeyResource[]> {
   const body = await call<{ resources: KeyResource[] }>('/api/config/resources/llm.apiKey');
