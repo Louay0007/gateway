@@ -24,9 +24,14 @@ describe('the prompt wall counts the API only', () => {
 
   it('the dashboard counts the same predicate', () => {
     // A single `promptsApi` aggregate in the dashboard bundle, filtered the
-    // same way, is what keeps the screen and the wall honest.
-    expect(billing).toContain("u.route in ('messages','responses')");
+    // same way, is what keeps the screen and the wall honest. The bundle
+    // qualifies with the table name, not the wall's `u` alias: its FROM is
+    // Drizzle-generated with no alias, so `u.route` there is a runtime
+    // missing-FROM-entry error (the bug this pin now also guards).
+    expect(billing).toContain("usage_records.route in ('messages','responses')");
     expect(billing).toContain("select id from api_keys where kind = 'chat'");
+    expect(billing).not.toContain('u.route in (');
+    expect(billing).not.toContain('u.prompt_id');
   });
 
   it('the dashboard reports the API count, not the total', () => {

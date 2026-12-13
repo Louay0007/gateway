@@ -281,19 +281,22 @@ export async function subscriptionBundle(organizationId: string): Promise<{
           // one prompt, which is the whole product claim.
           // `prompt_id` is added by 0059 and is NOT declared in db/schema.ts,
           // so it is named here rather than through the table object — the
-          // same raw reference `allowed-models.ts` uses. Both must count
-          // identically or the screen and the wall disagree.
+          // same reference `allowed-models.ts` uses, except qualified with
+          // the table name: this select's FROM is Drizzle-generated
+          // (`from "usage_records"`, no alias), so an alias-qualified
+          // reference here is a missing-FROM-entry error at runtime. Both
+          // must count identically or the screen and the wall disagree.
           //
           // API ONLY (0066): paid chat is unlimited, so a chat turn must not
           // count here. `route IN ('messages','responses')` excludes the
           // portal's `route='chat'` rows, and the `kind='chat'` key filter
-          // is the second belt. Keep this predicate byte-identical to the one
+          // is the second belt. Keep this predicate identical to the one
           // in `allowed-models.ts` — `tests/prompt-api-only.test.ts` pins it.
-          prompts: sql<number>`coalesce(count(distinct u.prompt_id), 0)
-            + coalesce(sum(case when u.prompt_id is null then u.prompt_count else 0 end), 0)`,
-          promptsApi: sql<number>`coalesce(count(distinct u.prompt_id) filter (
-              where u.route in ('messages','responses')
-                and (u.api_key_id is null or u.api_key_id not in (
+          prompts: sql<number>`coalesce(count(distinct usage_records.prompt_id), 0)
+            + coalesce(sum(case when usage_records.prompt_id is null then usage_records.prompt_count else 0 end), 0)`,
+          promptsApi: sql<number>`coalesce(count(distinct usage_records.prompt_id) filter (
+              where usage_records.route in ('messages','responses')
+                and (usage_records.api_key_id is null or usage_records.api_key_id not in (
                   select id from api_keys where kind = 'chat'
                 ))
             ), 0)`,
