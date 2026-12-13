@@ -65,6 +65,7 @@ import {
 } from '@/lib/chat/gateway';
 import { splitAnthropicFrames, splitFrames } from '@/lib/chat/sse';
 import { resolveSettings } from '@/lib/chat/settings';
+import { defaultReasoningEffort } from '@/lib/chat/preset';
 import {
   appendMessage,
   createConversation,
@@ -172,6 +173,12 @@ const Body = z.object({
 });
 
 export async function POST(request: Request): Promise<Response> {
+  // Entry timestamp for the latency split recorded on the assistant row:
+  // preflightMs (everything above the upstream fetch) and ttftMs (entry →
+  // first streamed delta/reasoning) are only knowable against this anchor.
+  // Before this instrumentation the stored latency excluded every
+  // millisecond the user spent waiting on us rather than the model.
+  const requestStartedAt = Date.now();
   let parsed: z.infer<typeof Body>;
   try {
     parsed = Body.parse(await request.json());
@@ -227,26 +234,32 @@ export async function POST(request: Request): Promise<Response> {
     });
   }
 
-  // ── The wall. Not a second computation: the same function the job uses.
-  const wall = await getAllowedModels(ctx.orgId, ctx.userId);
+  // ── The wall and ownership, in parallel. Not a second computation: the
+  // same function the job uses. The two reads are independent (both key off
+  // the session's org+user), so they overlap instead of queueing; the CHECK
+  // order is unchanged — a wall refusal still answers before a 404, exactly
+  // as when they ran sequentially.
+  let conversationId = parsed.conversationId ?? null;
+  const [wall, owned] = await Promise.all([
+    getAllowedModels(ctx.orgId, ctx.userId),
+    conversationId
+      ? getConversation({
+          organizationId: ctx.orgId,
+          userId: ctx.userId,
+          conversationId,
+        })
+      : Promise.resolve(null),
+  ]);
   const refused = wallRefusal(wall, parsed.alias);
   if (refused) return refused;
 
   // ── Ownership. A 404 for both "missing" and "not yours".
-  let conversationId = parsed.conversationId ?? null;
-  let conversationSettings: unknown = null;
   // Kept in the outer scope: the capability layer reads `temporary` and
   // `projectId` from it long after the ownership check.
-  let owned: Awaited<ReturnType<typeof getConversation>> = null;
-  if (conversationId) {
-    owned = await getConversation({
-      organizationId: ctx.orgId,
-      userId: ctx.userId,
-      conversationId,
-    });
-    if (!owned) return jsonError('not_found', 'That conversation is no longer available.');
-    conversationSettings = owned.settings;
+  if (conversationId && !owned) {
+    return jsonError('not_found', 'That conversation is no longer available.');
   }
+  const conversationSettings: unknown = owned?.settings ?? null;
 
   // ── Temporary mode, resolved BEFORE anything is written: a chat marked
   // temporary must be created temporary, not flipped afterwards. An
@@ -254,22 +267,41 @@ export async function POST(request: Request): Promise<Response> {
   // somebody's saved conversation private by sending a flag.
   const isTemporary = owned ? owned.temporary : parsed.temporary === true;
 
-  // ── Settings. Three layers merged; the server applies them, the client
-  // only ever sees its own values echoed back.
-  const settings = await resolveSettings({
-    userId: ctx.userId,
-    alias: parsed.alias,
-    conversationSettings,
-  });
-
-  // ── The free tier's daily meter (0066). Reserved AFTER ownership and
-  // settings (so a 404 or a bad body never costs a message) but BEFORE the
+  // ── Settings and the free meter, in parallel. Three layers merged; the
+  // server applies them, the client only ever sees its own values echoed
+  // back. Neither depends on the other, so they overlap.
+  //
+  // ── The free tier's daily meter (0066). Reserved AFTER ownership and the
+  // wall (so a 404 or a bad body never costs a message) but BEFORE the
   // credential and the upstream call. Refunded if the turn produces no
   // answer. Paid and trial accounts carry `limit: 0` here and are never
   // walled by it — their chat is unlimited (paid) or metered by prompts.
+  const freeLimit =
+    wall.kind === 'free' && wall.dailyChat && wall.dailyChat.limit > 0 ? wall.dailyChat.limit : 0;
+  const dailyPromise =
+    freeLimit > 0 ? reserveFreeChatTurn(ctx.userId, freeLimit) : Promise.resolve(null);
+  let settings: Awaited<ReturnType<typeof resolveSettings>>;
+  let daily: Awaited<ReturnType<typeof reserveFreeChatTurn>> | null = null;
+  try {
+    [settings, daily] = await Promise.all([
+      resolveSettings({
+        userId: ctx.userId,
+        alias: parsed.alias,
+        conversationSettings,
+      }),
+      dailyPromise,
+    ]);
+  } catch (e) {
+    // The reservation may have committed while settings failed (Promise.all
+    // rejects without handing back the resolved half). Settle the promise
+    // we still hold and refund it, or the user pays a free message for a
+    // turn that never reached the model.
+    const settled = await dailyPromise.catch(() => null);
+    if (settled?.allowed) await refundFreeChatTurn(ctx.userId).catch(() => {});
+    throw e;
+  }
   let reservedFreeTurn = false;
-  if (wall.kind === 'free' && wall.dailyChat && wall.dailyChat.limit > 0) {
-    const daily = await reserveFreeChatTurn(ctx.userId, wall.dailyChat.limit);
+  if (daily) {
     if (!daily.allowed) {
       return jsonError(
         'rate_limited',
@@ -323,6 +355,16 @@ export async function POST(request: Request): Promise<Response> {
   if (regenerate && !parsed.conversationId) {
     return jsonError('validation', 'There is no previous turn to regenerate.');
   }
+
+  // Start the history read NOW, while the capability layer and any web
+  // search run: the rows it needs cannot change under a non-regenerate turn
+  // (this turn's user row is appended later, and historyForModel reads only
+  // complete/aborted rows, so it never sees the new turn either way). A
+  // regenerate cannot overlap — `supersedeLastAnswer` must land first, below.
+  // The no-op catch keeps an early exit between here and the await from
+  // surfacing as an unhandled rejection; the awaited promise still throws.
+  const historyPromise = regenerate ? null : historyForModel(conversationId, HISTORY_TURNS);
+  historyPromise?.catch(() => {});
 
   // The context the model sees: stored rows plus this turn. Rebuilt after
   // the row is written so the two can never disagree.
@@ -403,7 +445,7 @@ export async function POST(request: Request): Promise<Response> {
   // visible, not zero.
   if (regenerate) await supersedeLastAnswer(conversationId);
 
-  const prior = await historyForModel(conversationId, HISTORY_TURNS);
+  const prior = await (historyPromise ?? historyForModel(conversationId, HISTORY_TURNS));
 
   // What the model is actually answering. A regenerate carries no new text,
   // so the question is the last stored user turn. Identity repair follows
@@ -481,11 +523,14 @@ export async function POST(request: Request): Promise<Response> {
   // turn (the model already has the text), so it is not awaited into the
   // error path.
   if (userMessageId && attachedFiles.length > 0) {
-    await linkAttachments(userMessageId, attachedFiles).catch(() => {});
-    // The char count explains a large `input_tokens` value later: 50k tokens
-    // on a two-line question is only confusing if you cannot see that a
-    // 180k-character PDF went with it.
-    await recordAttachmentChars(userMessageId, attachedFiles).catch(() => {});
+    // NOT awaited, deliberately: both writes are best-effort bookkeeping
+    // (already .catch-swallowed — a failure costs a diagnostic, never the
+    // turn) and every millisecond spent here is a millisecond before the
+    // first token. The char count explains a large `input_tokens` value
+    // later: 50k tokens on a two-line question is only confusing if you
+    // cannot see that a 180k-character PDF went with it.
+    void linkAttachments(userMessageId, attachedFiles).catch(() => {});
+    void recordAttachmentChars(userMessageId, attachedFiles).catch(() => {});
   }
 
   const assistantId = await appendMessage({
@@ -546,6 +591,8 @@ export async function POST(request: Request): Promise<Response> {
     gatewayRequestId: upstream.requestId,
     headerCostUsd: upstream.costUsd,
     startedAt,
+    requestStartedAt,
+    upstreamStartedAt: startedAt,
     // Which dialect the body above is written in. The gateway picks it, so
     // the relay must not guess: an image turn streams Anthropic frames and
     // the OpenAI parser reads none of them — a blank answer with no error.
@@ -626,9 +673,12 @@ async function openStream(input: {
       turnKey: input.turnKey,
       temperature: input.settings.temperature,
       maxOutputTokens: input.settings.maxOutputTokens,
-      // Absent means "the deployment's pinned floor" (config/litellm.yaml),
-      // which is what a plan with no preset should get.
-      reasoningEffort: input.settings.reasoningEffort,
+      // Absent means the per-surface default: `fast` drops to `low` for
+      // interactive chat (lib/chat/preset.ts `defaultReasoningEffort`) —
+      // reasoning precedes the first visible token on this upstream, so the
+      // deployment's pinned `medium` was the TTFT floor for a typing human.
+      // Every other alias keeps the deployment default unless preset.
+      reasoningEffort: input.settings.reasoningEffort ?? defaultReasoningEffort(input.alias),
       signal: input.signal,
     });
 
@@ -669,6 +719,10 @@ function relayStream(input: {
   gatewayRequestId: string | null;
   headerCostUsd: number | null;
   startedAt: number;
+  /** Handler entry (POST /api/chat) — the anchor for preflightMs/ttftMs. */
+  requestStartedAt: number;
+  /** Moment the upstream fetch opened — preflight ends here. */
+  upstreamStartedAt: number;
   /** The stream is Anthropic's `/v1/messages` dialect, not chat completions. */
   anthropicWire: boolean;
   /**
@@ -713,6 +767,8 @@ function relayStream(input: {
   let streamCostUsd: number | null = null;
   let buffer = '';
   let closed = false;
+  /** First delta/reasoning event — rendered as ttftMs against request entry. */
+  let firstEventAt: number | null = null;
 
   const frame = (payload: unknown) => encoder.encode(`data: ${JSON.stringify(payload)}\n\n`);
 
@@ -742,6 +798,13 @@ function relayStream(input: {
         // it so the prompt size stays recoverable after a reload; without
         // it a 297k-token turn reads back as 518 tokens.
         ...(cachedTokens !== null ? { cachedTokens } : {}),
+        // Latency split (2026-12-13): preflight is everything before the
+        // upstream fetch; ttft is handler-entry → first streamed event, the
+        // number a user actually feels. `latency_ms` (total, above) minus
+        // ttft is decode. Absent ttft on an errored-before-first-token turn
+        // is honest: there was no first token.
+        preflightMs: input.upstreamStartedAt - input.requestStartedAt,
+        ...(firstEventAt !== null ? { ttftMs: firstEventAt - input.requestStartedAt } : {}),
         ...(input.headerCostUsd !== null ? { headerCostUsd: input.headerCostUsd } : {}),
         ...(reasoning ? { reasoningChars: reasoning.length } : {}),
         // The Sources panel reads these back on reload. `sources` lives in
@@ -809,6 +872,9 @@ function relayStream(input: {
           buffer = remainder;
 
           for (const event of events) {
+            if (firstEventAt === null && (event.delta || event.reasoning)) {
+              firstEventAt = Date.now();
+            }
             if (event.error) {
               await finish('error', event.error);
               controller.enqueue(frame({ error: { message: event.error } }));

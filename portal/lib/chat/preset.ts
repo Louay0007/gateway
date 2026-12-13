@@ -23,12 +23,32 @@ import { z } from 'zod';
 import { PONYTAIL_LEVELS } from './ponytail';
 
 /**
- * The effort levels `config/litellm.yaml` accepts. The deployment pins a
- * floor at `max` for the thinking aliases, so `low` is deliberately absent:
- * offering a knob that the deployment clamps would be a control that lies.
+ * The effort levels `config/litellm.yaml` accepts, forwarded unchanged.
+ *
+ * `minimal`/`low` exist for interactive chat: reasoning tokens are generated
+ * before the first visible token and never streamed on this upstream, so the
+ * effort floor IS the chat TTFT floor (2026-12-13 audit: p50 TTFT 2.8–4.3s at
+ * the deployment's pinned `medium`, against <1k-token prompts). The chat
+ * route defaults `fast` to `low` when no preset sets a value
+ * (`defaultReasoningEffort` below); every other alias keeps the deployment's
+ * pinned effort unless the user sets one here.
  */
-export const REASONING_EFFORTS = ['medium', 'high', 'max'] as const;
+export const REASONING_EFFORTS = ['minimal', 'low', 'medium', 'high', 'max'] as const;
 export type ReasoningEffort = (typeof REASONING_EFFORTS)[number];
+
+/**
+ * The effort an interactive chat turn gets when no preset layer sets one.
+ *
+ * Only `fast` is pinned down: it is the alias a human types at, its measured
+ * TTFT floor at the deployment's `medium` was the worst of the cheap tiers,
+ * and `low` was measured upstream at roughly half the reasoning tokens of
+ * `medium` on trivial prompts. `smart` and above keep the deployment default
+ * — a user who chose that tier chose depth; the preset dial is theirs to move.
+ * The public coding API is untouched: it never passes through here.
+ */
+export function defaultReasoningEffort(alias: string): ReasoningEffort | undefined {
+  return alias === 'fast' || alias === 'claude-fast' ? 'low' : undefined;
+}
 
 export const GenerationSettings = z.object({
   /** Prepended as a `system` message by the server, never by the client. */

@@ -59,16 +59,23 @@ model_list:
   # verbosity, not effort). Cost follows completion tokens, so max
   # costs ~15-30% more per hard call for deeper reasoning. That is the
   # trade you asked for: deepest thought by default.
+  #
+  # RETRIES (2026-12-13 performance audit): `num_retries: 0` on every chat
+  # deployment below. Retries live in ONE place — router_settings.retry_policy
+  # (timeout/429/5xx only, client errors never). Deployment-level retries
+  # compounded with the router's and multiplied tail latency (measured p95
+  # time-to-first-token of 60-75s on acompletion routes whose p50 is ~4s);
+  # a retrying streaming request also re-bills the full prefill each attempt.
   - model_name: fast
     litellm_params:
       model: openai/haiku-5.5
       api_base: os.environ/UPSTREAM_BASE_URL
       api_key: os.environ/UPSTREAM_API_KEY
       timeout: 600
-      num_retries: 6
+      num_retries: 0
       cooldown_time: 3
       reasoning_effort: medium
-      verbosity: high
+      verbosity: medium
       temperature: 0.2
       top_p: 0.9
     model_info:
@@ -114,7 +121,7 @@ model_list:
       api_base: os.environ/UPSTREAM_BASE_URL
       api_key: os.environ/UPSTREAM_API_KEY
       timeout: 600
-      num_retries: 6
+      num_retries: 0
       cooldown_time: 3
       reasoning_effort: medium
       verbosity: high
@@ -163,7 +170,7 @@ model_list:
       api_base: os.environ/UPSTREAM_BASE_URL
       api_key: os.environ/UPSTREAM_API_KEY
       timeout: 600
-      num_retries: 6
+      num_retries: 0
       cooldown_time: 3
       reasoning_effort: medium
       verbosity: high
@@ -217,7 +224,7 @@ model_list:
       api_base: os.environ/UPSTREAM_BASE_URL
       api_key: os.environ/UPSTREAM_API_KEY
       timeout: 600
-      num_retries: 6
+      num_retries: 0
       cooldown_time: 3
       reasoning_effort: medium
       verbosity: high
@@ -266,10 +273,10 @@ model_list:
       api_base: os.environ/UPSTREAM_BASE_URL
       api_key: os.environ/UPSTREAM_API_KEY
       timeout: 600
-      num_retries: 6
+      num_retries: 0
       cooldown_time: 3
       reasoning_effort: medium
-      verbosity: high
+      verbosity: medium
       temperature: 0.2
       top_p: 0.9
     model_info:
@@ -309,7 +316,7 @@ model_list:
       api_base: os.environ/UPSTREAM_BASE_URL
       api_key: os.environ/UPSTREAM_API_KEY
       timeout: 600
-      num_retries: 6
+      num_retries: 0
       cooldown_time: 3
       reasoning_effort: medium
       verbosity: high
@@ -352,7 +359,7 @@ model_list:
       api_base: os.environ/UPSTREAM_BASE_URL
       api_key: os.environ/UPSTREAM_API_KEY
       timeout: 600
-      num_retries: 6
+      num_retries: 0
       cooldown_time: 3
       reasoning_effort: medium
       verbosity: high
@@ -395,7 +402,7 @@ model_list:
       api_base: os.environ/UPSTREAM_BASE_URL
       api_key: os.environ/UPSTREAM_API_KEY
       timeout: 600
-      num_retries: 6
+      num_retries: 0
       cooldown_time: 3
       reasoning_effort: medium
       verbosity: high

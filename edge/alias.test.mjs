@@ -102,14 +102,17 @@ test('/v1/models non-list payload is returned untouched', () => {
 // (200K for `claude-*`), which made a 1M-context model report "160K / 200K"
 // and auto-compact early. These assertions are that regression's lock.
 
-test('every alias and its claude-* twin states the real context window', async () => {
+// The advertised window is 262,144 since the 2026-12-13 audit — deliberately
+// below the 1,048,576 the upstream serves, so clients that compact by
+// percentage compact while their history is still cheap (see MODEL_CONTEXT).
+test('every alias and its claude-* twin states the advertised context window', async () => {
   const { advertiseModelSizes } = await import('./server.mjs');
   const out = advertiseModelSizes({
     data: ['fast', 'smart', 'frontier', 'fable', 'claude-fast', 'claude-smart'].map((id) => ({ id })),
   });
   for (const m of out.data) {
-    assert.equal(m.context_window, 1048576, `${m.id} context_window`);
-    assert.equal(m.max_input_tokens, 1048576, `${m.id} max_input_tokens`);
+    assert.equal(m.context_window, 262144, `${m.id} context_window`);
+    assert.equal(m.max_input_tokens, 262144, `${m.id} max_input_tokens`);
     assert.equal(m.max_output_tokens, 65536, `${m.id} max_output_tokens`);
   }
 });
@@ -129,7 +132,7 @@ test('an existing display_name or output cap is not overwritten', async () => {
   });
   assert.equal(out.data[0].display_name, 'Zaino Smart');
   assert.equal(out.data[0].max_output_tokens, 8192);
-  assert.equal(out.data[0].context_window, 1048576);
+  assert.equal(out.data[0].context_window, 262144);
 });
 
 test('tier entries carry sizes BEFORE twins are cloned from them', async () => {
@@ -140,7 +143,7 @@ test('tier entries carry sizes BEFORE twins are cloned from them', async () => {
   const out = advertiseModelSizes(advertiseClaudeAliases({ data: [{ id: 'smart' }] }));
   const twin = out.data.find((m) => m.id === 'claude-smart');
   assert.ok(twin, 'claude-smart twin present');
-  assert.equal(twin.context_window, 1048576);
+  assert.equal(twin.context_window, 262144);
 });
 
 test('non-list payloads are returned untouched', async () => {

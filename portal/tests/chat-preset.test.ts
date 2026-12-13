@@ -8,7 +8,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { mergeSettings, readSettings } from '@/lib/chat/preset';
+import { mergeSettings, readSettings, defaultReasoningEffort } from '@/lib/chat/preset';
 
 describe('readSettings', () => {
   it('returns nothing for a row that was never written', () => {
@@ -29,6 +29,12 @@ describe('readSettings', () => {
       systemPrompt: 'be terse',
     });
   });
+
+  it('accepts the low effort levels interactive chat defaults to', () => {
+    expect(readSettings({ reasoningEffort: 'low' })).toEqual({ reasoningEffort: 'low' });
+    expect(readSettings({ reasoningEffort: 'minimal' })).toEqual({ reasoningEffort: 'minimal' });
+    expect(readSettings({ reasoningEffort: 'turbo' })).toEqual({});
+  });
 });
 
 describe('mergeSettings', () => {
@@ -44,6 +50,14 @@ describe('mergeSettings', () => {
     expect(mergeSettings({ systemPrompt: 'keep me' }, undefined, null)).toEqual({
       systemPrompt: 'keep me',
     });
+  });
+
+  it('defaults only the fast alias to low effort (2026-12-13 audit)', () => {
+    expect(defaultReasoningEffort('fast')).toBe('low');
+    expect(defaultReasoningEffort('claude-fast')).toBe('low');
+    expect(defaultReasoningEffort('smart')).toBeUndefined();
+    expect(defaultReasoningEffort('frontier')).toBeUndefined();
+    expect(defaultReasoningEffort('fable')).toBeUndefined();
   });
 
   it('ignores empty strings and zero-ish absent values without dropping a real 0', () => {

@@ -22,6 +22,7 @@
  */
 
 import { LITELLM_BASE } from '@/lib/litellm/endpoint';
+import { log } from '@/lib/log';
 import { userMessagesHeader, USER_MESSAGES_HEADER } from '@/lib/chat/prompt-id';
 import type { ContentPart } from '@/lib/chat/vision';
 
@@ -150,6 +151,34 @@ function withHeadroom(cap: number | undefined): number | undefined {
   return Math.min(cap + REASONING_HEADROOM, 65536);
 }
 
+/**
+ * Per-alias output caps when the caller sets none (2026-12-13 audit).
+ *
+ * Before this, an unset cap sent NO `max_tokens` on the chat path, so the
+ * upstream default (up to the 65,536 deployment ceiling) was the only bound —
+ * and at the deployment's pinned `verbosity: high`, `smart`/`fable` chat
+ * turns averaged 7–9k output tokens, making decode the majority of total
+ * chat latency (p50 totals 17–43s). A cap is not a quality cut when the
+ * preset dial can raise it; it is the difference between "answers until it
+ * stops" and "answers, then stops". `frontier`/`fable` keep a generous 8192:
+ * a user on those tiers is usually asking for length.
+ */
+const DEFAULT_OUTPUT_CAPS: Record<string, number> = {
+  fast: 2048,
+  'claude-fast': 2048,
+  smart: 4096,
+  'claude-smart': 4096,
+  frontier: 8192,
+  'claude-frontier': 8192,
+  fable: 8192,
+  'claude-fable': 8192,
+};
+
+/** The cap `alias` gets when the caller sets none; undefined for unknown aliases. */
+export function defaultOutputCap(alias: string): number | undefined {
+  return DEFAULT_OUTPUT_CAPS[alias];
+}
+
 
 const CALL_ID_HEADERS = ['x-litellm-call-id', 'x-request-id'];
 
@@ -232,7 +261,7 @@ function anthropicBody(input: GatewayStreamRequest): Record<string, unknown> {
     model: input.alias,
     messages,
     ...(system.length > 0 ? { system } : {}),
-    max_tokens: withHeadroom(input.maxOutputTokens) ?? 8192,
+    max_tokens: withHeadroom(input.maxOutputTokens ?? defaultOutputCap(input.alias)) ?? 8192,
     stream: true,
     ...(input.temperature !== undefined ? { temperature: input.temperature } : {}),
   };
@@ -301,7 +330,12 @@ async function postChat(input: GatewayStreamRequest): Promise<GatewayStreamResul
         // is exactly that block.
         stream_options: { include_usage: true },
         ...(input.temperature !== undefined ? { temperature: input.temperature } : {}),
-        ...(input.maxOutputTokens !== undefined ? { max_tokens: withHeadroom(input.maxOutputTokens) } : {}),
+        // Always bounded: an explicit caller cap wins, otherwise the
+        // per-alias default above applies. Sending no cap at all lets the
+        // upstream's 65k ceiling be the only limit on answer length.
+        ...(withHeadroom(input.maxOutputTokens ?? defaultOutputCap(input.alias)) !== undefined
+          ? { max_tokens: withHeadroom(input.maxOutputTokens ?? defaultOutputCap(input.alias)) }
+          : {}),
         ...(input.reasoningEffort !== undefined
           ? { reasoning_effort: input.reasoningEffort }
           : {}),
@@ -434,26 +468,45 @@ async function safeErrorDetail(res: Response): Promise<string | null> {
   } catch {
     return null;
   }
+
+  // Server-side only: the upstream error TYPE and CODE, never its message
+  // (which can echo prompt content). The client still gets the sanitized
+  // sentences below — this log line is what turns an 8% silent-failure rate
+  // into a diagnosable list instead of "try again in a moment" (audit P1-7).
+  type UpstreamErrorBody = {
+    error?: { message?: string; code?: unknown; type?: unknown } | string;
+    message?: string;
+    code?: unknown;
+    type?: unknown;
+  };
+  let parsed: UpstreamErrorBody | null = null;
+  if (text) {
+    try {
+      parsed = JSON.parse(text) as UpstreamErrorBody;
+    } catch {
+      parsed = null;
+    }
+  }
+  const errObj =
+    parsed && typeof parsed.error === 'object' && parsed.error !== null ? parsed.error : null;
+  log.warn('gateway: upstream rejected the request', {
+    status: res.status,
+    upstreamCode: String(errObj?.code ?? parsed?.code ?? ''),
+    upstreamType: String(errObj?.type ?? parsed?.type ?? ''),
+  });
+
   if (res.status === 429) return 'Too many requests. Wait a moment and try again.';
   // 401/403 from the gateway means OUR key is wrong or narrowed — a deploy
   // problem, not something the user caused. Say so generically.
   if (res.status === 401 || res.status === 403) return sentenceForStatus(res.status);
-  if (!text) return null;
+  if (!parsed) return null;
 
-  try {
-    const body = JSON.parse(text) as {
-      error?: { message?: string } | string;
-      message?: string;
-    };
-    const raw =
-      typeof body.error === 'string'
-        ? body.error
-        : (body.error?.message ?? body.message ?? '');
-    const cleaned = stripUpstreamNames(raw);
-    return cleaned.length > 0 && cleaned.length < 300 ? cleaned : null;
-  } catch {
-    return null;
-  }
+  const raw =
+    typeof parsed.error === 'string'
+      ? parsed.error
+      : (parsed.error?.message ?? parsed.message ?? '');
+  const cleaned = stripUpstreamNames(raw);
+  return cleaned.length > 0 && cleaned.length < 300 ? cleaned : null;
 }
 
 function sentenceForStatus(status: number): string {

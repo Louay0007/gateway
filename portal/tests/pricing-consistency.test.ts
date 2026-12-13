@@ -312,15 +312,26 @@ describe('litellm.yaml <-> prices/models.yaml', () => {
     }
   });
 
-  it('gives every CHAT deployment a retry budget, so one bad pool cannot end a run', () => {
-    // codex-cli gave up with "exceeded retry limit, last status: 429". The
-    // retry has to happen here for the client never to see it.
-    // Inference aliases are deliberately excluded: a retried embedding call
-    // bills twice, so the client — not the gateway — decides to retry.
+  it('keeps deployment retries at zero — the router retry policy is the only retry layer', () => {
+    // Inverted 2026-12-13 (performance audit). This test used to REQUIRE
+    // num_retries >= 3 per deployment so a bad pool could not end a run —
+    // but deployment retries compounded with router_settings.num_retries and
+    // the retry_policy timeouts, multiplying tail latency (measured p95
+    // time-to-first-token of 60-75s on routes with a ~4s p50) and re-billing
+    // the full prefill on every attempt. Retries now live in ONE place:
+    // router_settings.retry_policy (timeout/429/5xx only, never client
+    // errors), which is asserted present in litellm.yaml below. Deployment
+    // num_retries must stay 0 so the two layers cannot compound again.
+    // Inference aliases stay excluded from the retry question entirely: a
+    // retried embedding call bills twice, so the client decides.
     for (const d of deployments.filter((x) => x.mode === 'chat')) {
-      expect(d.numRetries, `${d.bare} has no num_retries`).toBeGreaterThanOrEqual(3);
+      expect(d.numRetries, `${d.bare} must keep num_retries at 0 (router owns retries)`).toBe(0);
       expect(d.cooldown, `${d.bare} has no cooldown_time`).toBeGreaterThan(0);
     }
+    const raw = readFileSync(LITELLM_YAML, 'utf8');
+    expect(raw, 'router retry_policy missing — deployment retries are 0, so this is now the only retry layer').toContain('retry_policy:');
+    expect(raw).toContain('TimeoutErrorRetries: 3');
+    expect(raw).toContain('RateLimitErrorRetries: 3');
   });
 
   it('registers every deployment under `aliases:`, so the ledger can name it', () => {

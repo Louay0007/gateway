@@ -20,7 +20,12 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { imageBlockFor, type ImageBlock } from '@/lib/chat/vision';
 import { buildUserTurnParts } from '@/lib/chat/prompt';
-import { streamChatCompletion, needsAnthropicWire, type WireMessage } from '@/lib/chat/gateway';
+import {
+  streamChatCompletion,
+  needsAnthropicWire,
+  defaultOutputCap,
+  type WireMessage,
+} from '@/lib/chat/gateway';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -196,5 +201,59 @@ describe('the image block reaches the outgoing request body', () => {
     expect(text).toMatch(/could not be decoded/i);
     // And no image part pretending to be there.
     expect(parts.some((p) => p.type === 'image')).toBe(false);
+  });
+});
+
+// ── Default output caps (2026-12-13 audit) ───────────────────────────────
+// An unset cap used to send NO max_tokens on the chat path, leaving the
+// upstream's 65k ceiling as the only bound on answer length.
+describe('default output caps', () => {
+  const textMsgs: WireMessage[] = [{ role: 'user', content: 'hi' }];
+
+  it('bounds a fast chat turn at 2048 + 4000 reasoning headroom', async () => {
+    const calls = captureFetch();
+    await streamChatCompletion({
+      alias: 'fast',
+      gatewayKey: 'sk-test',
+      messages: textMsgs,
+      signal: new AbortController().signal,
+    });
+    expect(calls[0]!.url).toContain('/v1/chat/completions');
+    expect((calls[0]!.body as { max_tokens?: number }).max_tokens).toBe(2048 + 4000);
+  });
+
+  it('an explicit caller cap always wins over the default', async () => {
+    const calls = captureFetch();
+    await streamChatCompletion({
+      alias: 'fast',
+      gatewayKey: 'sk-test',
+      messages: textMsgs,
+      maxOutputTokens: 100,
+      signal: new AbortController().signal,
+    });
+    expect((calls[0]!.body as { max_tokens?: number }).max_tokens).toBe(100 + 4000);
+  });
+
+  it('bounds an anthropic smart turn at 4096 + headroom', async () => {
+    const block = imageBlockFor('a.png', PNG_BYTES)!;
+    const messages: WireMessage[] = [
+      { role: 'user', content: buildUserTurnParts({ text: 'hi', attachments: [{ filename: 'a.png', kind: 'image', text: '', truncated: false, image: block }] }) },
+    ];
+    const calls = captureFetch();
+    await streamChatCompletion({
+      alias: 'smart',
+      gatewayKey: 'sk-test',
+      messages,
+      signal: new AbortController().signal,
+    });
+    expect(calls[0]!.url).toContain('/v1/messages');
+    expect((calls[0]!.body as { max_tokens?: number }).max_tokens).toBe(4096 + 4000);
+  });
+
+  it('names the per-alias defaults and leaves unknown aliases alone', () => {
+    expect(defaultOutputCap('fast')).toBe(2048);
+    expect(defaultOutputCap('smart')).toBe(4096);
+    expect(defaultOutputCap('frontier')).toBe(8192);
+    expect(defaultOutputCap('nope')).toBeUndefined();
   });
 });

@@ -278,16 +278,28 @@ export const CLAUDE_ALIAS = {
  *
  * Values mirror `config/litellm.yaml` model_info, which mirrors the
  * provider's own /v1/models (`context_window` 1048576, 65536 output).
+ *
+ * ADVERTISED vs SERVED (2026-12-13 audit): the upstream serves 1,048,576 and
+ * LiteLLM still accepts prompts that large — `max_input_tokens` in
+ * litellm.yaml is unchanged. What changed is only what we ADVERTISE here:
+ * 262,144. Measured on live traffic, coding clients that read this number
+ * accumulated 150–380k-token histories before compacting, paying a
+ * six-figure fresh prefill on every agent turn. Advertising the full 1M made
+ * sprawl the rational client default; 256k makes compaction happen while the
+ * conversation is still cheap to summarize. A client that hand-sets its own
+ * window (Codex `model_context_window`, docs-data.ts) is unaffected, and a
+ * client that sends more than 256k anyway still works — this shapes client
+ * behaviour, it does not gate requests.
  */
 export const MODEL_CONTEXT = {
-  fast: 1048576,
-  smart: 1048576,
-  frontier: 1048576,
-  fable: 1048576,
-  'claude-fast': 1048576,
-  'claude-smart': 1048576,
-  'claude-frontier': 1048576,
-  'claude-fable': 1048576,
+  fast: 262144,
+  smart: 262144,
+  frontier: 262144,
+  fable: 262144,
+  'claude-fast': 262144,
+  'claude-smart': 262144,
+  'claude-frontier': 262144,
+  'claude-fable': 262144,
 };
 
 export const MODEL_MAX_OUTPUT = 65536;

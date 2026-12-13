@@ -34,8 +34,15 @@ An `inferenceModels` entry looks like this, and every field matters:
 
 The symptom that started this: the context bar read `120.5K / 160K (75%)` and
 "auto-compacts soon" on a model that serves 1,048,576 tokens. The gateway was
-already advertising `context_window: 1048576` (see `edge/server.mjs`
-`advertiseModelSizes`); the profile simply never asked for it.
+already advertising `context_window` (`edge/server.mjs` `advertiseModelSizes`);
+the profile simply never asked for it.
+
+Since the 2026-12-13 performance audit the gateway advertises 262,144 (the
+upstream still serves 1,048,576; see `MODEL_CONTEXT` in `edge/server.mjs` for
+why). A `supports1m` profile like this one declares the full window itself, so
+Desktop users who want the 1M behaviour keep it by that declaration — generic
+clients that only read `/v1/models` now compact at 256k instead of sprawling
+toward 1M.
 
 ## Apply
 
