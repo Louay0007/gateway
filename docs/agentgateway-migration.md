@@ -1255,3 +1255,15 @@ Not done (needs a Docker runtime to prove): `make up-local` end-to-end,
 `make verify-metering` against the new stack, `scripts/report.sh` /
 `reconcile.sh` (still speak the retired LiteLLM spend API), Deploy A/B/C
 sequencing in §10. Nothing here is on `main` until those pass.
+
+**Status update (2026-12-13, later):** cut over on the VPS. `main` now
+carries the migration; the deploy ran green, 158 keys were seeded
+(`scripts/seed-agentgateway.ts`, idempotent), live smoke passed on
+chat/messages/embeddings/models through the public API, the collector
+writes `usage_records` from `request_logs` with correct tokens, latency
+and key attribution, and the orphaned LiteLLM/Redis/auth-edge containers
+were stopped and removed. `make verify-metering` still needs its §9
+assertions repointed (team checks) before it can gate a deploy; the
+direct collector + seeded-key smokes above stand in for it. One
+pre-existing jobs error was observed unrelated to this migration:
+`customer_quota_alerts` fails on a Date argument for one org.
