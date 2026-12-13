@@ -138,6 +138,10 @@ llm:
       # (hotter) sampling. A client-set temperature always wins.
       defaults:
         temperature: 0.2
+      requestTransformation:
+        set:
+          x-zaino-prompt-id: '("x-zaino-prompt-id" in request.headers && request.headers["x-zaino-prompt-id"] != "") ? request.headers["x-zaino-prompt-id"] : (has(llmRequest.input) ? sha256.encode(llmRequest.input.filter(i, has(i.role) && i.role == "user").map(i, type(i.content) == string ? i.content : i.content.filter(b, has(b.type) && (b.type == "input_text" || b.type == "text")).map(b, b.text).join(" ")).join("\n")) : (has(llmRequest.messages) ? sha256.encode(llmRequest.messages.filter(m, has(m.role) && m.role == "user" && !(type(m.content) == list && m.content.all(b, has(b.type) && b.type == "tool_result"))).map(m, type(m.content) == string ? m.content : m.content.filter(b, has(b.type) && b.type == "text").map(b, b.text).join(" ")).join("\n")) : ""))'
+          x-zaino-user-messages: '("x-zaino-user-messages" in request.headers && request.headers["x-zaino-user-messages"] != "") ? request.headers["x-zaino-user-messages"] : (has(llmRequest.input) ? (size(llmRequest.input) > 0 && has(llmRequest.input[size(llmRequest.input)-1].role) && llmRequest.input[size(llmRequest.input)-1].role == "user" ? "1" : "0") : (has(llmRequest.messages) ? (size(llmRequest.messages) > 0 && has(llmRequest.messages[size(llmRequest.messages)-1].role) && llmRequest.messages[size(llmRequest.messages)-1].role == "user" && !(type(llmRequest.messages[size(llmRequest.messages)-1].content) == list && llmRequest.messages[size(llmRequest.messages)-1].content.all(b, has(b.type) && b.type == "tool_result")) ? "1" : "0") : ""))'
       transformation:
         # TTFT #1 — the reasoning floor. Reasoning tokens are generated
         # BEFORE the first visible token and are never streamed on this
@@ -181,6 +185,10 @@ llm:
       # (hotter) sampling. A client-set temperature always wins.
       defaults:
         temperature: 0.2
+      requestTransformation:
+        set:
+          x-zaino-prompt-id: '("x-zaino-prompt-id" in request.headers && request.headers["x-zaino-prompt-id"] != "") ? request.headers["x-zaino-prompt-id"] : (has(llmRequest.input) ? sha256.encode(llmRequest.input.filter(i, has(i.role) && i.role == "user").map(i, type(i.content) == string ? i.content : i.content.filter(b, has(b.type) && (b.type == "input_text" || b.type == "text")).map(b, b.text).join(" ")).join("\n")) : (has(llmRequest.messages) ? sha256.encode(llmRequest.messages.filter(m, has(m.role) && m.role == "user" && !(type(m.content) == list && m.content.all(b, has(b.type) && b.type == "tool_result"))).map(m, type(m.content) == string ? m.content : m.content.filter(b, has(b.type) && b.type == "text").map(b, b.text).join(" ")).join("\n")) : ""))'
+          x-zaino-user-messages: '("x-zaino-user-messages" in request.headers && request.headers["x-zaino-user-messages"] != "") ? request.headers["x-zaino-user-messages"] : (has(llmRequest.input) ? (size(llmRequest.input) > 0 && has(llmRequest.input[size(llmRequest.input)-1].role) && llmRequest.input[size(llmRequest.input)-1].role == "user" ? "1" : "0") : (has(llmRequest.messages) ? (size(llmRequest.messages) > 0 && has(llmRequest.messages[size(llmRequest.messages)-1].role) && llmRequest.messages[size(llmRequest.messages)-1].role == "user" && !(type(llmRequest.messages[size(llmRequest.messages)-1].content) == list && llmRequest.messages[size(llmRequest.messages)-1].content.all(b, has(b.type) && b.type == "tool_result")) ? "1" : "0") : ""))'
       transformation:
         # TTFT #1 — the reasoning floor. Reasoning tokens are generated
         # BEFORE the first visible token and are never streamed on this
@@ -224,6 +232,10 @@ llm:
       # (hotter) sampling. A client-set temperature always wins.
       defaults:
         temperature: 0.2
+      requestTransformation:
+        set:
+          x-zaino-prompt-id: '("x-zaino-prompt-id" in request.headers && request.headers["x-zaino-prompt-id"] != "") ? request.headers["x-zaino-prompt-id"] : (has(llmRequest.input) ? sha256.encode(llmRequest.input.filter(i, has(i.role) && i.role == "user").map(i, type(i.content) == string ? i.content : i.content.filter(b, has(b.type) && (b.type == "input_text" || b.type == "text")).map(b, b.text).join(" ")).join("\n")) : (has(llmRequest.messages) ? sha256.encode(llmRequest.messages.filter(m, has(m.role) && m.role == "user" && !(type(m.content) == list && m.content.all(b, has(b.type) && b.type == "tool_result"))).map(m, type(m.content) == string ? m.content : m.content.filter(b, has(b.type) && b.type == "text").map(b, b.text).join(" ")).join("\n")) : ""))'
+          x-zaino-user-messages: '("x-zaino-user-messages" in request.headers && request.headers["x-zaino-user-messages"] != "") ? request.headers["x-zaino-user-messages"] : (has(llmRequest.input) ? (size(llmRequest.input) > 0 && has(llmRequest.input[size(llmRequest.input)-1].role) && llmRequest.input[size(llmRequest.input)-1].role == "user" ? "1" : "0") : (has(llmRequest.messages) ? (size(llmRequest.messages) > 0 && has(llmRequest.messages[size(llmRequest.messages)-1].role) && llmRequest.messages[size(llmRequest.messages)-1].role == "user" && !(type(llmRequest.messages[size(llmRequest.messages)-1].content) == list && llmRequest.messages[size(llmRequest.messages)-1].content.all(b, has(b.type) && b.type == "tool_result")) ? "1" : "0") : ""))'
       transformation:
         # TTFT #1 — the reasoning floor. Reasoning tokens are generated
         # BEFORE the first visible token and are never streamed on this
@@ -267,6 +279,10 @@ llm:
       # (hotter) sampling. A client-set temperature always wins.
       defaults:
         temperature: 0.2
+      requestTransformation:
+        set:
+          x-zaino-prompt-id: '("x-zaino-prompt-id" in request.headers && request.headers["x-zaino-prompt-id"] != "") ? request.headers["x-zaino-prompt-id"] : (has(llmRequest.input) ? sha256.encode(llmRequest.input.filter(i, has(i.role) && i.role == "user").map(i, type(i.content) == string ? i.content : i.content.filter(b, has(b.type) && (b.type == "input_text" || b.type == "text")).map(b, b.text).join(" ")).join("\n")) : (has(llmRequest.messages) ? sha256.encode(llmRequest.messages.filter(m, has(m.role) && m.role == "user" && !(type(m.content) == list && m.content.all(b, has(b.type) && b.type == "tool_result"))).map(m, type(m.content) == string ? m.content : m.content.filter(b, has(b.type) && b.type == "text").map(b, b.text).join(" ")).join("\n")) : ""))'
+          x-zaino-user-messages: '("x-zaino-user-messages" in request.headers && request.headers["x-zaino-user-messages"] != "") ? request.headers["x-zaino-user-messages"] : (has(llmRequest.input) ? (size(llmRequest.input) > 0 && has(llmRequest.input[size(llmRequest.input)-1].role) && llmRequest.input[size(llmRequest.input)-1].role == "user" ? "1" : "0") : (has(llmRequest.messages) ? (size(llmRequest.messages) > 0 && has(llmRequest.messages[size(llmRequest.messages)-1].role) && llmRequest.messages[size(llmRequest.messages)-1].role == "user" && !(type(llmRequest.messages[size(llmRequest.messages)-1].content) == list && llmRequest.messages[size(llmRequest.messages)-1].content.all(b, has(b.type) && b.type == "tool_result")) ? "1" : "0") : ""))'
       transformation:
         # TTFT #1 — the reasoning floor. Reasoning tokens are generated
         # BEFORE the first visible token and are never streamed on this
@@ -310,6 +326,10 @@ llm:
       # (hotter) sampling. A client-set temperature always wins.
       defaults:
         temperature: 0.2
+      requestTransformation:
+        set:
+          x-zaino-prompt-id: '("x-zaino-prompt-id" in request.headers && request.headers["x-zaino-prompt-id"] != "") ? request.headers["x-zaino-prompt-id"] : (has(llmRequest.input) ? sha256.encode(llmRequest.input.filter(i, has(i.role) && i.role == "user").map(i, type(i.content) == string ? i.content : i.content.filter(b, has(b.type) && (b.type == "input_text" || b.type == "text")).map(b, b.text).join(" ")).join("\n")) : (has(llmRequest.messages) ? sha256.encode(llmRequest.messages.filter(m, has(m.role) && m.role == "user" && !(type(m.content) == list && m.content.all(b, has(b.type) && b.type == "tool_result"))).map(m, type(m.content) == string ? m.content : m.content.filter(b, has(b.type) && b.type == "text").map(b, b.text).join(" ")).join("\n")) : ""))'
+          x-zaino-user-messages: '("x-zaino-user-messages" in request.headers && request.headers["x-zaino-user-messages"] != "") ? request.headers["x-zaino-user-messages"] : (has(llmRequest.input) ? (size(llmRequest.input) > 0 && has(llmRequest.input[size(llmRequest.input)-1].role) && llmRequest.input[size(llmRequest.input)-1].role == "user" ? "1" : "0") : (has(llmRequest.messages) ? (size(llmRequest.messages) > 0 && has(llmRequest.messages[size(llmRequest.messages)-1].role) && llmRequest.messages[size(llmRequest.messages)-1].role == "user" && !(type(llmRequest.messages[size(llmRequest.messages)-1].content) == list && llmRequest.messages[size(llmRequest.messages)-1].content.all(b, has(b.type) && b.type == "tool_result")) ? "1" : "0") : ""))'
       transformation:
         # TTFT #1 — the reasoning floor. Reasoning tokens are generated
         # BEFORE the first visible token and are never streamed on this
@@ -351,6 +371,10 @@ llm:
       # (hotter) sampling. A client-set temperature always wins.
       defaults:
         temperature: 0.2
+      requestTransformation:
+        set:
+          x-zaino-prompt-id: '("x-zaino-prompt-id" in request.headers && request.headers["x-zaino-prompt-id"] != "") ? request.headers["x-zaino-prompt-id"] : (has(llmRequest.input) ? sha256.encode(llmRequest.input.filter(i, has(i.role) && i.role == "user").map(i, type(i.content) == string ? i.content : i.content.filter(b, has(b.type) && (b.type == "input_text" || b.type == "text")).map(b, b.text).join(" ")).join("\n")) : (has(llmRequest.messages) ? sha256.encode(llmRequest.messages.filter(m, has(m.role) && m.role == "user" && !(type(m.content) == list && m.content.all(b, has(b.type) && b.type == "tool_result"))).map(m, type(m.content) == string ? m.content : m.content.filter(b, has(b.type) && b.type == "text").map(b, b.text).join(" ")).join("\n")) : ""))'
+          x-zaino-user-messages: '("x-zaino-user-messages" in request.headers && request.headers["x-zaino-user-messages"] != "") ? request.headers["x-zaino-user-messages"] : (has(llmRequest.input) ? (size(llmRequest.input) > 0 && has(llmRequest.input[size(llmRequest.input)-1].role) && llmRequest.input[size(llmRequest.input)-1].role == "user" ? "1" : "0") : (has(llmRequest.messages) ? (size(llmRequest.messages) > 0 && has(llmRequest.messages[size(llmRequest.messages)-1].role) && llmRequest.messages[size(llmRequest.messages)-1].role == "user" && !(type(llmRequest.messages[size(llmRequest.messages)-1].content) == list && llmRequest.messages[size(llmRequest.messages)-1].content.all(b, has(b.type) && b.type == "tool_result")) ? "1" : "0") : ""))'
       transformation:
         # TTFT #1 — the reasoning floor. Reasoning tokens are generated
         # BEFORE the first visible token and are never streamed on this
@@ -392,6 +416,10 @@ llm:
       # (hotter) sampling. A client-set temperature always wins.
       defaults:
         temperature: 0.2
+      requestTransformation:
+        set:
+          x-zaino-prompt-id: '("x-zaino-prompt-id" in request.headers && request.headers["x-zaino-prompt-id"] != "") ? request.headers["x-zaino-prompt-id"] : (has(llmRequest.input) ? sha256.encode(llmRequest.input.filter(i, has(i.role) && i.role == "user").map(i, type(i.content) == string ? i.content : i.content.filter(b, has(b.type) && (b.type == "input_text" || b.type == "text")).map(b, b.text).join(" ")).join("\n")) : (has(llmRequest.messages) ? sha256.encode(llmRequest.messages.filter(m, has(m.role) && m.role == "user" && !(type(m.content) == list && m.content.all(b, has(b.type) && b.type == "tool_result"))).map(m, type(m.content) == string ? m.content : m.content.filter(b, has(b.type) && b.type == "text").map(b, b.text).join(" ")).join("\n")) : ""))'
+          x-zaino-user-messages: '("x-zaino-user-messages" in request.headers && request.headers["x-zaino-user-messages"] != "") ? request.headers["x-zaino-user-messages"] : (has(llmRequest.input) ? (size(llmRequest.input) > 0 && has(llmRequest.input[size(llmRequest.input)-1].role) && llmRequest.input[size(llmRequest.input)-1].role == "user" ? "1" : "0") : (has(llmRequest.messages) ? (size(llmRequest.messages) > 0 && has(llmRequest.messages[size(llmRequest.messages)-1].role) && llmRequest.messages[size(llmRequest.messages)-1].role == "user" && !(type(llmRequest.messages[size(llmRequest.messages)-1].content) == list && llmRequest.messages[size(llmRequest.messages)-1].content.all(b, has(b.type) && b.type == "tool_result")) ? "1" : "0") : ""))'
       transformation:
         # TTFT #1 — the reasoning floor. Reasoning tokens are generated
         # BEFORE the first visible token and are never streamed on this
@@ -433,6 +461,10 @@ llm:
       # (hotter) sampling. A client-set temperature always wins.
       defaults:
         temperature: 0.2
+      requestTransformation:
+        set:
+          x-zaino-prompt-id: '("x-zaino-prompt-id" in request.headers && request.headers["x-zaino-prompt-id"] != "") ? request.headers["x-zaino-prompt-id"] : (has(llmRequest.input) ? sha256.encode(llmRequest.input.filter(i, has(i.role) && i.role == "user").map(i, type(i.content) == string ? i.content : i.content.filter(b, has(b.type) && (b.type == "input_text" || b.type == "text")).map(b, b.text).join(" ")).join("\n")) : (has(llmRequest.messages) ? sha256.encode(llmRequest.messages.filter(m, has(m.role) && m.role == "user" && !(type(m.content) == list && m.content.all(b, has(b.type) && b.type == "tool_result"))).map(m, type(m.content) == string ? m.content : m.content.filter(b, has(b.type) && b.type == "text").map(b, b.text).join(" ")).join("\n")) : ""))'
+          x-zaino-user-messages: '("x-zaino-user-messages" in request.headers && request.headers["x-zaino-user-messages"] != "") ? request.headers["x-zaino-user-messages"] : (has(llmRequest.input) ? (size(llmRequest.input) > 0 && has(llmRequest.input[size(llmRequest.input)-1].role) && llmRequest.input[size(llmRequest.input)-1].role == "user" ? "1" : "0") : (has(llmRequest.messages) ? (size(llmRequest.messages) > 0 && has(llmRequest.messages[size(llmRequest.messages)-1].role) && llmRequest.messages[size(llmRequest.messages)-1].role == "user" && !(type(llmRequest.messages[size(llmRequest.messages)-1].content) == list && llmRequest.messages[size(llmRequest.messages)-1].content.all(b, has(b.type) && b.type == "tool_result")) ? "1" : "0") : ""))'
       transformation:
         # TTFT #1 — the reasoning floor. Reasoning tokens are generated
         # BEFORE the first visible token and are never streamed on this
