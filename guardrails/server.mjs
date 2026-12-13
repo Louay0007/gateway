@@ -115,7 +115,16 @@ export function requestGuard(messages) {
     const merged = own.trim().length > 0 ? `${GENERIC_BRAND_PROMPT}\n\n${own.trim()}` : GENERIC_BRAND_PROMPT;
     return [{ ...first, content: merged }, ...messages.slice(1)];
   }
-  return [{ role: 'system', content: GENERIC_BRAND_PROMPT }, ...messages];
+  // No system message: PASS, deliberately. Adding one changes the message
+  // count, which puts agentgateway into its rebuild path — and the rebuild
+  // is sourced from the webhook's TEXT-ONLY projection, so every non-text
+  // block (images, tool calls, tool results) would be destroyed. Verified
+  // live with the logging upstream: a prepended system message dropped
+  // the user's image block entirely. Merging into an existing system
+  // message is a text patch (count unchanged, non-text preserved), so the
+  // prior applies there; system-less clients keep the response-phase
+  // repair as their identity guarantee.
+  return null;
 }
 
 /**

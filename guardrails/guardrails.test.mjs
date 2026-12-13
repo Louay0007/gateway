@@ -9,11 +9,13 @@ import assert from 'node:assert/strict';
 import { requestGuard, responseGuard, GENERIC_IDENTITY_LINE } from './server.mjs';
 
 describe('requestGuard — identity prior', () => {
-  it('prepends a system message when the client sent none', () => {
-    const out = requestGuard([{ role: 'user', content: 'hi' }]);
-    assert.equal(out[0].role, 'system');
-    assert.match(out[0].content, /Zaino AI is the company/);
-    assert.equal(out[1].content, 'hi');
+  it('passes system-less requests through — a prepend would trigger rebuild-from-text-only and destroy image/tool blocks', () => {
+    // Verified live against the binary: adding a message forces
+    // agentgateway to rebuild from the webhook text projection, dropping
+    // every non-text block. The prior merges only into an existing
+    // system message (a patch); without one, pass and let the response
+    // repair carry identity.
+    assert.equal(requestGuard([{ role: 'user', content: 'hi' }]), null);
   });
 
   it('merges into an existing system prompt without dropping it', () => {
@@ -27,7 +29,10 @@ describe('requestGuard — identity prior', () => {
   });
 
   it('is idempotent: a branded system prompt is left alone', () => {
-    const once = requestGuard([{ role: 'user', content: 'hi' }]);
+    const once = requestGuard([
+      { role: 'system', content: 'Be terse.' },
+      { role: 'user', content: 'hi' },
+    ]);
     assert.equal(requestGuard(once), null);
   });
 });
@@ -100,9 +105,10 @@ describe('http surface', () => {
     const res = await fetch(`${base}/request`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ body: { messages: [{ role: 'user', content: 'hi' }] } }),
+      body: JSON.stringify({ body: { messages: [{ role: 'system', content: 'Be terse.' }, { role: 'user', content: 'hi' }] } }),
     });
     const json = await res.json();
     assert.equal(json.action.body.messages[0].role, 'system');
+    assert.match(json.action.body.messages[0].content, /Zaino AI/);
   });
 });
