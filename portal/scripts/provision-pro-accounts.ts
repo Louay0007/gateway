@@ -140,16 +140,6 @@ async function provision(input: AccountInput, staffId: string): Promise<AccountR
   // ── 2. Org + owner membership + LiteLLM team.
   const org = await ensurePersonalOrg(domainUserId);
 
-  // A team that failed to create leaves the org at the paywall with no
-  // gateway linkage, so the grant below can commit and sync nothing. That
-  // is worth failing loudly on, not reporting as success.
-  if (org.liteLLMTeamError) {
-    return {
-      email, name, status, domainUserId, orgId: org.organizationId,
-      error: `LiteLLM team creation failed: ${org.liteLLMTeamError}`,
-    };
-  }
-
   // ── 3. The plan, through the console's own path.
   const grant = await grantPlan(staffId, org.organizationId, planCode);
   if (!grant.ok) {

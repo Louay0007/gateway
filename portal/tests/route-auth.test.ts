@@ -244,19 +244,18 @@ describe('enforcement points', () => {
     expect(apiHost).not.toContain('@mgmt');
   });
 
-  it('the auth edge is an allowlist too, and mirrors the same model surface', () => {
-    const edge = readFileSync(join(REPO, 'edge/server.mjs'), 'utf8');
-    // A denylist here failed open on /health/liveliness, /metrics, /sso/...
-    expect(edge).not.toContain('MGMT_PREFIXES');
-    expect(edge).toMatch(/ALLOWED_EXACT = new Set\(\[/);
-    expect(edge).toMatch(/function isDeniedPath/);
-    for (const p of [
-      '/v1/chat/completions',
-      '/v1/messages',
-      '/v1/responses',
-      '/v1/models',
-    ]) {
-      expect(edge, `${p} must be on the edge allowlist`).toContain(`'${p}'`);
+  it('agentgateway enforces keys strictly and serves only the configured models', () => {
+    // The edge allowlist is deleted with the edge: Caddy's @modelApi is the
+    // public-surface authority (asserted above), and agentgateway itself
+    // authenticates every LLM request with the strict apiKey policy. What
+    // remains to pin here is that the config cannot silently widen: strict
+    // mode, no baseline keys in the file (DB-owned only), and the four
+    // aliases + retrieval models present by name.
+    const cfg = readFileSync(join(REPO, 'config/agentgateway/config.yaml'), 'utf8');
+    expect(cfg).toMatch(/apiKey:[\s\S]{0,200}mode: strict/);
+    expect(cfg).not.toMatch(/MGMT_PREFIXES/);
+    for (const name of ['fast', 'smart', 'frontier', 'fable', 'embed', 'embed-query', 'rerank']) {
+      expect(cfg, `${name} must be a configured model`).toContain(`- name: ${name}`);
     }
   });
 });

@@ -30,7 +30,7 @@ import './env.mjs'; // MUST be first — see scripts/env.mjs.
 
 import { sql } from 'drizzle-orm';
 import { db, sql as pool } from '@/db';
-import { getSpendLogs, type SpendLogRow } from '@/lib/litellm/client';
+import { getSpendLogs, type SpendLogRow } from '@/lib/agentgateway/client';
 import { log } from '@/lib/log';
 
 const APPLY = process.argv.includes('--apply');
@@ -106,7 +106,7 @@ async function main(): Promise<void> {
   const end = new Date(Math.max(...dates.map((d) => d.getTime())));
   const iso = (d: Date) => d.toISOString().slice(0, 10);
 
-  const spend = await getSpendLogs({ startDate: iso(start), endDate: iso(end) });
+  const spend = (await getSpendLogs({ startDate: iso(start), endDate: iso(end) })) as unknown as SpendLogRow[];
   const byCallId = new Map<string, SpendLogRow>();
   for (const s of spend) {
     if (s.litellm_call_id) byCallId.set(s.litellm_call_id, s);

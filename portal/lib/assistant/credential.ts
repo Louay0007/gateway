@@ -25,21 +25,21 @@
 import { sql } from 'drizzle-orm';
 
 import { db } from '@/db';
-import { createTeam, generateKey } from '@/lib/litellm/client';
+import { generateKey } from '@/lib/agentgateway/client';
 import { log } from '@/lib/log';
 
 /** The only model tier the assistant may use: cheap, fast, good enough to explain a plan. */
 const ASSISTANT_MODELS = ['fast'];
 
 /**
- * Monthly budget for the assistant team, in USD. A catastrophe stop, not a
- * forecast: the daily guard should always fire first. Must never be 0 —
- * LiteLLM reads a zero budget as UNLIMITED.
+ * The assistant's pinned metadata identity. There is no org behind this
+ * key; collector attribution resolves it to no org (unmapped, exactly as
+ * the old assistant-team spend was), and the daily guard in
+ * lib/assistant/limit.ts is the spend bound — the gateway-side monthly
+ * USD budget died with the team concept (a catalog miss would have made
+ * it silently unlimited anyway).
  */
-const ASSISTANT_MONTH_BUDGET_USD = Number(process.env.ASSISTANT_MONTH_BUDGET_USD ?? 5);
-
-/** Reserved team alias, so it can never collide with an organization slug lookup. */
-const TEAM_ALIAS = 'zaino-assistant';
+const ASSISTANT_IDENTITY = 'assistant';
 
 export interface AssistantCredential {
   /** `sk-` plaintext. Never logged, never returned to a client. */
@@ -48,35 +48,7 @@ export interface AssistantCredential {
   keyToken: string;
 }
 
-/**
- * A stable, non-secret id for the whole assistant: enough to uniqely address
- * its team row without inventing a second lookup table.
- */
-async function ensureTeamId(): Promise<string> {
-  const rows = (await db.execute(sql`
-    SELECT litellm_team_id FROM assistant_state WHERE id = 1
-  `)) as unknown as { litellm_team_id: string | null }[];
 
-  const existing = rows[0]?.litellm_team_id;
-  if (existing) return existing;
-
-  const team = await createTeam({
-    teamAlias: TEAM_ALIAS,
-    // A monthly cap the route cannot raise: the wall is here, not in code.
-    maxBudgetUsd: ASSISTANT_MONTH_BUDGET_USD,
-    budgetDuration: '30d',
-    models: ASSISTANT_MODELS,
-  });
-
-  await db.execute(sql`
-    INSERT INTO assistant_state (id, litellm_team_id, updated_at)
-    VALUES (1, ${team.team_id}, now())
-    ON CONFLICT (id) DO UPDATE
-       SET litellm_team_id = EXCLUDED.litellm_team_id, updated_at = now()
-  `);
-
-  return team.team_id;
-}
 
 /**
  * The cached key, or a fresh one.
@@ -114,8 +86,6 @@ export async function getAssistantCredential(opts: { force?: boolean } = {}): Pr
 }
 
 async function mint(): Promise<AssistantCredential> {
-  const teamId = await ensureTeamId();
-
   // Any key we are replacing may still be live at the gateway. Revoke it AFTER
   // the new one is stored, so a failure here never leaves the assistant with no
   // credential at all (same ordering as lib/chat/key.ts).
@@ -123,24 +93,19 @@ async function mint(): Promise<AssistantCredential> {
     SELECT key_token FROM assistant_state WHERE id = 1 AND key_token IS NOT NULL LIMIT 1
   `)) as unknown as { key_token: string }[];
 
-  // A memorable-but-unique plaintext: LiteLLM wants `sk-[A-Za-z0-9_-]{16,100}`.
   const random = crypto.randomUUID().replace(/-/g, '');
   const gatewayKey = `sk-zaino-assistant-${random}`;
 
   const issued = await generateKey({
     key: gatewayKey,
     keyAlias: 'zaino-assistant',
-    teamId,
-    // No org and no user behind this key. The id is the team, which is what the
-    // spend ledger will show, and it is stable across rotations.
-    userId: teamId,
+    // No org and no user behind this key; the pinned identity above is what
+    // the ledger attribution sees, stable across rotations.
+    organizationId: ASSISTANT_IDENTITY,
+    userId: ASSISTANT_IDENTITY,
     models: ASSISTANT_MODELS,
-    maxBudgetUsd: ASSISTANT_MONTH_BUDGET_USD,
-    budgetDuration: '30d',
-    // A second brake at the gateway itself: no single visitor can open dozens
-    // of parallel streams, even if the route's own throttle were bypassed.
-    rpmLimit: 60,
-    maxParallelRequests: 4,
+    // The old gateway-side rpm/parallel brakes are gone with the team
+    // budget; the route throttle + daily guard bound this key instead.
   });
 
   const { seal } = await import('@/lib/crypto/sealed');
@@ -157,7 +122,7 @@ async function mint(): Promise<AssistantCredential> {
 
   const stale = previous[0]?.key_token;
   if (stale && stale !== issued.token) {
-    const { deleteKey } = await import('@/lib/litellm/client');
+    const { deleteKey } = await import('@/lib/agentgateway/client');
     void deleteKey(stale).catch(() => {
       // Best-effort: a stale key that outlives its row is a small leak, not a
       // break. It cannot spend past its own budget.

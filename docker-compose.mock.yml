@@ -6,7 +6,7 @@
 # --exclude for it, so it cannot reach the VPS. It exists only so the
 # smoke suite can prove the gateway's data path locally with zero spend.
 services:
-  litellm:
+  agentgateway:
     environment:
       # host.docker.internal is how a container reaches the host on Docker
       # Desktop (macOS/Windows). extra_hosts below makes the name resolve.

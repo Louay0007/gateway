@@ -38,7 +38,6 @@ import {
   keyPrefixFor,
   mintKey,
 } from '@/lib/keys/policy';
-import { CUT_BUDGET } from '@/lib/entitlements/policy';
 import { getAllowedModels } from '@/lib/entitlements/allowed-models';
 import { KeyServiceError, type CreateKeyInput, type CreateKeyResult, type KeyDeps, type KeyView, type ListKeysInput, type RevokeKeyInput, type RevokeKeyResult } from '@/lib/keys/types';
 import { log } from '@/lib/log';
@@ -52,12 +51,6 @@ function toIso(d: Date | null | undefined): string | null {
 }
 
 /** LiteLLM returns an ISO string or null depending on the key's duration. */
-function parseExpires(value: string | null): Date | null {
-  if (!value) return null;
-  const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? null : d;
-}
-
 /**
  * Mint a key.
  *
@@ -85,15 +78,10 @@ export async function createApiKey(
   if (!org) {
     throw new KeyServiceError('Organization not found.', 'not_found', 404);
   }
-  if (!org.litellmTeamId) {
-    // Provisioning created the org but the gateway team never attached.
-    // Creating a key here would mint one outside every limit we enforce.
-    throw new KeyServiceError(
-      'This organization is not connected to the gateway yet.',
-      'upstream',
-      502,
-    );
-  }
+  // No gateway-side tenant object to attach any more: agentgateway keys
+  // are flat resources whose metadata carries the org id, and the
+  // allowlist pushed below IS the enforcement (the old team gate is gone
+  // with the team concept itself).
 
   const plan = await store.planForOrg(input.organizationId);
   if (!plan) {
@@ -118,8 +106,8 @@ export async function createApiKey(
   // be born open and could spend for up to a collection cycle before the
   // enforce job narrowed it. Intersect the requested list with the API wall
   // at mint time: a key created after the prompts ran out starts denied.
-  // An empty intersection becomes the deny-all sentinel downstream, which
-  // is the only value LiteLLM actually blocks on.
+  // An empty intersection is deny-all downstream: agentgateway treats
+  // `allowedModels: []` as deny-everything, natively.
   let mintModels = models.models;
   try {
     const wall = await getAllowedModels(input.organizationId, input.userId);
@@ -142,12 +130,11 @@ export async function createApiKey(
     throw new KeyServiceError(limit.error ?? 'Key limit reached.', 'conflict', 409);
   }
 
-  // Re-assert the "0 means unlimited" rule at the last possible moment.
-  // planForOrg() resolves it once; this guards the value that actually
-  // crosses the wire to LiteLLM.
-  const maxBudgetUsd = plan.maxBudgetUsd > 0 ? plan.maxBudgetUsd : CUT_BUDGET;
+  // No USD budget is pushed: agentgateway budgets that silently price
+  // nothing (catalog miss) would be an unmetered hole, and the prompt/
+  // token wall — pushed as `allowedModels` — is the only enforcement.
 
-  // Pin the LiteLLM user_id at creation. Without it, a client can move its
+  // Pin the user identity at creation. Without it, a client can move its
   // spend to an arbitrary end_user_id in the request body and our
   // per-member attribution disappears. Prefer the member's provisioned id;
   // otherwise pin to the org so every key in an org shares one identity.
@@ -157,28 +144,19 @@ export async function createApiKey(
 
   const keyAlias = buildKeyAlias({ orgSlug: org.slug, name: input.name });
 
-  // ONE random body, two prefixes. `customerKey` is what the person pastes
-  // into their app; `gatewayKey` is what LiteLLM stores. The auth edge turns
-  // the leading `zn-` back into `sk-` on the way in, so the secret half is
-  // identical in both and no second credential exists.
-  const { customerKey, gatewayKey } = mintKey();
+  // ONE random body. `customerKey` (`zn-…`) is what the person pastes
+  // into their app AND what the gateway stores (hashed): agentgateway
+  // accepts any key string, so the old two-prefix dance is gone.
+  const { customerKey } = mintKey();
 
   let issued;
   try {
     issued = await gateway.generate({
-      key: gatewayKey,
+      key: customerKey,
       keyAlias,
-      teamId: org.litellmTeamId,
+      organizationId: input.organizationId,
       userId: pinnedUserId,
       models: mintModels,
-      maxBudgetUsd,
-      budgetDuration: plan.budgetDuration,
-      // 0025: tokens (the model allowlist) are the ONLY request-blocking
-      // control. rpm/tpm/concurrency are never pushed on keys so nothing
-      // but token exhaustion can block a request.
-      rpmLimit: null,
-      tpmLimit: null,
-      maxParallelRequests: null,
     });
   } catch (e) {
     log.error('key create: gateway refused', {
@@ -196,13 +174,12 @@ export async function createApiKey(
 
   // REFUSE unless the gateway stored exactly the body we chose.
   //
-  // `customerKey` is only usable because it differs from the stored
-  // credential by its prefix. If LiteLLM ever ignored our `key` and
-  // auto-generated one, the `zn-` key we are about to display would not
-  // match the stored credential and would fail on the customer's first
-  // request — a dead key that looks perfect on screen. Failing here, loudly,
-  // is the only safe outcome. Revoke first so nothing is orphaned.
-  if (issued.key !== gatewayKey) {
+  // If the gateway ever ignored our `key` and auto-generated one, the `zn-`
+  // key we are about to display would not match the stored credential and
+  // would fail on the customer's first request — a dead key that looks
+  // perfect on screen. Failing here, loudly, is the only safe outcome.
+  // Revoke first so nothing is orphaned.
+  if (issued.key !== customerKey) {
     try {
       await gateway.revoke(issued.token);
     } catch (cleanup) {
@@ -233,7 +210,9 @@ export async function createApiKey(
       keyHash: keyHashFor(customerKey),
       litellmKeyName: issued.keyName,
       litellmKeyHash: issued.token,
-      expiresAt: parseExpires(issued.expires),
+      // agentgateway keys carry no expiry in this deployment; revocation
+      // is the lifetime mechanism.
+      expiresAt: null,
       createdAt: new Date(),
       kind: 'personal',
     });

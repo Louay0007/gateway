@@ -212,8 +212,8 @@ jobs:
       # reported it on 2026-11-28. The portal's own test passed the whole time:
       # it asserted on the file the fix lived in, not on the process customers
       # call.
-      - name: Test the edge
-        run: make verify-edge
+      - name: Test the guardrails webhook
+        run: make verify-guardrails
 
       # The engine links `ort`'s prebuilt C++ onnxruntime. Two failures live
       # ONLY in the Linux image and pass on a developer's macOS build: a
@@ -271,37 +271,29 @@ jobs:
       # A restart is seconds, and the alternative is a gateway whose config
       # silently disagrees with the repo.
       - name: Reload the gateway config
-        run: docker compose restart litellm
+        run: docker compose restart agentgateway
 
       - name: Assert the gateway loaded its models
         run: |
-          # The restart is only useful if the config actually parsed. An empty
-          # model_list is the failure mode -- on 2026-11-16 production spent
-          # an hour answering 400 "Invalid model name" while the YAML listed
-          # eight aliases -- so fail the deploy here instead.
+          # The restart is only useful if the config actually parsed. An
+          # empty model list is the failure mode (2026-11-16: an hour of
+          # "Invalid model name" while the YAML listed eight aliases).
           #
-          # Auth comes from .env on the host, the same source every script in
-          # this repo reads. The litellm image has neither curl nor wget, so
-          # the probe runs from the host against the published port.
-          set -a; . ./.env; set +a
+          # agentgateway's admin API is container-network-only, so the
+          # count runs from the portal container (busybox wget) against
+          # the llm.model resources merged from file + database.
           for i in $(seq 1 12); do
-            count=$(curl -s -m 10 \
-              -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
-              http://127.0.0.1:4000/model/info 2>/dev/null \
-              | grep -o '"model_name"' | wc -l || true)
+            count=$(docker compose exec -T portal wget -qO- http://agentgateway:15000/api/config/resources/llm.model 2>/dev/null | grep -o '"name"' | wc -l || true)
             # 11 = four chat tiers + four claude-* picker names + the three
-            # inference aliases (embed, embed-query, rerank). Counting 8 would
-            # pass a build where the inference block silently failed to
-            # parse, and every /v1/embeddings call would then 404 at the
-            # gateway instead of naming the problem.
+            # inference aliases (embed, embed-query, rerank).
             if [ "${count:-0}" -ge 11 ]; then
               echo "gateway loaded $count model groups"
               exit 0
             fi
             sleep 5
           done
-          echo "gateway has fewer than 11 model groups -- config/litellm.yaml did not load"
-          docker compose logs --tail=40 litellm
+          echo "gateway has fewer than 11 model groups -- config/agentgateway/config.yaml did not load"
+          docker compose logs --tail=40 agentgateway
           exit 1
 
       - name: Wait for health
@@ -325,14 +317,14 @@ jobs:
           code=000
           for i in $(seq 1 45); do
             code=$(curl -sS -m 5 -o /dev/null -w '%{http_code}' \
-              http://127.0.0.1:4000/health/readiness 2>/dev/null || echo 000)
-            [ "$code" = "200" ] && break
+              http://127.0.0.1:4000/v1/models 2>/dev/null || echo 000)
+            { [ "$code" = "401" ] || [ "$code" = "200" ]; } && break
             echo "  gateway not ready (HTTP $code), attempt $i/45"
             sleep 4
           done
-          [ "$code" = "200" ] \
+          { [ "$code" = "401" ] || [ "$code" = "200" ]; } \
             || { echo "::error::gateway readiness returned $code after 45 attempts"; exit 1; }
-          echo "gateway readiness : 200"
+          echo "gateway readiness : $code (401 = serving, auth required)"
 
           health=""
           for i in $(seq 1 45); do

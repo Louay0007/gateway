@@ -1,24 +1,14 @@
 /**
- * The portal's prompt identity must match the edge's.
+ * The portal's prompt identity.
  *
- * Two request paths reach the same ledger: the edge (every customer key) and
- * the portal's own chat, which posts straight to LiteLLM. Both set
- * `x-litellm-spend-logs-metadata`, and the ledger counts DISTINCT ids — so if
- * the two disagreed on the same body, one message sent through the portal and
- * once through the API would look like two prompts.
- *
- * `edge/user-messages.mjs` is plain ESM outside the portal root, so it is read
- * as source here rather than imported. That keeps the assertion honest without
- * making the portal's typecheck the edge's problem — the same trade the
- * identity layer makes.
+ * Portal chat posts straight to agentgateway (lib/chat/gateway.ts) and
+ * stamps x-zaino-prompt-id with the turn's row id; the access-log CEL
+ * copies it into request_logs.attributes_json and the ledger counts
+ * DISTINCT ids. A retry must therefore keep the same id (turn key), and
+ * a body fingerprint is the fallback for callers without a row.
  */
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-
 import { promptId, userMessagesHeader, USER_MESSAGES_HEADER } from '@/lib/chat/prompt-id';
-
-const EDGE_MODULE = join(process.cwd(), '..', 'edge', 'user-messages.mjs');
 
 describe('promptId', () => {
   it('is stable for the same body — a retry is one prompt', () => {
@@ -76,22 +66,7 @@ describe('userMessagesHeader', () => {
     expect(parsed.zaino_prompt_id).toBe(promptId(body));
   });
 
-  it('uses the header name the edge uses', () => {
+  it('uses the legacy metadata header name', () => {
     expect(USER_MESSAGES_HEADER).toBe('x-litellm-spend-logs-metadata');
-  });
-});
-
-describe('the portal and the edge agree', () => {
-  it('names the same header', () => {
-    const edge = readFileSync(EDGE_MODULE, 'utf8');
-    expect(edge).toContain(`'${USER_MESSAGES_HEADER}'`);
-  });
-
-  it('hashes the same shape (model + messages, sha256, 32 chars)', () => {
-    const edge = readFileSync(EDGE_MODULE, 'utf8');
-    // The two properties that make the ids comparable.
-    expect(edge).toContain('createHash');
-    expect(edge).toContain("digest('hex').slice(0, 32)");
-    expect(edge).toContain('model: (body && typeof body === \'object\' && body.model) || null');
   });
 });

@@ -18,7 +18,7 @@
 
 import { sql } from 'drizzle-orm';
 import { db } from '@/db';
-import { LITELLM_BASE } from '@/lib/litellm/endpoint';
+import { AGW_ADMIN_BASE } from '@/lib/agentgateway/endpoint';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -40,16 +40,13 @@ export async function GET(): Promise<Response> {
   const [database, gateway] = await Promise.all([
     probe('database', () => db.execute(sql`SELECT 1`)),
     probe('gateway', () =>
-      // /health/readiness, NOT /health. In current LiteLLM, the plain
-      // /health route is authenticated and its post-auth check stalls
-      // against a slow/flaky upstream (it timed out under load here),
-      // which would couple portal liveness to upstream health and report
-      // a healthy gateway as down. /health/readiness is the cheap,
-      // unauthenticated "proxy is initialised and can serve" signal —
-      // exactly what a healthcheck needs. Upstream reachability is the
-      // gateway's own concern, surfaced on the admin host, not the
-      // portal's liveness.
-      fetch(`${LITELLM_BASE}/health/readiness`, {
+      // Config-resource list on the admin port: unauthenticated on the
+      // container network, and it proves the gateway process is serving
+      // its control plane (which needs Postgres for hybrid storage) —
+      // the same readiness shape the old /health/readiness probe had.
+      // agentgateway has no /ready route on either port (verified live);
+      // upstream reachability stays the gateway's own concern.
+      fetch(`${AGW_ADMIN_BASE}/api/config/resources/llm.apiKey`, {
         cache: 'no-store',
         signal: AbortSignal.timeout(5_000),
       }).then((r) => {

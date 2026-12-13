@@ -29,8 +29,7 @@ import { appendAudit } from '@/lib/audit';
 import { hashPassword, validatePassword, verifyPassword } from '@/lib/auth/password';
 import { validateAvatarDataUrl } from '@/lib/account/avatar';
 import { AccountError } from '@/lib/account/errors';
-import { CUT_BUDGET } from '@/lib/entitlements/policy';
-import { deleteKey, listTeamKeys, updateKeyLimits, updateTeamBudget } from '@/lib/litellm/client';
+import { deleteKey, listKeys, updateKeyLimits } from '@/lib/agentgateway/client';
 import { log } from '@/lib/log';
 
 /**
@@ -384,34 +383,25 @@ export async function deleteAccount(input: {
     revokedKeys++;
   }
 
-  // 3. Starve the team AND its keys, so nothing survives even if a delete
-  //    above failed. CUT_BUDGET rather than 0 — 0 reads as UNLIMITED in
-  //    LiteLLM's limiter (BLUEPRINT §9.4), which is the exact opposite of
-  //    what this function is for.
-  if (org.litellmTeamId) {
-    try {
-      await updateTeamBudget(org.litellmTeamId, {
-        maxBudgetUsd: CUT_BUDGET,
-        budgetDuration: '30d',
-      });
-      for (const k of await listTeamKeys(org.litellmTeamId)) {
-        await updateKeyLimits(k.token, {
-          models: [],
-          maxBudget: CUT_BUDGET,
-          budgetDuration: '30d',
-          rpmLimit: null,
-          tpmLimit: null,
-          maxParallelRequests: null,
-        });
-      }
-    } catch (e) {
-      gatewayFailures++;
-      log.error('account delete: team cut failed', {
-        organizationId: org.id,
-        teamId: org.litellmTeamId,
-        error: e instanceof Error ? e.message : String(e),
-      });
+  // 3. Deny every remaining gateway key for this org, so nothing survives
+  //    even if a delete above failed. `allowedModels: []` is deny-all
+  //    natively in agentgateway. Keys are matched by the resource ids our
+  //    rows carry (`litellm_key_hash`), with mint-time org metadata as
+  //    backstop — there is no team to starve any more.
+  try {
+    const orgTokens = new Set(keys.map((k) => k.hash).filter((h): h is string => !!h));
+    const remaining = (await listKeys()).filter(
+      (k) => orgTokens.has(k.id) || k.value.metadata?.zaino_org_id === org.id,
+    );
+    for (const k of remaining) {
+      await updateKeyLimits(k.id, { models: [] });
     }
+  } catch (e) {
+    gatewayFailures++;
+    log.error('account delete: org key deny-all failed', {
+      organizationId: org.id,
+      error: e instanceof Error ? e.message : String(e),
+    });
   }
 
   // 4. Mark the org deleted. From here `requireOrgMembership` answers

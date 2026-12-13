@@ -14,7 +14,7 @@
 	# — see UPSTREAMS below. Three values change locally, and only those.
 	#
 	# UPSTREAMS, and why each has a default rather than a required value:
-	#   {$AUTH_EDGE_UPSTREAM:127.0.0.1:4001}  prod = host loopback
+	#   {$AGW_UPSTREAM:127.0.0.1:4000}  prod = host loopback
 	#   {$PORTAL_UPSTREAM:127.0.0.1:3000}     prod = host loopback
 	#   {$CODE_UPSTREAM:127.0.0.1:4096}       prod = host systemd unit
 	# A missing variable would expand to an empty string and produce a
@@ -85,20 +85,11 @@
 		-Upstream-Url
 	}
 
-	# → auth-edge (127.0.0.1:4001), NOT litellm directly.
-	#
-	# Customers hold `zn-<body>`. LiteLLM only hashes credentials that start
-	# with `sk-`, so the prefix is structural there, not cosmetic. The edge
-	# restores it on this one path and forwards everything else untouched.
-	# The ADMIN vhost below still goes straight to 4000: it speaks the master
-	# key, not a customer key, and keeping it off the edge means the ops
-	# console has one less hop to reason about.
-	# Only @modelApi reaches the edge. `handle` is mutually exclusive and
-	# first-match-wins, so the bare `handle` at the end of the vhost is a
-	# real catch-all — a management path is answered 404 HERE and never
-	# reaches a reverse_proxy.
+	# → agentgateway directly. Customers hold `zn-<body>` keys and
+	# agentgateway authenticates any key string natively, so the old
+	# auth-edge prefix rewrite is gone.
 	handle @modelApi {
-		reverse_proxy {$AUTH_EDGE_UPSTREAM:127.0.0.1:4001} {
+		reverse_proxy {$AGW_UPSTREAM:127.0.0.1:4000} {
 			# SSE. Low-latency mode: flush after every write.
 			# Caddy also auto-detects text/event-stream and unknown
 			# Content-Length, but this is set explicitly rather than

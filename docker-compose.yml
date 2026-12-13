@@ -33,103 +33,51 @@ services:
     ports:
       - "127.0.0.1:5432:5432"
 
-  redis:
-    image: redis:7-alpine
+  # ── agentgateway: the LLM data plane (replaces LiteLLM + auth-edge +
+  #    redis). Keys live in Postgres (hybrid storage); the config file at
+  #    ./config/agentgateway is the read-only baseline (models, catalog,
+  #    policies). Published on loopback only — Caddy is the front door.
+  #    The admin port (15000) is deliberately NOT published: it has no
+  #    authentication, so it is reachable only from the compose network
+  #    (portal/jobs), bound to the container interface via AGW_ADMIN_ADDR.
+  agentgateway:
+    image: cr.agentgateway.dev/agentgateway:${AGENTGATEWAY_VERSION:-v1.8.1}
     restart: unless-stopped
-    command: >
-      redis-server
-      --requirepass ${REDIS_PASSWORD:?set in .env}
-      --appendonly yes
-      --maxmemory 512mb
-      --maxmemory-policy allkeys-lru
-    volumes:
-      - redisdata:/data
-    healthcheck:
-      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
-  litellm:
-    # Pinned exact tag. Never :latest — it makes rollbacks
-    # non-deterministic. Verify the current stable before changing.
-    #   ghcr.io/berriai/litellm/tags
-    # Tag and v-prefixed tag resolve to the same image since v1.84.0.
-    image: ghcr.io/berriai/litellm:${LITELLM_VERSION:-v1.103.1}
-    restart: unless-stopped
-    command:
-      - "--config=/app/config/litellm.yaml"
-      - "--num_workers=${NUM_WORKERS:-2}"
-      - "--port=4000"
+    working_dir: /etc/agentgateway
+    command: ["-f", "/etc/agentgateway/config.yaml"]
     environment:
-      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?set in .env}
-      LITELLM_SALT_KEY: ${LITELLM_SALT_KEY:?set in .env}
-      LITELLM_MODE: PRODUCTION
-
-      # ERROR, not DEBUG. The default is DEBUG, and DEBUG logging is
-      # LiteLLM's documented #1 latency cause on large payloads.
-      # Raise to INFO only while debugging a live incident, then put back.
-      LITELLM_LOG: ERROR
-
-      DATABASE_URL: postgresql://litellm:${POSTGRES_PASSWORD}@postgres:5432/litellm
-
-      REDIS_HOST: redis
-      REDIS_PORT: "6379"
-      REDIS_PASSWORD: ${REDIS_PASSWORD:?set in .env}
-
-      # Upstream. Never read from a request field.
+      AGENTGATEWAY_DATABASE_URL: postgresql://litellm:${POSTGRES_PASSWORD}@postgres:5432/agentgateway
+      AGENTGATEWAY_LOG_DATABASE_URL: postgresql://litellm:${POSTGRES_PASSWORD}@postgres:5432/agentgateway_logs
+      # Container-network only. Never add a ports: entry for 15000.
+      AGW_ADMIN_ADDR: "0.0.0.0:15000"
+      GUARDRAILS_URL: http://guardrails:8090
       UPSTREAM_BASE_URL: ${UPSTREAM_BASE_URL:?set in .env}
       UPSTREAM_API_KEY: ${UPSTREAM_API_KEY:?set in .env}
-
-      # Local inference (config/litellm.yaml `embed` / `rerank`). The engine is
-      # the only process that runs an ONNX model; LiteLLM's `infinity` adapter
-      # POSTs {api_base}/embeddings and {api_base}/rerank to it. Both values
-      # are required by os.environ/ references in the config, so they must be
-      # present or LiteLLM boots with two broken deployments.
-      #
-      # ENGINE_TOKEN is the SAME secret the portal uses to reach /extract —
-      # one trusted caller, one token, and it never leaves the compose network.
-      ENGINE_TOKEN: ${ENGINE_TOKEN:?set in .env}
       ENGINE_INFERENCE_URL: http://engine:8099/v1
-      # GHOSTCLI_API_KEY is deliberately NOT passed here.
-      #
-      # `fast` and `smart` both authenticate with UPSTREAM_API_KEY now (see
-      # config/litellm.yaml), and nothing in litellm.yaml references
-      # os.environ/GHOSTCLI_API_KEY any more. This line used to be
-      # `${GHOSTCLI_API_KEY:?set in .env}`, which made a key that NO model
-      # reads a hard boot requirement: deleting the dead secret from .env
-      # would have taken the whole gateway down at `up`.
-      #
-      # The pairing rule still holds for live secrets: any os.environ/ or
-      # process.env reference needs a matching line in this file. Verify with
-      #   docker exec gateway-litellm-1 sh -lc 'printenv UPSTREAM_API_KEY | wc -c'
-      LITELLM_ANTHROPIC_DISABLE_URL_SUFFIX: ${LITELLM_ANTHROPIC_DISABLE_URL_SUFFIX:-false}
-
-      STORE_MODEL_IN_DB: "True"
-      # FALSE, matching general_settings.store_prompts_in_spend_logs in
-      # config/litellm.yaml. This line used to say "True" and silently won
-      # over the config: every request's full prompt and full response was
-      # persisted in LiteLLM_SpendLogs, which grew to 773 MB for 5,315 rows
-      # (~145 KB each) and put customer conversation content at rest on the
-      # box. Metering never reads it — collect_usage derives everything
-      # from token counts (see lib/jobs/collect-usage.ts), so this costs
-      # the business nothing and stops the leak.
-      STORE_PROMPTS_IN_SPEND_LOGS: "False"
+      ENGINE_TOKEN: ${ENGINE_TOKEN:?set in .env}
     volumes:
-      - ./config:/app/config:ro
+      - ./config/agentgateway:/etc/agentgateway:ro
     ports:
-      # LOOPBACK ONLY. Single most important line in this file.
       - "127.0.0.1:4000:4000"
     depends_on:
       postgres:
         condition: service_healthy
-      redis:
-        condition: service_healthy
-      # The `embed` and `rerank` deployments point at the engine. Starting
-      # first would leave them briefly unresolvable; LiteLLM caches the
-      # failure as "no deployment available" rather than retrying the DNS.
       engine:
         condition: service_started
+      guardrails:
+        condition: service_started
+
+  # ── guardrails: identity prior/repair + empty-answer webhook. No
+  #    published port: only agentgateway (compose network) calls it.
+  #    The PDF/image block guard lives in agentgateway CEL transforms
+  #    (config/agentgateway/config.yaml), not here — the webhook payload
+  #    is text-only and cannot see document blocks.
+  guardrails:
+    build:
+      context: ./guardrails
+    restart: unless-stopped
+    environment:
+      PORT: "8090"
 
   portal:
     build:
@@ -147,9 +95,11 @@ services:
       # instead of silently writing into LiteLLM's schema.
       DATABASE_URL: postgresql://litellm:${POSTGRES_PASSWORD}@postgres:5432/portal
 
-      # Gateway over the compose network. REST ONLY.
-      LITELLM_INTERNAL_URL: http://litellm:4000
-      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?set in .env}
+      # Gateway over the compose network: inference port for model calls,
+      # admin port for the config-resource API (key minting/sync). The
+      # admin port is unauthenticated and container-network-only.
+      AGENTGATEWAY_INTERNAL_URL: http://agentgateway:4000
+      AGENTGATEWAY_ADMIN_BASE: http://agentgateway:15000
 
       # Auth.js self-hosted. AUTH_TRUST_HOST is safe here and only here:
       # Caddy is the only thing in front of this port and it sets Host
@@ -195,13 +145,67 @@ services:
 
       # Public gateway host, for the quickstart snippet on /dashboard/keys.
       API_DOMAIN: ${API_DOMAIN:?set in .env}
-      # Where a route forwarding a CUSTOMER's own zn- key must send it.
-      # LiteLLM hashes only sk- credentials, so a zn- value posted to the
-      # internal port authenticates as nothing; auth-edge restores the
-      # prefix. The edge is host-networked, which this bridge container
-      # cannot reach on 127.0.0.1, so the public origin is the address that
-      # works. /api/playground is the only current caller.
-      AGENT_API_ORIGIN: https://${API_DOMAIN:?set in .env}
+      NEXT_PUBLIC_APP_URL: https://${PORTAL_DOMAIN:?set in .env}
+    restart: unless-stopped
+    environment:
+      # Our own database. db/index.ts REFUSES to start against `litellm`,
+      # so a copy-paste error here fails loudly
+      # instead of silently writing into LiteLLM's schema.
+      DATABASE_URL: postgresql://litellm:${POSTGRES_PASSWORD}@postgres:5432/portal
+
+      # Gateway over the compose network: inference port for model calls,
+      # admin port for the config-resource API (key minting/sync). The
+      # admin port is unauthenticated and container-network-only.
+      AGENTGATEWAY_INTERNAL_URL: http://agentgateway:4000
+      AGENTGATEWAY_ADMIN_BASE: http://agentgateway:15000
+
+      # Auth.js self-hosted. AUTH_TRUST_HOST is safe here and only here:
+      # Caddy is the only thing in front of this port and it sets Host
+      # from the TLS SNI. Never enable AUTH_DEBUG in production — it logs
+      # the sign-in POST body, password included (auth.ts).
+      AUTH_SECRET: ${AUTH_SECRET:?set in .env}
+      AUTH_URL: https://${PORTAL_DOMAIN:?set in .env}
+      AUTH_TRUST_HOST: "true"
+      AUTH_DEBUG: "false"
+
+      # Seals each org's chat gateway key at rest (lib/crypto/sealed.ts).
+      # A SEPARATE value from AUTH_SECRET on purpose: rotating one must not
+      # rotate the other, and a leak of the session-signing key must not
+      # also yield every stored gateway credential. Generate with
+      # `openssl rand -base64 32`; 32 bytes, base64, no passphrase.
+      CHAT_KEY_SECRET: ${CHAT_KEY_SECRET:?set in .env}
+
+      # Document extraction + conversation search, over the compose
+      # network. Deliberately DEFAULTED to empty, not required: an operator
+      # who does not run the engine must still get a working chat product,
+      # and lib/engine/client.ts treats an empty token as "feature off"
+      # rather than "service down". Setting :? here would take the whole
+      # portal down for a feature that degrades cleanly.
+      ENGINE_URL: http://engine:8099
+      ENGINE_TOKEN: ${ENGINE_TOKEN:-}
+      ENGINE_MAX_UPLOAD_BYTES: ${ENGINE_MAX_UPLOAD_BYTES:-26214400}
+
+      # Web search (lib/chat/web-search.ts). DEFAULTED EMPTY, not required:
+      # no backend means the Search button is simply not offered, which is
+      # the same fail-closed posture as ENGINE_TOKEN above.
+      #
+      # This block is the difference between "configured" and "works" — the
+      # GHOSTCLI_API_KEY outage was exactly this: present in .env, never
+      # passed into the container, so searchProvider() answered 'none' and
+      # the button vanished with no error anywhere.
+      # Defaulted to the service below, not empty: search is part of the
+      # stack now, and an operator who never sets this would otherwise get
+      # no Search button and no reason why. Point it at an external
+      # instance to override.
+      SEARXNG_URL: ${SEARXNG_URL:-http://searxng:8080}
+      BRAVE_SEARCH_KEY: ${BRAVE_SEARCH_KEY:-}
+      TAVILY_API_KEY: ${TAVILY_API_KEY:-}
+
+      # Public gateway host, for the quickstart snippet on /dashboard/keys.
+      API_DOMAIN: ${API_DOMAIN:?set in .env}
+      # No AGENT_API_ORIGIN: agentgateway authenticates `zn-` keys on the
+      # internal port natively, so /api/playground posts straight there
+      # (lib/agentgateway/endpoint.ts CUSTOMER_KEY_BASE defaults to it).
       NEXT_PUBLIC_APP_URL: https://${PORTAL_DOMAIN:?set in .env}
       APP_URL: https://${PORTAL_DOMAIN:?set in .env}
       # ── Social sign-in (Google, GitHub) ─────────────────────────────
@@ -227,8 +231,6 @@ services:
       # The portal reads the SAME price table as the gateway. One file,
       # two consumers — a divergence here is a silent margin bug.
       PRICE_FILE: /app/prices/models.yaml
-
-      LITELLM_LOG: ERROR
 
       # Billing. `dev` runs the simulated payment (BILLING_DEV_SECRET
       # mirrors the jobs service so the callback signature verifies
@@ -295,7 +297,7 @@ services:
       start_period: 30s
     depends_on:
       postgres: { condition: service_healthy }
-      litellm: { condition: service_started }
+      agentgateway: { condition: service_started }
       # Started, not healthy: search degrades to "no results", and a slow
       # first boot must never hold the portal's own start.
       searxng: { condition: service_started }
@@ -311,10 +313,9 @@ services:
     restart: unless-stopped
     environment:
       DATABASE_URL: postgresql://litellm:${POSTGRES_PASSWORD}@postgres:5432/portal
-      LITELLM_INTERNAL_URL: http://litellm:4000
-      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?set in .env}
+      AGENTGATEWAY_ADMIN_BASE: http://agentgateway:15000
+      AGENTGATEWAY_LOG_DATABASE_URL: postgresql://litellm:${POSTGRES_PASSWORD}@postgres:5432/agentgateway_logs
       PRICE_FILE: /app/prices/models.yaml
-      LITELLM_LOG: ERROR
       # Billing (provider-agnostic; the dev provider needs the portal's
       # origin for its simulator URL and the callback it drives).
       BILLING_PROVIDER: ${BILLING_PROVIDER:-dev}
@@ -366,7 +367,7 @@ services:
       # staff-only route after an authorization check.
     depends_on:
       postgres: { condition: service_healthy }
-      litellm: { condition: service_started }
+      agentgateway: { condition: service_started }
 
   engine:
     # Document extraction + conversation search (Rust, engine/).
@@ -535,38 +536,7 @@ services:
     # client.
     network_mode: host
     depends_on:
-      - auth-edge
-      - litellm
-
-  # ── auth-edge: `zn-` → `sk-` at the credential boundary ──────────────
-  # Customers hold `zn-<body>`; LiteLLM hashes `sk-<body>` and its key
-  # normalizer only hashes values beginning with `sk-`, so a `zn-` value
-  # could never match the stored hash. The body is chosen by the portal and
-  # is identical in both forms — this restores the gateway's prefix and
-  # nothing else. See edge/server.mjs for the fail-closed rules.
-  #
-  # Host networking for the same reason as caddy: it must reach LiteLLM on
-  # the HOST's 127.0.0.1:4000 (litellm publishes there, loopback only), and
-  # Caddy reaches the edge the same way. AUTH_EDGE_HOST is pinned to
-  # 127.0.0.1 in the image, so nothing is exposed on a routable interface.
-  auth-edge:
-    build:
-      context: ./edge
-    restart: unless-stopped
-    network_mode: host
-    environment:
-      AUTH_EDGE_HOST: 127.0.0.1
-      AUTH_EDGE_PORT: "4001"
-      AUTH_EDGE_UPSTREAM: http://127.0.0.1:4000
-    healthcheck:
-      # Busybox wget ships in the alpine base — no curl dependency.
-      test: ["CMD", "wget", "-q", "-O", "-", "http://127.0.0.1:4001/__edge/health"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
-      start_period: 10s
-    depends_on:
-      - litellm
+      - agentgateway
 
   # ── Email delivery ─────────────────────────────────────────────────
   # The portal submits straight to Namecheap Private Email over port 587
@@ -587,7 +557,6 @@ services:
 
 volumes:
   pgdata:
-  redisdata:
   caddydata:
   caddyconfig:
   # The tantivy search index. Derived data: losing it costs a reindex,

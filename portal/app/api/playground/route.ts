@@ -52,7 +52,7 @@ import {
   GatewayError,
   type WireMessage,
 } from '@/lib/chat/gateway';
-import { CUSTOMER_KEY_BASE } from '@/lib/litellm/endpoint';
+import { CUSTOMER_KEY_BASE } from '@/lib/agentgateway/endpoint';
 import { log } from '@/lib/log';
 
 export const runtime = 'nodejs';

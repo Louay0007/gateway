@@ -63,7 +63,7 @@ services:
       CADDY_SCHEME: http://
       # Container names, not 127.0.0.1. In bridge mode 127.0.0.1 inside
       # caddy is caddy itself, so every one of these would loop back.
-      AUTH_EDGE_UPSTREAM: auth-edge:4001
+      AGW_UPSTREAM: agentgateway:4000
       PORTAL_UPSTREAM: portal:3000
       # Left as the prod default on purpose — see the note above. The value
       # resolves to caddy's own loopback, where nothing listens, so this
@@ -79,21 +79,6 @@ services:
       # above, which points at caddy's own loopback where nothing listens.
       # Never copy this line to a stack that runs opencode-web.
       CODE_ALLOW: 0.0.0.0/0
-
-  auth-edge:
-    network_mode: !reset null
-    environment:
-      # The image pins AUTH_EDGE_HOST=127.0.0.1, which is correct on the
-      # VPS (caddy shares the host namespace). On the bridge it would make
-      # the edge unreachable from caddy, so it binds the container's own
-      # interface. NOTE THE BLAST RADIUS: this is a credential proxy
-      # listening on the compose network, reachable by any container on it.
-      # `ports:` is therefore deliberately ABSENT — nothing is published to
-      # the Mac, so only this project's containers can connect.
-      AUTH_EDGE_HOST: 0.0.0.0
-      # Over the compose network rather than the host loopback, for the
-      # same reason as caddy above.
-      AUTH_EDGE_UPSTREAM: http://litellm:4000
 
   portal:
     environment:

@@ -59,7 +59,7 @@ export interface TokenCounts {
    * `prompt_tokens`, subtract `cacheRead` first — that field is inclusive
    * of the cached portion, and passing it here as-is bills the cached
    * tokens twice (once at the input rate, once at the cache rate).
-   * `lib/litellm/client.ts` `extractUsage()` returns the normalised value
+   * `lib/agentgateway/client.ts` `extractUsage()` returns the normalised value
    * as `freshInput` for exactly this reason.
    */
   inputTokens: number;

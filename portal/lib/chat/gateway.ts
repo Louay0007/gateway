@@ -1,7 +1,7 @@
 /**
  * The only place the portal POSTs an inference request.
  *
- * WHY NOT `lib/litellm/client.ts` `call()`. That helper is built for
+ * WHY NOT `lib/agentgateway/client.ts` `call()`. That helper is built for
  * management calls and sets `AbortSignal.timeout(30_000)`. A management
  * endpoint answers in milliseconds; a four-minute generation does not, and
  * the 30-second cap would sever the stream mid-sentence with no error the
@@ -21,9 +21,9 @@
  * translates our vocabulary into the gateway's and back, and nothing else.
  */
 
-import { LITELLM_BASE } from '@/lib/litellm/endpoint';
+import { AGW_BASE } from '@/lib/agentgateway/endpoint';
 import { log } from '@/lib/log';
-import { userMessagesHeader, USER_MESSAGES_HEADER } from '@/lib/chat/prompt-id';
+import { promptIdentity, userMessagesHeader, USER_MESSAGES_HEADER } from '@/lib/chat/prompt-id';
 import type { ContentPart } from '@/lib/chat/vision';
 
 /**
@@ -306,7 +306,7 @@ export async function streamChatCompletion(
 async function postChat(input: GatewayStreamRequest): Promise<GatewayStreamResult> {
   let res: Response;
   try {
-    res = await fetch(`${input.gatewayBase ?? LITELLM_BASE}/v1/chat/completions`, {
+    res = await fetch(`${input.gatewayBase ?? AGW_BASE}/v1/chat/completions`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${input.gatewayKey}`,
@@ -320,6 +320,13 @@ async function postChat(input: GatewayStreamRequest): Promise<GatewayStreamResul
           { model: input.alias, messages: input.messages },
           input.turnKey,
         ),
+        // Plain headers the access-log CEL prefers (config/agentgateway):
+        // the turn's row id is the collector's chat-backfill join key.
+        'x-zaino-prompt-id': promptIdentity(
+          { model: input.alias, messages: input.messages },
+          input.turnKey,
+        ),
+        'x-zaino-user-messages': '1',
       },
       body: JSON.stringify({
         model: input.alias,
@@ -396,7 +403,7 @@ async function streamAnthropic(
 ): Promise<GatewayStreamResult> {
   let res: Response;
   try {
-    res = await fetch(`${input.gatewayBase ?? LITELLM_BASE}/v1/messages`, {
+    res = await fetch(`${input.gatewayBase ?? AGW_BASE}/v1/messages`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${input.gatewayKey}`,
@@ -406,6 +413,11 @@ async function streamAnthropic(
         // explicit value is what keeps a future gateway default from
         // silently changing the response shape under us.
         'anthropic-version': '2023-06-01',
+        'x-zaino-prompt-id': promptIdentity(
+          { model: input.alias, messages: input.messages },
+          input.turnKey,
+        ),
+        'x-zaino-user-messages': '1',
       },
       body: JSON.stringify(anthropicBody(input)),
       signal: input.signal,
@@ -573,7 +585,7 @@ export async function completeOnce(input: {
 }): Promise<GatewayCompletion> {
   let res: Response;
   try {
-    res = await fetch(`${LITELLM_BASE}/v1/chat/completions`, {
+    res = await fetch(`${AGW_BASE}/v1/chat/completions`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${input.gatewayKey}`,

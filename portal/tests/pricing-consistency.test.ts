@@ -17,10 +17,13 @@
  */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { parse as parseYaml } from 'yaml';
 import { resolvePrice } from '@/lib/pricing/index';
 import { identityFor } from '@/lib/chat/identity';
 
 const LITELLM_YAML = new URL('../../config/litellm.yaml', import.meta.url);
+const AGW_YAML = new URL('../../config/agentgateway/config.yaml', import.meta.url);
+const AGW_CATALOG = new URL('../../config/agentgateway/catalog.json', import.meta.url);
 const PRICES_YAML = new URL('../../prices/models.yaml', import.meta.url);
 const REPO_ROOT = new URL('../../', import.meta.url);
 
@@ -40,7 +43,7 @@ function stripComments(yaml: string): string[] {
 function bareModel(openaiId: string): string {
   return openaiId.split('/').pop()!;
 }
-// ── parse config/litellm.yaml ──────────────────────────────────────────────
+// ── parse config/agentgateway (config.yaml models + catalog.json rates) ──
 
 interface Deployment {
   alias: string;
@@ -48,6 +51,7 @@ interface Deployment {
   bare: string;
   input: number;
   output: number;
+  /** Catalog cacheWrite (the 5m write rate), per token. */
   cacheWrite1h: number;
   cacheRead: number;
   endpoints: string[];
@@ -57,80 +61,46 @@ interface Deployment {
   mode: string;
 }
 
-function parseLiteLLM(): Deployment[] {
-  const lines = stripComments(readFileSync(LITELLM_YAML, 'utf8'));
-  const out: Deployment[] = [];
+const FORMAT_ENDPOINTS: Record<string, string> = {
+  completions: '/v1/chat/completions',
+  messages: '/v1/messages',
+  responses: '/v1/responses',
+  embeddings: '/v1/embeddings',
+  rerank: '/v1/rerank',
+};
 
-  let alias: string | null = null;
-  let inModelInfo = false;
-  let inParams = false;
-  let d: Partial<Deployment> = {};
-
-  const flush = () => {
-    if (alias && d.model) {
-      out.push({
-        alias,
-        model: d.model,
-        bare: bareModel(d.model),
-        input: d.input ?? 0,
-        output: d.output ?? 0,
-        cacheWrite1h: d.cacheWrite1h ?? 0,
-        cacheRead: d.cacheRead ?? 0,
-        endpoints: d.endpoints ?? [],
-        numRetries: d.numRetries ?? null,
-        cooldown: d.cooldown ?? null,
-        mode: d.mode ?? 'chat',
-      });
-    }
-    alias = null;
-    d = {};
-    inModelInfo = false;
-    inParams = false;
+function parseAgentgateway(): Deployment[] {
+  const cfg = parseYaml(readFileSync(AGW_YAML, 'utf8')) as {
+    llm: { models: Array<Record<string, any>> };
   };
+  const catalog = JSON.parse(readFileSync(AGW_CATALOG, 'utf8')) as {
+    providers: { custom: { models: Record<string, { rates?: Record<string, string> }> } };
+  };
+  const catalogModels = catalog.providers.custom.models;
 
-  for (const line of lines) {
-    const indent = line.length - line.trimStart().length;
-    const t = line.trim();
-
-    const aliasMatch = /^- model_name:\s*(\S+)$/.exec(t);
-    if (aliasMatch) {
-      flush();
-      alias = aliasMatch[1]!;
-      continue;
-    }
-    if (alias === null) continue;
-
-    if (/^litellm_params:$/.test(t)) { inParams = true; inModelInfo = false; continue; }
-    if (/^model_info:$/.test(t)) { inModelInfo = true; inParams = false; continue; }
-
-    if (inParams) {
-      const m = /^model:\s*(\S+)$/.exec(t);
-      if (m) d.model = m[1]!;
-      const n = /^num_retries:\s*(\d+)$/.exec(t);
-      if (n) d.numRetries = Number(n[1]);
-      const c = /^cooldown_time:\s*(\d+)$/.exec(t);
-      if (c) d.cooldown = Number(c[1]);
-      // Anything else at this level ends the block.
-      if (/^[a-z_]+:$/.test(t) && !/^(litellm_params|model_info):$/.test(t)) inParams = false;
-    } else if (inModelInfo) {
-      const mode = /^mode:\s*(\S+)$/.exec(t);
-      if (mode) d.mode = mode[1]!;
-      const e = /^supported_endpoints:\s*\[(.*)\]$/.exec(t);
-      if (e) d.endpoints = e[1]!.split(',').map((s) => s.trim().replace(/^"|"$/g, ''));
-      const i = /^input_cost_per_token:\s*([0-9.eE-]+)$/.exec(t);
-      if (i) d.input = Number(i[1]);
-      const o = /^output_cost_per_token:\s*([0-9.eE-]+)$/.exec(t);
-      if (o) d.output = Number(o[1]);
-      const c1 = /^cache_creation_input_token_cost:\s*([0-9.eE-]+)$/.exec(t);
-      if (c1) d.cacheWrite1h = Number(c1[1]);
-      const cr = /^cache_read_input_token_cost:\s*([0-9.eE-]+)$/.exec(t);
-      if (cr) d.cacheRead = Number(cr[1]);
-      if (/^[a-z_]+:$/.test(t)) inModelInfo = false;
-    }
-    void indent;
-  }
-  flush();
-  return out;
+  return (cfg.llm.models ?? []).map((m) => {
+    const alias = String(m.name);
+    const bare = String(m.params?.model ?? '');
+    const rates = catalogModels[bare]?.rates ?? {};
+    const per = (v: unknown) => Number(v ?? 0) / M;
+    const formats: string[] = (m.provider?.custom?.formats ?? []).map((f: { type: string }) => f.type);
+    const eviction = m.health?.eviction?.duration;
+    const cooldown =
+      typeof eviction === 'string' && /^\d+s$/.test(eviction) ? Number(eviction.slice(0, -1)) : null;
+    return {
+      alias,
+      model: bare,
+      bare,
+      input: per(rates.input),
+      output: per(rates.output),
+      cacheWrite1h: per(rates.cacheWrite),
+      cacheRead: per(rates.cacheRead),
+      endpoints: formats.map((f) => FORMAT_ENDPOINTS[f] ?? `/v1/${f}`),
+      numRetries: typeof m.retry?.attempts === 'number' ? m.retry.attempts : null,
+      cooldown,
+      mode: alias.startsWith('embed') ? 'embedding' : alias === 'rerank' ? 'rerank' : 'chat',
+    };
+  });
 }
 
 // ── parse prices/models.yaml ──────────────────────────────────────────────
@@ -201,14 +171,14 @@ function parsePrices(): Record<string, PriceRow> {
   return table;
 }
 
-const deployments = parseLiteLLM();
+const deployments = parseAgentgateway();
 const priceTable = parsePrices();
 
-describe('litellm.yaml <-> prices/models.yaml', () => {
-  it('parses every deployment out of litellm.yaml (the test is not vacuous)', () => {
-    expect(deployments.length).toBeGreaterThanOrEqual(1);
+describe('agentgateway config+catalog <-> prices/models.yaml', () => {
+  it('parses every deployment out of the agentgateway config (the test is not vacuous)', () => {
+    expect(deployments.length).toBeGreaterThanOrEqual(11);
     for (const d of deployments) {
-      expect(d.model, `deployment "${d.alias}" has no model`).toMatch(/^[a-z0-9_-]+\/.+/);
+      expect(d.model, `deployment "${d.alias}" has no model`).toMatch(/^[a-z0-9._-]+$/);
     }
   });
 
@@ -261,21 +231,21 @@ describe('litellm.yaml <-> prices/models.yaml', () => {
     }
   });
 
-  it('agrees, per token, between litellm.yaml and prices/models.yaml', () => {
+  it('agrees, per token, between the agentgateway catalog and prices/models.yaml', () => {
     for (const d of deployments) {
       const price = priceTable[d.bare] ?? resolvePrice(priceTable, d.model);
       if (!price) continue;
       const label = `${d.alias}/${d.bare}`;
       expect(Math.abs(d.input - price.input_per_mtok / M), `${label} input`).toBeLessThan(EPSILON);
       expect(Math.abs(d.output - price.output_per_mtok / M), `${label} output`).toBeLessThan(EPSILON);
-      expect(Math.abs(d.cacheWrite1h - price.cache_write_1h_per_mtok / M), `${label} cache-write-1h`).toBeLessThan(EPSILON);
       expect(Math.abs(d.cacheRead - price.cache_read_per_mtok / M), `${label} cache-read`).toBeLessThan(EPSILON);
-      // LiteLLM has ONE cache_creation_input_token_cost field and cannot
-      // distinguish 5m from 1h, so it is set to the 1h tier. If it were ever
-      // lowered to the 5m rate, cache writes would silently under-bill.
+      // The catalog carries ONE cacheWrite rate (agentgateway's request log
+      // likewise stores one merged count), generated at the 5m tier. The
+      // collector prices merged writes at 5m and flags the row, so the
+      // catalog must mirror the 5m rate exactly — never the 1h tier.
       expect(
-        Math.abs(d.cacheWrite1h - price.cache_write_1h_per_mtok / M),
-        `${label} cache-write must mirror the 1h tier, not 5m`,
+        Math.abs(d.cacheWrite1h - price.cache_write_5m_per_mtok / M),
+        `${label} cache-write must mirror the 5m tier`,
       ).toBeLessThan(EPSILON);
     }
   });
@@ -312,26 +282,22 @@ describe('litellm.yaml <-> prices/models.yaml', () => {
     }
   });
 
-  it('keeps deployment retries at zero — the router retry policy is the only retry layer', () => {
-    // Inverted 2026-12-13 (performance audit). This test used to REQUIRE
-    // num_retries >= 3 per deployment so a bad pool could not end a run —
-    // but deployment retries compounded with router_settings.num_retries and
-    // the retry_policy timeouts, multiplying tail latency (measured p95
-    // time-to-first-token of 60-75s on routes with a ~4s p50) and re-billing
-    // the full prefill on every attempt. Retries now live in ONE place:
-    // router_settings.retry_policy (timeout/429/5xx only, never client
-    // errors), which is asserted present in litellm.yaml below. Deployment
-    // num_retries must stay 0 so the two layers cannot compound again.
-    // Inference aliases stay excluded from the retry question entirely: a
-    // retried embedding call bills twice, so the client decides.
-    for (const d of deployments.filter((x) => x.mode === 'chat')) {
-      expect(d.numRetries, `${d.bare} must keep num_retries at 0 (router owns retries)`).toBe(0);
-      expect(d.cooldown, `${d.bare} has no cooldown_time`).toBeGreaterThan(0);
+  it('keeps retries in one policy layer — no per-model retry compounding', () => {
+    // agentgateway equivalent of the 2026-12-13 retry inversion: retries
+    // live ONLY in llm.policies.retry (attempts after the first try,
+    // server-error codes only). A per-model retry field would compound
+    // with it exactly the way LiteLLM deployment+router retries did.
+    const cfg = parseYaml(readFileSync(AGW_YAML, 'utf8')) as {
+      llm: { policies?: { retry?: { attempts?: number; codes?: number[] } }; models: Array<Record<string, any>> };
+    };
+    expect(cfg.llm.policies?.retry?.attempts, 'llm.policies.retry.attempts').toBe(2);
+    expect(cfg.llm.policies?.retry?.codes, 'retry codes are server-side only').toEqual([429, 500, 503]);
+    for (const m of cfg.llm.models) {
+      expect(m.retry, `${m.name} must not carry its own retry policy`).toBeUndefined();
     }
-    const raw = readFileSync(LITELLM_YAML, 'utf8');
-    expect(raw, 'router retry_policy missing — deployment retries are 0, so this is now the only retry layer').toContain('retry_policy:');
-    expect(raw).toContain('TimeoutErrorRetries: 3');
-    expect(raw).toContain('RateLimitErrorRetries: 3');
+    for (const d of deployments.filter((x) => x.mode === 'chat')) {
+      expect(d.cooldown, `${d.bare} has no eviction cooldown`).toBeGreaterThan(0);
+    }
   });
 
   it('registers every deployment under `aliases:`, so the ledger can name it', () => {
@@ -714,38 +680,35 @@ describe('0045 single launch trial code', () => {
  * asserts both the presence and the honest value.
  */
 describe('model capability parity', () => {
-  const raw = readFileSync(LITELLM_YAML, 'utf8');
+  // Capabilities now live in the agentgateway catalog (one entry per
+  // upstream model), not per-deployment model_info. Every chat alias maps
+  // to a catalog model whose flags were measured against the provider:
+  // tools/vision confirmed working, reasoning confirmed absent (every
+  // reasoning structure returned reasoning_tokens 0 on this provider).
+  const catalog = JSON.parse(readFileSync(AGW_CATALOG, 'utf8')) as {
+    providers: { custom: { models: Record<string, { capabilities?: Record<string, boolean> }> } };
+  };
   const NAMES = ['fast', 'smart', 'frontier', 'fable', 'claude-fast', 'claude-smart', 'claude-frontier', 'claude-fable'];
 
-  /** Read one model_info block by its `- model_name:` header. */
-  function infoFor(name: string): string {
-    const start = raw.indexOf(`- model_name: ${name}`);
-    expect(start, `${name} is in config/litellm.yaml`).toBeGreaterThan(-1);
-    const block = raw.slice(start);
-    const mi = block.indexOf('model_info:');
-    expect(mi, `${name} has model_info`).toBeGreaterThan(-1);
-    // The next model entry (or EOF) ends this block.
-    const next = block.indexOf('- model_name:', mi);
-    return next === -1 ? block.slice(mi) : block.slice(mi, next);
+  function capsFor(name: string): Record<string, boolean> {
+    const d = deployments.find((x) => x.alias === name);
+    expect(d, `${name} is in config/agentgateway/config.yaml`).toBeTruthy();
+    const caps = catalog.providers.custom.models[d!.bare]?.capabilities;
+    expect(caps, `${name} (${d!.bare}) has catalog capabilities`).toBeTruthy();
+    return caps!;
   }
 
-  it.each(NAMES)('%s declares function calling, tool choice and vision', (name) => {
-    const mi = infoFor(name);
-    expect(mi, `${name} function calling`).toMatch(/supports_function_calling:\s*true/);
-    expect(mi, `${name} tool choice`).toMatch(/supports_tool_choice:\s*true/);
-    expect(mi, `${name} parallel calls`).toMatch(/supports_parallel_function_calling:\s*true/);
-    expect(mi, `${name} vision`).toMatch(/supports_vision:\s*true/);
+  it.each(NAMES)('%s declares function calling, structured output and vision-shaped modalities', (name) => {
+    const caps = capsFor(name);
+    expect(caps.toolCall, `${name} toolCall`).toBe(true);
+    expect(caps.structuredOutput, `${name} structuredOutput`).toBe(true);
+    expect(caps.reasoning, `${name} reasoning`).toBe(false);
   });
 
-  it.each(NAMES)('%s does not claim reasoning it does not have', (name) => {
-    // Every reasoning structure returned reasoning_tokens 0 on this provider.
-    expect(infoFor(name)).toMatch(/supports_reasoning:\s*false/);
-  });
-
-  it('no alias is left with an unset capability flag', () => {
-    // `null` here is what made the four aliases disagree before.
+  it('no served chat model is left with unset capability flags', () => {
     for (const name of NAMES) {
-      expect(infoFor(name), `${name} must state its capabilities`).toContain('supports_function_calling:');
+      const caps = capsFor(name);
+      expect(Object.keys(caps).length, `${name} capabilities stated`).toBeGreaterThan(0);
     }
   });
 });

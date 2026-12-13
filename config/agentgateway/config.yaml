@@ -1,0 +1,304 @@
+# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+#
+# agentgateway v1.8.1 — the whole LiteLLM data plane, one file.
+# Migration record + rationale: docs/agentgateway-migration.md.
+#
+# `llm.models[].name` is the product alias (fast/smart/frontier/fable,
+# claude-* twins, embed/embed-query/rerank); `params.model` is the upstream
+# name and never reaches a customer. Keys are NOT in this file: hybrid
+# storage keeps them in Postgres, written by the portal through the config
+# resource API (lib/agentgateway/client.ts).
+#
+# Env expansion happens in this file only — compose supplies
+# Postgres URLs on the VPS, the local binary smoke supplies sqlite URLs.
+
+config:
+  # Budget counts + config resources (hybrid storage).
+  database:
+    url: ${AGENTGATEWAY_DATABASE_URL}
+  logging:
+    database:
+      url: ${AGENTGATEWAY_LOG_DATABASE_URL}
+    format: json
+  storage:
+    mode: hybrid
+  modelCatalog:
+    - file: ./catalog.json
+  # The admin/resource API has NO authentication. Default binds loopback;
+  # in compose it binds the container interface only (never published to
+  # the host — see docker-compose.yml). AGW_ADMIN_ADDR is set per-surface.
+  adminAddr: ${AGW_ADMIN_ADDR}
+
+gateways:
+  default:
+    port: 4000
+
+llm:
+  gateways: [default]
+
+  policies:
+    # ── Customer keys. Empty baseline: every key is DB-owned (portal PUTs).
+    #    `zn-` keys authenticate natively — no prefix rewrite anymore.
+    apiKey:
+      mode: strict
+      location:
+        header:
+          name: authorization
+          prefix: "Bearer "
+      keys: []
+
+    # ── Retries: timeout/429/5xx-velocity only, never client errors.
+    #    (Attempts are *additional* tries after the first, per docs.)
+    retry:
+      attempts: 2
+      backoff: 1s
+      codes: [429, 500, 503]
+
+    # NOTE: no concurrencyLimit here — v1.8.1's llm.policies has no such
+    # field (validated against the binary). The old edge rule (2 in-flight
+    # per key on embed/rerank) now lives in the engine's own admission
+    # control, which answers engine_busy instead of queueing — see
+    # docs/agentgateway-migration.md §3/§14.1 correction.
+
+    # ── Guardrails webhook: PDF/image guard + identity prior/repair +
+    #    empty-answer 502 (guardrails/server.mjs, ported from edge/).
+    #    Shared here so every model is covered; failOpen so a guardrail
+    #    outage degrades to the old upstream 400, never to a full outage.
+    guardrails:
+      streaming: Enabled
+      request:
+        - webhook:
+            target:
+              host: ${GUARDRAILS_URL}
+            action: reject
+            failureMode: failOpen
+      response:
+        - webhook:
+            target:
+              host: ${GUARDRAILS_URL}
+            action: reject
+            failureMode: failOpen
+
+  models:
+    # ── Chat tiers ──────────────────────────────────────────────────────
+    # transformation: (1) reasoning floor — `minimal` is this upstream's
+    # minimum; `none` measurably thinks MORE. (2) max_tokens headroom so a
+    # small customer cap is not spent entirely on hidden reasoning.
+    - name: fast
+      provider:
+        custom:
+          formats:
+            - type: completions
+            - type: messages
+          providerOverride: custom
+      params:
+        baseUrl: ${UPSTREAM_BASE_URL}
+        apiKey: ${UPSTREAM_API_KEY}
+        model: haiku-5.5
+      transformation:
+        reasoning_effort: "'minimal'"
+        messages: 'llmRequest.messages.map(m, has(m.content) && type(m.content) == list ? {"role": m.role, "content": size(m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url"))))) == 0 ? [{"type": "text", "text": "[Attachment removed by the gateway: this model cannot read PDF documents or remote image links. Ask the user to paste the text, or to attach the pages as inline images.]"}] : m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url"))))} : m)'
+        input: 'has(llmRequest.input) && type(llmRequest.input) == list ? llmRequest.input.filter(i, !(has(i.type) && (i.type == "input_file" || (i.type == "input_image" && has(i.file_id))))) : llmRequest.input'
+        max_tokens: "has(llmRequest.max_tokens) ? math.least(65536, math.greatest(llmRequest.max_tokens, 4000)) : llmRequest.max_tokens"
+        max_completion_tokens: "has(llmRequest.max_completion_tokens) ? math.least(65536, math.greatest(llmRequest.max_completion_tokens, 4000)) : llmRequest.max_completion_tokens"
+      health:
+        eviction:
+          consecutiveFailures: 4
+          duration: 60s
+
+    - name: smart
+      provider:
+        custom:
+          formats:
+            - type: completions
+            - type: messages
+          providerOverride: custom
+      params:
+        baseUrl: ${UPSTREAM_BASE_URL}
+        apiKey: ${UPSTREAM_API_KEY}
+        model: sonnet-5.5
+      transformation:
+        reasoning_effort: "'minimal'"
+        messages: 'llmRequest.messages.map(m, has(m.content) && type(m.content) == list ? {"role": m.role, "content": size(m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url"))))) == 0 ? [{"type": "text", "text": "[Attachment removed by the gateway: this model cannot read PDF documents or remote image links. Ask the user to paste the text, or to attach the pages as inline images.]"}] : m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url"))))} : m)'
+        input: 'has(llmRequest.input) && type(llmRequest.input) == list ? llmRequest.input.filter(i, !(has(i.type) && (i.type == "input_file" || (i.type == "input_image" && has(i.file_id))))) : llmRequest.input'
+        max_tokens: "has(llmRequest.max_tokens) ? math.least(65536, math.greatest(llmRequest.max_tokens, 4000)) : llmRequest.max_tokens"
+        max_completion_tokens: "has(llmRequest.max_completion_tokens) ? math.least(65536, math.greatest(llmRequest.max_completion_tokens, 4000)) : llmRequest.max_completion_tokens"
+      health:
+        eviction:
+          consecutiveFailures: 4
+          duration: 60s
+
+    - name: frontier
+      provider:
+        custom:
+          formats:
+            - type: completions
+            - type: messages
+          providerOverride: custom
+      params:
+        baseUrl: ${UPSTREAM_BASE_URL}
+        apiKey: ${UPSTREAM_API_KEY}
+        model: opus-5.5
+      transformation:
+        reasoning_effort: "'minimal'"
+        messages: 'llmRequest.messages.map(m, has(m.content) && type(m.content) == list ? {"role": m.role, "content": size(m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url"))))) == 0 ? [{"type": "text", "text": "[Attachment removed by the gateway: this model cannot read PDF documents or remote image links. Ask the user to paste the text, or to attach the pages as inline images.]"}] : m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url"))))} : m)'
+        input: 'has(llmRequest.input) && type(llmRequest.input) == list ? llmRequest.input.filter(i, !(has(i.type) && (i.type == "input_file" || (i.type == "input_image" && has(i.file_id))))) : llmRequest.input'
+        max_tokens: "has(llmRequest.max_tokens) ? math.least(65536, math.greatest(llmRequest.max_tokens, 4000)) : llmRequest.max_tokens"
+        max_completion_tokens: "has(llmRequest.max_completion_tokens) ? math.least(65536, math.greatest(llmRequest.max_completion_tokens, 4000)) : llmRequest.max_completion_tokens"
+      health:
+        eviction:
+          consecutiveFailures: 4
+          duration: 60s
+
+    - name: fable
+      provider:
+        custom:
+          formats:
+            - type: completions
+            - type: messages
+          providerOverride: custom
+      params:
+        baseUrl: ${UPSTREAM_BASE_URL}
+        apiKey: ${UPSTREAM_API_KEY}
+        model: gpt-6-astra
+      transformation:
+        reasoning_effort: "'minimal'"
+        messages: 'llmRequest.messages.map(m, has(m.content) && type(m.content) == list ? {"role": m.role, "content": size(m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url"))))) == 0 ? [{"type": "text", "text": "[Attachment removed by the gateway: this model cannot read PDF documents or remote image links. Ask the user to paste the text, or to attach the pages as inline images.]"}] : m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url"))))} : m)'
+        input: 'has(llmRequest.input) && type(llmRequest.input) == list ? llmRequest.input.filter(i, !(has(i.type) && (i.type == "input_file" || (i.type == "input_image" && has(i.file_id))))) : llmRequest.input'
+        max_tokens: "has(llmRequest.max_tokens) ? math.least(65536, math.greatest(llmRequest.max_tokens, 4000)) : llmRequest.max_tokens"
+        max_completion_tokens: "has(llmRequest.max_completion_tokens) ? math.least(65536, math.greatest(llmRequest.max_completion_tokens, 4000)) : llmRequest.max_completion_tokens"
+      health:
+        eviction:
+          consecutiveFailures: 4
+          duration: 60s
+
+    # ── Claude Desktop picker names: same upstreams, separate model
+    #    entries so one eviction cannot take down both spellings.
+    - name: claude-fast
+      provider:
+        custom:
+          formats: [{ type: completions }, { type: messages }]
+          providerOverride: custom
+      params:
+        baseUrl: ${UPSTREAM_BASE_URL}
+        apiKey: ${UPSTREAM_API_KEY}
+        model: haiku-5.5
+      transformation:
+        reasoning_effort: "'minimal'"
+        messages: 'llmRequest.messages.map(m, has(m.content) && type(m.content) == list ? {"role": m.role, "content": size(m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url"))))) == 0 ? [{"type": "text", "text": "[Attachment removed by the gateway: this model cannot read PDF documents or remote image links. Ask the user to paste the text, or to attach the pages as inline images.]"}] : m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url"))))} : m)'
+        input: 'has(llmRequest.input) && type(llmRequest.input) == list ? llmRequest.input.filter(i, !(has(i.type) && (i.type == "input_file" || (i.type == "input_image" && has(i.file_id))))) : llmRequest.input'
+        max_tokens: "has(llmRequest.max_tokens) ? math.least(65536, math.greatest(llmRequest.max_tokens, 4000)) : llmRequest.max_tokens"
+        max_completion_tokens: "has(llmRequest.max_completion_tokens) ? math.least(65536, math.greatest(llmRequest.max_completion_tokens, 4000)) : llmRequest.max_completion_tokens"
+      health:
+        eviction:
+          consecutiveFailures: 4
+          duration: 60s
+
+    - name: claude-smart
+      provider:
+        custom:
+          formats: [{ type: completions }, { type: messages }]
+          providerOverride: custom
+      params:
+        baseUrl: ${UPSTREAM_BASE_URL}
+        apiKey: ${UPSTREAM_API_KEY}
+        model: sonnet-5.5
+      transformation:
+        reasoning_effort: "'minimal'"
+        messages: 'llmRequest.messages.map(m, has(m.content) && type(m.content) == list ? {"role": m.role, "content": size(m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url"))))) == 0 ? [{"type": "text", "text": "[Attachment removed by the gateway: this model cannot read PDF documents or remote image links. Ask the user to paste the text, or to attach the pages as inline images.]"}] : m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url"))))} : m)'
+        input: 'has(llmRequest.input) && type(llmRequest.input) == list ? llmRequest.input.filter(i, !(has(i.type) && (i.type == "input_file" || (i.type == "input_image" && has(i.file_id))))) : llmRequest.input'
+        max_tokens: "has(llmRequest.max_tokens) ? math.least(65536, math.greatest(llmRequest.max_tokens, 4000)) : llmRequest.max_tokens"
+        max_completion_tokens: "has(llmRequest.max_completion_tokens) ? math.least(65536, math.greatest(llmRequest.max_completion_tokens, 4000)) : llmRequest.max_completion_tokens"
+      health:
+        eviction:
+          consecutiveFailures: 4
+          duration: 60s
+
+    - name: claude-frontier
+      provider:
+        custom:
+          formats: [{ type: completions }, { type: messages }]
+          providerOverride: custom
+      params:
+        baseUrl: ${UPSTREAM_BASE_URL}
+        apiKey: ${UPSTREAM_API_KEY}
+        model: opus-5.5
+      transformation:
+        reasoning_effort: "'minimal'"
+        messages: 'llmRequest.messages.map(m, has(m.content) && type(m.content) == list ? {"role": m.role, "content": size(m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url"))))) == 0 ? [{"type": "text", "text": "[Attachment removed by the gateway: this model cannot read PDF documents or remote image links. Ask the user to paste the text, or to attach the pages as inline images.]"}] : m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url"))))} : m)'
+        input: 'has(llmRequest.input) && type(llmRequest.input) == list ? llmRequest.input.filter(i, !(has(i.type) && (i.type == "input_file" || (i.type == "input_image" && has(i.file_id))))) : llmRequest.input'
+        max_tokens: "has(llmRequest.max_tokens) ? math.least(65536, math.greatest(llmRequest.max_tokens, 4000)) : llmRequest.max_tokens"
+        max_completion_tokens: "has(llmRequest.max_completion_tokens) ? math.least(65536, math.greatest(llmRequest.max_completion_tokens, 4000)) : llmRequest.max_completion_tokens"
+      health:
+        eviction:
+          consecutiveFailures: 4
+          duration: 60s
+
+    - name: claude-fable
+      provider:
+        custom:
+          formats: [{ type: completions }, { type: messages }]
+          providerOverride: custom
+      params:
+        baseUrl: ${UPSTREAM_BASE_URL}
+        apiKey: ${UPSTREAM_API_KEY}
+        model: gpt-6-astra
+      transformation:
+        reasoning_effort: "'minimal'"
+        messages: 'llmRequest.messages.map(m, has(m.content) && type(m.content) == list ? {"role": m.role, "content": size(m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url"))))) == 0 ? [{"type": "text", "text": "[Attachment removed by the gateway: this model cannot read PDF documents or remote image links. Ask the user to paste the text, or to attach the pages as inline images.]"}] : m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url"))))} : m)'
+        input: 'has(llmRequest.input) && type(llmRequest.input) == list ? llmRequest.input.filter(i, !(has(i.type) && (i.type == "input_file" || (i.type == "input_image" && has(i.file_id))))) : llmRequest.input'
+        max_tokens: "has(llmRequest.max_tokens) ? math.least(65536, math.greatest(llmRequest.max_tokens, 4000)) : llmRequest.max_tokens"
+        max_completion_tokens: "has(llmRequest.max_completion_tokens) ? math.least(65536, math.greatest(llmRequest.max_completion_tokens, 4000)) : llmRequest.max_completion_tokens"
+      health:
+        eviction:
+          consecutiveFailures: 4
+          duration: 60s
+
+    # ── Retrieval: the Rust engine, unchanged. `embed-query` differs only
+    #    in params.model (the E5 query prefix), as litellm.yaml did.
+    - name: embed
+      provider:
+        custom:
+          formats: [{ type: embeddings }]
+          providerOverride: custom
+      params:
+        baseUrl: ${ENGINE_INFERENCE_URL}
+        apiKey: ${ENGINE_TOKEN}
+        model: multilingual-e5-small
+
+    - name: embed-query
+      provider:
+        custom:
+          formats: [{ type: embeddings }]
+          providerOverride: custom
+      params:
+        baseUrl: ${ENGINE_INFERENCE_URL}
+        apiKey: ${ENGINE_TOKEN}
+        model: multilingual-e5-small-query
+
+    - name: rerank
+      provider:
+        custom:
+          formats: [{ type: rerank }]
+          providerOverride: custom
+      params:
+        baseUrl: ${ENGINE_INFERENCE_URL}
+        apiKey: ${ENGINE_TOKEN}
+        model: bge-reranker-v2-m3
+
+# ── Ledger contract: the attributes collect-usage reads from request_logs.
+#    Portal chat sends x-zaino-prompt-id / x-zaino-user-messages headers
+#    (lib/chat/gateway.ts); they win when present because the portal knows
+#    the turn's row id. API clients get the CEL-computed fingerprint:
+#    sha256 over the request messages, stable across identical retries.
+frontendPolicies:
+  accessLog:
+    database:
+      add:
+        zaino_alias: 'llm.originalModel'
+        zaino_route: 'request.path'
+        zaino_prompt_id: '("x-zaino-prompt-id" in request.headers && request.headers["x-zaino-prompt-id"] != "") ? request.headers["x-zaino-prompt-id"] : sha256.encode(request.bodyPrefix)'
+        zaino_user_messages: '("x-zaino-user-messages" in request.headers && request.headers["x-zaino-user-messages"] != "") ? request.headers["x-zaino-user-messages"] : "1"'
+        zaino_key_id: '(has(apiKey.zaino_key_id) ? apiKey.zaino_key_id : "")'
+        zaino_org_id: '(has(apiKey.zaino_org_id) ? apiKey.zaino_org_id : "")'
+        zaino_user_id: '(has(apiKey.zaino_user_id) ? apiKey.zaino_user_id : "")'

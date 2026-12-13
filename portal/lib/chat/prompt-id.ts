@@ -58,6 +58,16 @@ export function promptId(body: unknown): string {
  * fingerprint is the fallback and still collapses a true retry.
  */
 export function userMessagesHeader(body: unknown, turnKey?: string | null): string {
-  const id = turnKey && turnKey.trim() !== '' ? turnKey : promptId(body);
+  const id = promptIdentity(body, turnKey);
   return JSON.stringify({ zaino_user_messages: 1, zaino_prompt_id: id });
+}
+
+/**
+ * The prompt identity on its own, for the plain `x-zaino-prompt-id` header
+ * agentgateway's access-log CEL reads (config/agentgateway/config.yaml
+ * `zaino_prompt_id`). The JSON header above is kept for shape parity with
+ * the retired edge; agentgateway ignores unknown headers.
+ */
+export function promptIdentity(body: unknown, turnKey?: string | null): string {
+  return turnKey && turnKey.trim() !== '' ? turnKey : promptId(body);
 }

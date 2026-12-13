@@ -60,16 +60,13 @@ import {
 import { createLocalUser } from '@/lib/auth/create-user';
 import { hashPassword } from '@/lib/auth/password';
 import { ensurePersonalOrg } from '@/lib/auth/provision';
-import { CUT_BUDGET } from '@/lib/entitlements/policy';
 import { syncOrganizationEntitlements } from '@/lib/entitlements/sync';
-import { createTeam } from '@/lib/litellm/client';
 import { createKey } from '@/lib/keys/index';
 
 const TRIAL_CODE = process.env.TRIAL_CODE ?? 'ZAINO-PARTNER-3D';
 
 /** What a freshly created team may call before its plan is pushed. Same set
  *  ensurePersonalOrg() uses, so a repaired team is not distinguishable. */
-const DEFAULT_MODELS = ['fast', 'smart', 'frontier'];
 const TRIAL_HOURS = 72;
 
 interface AccountInput {
@@ -219,35 +216,6 @@ async function loadGrant(): Promise<{
  * failure: minting a key against a team-less org is exactly what
  * createApiKey() refuses, and it is right to.
  */
-async function attachTeamIfMissing(orgId: string): Promise<boolean> {
-  const [org] = await db
-    .select({ slug: organizations.slug, litellmTeamId: organizations.litellmTeamId })
-    .from(organizations)
-    .where(eq(organizations.id, orgId))
-    .limit(1);
-  if (!org) throw new Error(`organization ${orgId} vanished`);
-  if (org.litellmTeamId) return true;
-
-  try {
-    const team = await createTeam({
-      teamAlias: org.slug,
-      // Same placeholder every provisioned org starts at — the sync that
-      // follows raises it to the plan's real ceiling.
-      maxBudgetUsd: CUT_BUDGET,
-      budgetDuration: '30d',
-      models: DEFAULT_MODELS,
-    });
-    await db
-      .update(organizations)
-      .set({ litellmTeamId: team.team_id, updatedAt: new Date() })
-      .where(eq(organizations.id, orgId));
-    return true;
-  } catch (e) {
-    console.error(`WARN ${orgId}: team re-creation failed — ${(e as Error)?.message ?? e}`);
-    return false;
-  }
-}
-
 /**
  * Exactly the write redeemTrialCode() makes, minus the code-validation step
  * (the caller is us). `daily_quota: false` is load-bearing: 0038 measured the
@@ -363,16 +331,6 @@ async function provisionOne(raw: AccountInput): Promise<AccountResult> {
 
   // ensurePersonalOrg() only creates a team when it also CREATES the org. On
   // a resume it returns early and never retries step 4, so an account whose
-  // team creation failed the first time keeps `litellm_team_id = NULL` for
-  // good — and sync.ts:231 silently skips an org with no team, so the hourly
-  // reconciler cannot repair it either. Fix it here or not at all.
-  if (org.liteLLMTeamError || !(await attachTeamIfMissing(org.organizationId))) {
-    return {
-      ...base,
-      error: `gateway team missing: ${org.liteLLMTeamError ?? 'litellm_team_id is null and re-creation failed'}`,
-    };
-  }
-
   const expiresAt = await attachTrial({
     orgId: org.organizationId,
     domainUserId: identity.domainUserId,

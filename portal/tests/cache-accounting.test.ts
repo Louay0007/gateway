@@ -29,7 +29,7 @@ import { readFileSync } from 'node:fs';
 import { PRICE_FILE } from '@/lib/pricing/path';
 import { BILLABLE_TOKEN_COLUMNS, CACHE_READ_CEILING, CACHE_READ_WEIGHT, usageWindowForSubscription } from '@/lib/entitlements/quota';
 import { billableTokens, priceUsage, type TokenCounts, type ModelPrice } from '@/lib/pricing';
-import { extractUsage, type SpendLogRow } from '@/lib/litellm/client';
+import { extractUsage, type SpendLogRow } from '@/lib/agentgateway/client';
 
 /** One real captured call: cached turn, via /v1/chat/completions. */
 const CACHED_TURN = {

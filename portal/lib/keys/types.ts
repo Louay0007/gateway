@@ -2,7 +2,7 @@
  * Key-service ports — the seams between policy and infrastructure.
  *
  * Why the service takes its dependencies as arguments instead of importing
- * `@/db` and `@/lib/litellm/client` directly:
+ * `@/db` and `@/lib/agentgateway/client` directly:
  *
  *   - The plaintext-once and revoke paths are the two places in Phase 3
  *     where a mistake costs money or leaks a credential. They are exactly
@@ -147,40 +147,26 @@ export interface KeyAuditEntry {
 
 export interface GatewayGenerateInput {
   /**
-   * The plaintext the gateway should STORE, in its own `sk-<body>` form.
-   *
-   * The portal chooses the random body (see policy.ts `mintKey`) because the
-   * customer-facing `zn-<body>` has to be derivable from it: the auth edge
-   * restores the `sk-` prefix on the way in. LiteLLM honours a caller-supplied
-   * `key` and echoes it back verbatim.
+   * The exact plaintext the customer will present (`zn-<body>`).
+   * agentgateway accepts any key string and we send only its sha256
+   * (`keyHash`), so the gateway never stores a usable credential.
    */
   key: string;
   keyAlias: string;
-  teamId: string;
+  /** Owning org id — pinned into key metadata for ledger attribution. */
+  organizationId: string;
   /** Pinned at creation; see the anti-spoofing note in service.ts. */
   userId: string;
   models: string[];
-  maxBudgetUsd: number;
-  budgetDuration: string;
-  rpmLimit: number | null;
-  tpmLimit: number | null;
-  maxParallelRequests: number | null;
-  /** Optional lifetime the key should live for (LiteLLM `duration`). */
-  duration?: string | null;
 }
 
 export interface GatewayGenerateResult {
   /** PLAINTEXT — return to the caller exactly once, then forget it. */
   key: string;
-  /**
-   * DISPLAY MASK ("sk-...w9Sg") for humans. NOT an identifier: the
-   * gateway's delete/info/update routes all answer 404 to it. Anything
-   * that must find the key upstream uses `token`.
-   */
+  /** The name stored in key metadata, for humans. Not an identifier. */
   keyName: string;
-  /** LiteLLM's token id (hash). The only identifier that works upstream. */
+  /** agentgateway's resource id — the only identifier its routes accept. */
   token: string;
-  expires: string | null;
 }
 
 export interface GatewayKeyInfo {
@@ -190,7 +176,7 @@ export interface GatewayKeyInfo {
 
 export interface KeyGateway {
   generate(input: GatewayGenerateInput): Promise<GatewayGenerateResult>;
-  /** `token` is LiteLLM's token id — never the display mask. */
+  /** `token` is agentgateway's key-resource id — never the display name. */
   revoke(token: string): Promise<void>;
   info(token: string): Promise<GatewayKeyInfo>;
 }

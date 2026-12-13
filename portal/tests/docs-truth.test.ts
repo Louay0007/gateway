@@ -232,10 +232,10 @@ describe('docs embeddings contract', () => {
   it('the engine knows the query model code the alias rewrites to', () => {
     const rust = readFileSync(new URL('engine/src/embed.rs', REPO_ROOT), 'utf8');
     expect(rust).toContain('EMBED_QUERY_MODEL_CODE');
-    const litellm = readFileSync(new URL('config/litellm.yaml', REPO_ROOT), 'utf8');
-    // LiteLLM forwards `model` verbatim; the engine keys the prefix on it.
-    const m = /model: infinity\/(multilingual-e5-small-query)/.exec(litellm);
-    expect(m, 'embed-query deployment missing from litellm.yaml').toBeTruthy();
+    const agw = readFileSync(new URL('config/agentgateway/config.yaml', REPO_ROOT), 'utf8');
+    // agentgateway forwards `params.model` verbatim; the engine keys the prefix on it.
+    const m = /model: (multilingual-e5-small-query)/.exec(agw);
+    expect(m, 'embed-query deployment missing from agentgateway config').toBeTruthy();
     expect(rust).toContain(m![1]);
   });
 

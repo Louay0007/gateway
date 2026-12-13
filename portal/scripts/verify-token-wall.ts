@@ -45,9 +45,8 @@ import { createKey, revokeKey } from '@/lib/keys';
 import { getAllowedModels } from '@/lib/entitlements/allowed-models';
 import { enforcePromptLimits } from '@/lib/jobs/enforce-prompt-limits';
 import { tunisDayWindow, usageWindowForSubscription } from '@/lib/entitlements/quota';
-import { getTeamInfo, NO_MODEL } from '@/lib/litellm/client';
-import { toGatewayKey } from '@/lib/keys/policy';
-import { LITELLM_BASE } from '@/lib/litellm/endpoint';
+import { getKeyInfo } from '@/lib/agentgateway/client';
+import { LITELLM_BASE } from '@/lib/agentgateway/endpoint';
 
 const runTag = randomBytes(4).toString('hex');
 
@@ -134,17 +133,13 @@ async function ownerUserId(): Promise<string | null> {
   return rows[0]?.id ?? null;
 }
 
-/** The team's model list exactly as LiteLLM stores it (sentinel included). */
-async function rawTeamModels(teamId: string): Promise<string[] | undefined> {
-  const res = await fetch(`${LITELLM_BASE}/team/info?team_id=${encodeURIComponent(teamId)}`, {
-    headers: { Authorization: `Bearer ${process.env.LITELLM_MASTER_KEY}` },
-  });
-  const json = (await res.json()) as {
-    team_info?: Record<string, unknown>[] | Record<string, unknown>;
-  };
-  const raw = Array.isArray(json.team_info) ? json.team_info[0] : json.team_info;
-  const models = (raw ?? {}).models;
-  return Array.isArray(models) ? (models as string[]) : undefined;
+/**
+ * The key's allowlist exactly as agentgateway stores it. Deny-all is a
+ * native empty list now — there is no sentinel to strip or assert.
+ */
+async function rawKeyModels(keyToken: string): Promise<string[] | undefined> {
+  const info = await getKeyInfo(keyToken);
+  return info.models;
 }
 
 async function makeOrg(planCode: string): Promise<{
@@ -166,27 +161,6 @@ async function makeOrg(planCode: string): Promise<{
     })
     .returning();
   if (!org) throw new Error('org insert returned no row');
-
-  // A real LiteLLM team, so enforcement pushes somewhere it can be read back.
-  const teamRes = await fetch(`${LITELLM_BASE}/team/new`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${process.env.LITELLM_MASTER_KEY}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      team_alias: `wall-${runTag}-${planCode}`,
-      models: plan.models,
-    }),
-  });
-  const teamJson = (await teamRes.json()) as { team_id?: string };
-  const teamId = teamJson.team_id;
-  if (!teamId) throw new Error(`team creation failed: ${JSON.stringify(teamJson)}`);
-
-  await db
-    .update(organizations)
-    .set({ litellmTeamId: teamId })
-    .where(eq(organizations.id, org.id));
 
   const now = new Date();
   const periodEnd = new Date(now.getTime() + 30 * 86_400_000);
@@ -217,12 +191,20 @@ async function makeOrg(planCode: string): Promise<{
   });
 
   const keyPlaintext = created.plaintext;
+  // `teamId` keeps its fixture name but now holds the gateway KEY resource
+  // id (there is no team); `keyGateway` is the plaintext itself — the
+  // gateway authenticates `zn-` keys natively, no prefix translation.
+  const [keyRow] = await db
+    .select({ token: apiKeys.litellmKeyHash })
+    .from(apiKeys)
+    .where(eq(apiKeys.id, created.key.id));
+  if (!keyRow?.token) throw new Error('minted key has no gateway token');
   return {
     orgId: org.id,
     subId: sub.id,
-    teamId,
+    teamId: keyRow.token,
     keyPlaintext,
-    keyGateway: toGatewayKey(keyPlaintext),
+    keyGateway: keyPlaintext,
   };
 }
 
@@ -346,29 +328,19 @@ async function main(): Promise<void> {
     status = await infer('smart', starter.keyGateway);
     check('gateway refuses `smart` too', status === 403 || status === 429, `HTTP ${status}`);
 
-    // The team AND key lists must both be empty. Asserting them separately
-    // is what let the key∩team intersection bug ship once.
-    const team = await getTeamInfo(starter.teamId);
+    // The KEY allowlist itself must be empty: agentgateway reads []
+    // as deny-all natively (the LiteLLM sentinel era is over).
+    const keyInfo = await getKeyInfo(starter.teamId);
     check(
-      'the TEAM allowlist carries no real alias (not just the keys)',
-      Array.isArray(team.models) && team.models.length === 0,
-      JSON.stringify(team.models),
+      'the KEY allowlist carries no real alias',
+      Array.isArray(keyInfo.models) && keyInfo.models.length === 0,
+      JSON.stringify(keyInfo.models),
     );
-
-    // THE REGRESSION GUARD. `models: []` is NOT deny-all in LiteLLM — it is
-    // "no restriction", and it answered 200 on the production box while the
-    // dashboard said the org was out of tokens. The push must therefore
-    // carry the sentinel, and reading it back must not report it as a model.
-    const rawTeam = await rawTeamModels(starter.teamId);
+    const rawKey = await rawKeyModels(starter.teamId);
     check(
-      'the RAW team list holds the deny-all sentinel, not an empty array',
-      Array.isArray(rawTeam) && rawTeam.includes(NO_MODEL),
-      JSON.stringify(rawTeam),
-    );
-    check(
-      'the sentinel is not exposed as a model to readers',
-      !(team.models ?? []).includes(NO_MODEL),
-      JSON.stringify(team.models),
+      'the RAW key allowlist is the native deny-all []',
+      Array.isArray(rawKey) && rawKey.length === 0,
+      JSON.stringify(rawKey),
     );
 
     // ── 3. Reset: a new PERIOD restores without manual action ───────────
@@ -526,14 +498,9 @@ async function main(): Promise<void> {
     await enforcePromptLimits();
     status = await infer('smart', trial.keyGateway);
     check('gateway serves `smart` again after restore', status === 200, `HTTP ${status}`);
-    const restoredRaw = await rawTeamModels(trial.teamId);
+    const restoredRaw = await rawKeyModels(trial.teamId);
     check(
-      'the raw team list no longer carries the deny-all sentinel',
-      Array.isArray(restoredRaw) && !restoredRaw.includes(NO_MODEL),
-      JSON.stringify(restoredRaw),
-    );
-    check(
-      'the raw team list holds the real plan aliases',
+      'the raw key allowlist holds the real plan aliases after restore',
       Array.isArray(restoredRaw) && restoredRaw.includes('smart'),
       JSON.stringify(restoredRaw),
     );

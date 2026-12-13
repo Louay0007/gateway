@@ -26,8 +26,6 @@ import { eq } from 'drizzle-orm';
 import { cache } from 'react';
 import { db } from '@/db';
 import { organizations, organizationMembers, users } from '@/db/schema';
-import { createTeam } from '@/lib/litellm/client';
-import { CUT_BUDGET } from '@/lib/entitlements/policy';
 import { slugCandidates, slugify } from '@/lib/org/slug';
 import { log } from '@/lib/log';
 import { startSignupTrial } from '@/lib/trial/auto-start';
@@ -36,23 +34,13 @@ import { startSignupTrial } from '@/lib/trial/auto-start';
 export { slugify, slugCandidates } from '@/lib/org/slug';
 
 /**
- * Models a new org's team may serve BEFORE it subscribes.
- *
- * Every alias the gateway serves, deliberately a SUPERSET of any plan
- * allowlist (starter is fast+smart, pro is all three). LiteLLM resolves a
- * key's effective access as the INTERSECTION of the key's models and its
- * team's models, so a team created with a narrower list silently caps
- * every key beneath it — the key reports {fast, smart} and the team says
- * {fast}, and the request 403s with a message that blames the credential
- * rather than the team.
- *
- * A pre-activation team is budgeted at CUT_BUDGET = 0, so this wider list
- * grants nothing on its own: nothing can be spent, and no key is minted
- * until a subscription exists. It exists so activation never has to widen
- * a team that was born narrow. `syncOrganizationEntitlements` pushes the
- * real allowlist and `updateTeamModels` narrows it back down.
+ * There is no gateway-side tenant object to create at provisioning any
+ * more. agentgateway keys are flat resources minted per org on demand
+ * (lib/keys, lib/chat/key.ts) with the org id in metadata; the old
+ * "team born narrow caps every key beneath it" failure class is deleted
+ * with the team concept. `organizations.litellm_team_id` is now always
+ * NULL and kept only so historical rows/queries keep working.
  */
-const DEFAULT_MODELS = ['fast', 'smart', 'frontier'];
 
 /**
  * Derive a unique, URL-safe slug from a display name.
@@ -104,7 +92,6 @@ export const ensureSessionReady = cache(async (userId: string) => {
 export async function ensurePersonalOrg(userId: string): Promise<{
   organizationId: string;
   created: boolean;
-  liteLLMTeamError?: string;
 }> {
   // The common path: already a member somewhere.
   const existing = await db.query.organizationMembers.findFirst({
@@ -137,27 +124,9 @@ export async function ensurePersonalOrg(userId: string): Promise<{
     return org;
   });
 
-  // 4. LiteLLM team. Non-fatal — an org at the paywall has no access to
-  //    lose. The team starts at CUT_BUDGET so that even a key minted by
-  //    mistake (no code path mints one pre-subscription, but the gateway
-  //    does not know that) cannot spend; the first subscription
-  //    activation replaces it with the plan's real budget.
-  let teamError: string | undefined;
-  try {
-    const team = await createTeam({
-      teamAlias: slug,
-      maxBudgetUsd: CUT_BUDGET,
-      budgetDuration: '30d',
-      models: DEFAULT_MODELS,
-    });
-    await db
-      .update(organizations)
-      .set({ litellmTeamId: team.team_id, updatedAt: new Date() })
-      .where(eq(organizations.id, created.id));
-  } catch (e) {
-    teamError = String(e);
-    log.error('provision: LiteLLM team creation failed', { organizationId: created.id, error: teamError });
-  }
+  // 4. No gateway object to create (see DEFAULT_MODELS note above). The
+  //    first key mint (chat or API) creates the org's gateway presence
+  //    with its metadata, allowlist attached at birth.
 
   // Start the free trial the marketing page promises.
   //
@@ -172,5 +141,5 @@ export async function ensurePersonalOrg(userId: string): Promise<{
   // promo code published on no page.
   await startSignupTrial(created.id);
 
-  return { organizationId: created.id, created: true, liteLLMTeamError: teamError };
+  return { organizationId: created.id, created: true };
 }

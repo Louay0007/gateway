@@ -425,7 +425,7 @@ export function mapGatewayModelError(
 ): { model: string | null; friendly: string } | null {
   if (upstreamStatus !== 403 && upstreamStatus !== 429 && upstreamStatus !== 404) return null;
   const text = String(bodyText ?? '');
-  if (!/not\s+(available|allowed)|not\s+allowed\s+for|excluded|no\s+access|denied|out\s+of.*token|quota/i.test(text)) {
+  if (!/model_not_allowed|not\s+(available|allowed)|not\s+allowed\s+for|excluded|no\s+access|denied|out\s+of.*token|quota/i.test(text)) {
     return null;
   }
   // Scan only inside the error MESSAGE for quoted candidates: the raw JSON's

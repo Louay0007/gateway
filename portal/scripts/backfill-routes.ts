@@ -28,7 +28,7 @@ import { sql } from 'drizzle-orm';
 import { db } from '@/db';
 import { usageRecords } from '@/db/schema';
 import { eq } from 'drizzle-orm';
-import { getSpendLogs, type SpendLogRow } from '@/lib/litellm/client';
+import { getSpendLogs, type SpendLogRow } from '@/lib/agentgateway/client';
 import { routeForCallType } from '@/lib/pricing/alias';
 
 const APPLY = process.argv.includes('--apply');

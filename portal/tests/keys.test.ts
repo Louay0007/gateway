@@ -23,7 +23,6 @@ import type {
   KeyStore,
   OrgForKeys,
 } from '@/lib/keys/types';
-import { CUT_BUDGET } from '@/lib/entitlements/policy';
 import type { OrgRole } from '@/db/schema';
 
 // ───────────────────────────────────────────────────────────────────────
@@ -154,11 +153,8 @@ function fakeGateway(over: Partial<FakeGateway> = {}): FakeGateway {
       const stored = self.issuedKey ?? input.key;
       return {
         key: stored,
-        // The shape the live gateway actually returns: key_name is a
-        // display mask, the token id is the only usable identifier.
-        keyName: 'sk-...mask',
-        token: 'litellm-token-hash',
-        expires: null,
+        keyName: 'laptop-key',
+        token: 'agentgateway-resource-id',
       };
     },
     async revoke(token: string) {
@@ -314,7 +310,7 @@ describe('createApiKey', () => {
     // The customer receives the `zn-` form, and it is the SAME body the
     // gateway was told to store.
     expect(result.plaintext).toMatch(/^zn-/);
-    expect(toGatewayKey(result.plaintext)).toBe(gateway.calls.generate[0]!.key);
+    expect(gateway.calls.generate[0]!.key).toBe(result.plaintext);
 
     expect(store.rows).toHaveLength(1);
     const row = store.rows[0]!;
@@ -344,7 +340,7 @@ describe('createApiKey', () => {
     expect(error.status).toBe(502);
     expect(store.rows).toHaveLength(0);
     // The orphan is revoked, not abandoned.
-    expect(gateway.calls.revoke).toEqual(['litellm-token-hash']);
+    expect(gateway.calls.revoke).toEqual(['agentgateway-resource-id']);
   });
 
   it('writes an audit row without key material', async () => {
@@ -359,38 +355,32 @@ describe('createApiKey', () => {
     expect(JSON.stringify(audit.after)).not.toContain(PLAINTEXT);
   });
 
-  it('issues the key against the org team with the plan models and backstop budget only (0025)', async () => {
+  it('issues the key against the org with the plan models as the only wall (0025)', async () => {
     const store = fakeStore();
     const gateway = fakeGateway();
 
     await createApiKey({ ...CREATE, models: ['fast', 'smart'] }, deps(store, gateway));
 
     const issued = gateway.calls.generate[0]!;
-    expect(issued.teamId).toBe('team-1');
+    expect(issued.organizationId).toBe('org-1');
     expect(issued.models).toEqual(['fast', 'smart']);
-    expect(issued.maxBudgetUsd).toBe(180);
-    // Tokens (the model allowlist) are the ONLY request-blocking control —
-    // rpm/tpm/concurrency are never pushed so nothing else can block.
-    expect(issued.rpmLimit).toBeNull();
-    expect(issued.tpmLimit).toBeNull();
-    expect(issued.maxParallelRequests).toBeNull();
-    expect(issued.budgetDuration).toBe('30d');
+    // No USD budget, rate limits or team are pushed any more: the model
+    // allowlist is the only request-blocking control, and a gateway USD
+    // budget that prices nothing on a catalog miss would be a hole.
+    expect(issued).not.toHaveProperty('maxBudgetUsd');
+    expect(issued).not.toHaveProperty('teamId');
+    expect(issued).not.toHaveProperty('rpmLimit');
   });
 
-  /**
-   * The same bug class as the entitlement tests, one layer out: a
-   * max_budget of 0 is UNLIMITED in LiteLLM, not "denied". A free org
-   * that reaches this code path must get CUT_BUDGET.
-   */
-  it('never sends a zero budget to the gateway', async () => {
+  it('pushes no USD budget even for a cut plan (allowlist carries the wall)', async () => {
     const store = fakeStore({ keyPlan: plan({ maxBudgetUsd: 0, effect: 'cut' }) });
     const gateway = fakeGateway();
 
     await createApiKey(CREATE, deps(store, gateway));
 
     const issued = gateway.calls.generate[0]!;
-    expect(issued.maxBudgetUsd).toBe(CUT_BUDGET);
-    expect(issued.maxBudgetUsd).toBeGreaterThan(0);
+    expect(issued).not.toHaveProperty('maxBudgetUsd');
+    expect(issued).not.toHaveProperty('budgetDuration');
   });
 
   it('pins user_id so spend cannot be moved to an arbitrary end user', async () => {
@@ -439,13 +429,15 @@ describe('createApiKey', () => {
     expect(gateway.calls.generate).toHaveLength(0);
   });
 
-  it('will not mint a key for an org with no gateway team', async () => {
+  it('mints fine for an org with no gateway team (there is no team any more)', async () => {
     const store = fakeStore({
       org: { id: 'org-1', name: 'Acme', slug: 'acme', litellmTeamId: null },
     });
     const gateway = fakeGateway();
-    await expectCode(createApiKey(CREATE, deps(store, gateway)), 'upstream');
-    expect(gateway.calls.generate).toHaveLength(0);
+    const result = await createApiKey(CREATE, deps(store, gateway));
+    expect(result.plaintext).toMatch(/^zn-/);
+    expect(gateway.calls.generate).toHaveLength(1);
+    expect(gateway.calls.generate[0]!.organizationId).toBe('org-1');
   });
 
   it('stores nothing when the gateway refuses', async () => {
@@ -467,7 +459,7 @@ describe('createApiKey', () => {
     const gateway = fakeGateway();
 
     await expectCode(createApiKey(CREATE, deps(store, gateway)), 'internal');
-    expect(gateway.calls.revoke).toEqual(['litellm-token-hash']);
+    expect(gateway.calls.revoke).toEqual(['agentgateway-resource-id']);
   });
 });
 
@@ -486,7 +478,7 @@ describe('revokeApiKey', () => {
       keyPrefix: keyPrefixFor(PLAINTEXT),
       keyHash: keyHashFor(PLAINTEXT),
       litellmKeyName: 'litellm-key-name',
-      litellmKeyHash: 'litellm-token-hash',
+      litellmKeyHash: 'agentgateway-resource-id',
       revokedAt: null,
       lastUsedAt: null,
       expiresAt: null,
@@ -508,7 +500,7 @@ describe('revokeApiKey', () => {
 
     // The token id, never the display mask: /key/delete answers 404 to
     // "sk-...mask", which is the bug this assertion pins.
-    expect(gateway.calls.revoke).toEqual(['litellm-token-hash']);
+    expect(gateway.calls.revoke).toEqual(['agentgateway-resource-id']);
     expect(store.rows[0]!.revokedAt).not.toBeNull();
     expect(result.id).toBe('key-1');
     expect(store.audits[0]!.action).toBe('key.revoked');
@@ -584,7 +576,7 @@ describe('revokeApiKey', () => {
       { organizationId: 'org-1', userId: 'user-1', role: 'admin', keyId: 'key-1' },
       deps(store, allowed),
     );
-    expect(allowed.calls.revoke).toEqual(['litellm-token-hash']);
+    expect(allowed.calls.revoke).toEqual(['agentgateway-resource-id']);
   });
 
   it('refuses a row with no gateway token instead of faking a revoke', async () => {
@@ -668,7 +660,7 @@ describe('listApiKeys', () => {
 
     // /key/info answers 404 to "sk-...mask"; asking with the mask would
     // silently leave the models column empty on every list.
-    expect(gateway.calls.info).toEqual(['litellm-token-hash']);
+    expect(gateway.calls.info).toEqual(['agentgateway-resource-id']);
     expect(keys[0]!.models).toEqual(['fast']);
   });
 

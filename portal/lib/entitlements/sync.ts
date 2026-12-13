@@ -21,7 +21,7 @@
 import { eq, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import { entitlements, organizations, plans, subscriptions, auditLog } from '@/db/schema';
-import { updateTeamBudget, updateTeamModels, updateKeyLimits, listTeamKeys } from '@/lib/litellm/client';
+import { updateKeyLimits, listKeys } from '@/lib/agentgateway/client';
 import { getAllowedModels, keyKindForToken, modelsForKeyKind, freePlanLimits, type AllowedModelsResult } from '@/lib/entitlements/allowed-models';
 import { planKindFor } from '@/lib/entitlements/plan-kind';
 import {
@@ -105,6 +105,33 @@ export interface EntitlementSpec {
   budgetDuration: string;
   /** Raw blended tokens; the values SUM to the plan's shared pool (0039). */
   tokenLimits: Record<string, number>;
+}
+
+
+/**
+ * The gateway resource ids of this org's live keys, from our own rows.
+ *
+ * The push loop matches gateway records by id against this set (and by
+ * the `zaino_org_id` metadata stamped at mint as a backstop), so an org
+ * only ever rewrites its own keys. There is no team to list keys by any
+ * more — listKeys() returns every key on the gateway.
+ */
+async function orgKeyTokens(organizationId: string): Promise<Set<string>> {
+  const rows = (await db.execute(sql`
+    SELECT litellm_key_hash FROM api_keys
+     WHERE organization_id = ${organizationId}::uuid
+       AND revoked_at IS NULL
+       AND litellm_key_hash IS NOT NULL
+  `)) as unknown as { litellm_key_hash: string }[];
+  return new Set(rows.map((r) => r.litellm_key_hash));
+}
+
+async function orgGatewayKeys(organizationId: string) {
+  const tokens = await orgKeyTokens(organizationId);
+  const all = await listKeys();
+  return all.filter(
+    (k) => tokens.has(k.id) || k.value.metadata?.zaino_org_id === organizationId,
+  );
 }
 
 /**
@@ -271,67 +298,20 @@ export async function syncOrganizationEntitlements(
   // NOT the full plan list — pushing the full list is the leak that let
   // over-limit aliases keep serving. `[]` = deny all when every alias is
   // exhausted; verified via forceCut, which already pushes [] for cut orgs.
-  if (org?.litellmTeamId) {
+  // ── 2. Push down. Every key individually, its OWN kind's list (0066):
+  //       a chat key keeps `chatModels`, an API key gets `apiModels`.
+  //       `allowedModels: []` is deny-all natively in agentgateway — the
+  //       sentinel translation layer is deleted with the team concept.
+  //       There is no team budget/models push any more: there is no team.
+  for (const k of await orgGatewayKeys(organizationId)) {
     try {
-      await updateTeamBudget(org.litellmTeamId, {
-        maxBudgetUsd: budgetUsd,
-        budgetDuration: spec.budgetDuration,
-      });
+      const models = wallForKeys
+        ? modelsForKeyKind(wallForKeys, await keyKindForToken(organizationId, k.id))
+        : allowedModels;
+      await updateKeyLimits(k.id, { models });
+      keysSynced++;
     } catch (e) {
-      failures.push(`team ${org.litellmTeamId}: ${String(e)}`);
-    }
-
-    // The team's OWN model list, which was missing here and is load-bearing.
-    //
-    // LiteLLM resolves a key's effective access as the intersection of the
-    // key's models and its team's models. A team is created once, with
-    // DEFAULT_MODELS, and never had its models pushed again — so the team
-    // stayed at that original list forever. Every key inherited it, and a key
-    // minted for a WIDER plan silently lost those models: the key said
-    // {fast, smart, frontier}, the team said {fast}, the intersection was
-    // {fast} — and the request 403'd with a message that blames the
-    // credential rather than the team.
-    //
-    // This stayed invisible while every plan allowed exactly ['fast'], which
-    // matched DEFAULT_MODELS by coincidence. It surfaced the moment migration
-    // 0010 widened a plan allowlist past what the team was born with. The
-    // push below is what keeps the team's list from ever being the narrower
-    // of the two, so the intersection is decided by the plan alone.
-    try {
-      await updateTeamModels(org.litellmTeamId, allowedModels);
-    } catch (e) {
-      failures.push(`team ${org.litellmTeamId} models: ${String(e)}`);
-    }
-
-    const keys = await listTeamKeys(org.litellmTeamId);
-    for (const k of keys) {
-      try {
-        // Per key, push the list that matches its KIND (0066). A chat key
-        // keeps `chatModels` (always open for paid, fast+smart for free); an
-        // API key gets `apiModels` (empty once the prompt allowance is
-        // spent). Pushing one list to both is what would kill paid chat the
-        // moment the API prompts run out — the bug this split exists to
-        // prevent.
-        const models = wallForKeys
-          ? modelsForKeyKind(wallForKeys, await keyKindForToken(organizationId, k.token))
-          : allowedModels;
-        // k.token — LiteLLM's token id. The display mask ("sk-...")
-        // answers 404 and would mark every org's sync failed.
-        await updateKeyLimits(k.token, {
-          models,
-          maxBudget: budgetUsd,
-          budgetDuration: spec.budgetDuration,
-          // 0025: tokens (the allowlist) are the ONLY request-blocking
-          // control. rpm/tpm/concurrency are null so LiteLLM never blocks
-          // a request before the allowlist is narrowed.
-          rpmLimit: null,
-          tpmLimit: null,
-          maxParallelRequests: null,
-        });
-        keysSynced++;
-      } catch (e) {
-        failures.push(`key ${k.token}: ${String(e)}`);
-      }
+      failures.push(`key ${k.id}: ${String(e)}`);
     }
   }
 
@@ -380,43 +360,18 @@ async function syncFreeEntitlements(
   const failures: string[] = [];
   let keysSynced = 0;
 
-  const org = await db.query.organizations.findFirst({
-    where: eq(organizations.id, organizationId),
-  });
-  // No team: nothing to push, and nothing to cut either. A brand-new org's
-  // team attaches in provisioning; the hourly reconcile retries this.
-  if (!org?.litellmTeamId) return { ok: true, keysSynced: 0 };
-
-  try {
-    await updateTeamBudget(org.litellmTeamId, { maxBudgetUsd: 10000, budgetDuration: '30d' });
-  } catch (e) {
-    failures.push(`team budget: ${String(e)}`);
-  }
-  try {
-    await updateTeamModels(org.litellmTeamId, free.models);
-  } catch (e) {
-    failures.push(`team models: ${String(e)}`);
-  }
-
-  // Only chat keys keep access. An account that WAS paid may still hold API
-  // keys; on the free tier those must be DENIED (fast+smart with no prompt
-  // wall would be free unlimited API access). So the chat key gets
-  // fast+smart, every other key gets the deny-all sentinel via an empty list
-  // — the exact split the paid path uses, with `apiModels = []`.
-  for (const k of await listTeamKeys(org.litellmTeamId)) {
+  // No team any more: push per key. Only chat keys keep access. An account
+  // that WAS paid may still hold API keys; on the free tier those must be
+  // DENIED (fast+smart with no prompt wall would be free unlimited API
+  // access). So the chat key gets fast+smart, every other key gets [] —
+  // the exact split the paid path uses, with `apiModels = []`.
+  for (const k of await orgGatewayKeys(organizationId)) {
     try {
-      const kind = await keyKindForToken(organizationId, k.token);
-      await updateKeyLimits(k.token, {
-        models: kind === 'chat' ? free.models : [],
-        maxBudget: kind === 'chat' ? 10000 : CUT_BUDGET,
-        budgetDuration: '30d',
-        rpmLimit: null,
-        tpmLimit: null,
-        maxParallelRequests: null,
-      });
+      const kind = await keyKindForToken(organizationId, k.id);
+      await updateKeyLimits(k.id, { models: kind === 'chat' ? free.models : [] });
       keysSynced++;
     } catch (e) {
-      failures.push(`key ${k.token}: ${String(e)}`);
+      failures.push(`key ${k.id}: ${String(e)}`);
     }
   }
 
@@ -438,46 +393,12 @@ async function syncFreeEntitlements(
  * this path means a leftover credential on a deleted plan.
  */
 async function forceCut(organizationId: string, reason: string, error: string): Promise<void> {
-  const org = await db.query.organizations.findFirst({
-    where: eq(organizations.id, organizationId),
-  });
-  if (!org?.litellmTeamId) return;
-
   const failures: string[] = [];
-
-  try {
-    await updateTeamBudget(org.litellmTeamId, {
-      maxBudgetUsd: CUT_BUDGET,
-      budgetDuration: '30d',
-    });
-  } catch (e) {
-    failures.push(`team: ${String(e)}`);
-  }
-
-  // Cut the TEAM's models too, not just each key's. The key-level cut alone
-  // is sufficient to deny access — effective access is the intersection, so
-  // an empty key list denies everything — but leaving the team carrying a
-  // live model list means a key added out of band inherits access that no
-  // entitlement backs. Re-subscribing restores it, because sync() now pushes
-  // team models on the way up.
-  try {
-    await updateTeamModels(org.litellmTeamId, []);
-  } catch (e) {
-    failures.push(`team models: ${String(e)}`);
-  }
-
-  for (const k of await listTeamKeys(org.litellmTeamId)) {
+  for (const k of await orgGatewayKeys(organizationId)) {
     try {
-      await updateKeyLimits(k.token, {
-        models: [],
-        maxBudget: CUT_BUDGET,
-        budgetDuration: '30d',
-        rpmLimit: null,
-        tpmLimit: null,
-        maxParallelRequests: null,
-      });
+      await updateKeyLimits(k.id, { models: [] });
     } catch (e) {
-      failures.push(`key ${k.token}: ${String(e)}`);
+      failures.push(`key ${k.id}: ${String(e)}`);
     }
   }
 

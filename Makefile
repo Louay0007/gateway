@@ -15,7 +15,7 @@ LOCAL := http://127.0.0.1:4000
         check-format verify-caddy db-init db-migrate jobs jobs-once accounts \
         staff-username health-local test-local e2e plan pro-accounts \
         verify-metering verify-dodo verify-grant verify-oauth backup-drill verify-engine \
-        verify-edge
+        verify-edge verify-guardrails
 
 help: ## Show this help
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) \
@@ -32,10 +32,7 @@ help: ## Show this help
 init: ## Create .env from template with generated secrets
 	@test ! -f .env || { echo ".env already exists — refusing to overwrite"; exit 1; }
 	@cp .env.example .env
-	@sed -e "s|^LITELLM_MASTER_KEY=.*|LITELLM_MASTER_KEY=sk-$$(openssl rand -hex 32)|" \
-	     -e "s|^LITELLM_SALT_KEY=.*|LITELLM_SALT_KEY=sk-$$(openssl rand -hex 32)|" \
-	     -e "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$$(openssl rand -hex 24)|" \
-	     -e "s|^REDIS_PASSWORD=.*|REDIS_PASSWORD=$$(openssl rand -hex 24)|" \
+	@sed -e "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$$(openssl rand -hex 24)|" \
 	     -e "s|^AUTH_SECRET=.*|AUTH_SECRET=$$(openssl rand -base64 32)|" \
 	     -e "s|^BILLING_DEV_SECRET=.*|BILLING_DEV_SECRET=$$(openssl rand -hex 24)|" \
 	     .env > .env.tmp && mv .env.tmp .env
@@ -46,7 +43,8 @@ init: ## Create .env from template with generated secrets
 	@echo "    API_DOMAIN, PORTAL_DOMAIN,"
 	@echo "    UPSTREAM_BASE_URL, UPSTREAM_API_KEY"
 	@echo ""
-	@echo "  BACK UP LITELLM_SALT_KEY AND AUTH_SECRET SEPARATELY."
+	@echo "  BACK UP AUTH_SECRET SEPARATELY (it seals chat credentials)."
+	@echo "  (No gateway master/salt keys exist any more — see .env.example.)"
 	@echo "  Neither is in the database dump."
 	@echo ""
 	@echo "  Next: make probe"
@@ -88,9 +86,9 @@ up-local: ## Start the stack for Docker Desktop (HTTP on :80, no TLS)
 	@# ignore the health output.
 	@echo "Waiting for the gateway and portal to report ready..."
 	@for i in $$(seq 1 60); do \
-	  gw=$$(curl -sS -m 3 -o /dev/null -w '%{http_code}' $(LOCAL)/health/readiness 2>/dev/null); \
+	  gw=$$(curl -sS -m 3 -o /dev/null -w '%{http_code}' $(LOCAL)/v1/models 2>/dev/null); \
 	  pt=$$(curl -sS -m 3 -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/api/health 2>/dev/null); \
-	  if [ "$$gw" = "200" ] && [ "$$pt" = "200" ]; then \
+	  if { [ "$$gw" = "401" ] || [ "$$gw" = "200" ]; } && [ "$$pt" = "200" ]; then \
 	    echo "  ready in about $$((i * 2))s"; break; \
 	  fi; \
 	  if [ "$$i" = "60" ]; then echo "  still not ready after 60 tries — reporting actual state"; fi; \
@@ -105,7 +103,7 @@ down: ## Stop the stack (volumes preserved)
 	$(COMPOSE) down
 
 restart: ## Restart the gateway
-	$(COMPOSE) restart litellm caddy
+	$(COMPOSE) restart agentgateway caddy
 
 logs: ## Tail logs
 	$(COMPOSE) logs -f --tail=100
@@ -121,8 +119,8 @@ db-migrate: ## Apply pending portal migrations (idempotent, forward-only)
 
 jobs: ## Run one pass of every due background job
 	@# --no-deps is load-bearing. `docker compose run` reconciles the
-	@# service's dependencies first, and `jobs` depends on litellm with
-	@# `condition: service_started`, so with litellm already up this can
+	@# service's dependencies first, and `jobs` depends on agentgateway with
+	@# `condition: service_started`, so with agentgateway already up this can
 	@# block for minutes before running a job that takes seconds. Matches
 	@# verify-grant, which has always done this.
 	$(COMPOSE) run --rm --no-deps jobs node --experimental-transform-types \
@@ -188,9 +186,9 @@ staff-username: ## Give an existing staff row a console login (EMAIL=… USERNAM
 health: ## Check gateway, portal, jobs, Postgres and pricing wiring
 	@echo -n "  gateway health : "; \
 	  code=$$(curl -sS -m 10 -o /dev/null -w '%{http_code}' \
-	    $(LOCAL)/health/readiness 2>/dev/null); \
-	  if [ "$$code" = "200" ]; then echo "OK (200) — budgets ARE enforced"; \
-	  else echo "FAIL (got $$code) — check: docker compose logs litellm"; fi
+	    $(LOCAL)/v1/models 2>/dev/null); \
+	  if [ "$$code" = "401" ] || [ "$$code" = "200" ]; then echo "OK ($$code) — gateway serving (401 expected without a key)"; \
+	  else echo "FAIL (got $$code) — check: docker compose logs agentgateway"; fi
 	@echo -n "  postgres       : "; \
 	  $(COMPOSE) exec -T postgres pg_isready -U litellm >/dev/null 2>&1 \
 	    && echo "ready — budgets ARE enforced" \
@@ -203,17 +201,15 @@ health: ## Check gateway, portal, jobs, Postgres and pricing wiring
 	    | grep -qx jobs && echo running || echo "NOT RUNNING"
 	@# Tolerates a gateway that is still booting. A bare `json.load` raised
 	@# a full Python traceback on an empty body, which made a perfectly
-	@# normal "litellm is not up yet" look like a crash in the health check
+	@# normal "agentgateway is not up yet" look like a crash in the health check
 	@# itself — worse than the condition it was reporting.
 	@echo -n "  models priced  : "; \
-	  body=$$(curl -sS -m 10 -H "Authorization: Bearer $$(grep '^LITELLM_MASTER_KEY=' .env | cut -d= -f2-)" \
-	    $(LOCAL)/v1/models 2>/dev/null); \
-	  printf '%s' "$$body" | python3 -c "import sys,json; d=json.load(sys.stdin); print(len(d.get('data',[])), 'model(s)')" \
+	  body=$$($(COMPOSE) exec -T portal wget -qO- http://agentgateway:15000/api/config/resources/llm.model 2>/dev/null); \
+	  printf '%s' "$$body" | python3 -c "import sys,json; d=json.load(sys.stdin); print(len(d.get('resources',[])), 'model(s)')" \
 	    2>/dev/null \
-	    || echo "unavailable — check Admin UI -> Models -> spend must be NON-ZERO"
+	    || echo "unavailable — check: docker compose logs agentgateway"
 
 key: ## Mint a tenant key  (make key ALIAS=acme MODELS=fast,smart BUDGET=50 DUR=30d)
-	@: "$${LITELLM_MASTER_KEY:?source .env first}"
 	@set -a; . ./.env; set +a; \
 	  ./scripts/issue-key.sh \
 	    "$${ALIAS:-$${1:-tenant}}" \
@@ -222,12 +218,10 @@ key: ## Mint a tenant key  (make key ALIAS=acme MODELS=fast,smart BUDGET=50 DUR=
 	    "$${DUR:-30d}"
 
 report: ## Per-tenant usage  (make report USER=acme DAYS=30)
-	@: "$${LITELLM_MASTER_KEY:?source .env first}"
 	@set -a; . ./.env; set +a; \
 	  ./scripts/report.sh "$${USER:-$${1:-acme}}" "$${DAYS:-30}"
 
 reconcile: ## Cross-check cost against prices/models.yaml + upstream
-	@: "$${LITELLM_MASTER_KEY:?source .env first}"
 	@set -a; . ./.env; set +a; ./scripts/reconcile.sh "$${DAYS:-30}"
 
 smoke: ## Run acceptance suite  (make smoke KEY=sk-...)
@@ -251,7 +245,7 @@ backup-drill: ## Prove a restore works: dump → scratch DB → sanity checks �
 	./scripts/backup-drill.sh
 
 pull: ## Pull a new gateway image (review release notes first)
-	$(COMPOSE) pull litellm caddy
+	$(COMPOSE) pull agentgateway caddy
 
 # ── Deployment: code locally, run on the VPS ─────────────────────
 # Never hand-edit files on the VPS — it drifts from git and you lose
@@ -318,30 +312,21 @@ verify-engine-image: ## Build the engine image (the only gate a local build miss
 	@command -v docker >/dev/null 2>&1 || { echo "verify-engine-image: docker not available on this host" >&2; exit 1; }
 	docker compose build engine
 
-verify-edge: ## Test the edge: identity, headroom, and the live proxy
-	@# Pure Node, no build step. proxy.test.mjs boots the real server against a
-	@# mock upstream, so this proves what goes over the wire rather than what a
-	@# helper returns — the gap that let the missing reasoning headroom ship (a
-	@# customer hit it 2026-11-28).
-	@#
-	@# Runs in a container because the PRODUCTION RUNNER HAS NO NODE ON PATH:
-	@# it drives the stack through Docker, not through a local toolchain. Using
-	@# the edge's own base image is also the more honest test — it is the same
-	@# interpreter the service runs under. A local `node` is used when present,
-	@# so this works on a dev machine without Docker too.
+verify-guardrails: ## Test the guardrail webhook (identity prior/repair, empty-answer)
+	@# Pure Node, no build step — the same shape the edge suite had. Runs in a
+	@# container when no host node exists (production runner), using the
+	@# guardrails service's own base image.
 	@if command -v node >/dev/null 2>&1; then \
-	  for f in edge/alias.test.mjs edge/identity.test.mjs edge/max-tokens.test.mjs edge/proxy.test.mjs edge/inference.test.mjs; do \
-	    node --test --test-timeout=15000 "$$f" || exit 1; \
-	  done; \
+	  node --test --test-timeout=15000 guardrails/guardrails.test.mjs || exit 1; \
 	elif command -v docker >/dev/null 2>&1; then \
-	  for f in alias.test.mjs identity.test.mjs max-tokens.test.mjs proxy.test.mjs inference.test.mjs; do \
-	    docker run --rm -v "$(CURDIR)/edge:/app:ro" -w /app node:22-alpine \
-	      node --test --test-timeout=15000 "$$f" || exit 1; \
-	  done; \
+	  docker run --rm -v "$(CURDIR)/guardrails:/app:ro" -w /app node:22-alpine \
+	    node --test --test-timeout=15000 guardrails.test.mjs || exit 1; \
 	else \
-	  echo "  verify-edge: neither node nor docker available" >&2; exit 1; \
+	  echo "  verify-guardrails: neither node nor docker available" >&2; exit 1; \
 	fi
-	@echo "  edge OK"
+	@echo "  guardrails OK"
+
+verify-edge: verify-guardrails ## Back-compat alias (the edge is deleted)
 
 verify-config: ## Validate config files parse
 	@# Compose's `!reset` / `!override` tags are YAML tags PyYAML does not
@@ -354,7 +339,7 @@ verify-config: ## Validate config files parse
 	L=yaml.SafeLoader; \
 	L.add_multi_constructor('!reset', lambda l,n,v: l.construct_sequence(v) if isinstance(v, yaml.SequenceNode) else (l.construct_mapping(v) if isinstance(v, yaml.MappingNode) else l.construct_scalar(v))); \
 	L.add_multi_constructor('!override', lambda l,n,v: l.construct_sequence(v) if isinstance(v, yaml.SequenceNode) else (l.construct_mapping(v) if isinstance(v, yaml.MappingNode) else l.construct_scalar(v))); \
-	files=[f for f in ['docker-compose.yml','docker-compose.local.yml','docker-compose.mock.yml','config/litellm.yaml','prices/models.yaml'] if os.path.exists(f)]; \
+	files=[f for f in ['docker-compose.yml','docker-compose.local.yml','docker-compose.mock.yml','config/agentgateway/config.yaml','prices/models.yaml'] if os.path.exists(f)]; \
 	[yaml.load(open(f), Loader=L) for f in files]; \
 	missing=[f for f in ['docker-compose.local.yml','docker-compose.mock.yml'] if not os.path.exists(f)]; \
 	print('  YAML OK (' + str(len(files)) + ' files' + (', skipped local-only: ' + ','.join(missing) if missing else '') + ')')"
@@ -442,7 +427,7 @@ verify-engine: ## Prove the Rust engine (extraction + search) — no Docker need
 
 # ── Local acceptance testing WITHOUT a real upstream key ───────────
 # Runs a fake Anthropic/OpenAI-compatible upstream on the host and points
-# litellm at it via host.docker.internal, so the full gateway data path
+# agentgateway at it via host.docker.internal, so the full gateway data path
 # (dual-format, streaming, spend, budgets, SSRF-body reject) is
 # exercisable locally with zero spend. The override is LOCAL-ONLY and is
 # excluded from deploy (see rsync --exclude below) so it can never reach
@@ -485,20 +470,20 @@ mock-upstream: ## Run a fake upstream on the host (background; for smoke-local)
 	  fi; \
 	fi
 
-smoke-local: ## Bring up litellm against the local mock and print smoke instructions
+smoke-local: ## Bring up agentgateway against the local mock and print smoke instructions
 	@$(MAKE) --no-print-directory mock-upstream
-	@echo "  starting litellm against the mock (UPSTREAM_BASE_URL=http://host.docker.internal:$(MOCK_PORT))"
-	@$(COMPOSE_MOCK) up -d litellm
+	@echo "  starting agentgateway against the mock (UPSTREAM_BASE_URL=http://host.docker.internal:$(MOCK_PORT))"
+	@$(COMPOSE_MOCK) up -d agentgateway
 	@sleep 6
-	@echo "  ✓ litellm restarted against mock. Run:"
+	@echo "  ✓ agentgateway restarted against mock. Run:"
 	@echo "      set -a; . ./.env; set +a; \\"
 	@echo "      KEY=\$$(./scripts/issue-key.sh local fast 5 30d | python3 -c 'import sys,json;print(json.load(sys.stdin)[\"key\"])'); \\"
 	@echo "      SMOKE_BASE=http://127.0.0.1:4000 ./scripts/smoke.sh \"\$$KEY\""
 
-real-upstream: ## Restart litellm against the real UPSTREAM_BASE_URL from .env
-	$(COMPOSE) up -d litellm
+real-upstream: ## Restart agentgateway against the real UPSTREAM_BASE_URL from .env
+	$(COMPOSE) up -d agentgateway
 	@sleep 6
-	@echo "  ✓ litellm restarted against the real upstream"
+	@echo "  ✓ agentgateway restarted against the real upstream"
 
 # ── Metering proof ────────────────────────────────────────────────────
 # Proves the whole billing path against a live stack with zero spend:
@@ -506,7 +491,7 @@ real-upstream: ## Restart litellm against the real UPSTREAM_BASE_URL from .env
 # budget ceiling bites → the gateway's spend ledger → the collector →
 # usage_records with correct tokens and cost → rollup → revoke.
 # Uses the mock upstream so the proof is deterministic and repeatable
-# (`make verify-metering` as often as you like), then restores litellm
+# (`make verify-metering` as often as you like), then restores agentgateway
 # to the upstream in .env when it finishes.
 
 verify-dodo: ## Prove the Dodo payment path (checkout, signed webhook, replay, grace, cancel)
@@ -564,29 +549,29 @@ verify-metering: ## Prove metering end-to-end (usage_records, cost, dedupe, revo
 	fi; \
 	echo "  preflight ok — portal is running BILLING_PROVIDER=dev"
 	@$(MAKE) --no-print-directory mock-upstream
-	@echo "  pointing litellm at the local mock (deterministic, zero spend)"
-	@$(COMPOSE_MOCK) up -d litellm
-	@echo "  waiting for litellm readiness..."
+	@echo "  pointing agentgateway at the local mock (deterministic, zero spend)"
+	@$(COMPOSE_MOCK) up -d agentgateway
+	@echo "  waiting for agentgateway readiness..."
 	@for i in $$(seq 1 40); do \
-	  code=$$(curl -sS -m 5 -o /dev/null -w '%{http_code}' $(LOCAL)/health/readiness 2>/dev/null || true); \
-	  if [ "$$code" = "200" ]; then echo "  litellm ready"; break; fi; \
-	  if [ "$$i" = "40" ]; then echo "  litellm not ready — aborting"; exit 1; fi; \
+	  code=$$(curl -sS -m 5 -o /dev/null -w '%{http_code}' $(LOCAL)/v1/models 2>/dev/null || true); \
+	  if [ "$$code" = "401" ] || [ "$$code" = "200" ]; then echo "  agentgateway ready"; break; fi; \
+	  if [ "$$i" = "40" ]; then echo "  agentgateway not ready — aborting"; exit 1; fi; \
 	  sleep 2; \
 	done
 	@$(COMPOSE) build jobs
 	@# --no-deps is load-bearing: `docker compose run` reconciles the
 	@# dependencies of the service against the compose files it is given.
-	@# Run with the base file while litellm is deliberately pointed at the
-	@# mock override, compose would RECREATE litellm back to the .env
+	@# Run with the base file while agentgateway is deliberately pointed at the
+	@# mock override, compose would RECREATE agentgateway back to the .env
 	@# upstream mid-run and the proof would dial a restarting gateway.
 	@status=0; $(COMPOSE) run --rm --no-deps jobs node --experimental-transform-types \
 	  --import ./scripts/register-ts-resolve.mjs scripts/verify-metering.ts || status=$$?; \
-	  $(COMPOSE) up -d litellm; \
+	  $(COMPOSE) up -d agentgateway; \
 	  for i in $$(seq 1 40); do \
-	    code=$$(curl -sS -m 5 -o /dev/null -w '%{http_code}' $(LOCAL)/health/readiness 2>/dev/null || true); \
-	    [ "$$code" = "200" ] && break; sleep 2; \
+	    code=$$(curl -sS -m 5 -o /dev/null -w '%{http_code}' $(LOCAL)/v1/models 2>/dev/null || true); \
+	    { [ "$$code" = "401" ] || [ "$$code" = "200" ]; } && break; sleep 2; \
 	  done; \
-	  echo "  ✓ litellm restored to the upstream from .env"; \
+	  echo "  ✓ agentgateway restored to the upstream from .env"; \
 	  exit $$status
 
 # ── End-to-end, against the running local stack ─────────────────────
@@ -651,8 +636,8 @@ health-local: ## Health check for the Docker Desktop stack (adds the Caddy entry
 	  else echo "UNEXPECTED (got $$code) — an anonymous /chat should redirect"; fi
 	@echo -n "  edge + api     : "; \
 	  code=$$(curl -sS -m 10 -o /dev/null -w '%{http_code}' \
-	    -H "Host: api.localhost" http://127.0.0.1/__edge/health 2>/dev/null); \
-	  if [ "$$code" = "200" ]; then echo "OK (200) — caddy -> auth-edge over the bridge"; \
+	    -H "Host: api.localhost" http://127.0.0.1/v1/models 2>/dev/null); \
+	  if [ "$$code" = "401" ] || [ "$$code" = "200" ]; then echo "OK ($$code) — caddy -> agentgateway over the bridge (401 expected)"; \
 	  else echo "FAIL (got $$code) — check: docker compose -f docker-compose.yml -f docker-compose.local.yml logs auth-edge"; fi
 
 test-local: ## run the portal gates against this checkout

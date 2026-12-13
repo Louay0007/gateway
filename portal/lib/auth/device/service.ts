@@ -29,7 +29,6 @@ import {
   keyPrefixFor,
   mintKey,
 } from '@/lib/keys/policy';
-import { CUT_BUDGET } from '@/lib/entitlements/policy';
 import { log } from '@/lib/log';
 import { DeviceServiceError, type DeviceDeps, type DeviceTokenOutcome } from '@/lib/auth/device/types';
 import { isCodeExpired, issueDeviceCode } from '@/lib/auth/device/policy';
@@ -147,7 +146,8 @@ export async function issueDeviceKey(
     (await keys.memberLiteLLMUserId(input.organizationId, input.userId)) ??
     `org-${org.slug}`;
 
-  const { customerKey, gatewayKey } = mintKey();
+  const { customerKey } = mintKey();
+  const gatewayKey = customerKey;
   const keyAlias = buildKeyAlias({ orgSlug: org.slug, name: DEVICE_KEY_NAME });
 
   let issued;
@@ -155,18 +155,12 @@ export async function issueDeviceKey(
     issued = await gateway.generate({
       key: gatewayKey,
       keyAlias,
-      teamId: org.litellmTeamId,
+      organizationId: input.organizationId,
       userId: pinnedUserId,
       models: models.models,
-      maxBudgetUsd: plan.maxBudgetUsd > 0 ? plan.maxBudgetUsd : CUT_BUDGET,
-      budgetDuration: plan.budgetDuration,
-      // 0025: tokens (the model allowlist) are the ONLY request-blocking
-      // control. rpm/tpm/concurrency are never pushed so nothing but token
-      // exhaustion can block a request.
-      rpmLimit: null,
-      tpmLimit: null,
-      maxParallelRequests: null,
-      duration: '30d',
+      // No USD budget / rate limits are pushed (0025): the model allowlist
+      // is the only request-blocking control; device-key lifetime is the
+      // local expiresAt below, enforced by the daily reconcile.
     });
   } catch (e) {
     log.error('device key: gateway refused issuance', {
@@ -198,10 +192,7 @@ export async function issueDeviceKey(
     );
   }
 
-  const expiresAt =
-    issued.expires != null
-      ? parseExpires(issued.expires) ?? ttlFromNow(now, DEVICE_KEY_TTL_DAYS)
-      : ttlFromNow(now, DEVICE_KEY_TTL_DAYS);
+  const expiresAt = ttlFromNow(now, DEVICE_KEY_TTL_DAYS);
 
   let row: { id: string };
   try {

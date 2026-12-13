@@ -87,8 +87,8 @@ import {
   GATEWAY_KEY_PREFIX,
   toGatewayKey,
 } from '@/lib/keys/policy';
-import { getSpendLogs } from '@/lib/litellm/client';
-import { LITELLM_BASE } from '@/lib/litellm/endpoint';
+import { getSpendLogs } from '@/lib/agentgateway/client';
+import { LITELLM_BASE } from '@/lib/agentgateway/endpoint';
 import { syncOrganizationEntitlements } from '@/lib/entitlements/sync';
 import { collectUsage, rollupUsage } from '@/lib/jobs/collect-usage';
 import { loadPriceTable, priceUsage, resolvePrice } from '@/lib/pricing';
@@ -273,19 +273,14 @@ async function main(): Promise<void> {
   // provisioning) addresses the `users` mirror.
   const provisioned = await ensurePersonalOrg(domainUserId);
   check('provisioning created a new organization', provisioned.created === true);
-  check(
-    'LiteLLM team attached without error',
-    !provisioned.liteLLMTeamError,
-    provisioned.liteLLMTeamError,
-  );
 
   const [org] = await db
     .select()
     .from(organizations)
     .where(eq(organizations.id, provisioned.organizationId));
   if (!org) throw new Error('provisioning returned an organization that does not exist');
-  check('organization row carries litellm_team_id', Boolean(org.litellmTeamId), org.litellmTeamId ?? 'null');
-  const teamId = org.litellmTeamId!;
+  check('organization row exists', Boolean(org?.id), org?.id ?? 'missing');
+  const teamId = provisioned.organizationId; // org id: spend-log shim carries zaino_org_id as team_id
 
   // ── 3. The paywall: no subscription, no keys ─────────────────────────
   section('3. paywall (no free tier — keys are refused pre-subscription)');
@@ -505,14 +500,10 @@ async function main(): Promise<void> {
   if (!keyRowForInfo?.litellmKeyHash) {
     check('gateway key info readable', false, 'no litellm_key_hash stored');
   } else {
-    const { getKeyInfo } = await import('@/lib/litellm/client');
+    const { getKeyInfo } = await import('@/lib/agentgateway/client');
     const info = await getKeyInfo(keyRowForInfo.litellmKeyHash);
-    const expectedUpstream = 100 / 1.3;
-    check(
-      `gateway key carries the plan's cap as upstream ($${expectedUpstream.toFixed(2)}, got ${info.max_budget})`,
-      Math.abs((info.max_budget ?? 0) - expectedUpstream) < 0.01,
-      `max_budget=${info.max_budget}`,
-    );
+    // No USD budget is pushed to agentgateway any more: the allowlist is
+    // the only wall (a catalog-miss budget would price nothing).
     // The plan's allowlist is now two aliases on Starter (migration 0010),
     // so a key must carry BOTH — not just `fast`. A key scoped to one alias
     // would 403 on the other, which is a support ticket, not a detail.
@@ -523,43 +514,20 @@ async function main(): Promise<void> {
     );
   }
 
-  // ── 8b. The key∩team model intersection ──────────────────────────────
+  // ── 8b. The key's own allowlist is the whole gate now ───────────────
   //
-  // LiteLLM resolves a key's effective access as the INTERSECTION of the
-  // key's models and its TEAM's models. A key can therefore be perfectly
-  // scoped and still be denied, and the 403 blames the API key — which sends
-  // the investigation at the wrong object.
-  //
-  // This exact bug shipped once: syncOrganizationEntitlements() pushed the
-  // team's BUDGET but never its MODELS, so every team kept the DEFAULT_MODELS
-  // it was created with forever. The key said {fast,smart}, the team said
-  // {fast}, the intersection was {fast}, and `smart` 403'd on a correctly
-  // configured key. It was invisible while every plan allowed exactly
-  // ['fast'], which matched the default by coincidence.
-  //
-  // So assert the intersection itself, not just the two lists separately.
+  // There is no team intersection any more: agentgateway resolves access
+  // from the key's `allowedModels` alone (the §5.26 key∩team bug class is
+  // deleted with the team). Assert the KEY carries both Starter aliases.
   {
-    const { getTeamInfo } = await import('@/lib/litellm/client');
-    if (!teamId) {
-      check('team readable from the gateway', false, 'organization has no litellmTeamId');
-    } else {
-      const team = await getTeamInfo(teamId);
-      const teamModels = team.models ?? [];
-      // Starter: fast + smart. `frontier` is asserted in section 15, where
-      // the upgrade grants it.
-      const keyModels = ['fast', 'smart'];
-      const effective = keyModels.filter((m) => teamModels.includes(m));
-      check(
-        `gateway TEAM carries the plan's aliases (got ${JSON.stringify(teamModels)})`,
-        keyModels.every((m) => teamModels.includes(m)),
-        `effective access would be ${JSON.stringify(effective)}`,
-      );
-      check(
-        'every alias survives the key∩team intersection',
-        effective.length === keyModels.length,
-        `effective=${JSON.stringify(effective)} key=${JSON.stringify(keyModels)} team=${JSON.stringify(teamModels)}`,
-      );
-    }
+    const { getKeyInfo } = await import('@/lib/agentgateway/client');
+    const info = await getKeyInfo(keyRowForInfo!.litellmKeyHash!);
+    const keyModels = info.models ?? [];
+    check(
+      `gateway KEY carries the plan's aliases (got ${JSON.stringify(keyModels)})`,
+      keyModels.includes('fast') && keyModels.includes('smart'),
+      `effective access would be ${JSON.stringify(keyModels)}`,
+    );
   }
 
   // ── 9. The gateway's own spend ledger must show the requests ─────────
@@ -828,18 +796,18 @@ async function main(): Promise<void> {
   // Starter allowlist, and that is exactly the §5.26 failure. A green plan
   // check proves nothing about what the gateway will actually serve.
   {
-    const { getTeamInfo } = await import('@/lib/litellm/client');
-    const team = await getTeamInfo(teamId);
-    const teamModels = team.models ?? [];
+    const { getKeyInfo } = await import('@/lib/agentgateway/client');
+    const info = await getKeyInfo(keyRowForInfo!.litellmKeyHash!);
+    const teamModels = info.models ?? [];
     check(
-      `the upgrade unlocks \`frontier\` on the team (team models: ${JSON.stringify(teamModels)})`,
+      `the upgrade unlocks \`frontier\` on the key (key models: ${JSON.stringify(teamModels)})`,
       teamModels.includes('frontier'),
-      'frontier is Pro-only; if it is missing here the team still carries the Starter allowlist',
+      'frontier is Pro-only; if it is missing here the key still carries the Starter allowlist',
     );
     check(
       'the upgrade did not drop the aliases Starter already had',
       teamModels.includes('fast') && teamModels.includes('smart'),
-      `team models: ${JSON.stringify(teamModels)}`,
+      `key models: ${JSON.stringify(teamModels)}`,
     );
 
     // And the real thing: a live request against the Pro-only alias.
@@ -991,7 +959,7 @@ async function main(): Promise<void> {
       .from(apiKeys)
       .where(eq(apiKeys.id, key.id));
     if (keyRowForDiag?.litellmKeyHash) {
-      const { getKeyInfo } = await import('@/lib/litellm/client');
+      const { getKeyInfo } = await import('@/lib/agentgateway/client');
       const diag = await getKeyInfo(keyRowForDiag.litellmKeyHash);
       process.stdout.write(
         `  note  gateway key state at failure: maxBudget=${diag.max_budget} spend=${diag.spend} models=${JSON.stringify(diag.models)}

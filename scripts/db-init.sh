@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Idempotently create the `portal` database.
+# Idempotently create the portal + agentgateway databases.
 #
 # WHY THIS EXISTS ALONGSIDE portal/db/init/01-portal-db.sh: Docker runs
 # entrypoint scripts exactly once, when the data volume is empty. On a VPS
@@ -13,11 +13,13 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR/.."
 
-if docker compose exec -T postgres psql -U litellm -d litellm -tAc \
-     "SELECT 1 FROM pg_database WHERE datname='portal'" | grep -q 1; then
-  echo "  portal database : already exists"
-else
-  docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U litellm -d litellm \
-    -c "CREATE DATABASE portal"
-  echo "  portal database : created"
-fi
+for db in portal agentgateway agentgateway_logs; do
+  if docker compose exec -T postgres psql -U litellm -d litellm -tAc \
+       "SELECT 1 FROM pg_database WHERE datname='$db'" | grep -q 1; then
+    echo "  $db database : already exists"
+  else
+    docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U litellm -d litellm \
+      -c "CREATE DATABASE $db"
+    echo "  $db database : created"
+  fi
+done

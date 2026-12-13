@@ -149,7 +149,7 @@ export async function keyKindForToken(
  *
  * `chat` keys get `chatModels`; everything else gets `apiModels`. Empty
  * becomes `[NO_MODEL]` downstream via `allowlistFor` — this returns the
- * raw list and leaves that translation to `lib/litellm/client.ts`, which
+ * raw list and leaves that translation to `lib/agentgateway/client.ts`, which
  * owns the "empty means unrestricted" trap.
  */
 export function modelsForKeyKind(

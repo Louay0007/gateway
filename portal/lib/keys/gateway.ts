@@ -1,14 +1,14 @@
 /**
- * Production KeyGateway — the LiteLLM REST adapter.
+ * Production KeyGateway — the agentgateway config-resource adapter.
  *
  * Deliberately thin: every policy decision lives in ./service.ts and
  * ./policy.ts, and every failure-to-decide lives in the service's error
- * mapping. This file translates our vocabulary into LiteLLM's field names
- * (`keyAlias` → `key_alias`) and nothing else, so there is exactly one
- * place to look when the gateway's API moves.
+ * mapping. This file translates our vocabulary into the resource API's
+ * fields and nothing else, so there is exactly one place to look when
+ * the gateway's API moves.
  */
 
-import { deleteKey, generateKey, getKeyInfo } from '@/lib/litellm/client';
+import { deleteKey, generateKey, getKeyInfo } from '@/lib/agentgateway/client';
 import type {
   GatewayGenerateInput,
   GatewayGenerateResult,
@@ -20,41 +20,33 @@ export const gateway: KeyGateway = {
     const issued = await generateKey({
       key: input.key,
       keyAlias: input.keyAlias,
-      teamId: input.teamId,
+      organizationId: input.organizationId,
       userId: input.userId,
       models: input.models,
-      maxBudgetUsd: input.maxBudgetUsd,
-      budgetDuration: input.budgetDuration,
-      rpmLimit: input.rpmLimit,
-      tpmLimit: input.tpmLimit,
-      maxParallelRequests: input.maxParallelRequests,
     });
 
     return {
       key: issued.key,
       keyName: issued.key_name,
       token: issued.token,
-      expires: issued.expires ?? null,
     };
   },
 
   /**
-   * `token` is LiteLLM's token id (hash) — the only identifier its key
-   * routes accept. The `key_name` that /key/generate returns is a display
-   * mask ("sk-...w9Sg") and answers 404; see deleteKey() in client.ts.
+   * `token` is the key-resource id — the only identifier the resource
+   * routes accept. Deleting revokes immediately; the portal's own row is
+   * marked revoked by the service only after this confirms.
    */
   async revoke(token: string): Promise<void> {
-    // LiteLLM soft-deletes, so usage history attached to the key survives
-    // the revoke — which is exactly what `usage_records.api_key_id`
-    // (ON DELETE SET NULL) is designed for.
     await deleteKey(token);
   },
 
   async info(token: string) {
     const info = await getKeyInfo(token);
     return {
-      // `last_active` is the field the gateway actually returns; there is
-      // no `last_used` in the /key/info payload.
+      // agentgateway exposes no per-key last-used field; the portal's own
+      // lastUsedAt column (written by the collector) is the fallback the
+      // service already applies.
       lastUsed: info.last_active ?? null,
       models: info.models ?? [],
     };

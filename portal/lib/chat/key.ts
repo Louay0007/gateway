@@ -32,7 +32,7 @@
 import { sql } from 'drizzle-orm';
 
 import { db } from '@/db';
-import { generateKey, deleteKey } from '@/lib/litellm/client';
+import { generateKey, deleteKey } from '@/lib/agentgateway/client';
 import { buildKeyAlias, keyHashFor, keyPrefixFor, mintKey } from '@/lib/keys/policy';
 import { seal, open } from '@/lib/crypto/sealed';
 import { log } from '@/lib/log';
@@ -127,11 +127,8 @@ async function createCredential(input: {
 
   const org = orgRows[0];
   if (!org) throw new ChatKeyError('Organization not found.');
-  if (!org.litellm_team_id) {
-    // Provisioning created the org but the team never attached. Minting
-    // here would produce a key outside every limit we enforce.
-    throw new ChatKeyError('This organization is not connected to the gateway yet.', 'upstream');
-  }
+  // No team to attach any more: agentgateway keys are flat resources and
+  // the allowlist pushed at mint (below) is the whole enforcement.
 
   // Whatever row is being replaced. `getChatCredential` only reaches here
   // when there is no USABLE credential, which includes the case where a row
@@ -141,29 +138,22 @@ async function createCredential(input: {
   // never leaves the org with no credential at all.
   const superseded = await supersededToken(input.organizationId);
 
-  const { gatewayKey } = mintKey();
+  // The customer's `zn-` form IS the gateway credential now: agentgateway
+  // hashes whatever string we mint and authenticates it verbatim, so no
+  // prefix translation stands between this sealed value and the gateway.
+  const { customerKey } = mintKey();
+  const gatewayKey = customerKey;
 
   let issued;
   try {
     issued = await generateKey({
-      key: gatewayKey,
+      key: customerKey,
       keyAlias: buildKeyAlias({ orgSlug: org.slug, name: 'chat' }),
-      teamId: org.litellm_team_id,
+      organizationId: input.organizationId,
       userId: await pinnedUserId(input.organizationId, input.userId, org.slug),
       models: input.models,
-      // $10,000 upstream, NOT CUT_BUDGET. CUT_BUDGET is the KILL value
-      // (0.000001, lib/entitlements/policy.ts) — a key minted with it can
-      // not spend a single token, so the first message of every org would
-      // 402 at the gateway while our own wall said it was allowed. Tokens
-      // are the only quota (0023); this budget is a catastrophe stop that
-      // must never trigger first. Must also never be 0: LiteLLM reads a
-      // zero budget as UNLIMITED.
-      maxBudgetUsd: 10000,
-      budgetDuration: '30d',
-      // 0025: tokens are the only request-blocking control on a key.
-      rpmLimit: null,
-      tpmLimit: null,
-      maxParallelRequests: null,
+      // No USD budget: tokens (the allowlist) are the only request-blocking
+      // control (0023), and a budget that silently prices nothing is a hole.
     });
   } catch (e) {
     log.error('chat key: gateway refused', {
