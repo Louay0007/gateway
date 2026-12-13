@@ -287,16 +287,63 @@ describe('agentgateway config+catalog <-> prices/models.yaml', () => {
     // live ONLY in llm.policies.retry (attempts after the first try,
     // server-error codes only). A per-model retry field would compound
     // with it exactly the way LiteLLM deployment+router retries did.
+    //
+    // The exact values are a latency decision, asserted here so a future
+    // edit cannot silently restore the slow shape (2026-12-13 perf pass):
+    //   attempts 1  — LiteLLM carried `num_retries: 0` as a perf fix
+    //                 (migration §1.1 R3); one fast retry honours it while
+    //                 still absorbing bursty 429s.
+    //   codes       — 429/503 are "come back later". A 500 is an upstream
+    //                 that already began work; retrying it doubles the
+    //                 user's wait for the same turn.
     const cfg = parseYaml(readFileSync(AGW_YAML, 'utf8')) as {
       llm: { policies?: { retry?: { attempts?: number; codes?: number[] } }; models: Array<Record<string, any>> };
     };
-    expect(cfg.llm.policies?.retry?.attempts, 'llm.policies.retry.attempts').toBe(2);
-    expect(cfg.llm.policies?.retry?.codes, 'retry codes are server-side only').toEqual([429, 500, 503]);
+    expect(cfg.llm.policies?.retry?.attempts, 'llm.policies.retry.attempts').toBe(1);
+    expect(cfg.llm.policies?.retry?.codes, 'retry codes are server-side, later-semantics only').toEqual([429, 503]);
+    expect(
+      cfg.llm.policies?.retry?.codes,
+      'a 500/502/504 is a started generation, not a throttle — retrying it doubles TTFT',
+    ).not.toContain(500);
+    expect(
+      cfg.llm.policies?.retry?.attempts,
+      'more than one additional attempt multiplies worst-case TTFB by (attempts + 1)',
+    ).toBeLessThanOrEqual(1);
     for (const m of cfg.llm.models) {
       expect(m.retry, `${m.name} must not carry its own retry policy`).toBeUndefined();
     }
     for (const d of deployments.filter((x) => x.mode === 'chat')) {
       expect(d.cooldown, `${d.bare} has no eviction cooldown`).toBeGreaterThan(0);
+    }
+  });
+
+  it('pins the reasoning floor on every chat alias — it IS the TTFT floor', () => {
+    // Reasoning tokens are generated before the first visible token and are
+    // never streamed on this upstream, so the effort an API client gets is
+    // the first-token latency it gets (2026-12-13: p50 TTFT 2.8–4.3s at
+    // `medium`). Portal chat pins `minimal` per turn (lib/chat/preset.ts),
+    // but direct API clients and Claude Desktop inherit whatever this file
+    // says — and the deployment default WAS the upstream's own `high`.
+    //
+    // Every chat alias must therefore (a) default to `minimal` when the
+    // caller sent no effort, and (b) forward a caller's effort unchanged
+    // rather than overriding it, so a paid preset can still raise it.
+    const cfg = parseYaml(readFileSync(AGW_YAML, 'utf8')) as {
+      llm: { models: Array<{ name: string; transformation?: Record<string, string> }> };
+    };
+    const chat = cfg.llm.models.filter((m) => /^(claude-)?(fast|smart|frontier|fable)$/.test(m.name));
+    expect(chat.length, 'the four aliases and their claude-* twins').toBe(8);
+    for (const m of chat) {
+      const effort = m.transformation?.reasoning_effort ?? '';
+      expect(effort, `${m.name} has no reasoning_effort floor`).toContain('"minimal"');
+      expect(effort, `${m.name} overrides the caller instead of defaulting`).toContain(
+        'has(llmRequest.reasoning_effort) ? llmRequest.reasoning_effort',
+      );
+      // The CEL string `null` is not null: it serialises as a JSON string
+      // and the upstream rejects the field. The Responses-shape variant
+      // must use the `nil` literal.
+      const reasoning = m.transformation?.reasoning ?? '';
+      expect(reasoning, `${m.name} reasoning must be nil, not the string null`).not.toContain(': null');
     }
   });
 

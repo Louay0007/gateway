@@ -47,12 +47,49 @@ llm:
           prefix: "Bearer "
       keys: []
 
-    # ── Retries: timeout/429/5xx-velocity only, never client errors.
-    #    (Attempts are *additional* tries after the first, per docs.)
+    # ── Retries: 429 and 503 only, never client errors, never a duplicate
+    #    generation. 1 additional attempt, 200ms apart.
+    #
+    # WHY NOT 500. A 500 here is an upstream that already began work. An
+    # interactive turn retried after a full generation is the worst
+    # possible latency profile: the user waits N + N. The old LiteLLM
+    # config carried `num_retries: 0` as a deliberate perf fix (migration
+    # §1.1 R3) — one fast retry on "come back later" semantics keeps that
+    # intent without giving up on rate-limit bursts.
+    #
+    # WHY 200ms, NOT 1s. 1s was pure added TTFT on every throttled turn,
+    # and the upstream's 429s are bursty (sub-second) rather than long
+    # cooldowns — `health.eviction` is what handles a sustained failure.
     retry:
-      attempts: 2
-      backoff: 1s
-      codes: [429, 500, 503]
+      attempts: 1
+      backoff: 200ms
+      codes: [429, 503]
+
+    # ── Timeouts. requestTimeout bounds time-to-response-headers across
+    #    retries (aligned with Caddy's 300s response_header_timeout);
+    #    responseIdleTimeout kills a stream whose upstream stalls
+    #    mid-generation. 60s is still far above any legitimate inter-token
+    #    pause (this upstream writes the first frame after 1.1–2.9s and
+    #    then streams continuously — docs/claude-desktop.md), and a dead
+    #    stream that used to hang a chat pane for three minutes now fails
+    #    within one and can be retried.
+    timeout:
+      requestTimeout: 300s
+      responseIdleTimeout: 60s
+
+    # ── Per-key request rate limit (abuse blast-radius cap). Keyed by the
+    #    key hash minted into metadata at creation; keys without the hash
+    #    share one fallback bucket. Generous on purpose: coding agents
+    #    burst legitimately (parallel subagents), and the product wall is
+    #    the portal's prompt meter — this only stops a runaway loop from
+    #    opening thousands of upstream calls in a minute. Token-bucket
+    #    type `requests`: 1200/min sustained per key.
+    localRateLimit:
+      - maxTokens: 1200
+        tokensPerFill: 1200
+        fillInterval: 60s
+        type: requests
+        key: apiKey.zaino_key_hash
 
     # NOTE: no concurrencyLimit here — v1.8.1's llm.policies has no such
     # field (validated against the binary). The old edge rule (2 in-flight
@@ -96,8 +133,22 @@ llm:
         apiKey: ${UPSTREAM_API_KEY}
         model: haiku-5.5
       transformation:
-        reasoning_effort: "'minimal'"
-        reasoning: 'has(llmRequest.input) ? {"effort": "minimal"} : null'
+        # TTFT #1 — the reasoning floor. Reasoning tokens are generated
+        # BEFORE the first visible token and are never streamed on this
+        # upstream, so this line IS the interactive latency floor
+        # (2026-12-13: p50 TTFT 2.8–4.3s at `medium`, ~122 reasoning tokens
+        # at `minimal` vs ~400-1015 at `medium`). `none` does not disable
+        # thinking upstream and measurably thinks MORE, so `minimal` is as
+        # close to no-thinking as the wire allows.
+        #
+        # CEL `== nil` matters: the CEL string `null` is NOT null - it
+        # serialises as a JSON string and the upstream rejects the field.
+        # Portal chat pins `minimal` per turn (lib/chat/preset.ts), so a user
+        # preset that raises effort still wins; this sets the API / Claude
+        # Desktop default, which used to inherit the upstream's own 'high'.
+        reasoning_effort: 'has(llmRequest.reasoning_effort) ? llmRequest.reasoning_effort : "minimal"'
+        reasoning: 'has(llmRequest.input) && !has(llmRequest.reasoning_effort) ? {"effort": "minimal"} : nil'
+        # PDF/remote-image guard (see docs §16.1): unchanged logic.
         messages: 'llmRequest.messages.map(m, has(m.content) && type(m.content) == list ? {"role": m.role, "content": size(m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url"))))) == 0 ? [{"type": "text", "text": "[Attachment removed by the gateway: this model cannot read PDF documents or remote image links. Ask the user to paste the text, or to attach the pages as inline images.]"}] : (size(m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url"))))) < size(m.content) ? m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url")))) + [{"type": "text", "text": "[Attachment removed by the gateway: this model cannot read PDF documents or remote image links. Ask the user to paste the text, or to attach the pages as inline images.]"}] : m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url")))))} : m)'
         input: 'has(llmRequest.input) && type(llmRequest.input) == list ? llmRequest.input.filter(i, !(has(i.type) && (i.type == "input_file" || (i.type == "input_image" && has(i.file_id))))) : llmRequest.input'
         max_tokens: "has(llmRequest.max_tokens) ? math.least(65536, math.greatest(llmRequest.max_tokens, 4000)) : llmRequest.max_tokens"
@@ -119,8 +170,22 @@ llm:
         apiKey: ${UPSTREAM_API_KEY}
         model: sonnet-5.5
       transformation:
-        reasoning_effort: "'minimal'"
-        reasoning: 'has(llmRequest.input) ? {"effort": "minimal"} : null'
+        # TTFT #1 — the reasoning floor. Reasoning tokens are generated
+        # BEFORE the first visible token and are never streamed on this
+        # upstream, so this line IS the interactive latency floor
+        # (2026-12-13: p50 TTFT 2.8–4.3s at `medium`, ~122 reasoning tokens
+        # at `minimal` vs ~400-1015 at `medium`). `none` does not disable
+        # thinking upstream and measurably thinks MORE, so `minimal` is as
+        # close to no-thinking as the wire allows.
+        #
+        # CEL `== nil` matters: the CEL string `null` is NOT null - it
+        # serialises as a JSON string and the upstream rejects the field.
+        # Portal chat pins `minimal` per turn (lib/chat/preset.ts), so a user
+        # preset that raises effort still wins; this sets the API / Claude
+        # Desktop default, which used to inherit the upstream's own 'high'.
+        reasoning_effort: 'has(llmRequest.reasoning_effort) ? llmRequest.reasoning_effort : "minimal"'
+        reasoning: 'has(llmRequest.input) && !has(llmRequest.reasoning_effort) ? {"effort": "minimal"} : nil'
+        # PDF/remote-image guard (see docs §16.1): unchanged logic.
         messages: 'llmRequest.messages.map(m, has(m.content) && type(m.content) == list ? {"role": m.role, "content": size(m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url"))))) == 0 ? [{"type": "text", "text": "[Attachment removed by the gateway: this model cannot read PDF documents or remote image links. Ask the user to paste the text, or to attach the pages as inline images.]"}] : (size(m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url"))))) < size(m.content) ? m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url")))) + [{"type": "text", "text": "[Attachment removed by the gateway: this model cannot read PDF documents or remote image links. Ask the user to paste the text, or to attach the pages as inline images.]"}] : m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url")))))} : m)'
         input: 'has(llmRequest.input) && type(llmRequest.input) == list ? llmRequest.input.filter(i, !(has(i.type) && (i.type == "input_file" || (i.type == "input_image" && has(i.file_id))))) : llmRequest.input'
         max_tokens: "has(llmRequest.max_tokens) ? math.least(65536, math.greatest(llmRequest.max_tokens, 4000)) : llmRequest.max_tokens"
@@ -142,8 +207,22 @@ llm:
         apiKey: ${UPSTREAM_API_KEY}
         model: opus-5.5
       transformation:
-        reasoning_effort: "'minimal'"
-        reasoning: 'has(llmRequest.input) ? {"effort": "minimal"} : null'
+        # TTFT #1 — the reasoning floor. Reasoning tokens are generated
+        # BEFORE the first visible token and are never streamed on this
+        # upstream, so this line IS the interactive latency floor
+        # (2026-12-13: p50 TTFT 2.8–4.3s at `medium`, ~122 reasoning tokens
+        # at `minimal` vs ~400-1015 at `medium`). `none` does not disable
+        # thinking upstream and measurably thinks MORE, so `minimal` is as
+        # close to no-thinking as the wire allows.
+        #
+        # CEL `== nil` matters: the CEL string `null` is NOT null - it
+        # serialises as a JSON string and the upstream rejects the field.
+        # Portal chat pins `minimal` per turn (lib/chat/preset.ts), so a user
+        # preset that raises effort still wins; this sets the API / Claude
+        # Desktop default, which used to inherit the upstream's own 'high'.
+        reasoning_effort: 'has(llmRequest.reasoning_effort) ? llmRequest.reasoning_effort : "minimal"'
+        reasoning: 'has(llmRequest.input) && !has(llmRequest.reasoning_effort) ? {"effort": "minimal"} : nil'
+        # PDF/remote-image guard (see docs §16.1): unchanged logic.
         messages: 'llmRequest.messages.map(m, has(m.content) && type(m.content) == list ? {"role": m.role, "content": size(m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url"))))) == 0 ? [{"type": "text", "text": "[Attachment removed by the gateway: this model cannot read PDF documents or remote image links. Ask the user to paste the text, or to attach the pages as inline images.]"}] : (size(m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url"))))) < size(m.content) ? m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url")))) + [{"type": "text", "text": "[Attachment removed by the gateway: this model cannot read PDF documents or remote image links. Ask the user to paste the text, or to attach the pages as inline images.]"}] : m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url")))))} : m)'
         input: 'has(llmRequest.input) && type(llmRequest.input) == list ? llmRequest.input.filter(i, !(has(i.type) && (i.type == "input_file" || (i.type == "input_image" && has(i.file_id))))) : llmRequest.input'
         max_tokens: "has(llmRequest.max_tokens) ? math.least(65536, math.greatest(llmRequest.max_tokens, 4000)) : llmRequest.max_tokens"
@@ -165,8 +244,22 @@ llm:
         apiKey: ${UPSTREAM_API_KEY}
         model: gpt-6-astra
       transformation:
-        reasoning_effort: "'minimal'"
-        reasoning: 'has(llmRequest.input) ? {"effort": "minimal"} : null'
+        # TTFT #1 — the reasoning floor. Reasoning tokens are generated
+        # BEFORE the first visible token and are never streamed on this
+        # upstream, so this line IS the interactive latency floor
+        # (2026-12-13: p50 TTFT 2.8–4.3s at `medium`, ~122 reasoning tokens
+        # at `minimal` vs ~400-1015 at `medium`). `none` does not disable
+        # thinking upstream and measurably thinks MORE, so `minimal` is as
+        # close to no-thinking as the wire allows.
+        #
+        # CEL `== nil` matters: the CEL string `null` is NOT null - it
+        # serialises as a JSON string and the upstream rejects the field.
+        # Portal chat pins `minimal` per turn (lib/chat/preset.ts), so a user
+        # preset that raises effort still wins; this sets the API / Claude
+        # Desktop default, which used to inherit the upstream's own 'high'.
+        reasoning_effort: 'has(llmRequest.reasoning_effort) ? llmRequest.reasoning_effort : "minimal"'
+        reasoning: 'has(llmRequest.input) && !has(llmRequest.reasoning_effort) ? {"effort": "minimal"} : nil'
+        # PDF/remote-image guard (see docs §16.1): unchanged logic.
         messages: 'llmRequest.messages.map(m, has(m.content) && type(m.content) == list ? {"role": m.role, "content": size(m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url"))))) == 0 ? [{"type": "text", "text": "[Attachment removed by the gateway: this model cannot read PDF documents or remote image links. Ask the user to paste the text, or to attach the pages as inline images.]"}] : (size(m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url"))))) < size(m.content) ? m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url")))) + [{"type": "text", "text": "[Attachment removed by the gateway: this model cannot read PDF documents or remote image links. Ask the user to paste the text, or to attach the pages as inline images.]"}] : m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url")))))} : m)'
         input: 'has(llmRequest.input) && type(llmRequest.input) == list ? llmRequest.input.filter(i, !(has(i.type) && (i.type == "input_file" || (i.type == "input_image" && has(i.file_id))))) : llmRequest.input'
         max_tokens: "has(llmRequest.max_tokens) ? math.least(65536, math.greatest(llmRequest.max_tokens, 4000)) : llmRequest.max_tokens"
@@ -188,8 +281,22 @@ llm:
         apiKey: ${UPSTREAM_API_KEY}
         model: haiku-5.5
       transformation:
-        reasoning_effort: "'minimal'"
-        reasoning: 'has(llmRequest.input) ? {"effort": "minimal"} : null'
+        # TTFT #1 — the reasoning floor. Reasoning tokens are generated
+        # BEFORE the first visible token and are never streamed on this
+        # upstream, so this line IS the interactive latency floor
+        # (2026-12-13: p50 TTFT 2.8–4.3s at `medium`, ~122 reasoning tokens
+        # at `minimal` vs ~400-1015 at `medium`). `none` does not disable
+        # thinking upstream and measurably thinks MORE, so `minimal` is as
+        # close to no-thinking as the wire allows.
+        #
+        # CEL `== nil` matters: the CEL string `null` is NOT null - it
+        # serialises as a JSON string and the upstream rejects the field.
+        # Portal chat pins `minimal` per turn (lib/chat/preset.ts), so a user
+        # preset that raises effort still wins; this sets the API / Claude
+        # Desktop default, which used to inherit the upstream's own 'high'.
+        reasoning_effort: 'has(llmRequest.reasoning_effort) ? llmRequest.reasoning_effort : "minimal"'
+        reasoning: 'has(llmRequest.input) && !has(llmRequest.reasoning_effort) ? {"effort": "minimal"} : nil'
+        # PDF/remote-image guard (see docs §16.1): unchanged logic.
         messages: 'llmRequest.messages.map(m, has(m.content) && type(m.content) == list ? {"role": m.role, "content": size(m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url"))))) == 0 ? [{"type": "text", "text": "[Attachment removed by the gateway: this model cannot read PDF documents or remote image links. Ask the user to paste the text, or to attach the pages as inline images.]"}] : (size(m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url"))))) < size(m.content) ? m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url")))) + [{"type": "text", "text": "[Attachment removed by the gateway: this model cannot read PDF documents or remote image links. Ask the user to paste the text, or to attach the pages as inline images.]"}] : m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url")))))} : m)'
         input: 'has(llmRequest.input) && type(llmRequest.input) == list ? llmRequest.input.filter(i, !(has(i.type) && (i.type == "input_file" || (i.type == "input_image" && has(i.file_id))))) : llmRequest.input'
         max_tokens: "has(llmRequest.max_tokens) ? math.least(65536, math.greatest(llmRequest.max_tokens, 4000)) : llmRequest.max_tokens"
@@ -209,8 +316,22 @@ llm:
         apiKey: ${UPSTREAM_API_KEY}
         model: sonnet-5.5
       transformation:
-        reasoning_effort: "'minimal'"
-        reasoning: 'has(llmRequest.input) ? {"effort": "minimal"} : null'
+        # TTFT #1 — the reasoning floor. Reasoning tokens are generated
+        # BEFORE the first visible token and are never streamed on this
+        # upstream, so this line IS the interactive latency floor
+        # (2026-12-13: p50 TTFT 2.8–4.3s at `medium`, ~122 reasoning tokens
+        # at `minimal` vs ~400-1015 at `medium`). `none` does not disable
+        # thinking upstream and measurably thinks MORE, so `minimal` is as
+        # close to no-thinking as the wire allows.
+        #
+        # CEL `== nil` matters: the CEL string `null` is NOT null - it
+        # serialises as a JSON string and the upstream rejects the field.
+        # Portal chat pins `minimal` per turn (lib/chat/preset.ts), so a user
+        # preset that raises effort still wins; this sets the API / Claude
+        # Desktop default, which used to inherit the upstream's own 'high'.
+        reasoning_effort: 'has(llmRequest.reasoning_effort) ? llmRequest.reasoning_effort : "minimal"'
+        reasoning: 'has(llmRequest.input) && !has(llmRequest.reasoning_effort) ? {"effort": "minimal"} : nil'
+        # PDF/remote-image guard (see docs §16.1): unchanged logic.
         messages: 'llmRequest.messages.map(m, has(m.content) && type(m.content) == list ? {"role": m.role, "content": size(m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url"))))) == 0 ? [{"type": "text", "text": "[Attachment removed by the gateway: this model cannot read PDF documents or remote image links. Ask the user to paste the text, or to attach the pages as inline images.]"}] : (size(m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url"))))) < size(m.content) ? m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url")))) + [{"type": "text", "text": "[Attachment removed by the gateway: this model cannot read PDF documents or remote image links. Ask the user to paste the text, or to attach the pages as inline images.]"}] : m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url")))))} : m)'
         input: 'has(llmRequest.input) && type(llmRequest.input) == list ? llmRequest.input.filter(i, !(has(i.type) && (i.type == "input_file" || (i.type == "input_image" && has(i.file_id))))) : llmRequest.input'
         max_tokens: "has(llmRequest.max_tokens) ? math.least(65536, math.greatest(llmRequest.max_tokens, 4000)) : llmRequest.max_tokens"
@@ -230,8 +351,22 @@ llm:
         apiKey: ${UPSTREAM_API_KEY}
         model: opus-5.5
       transformation:
-        reasoning_effort: "'minimal'"
-        reasoning: 'has(llmRequest.input) ? {"effort": "minimal"} : null'
+        # TTFT #1 — the reasoning floor. Reasoning tokens are generated
+        # BEFORE the first visible token and are never streamed on this
+        # upstream, so this line IS the interactive latency floor
+        # (2026-12-13: p50 TTFT 2.8–4.3s at `medium`, ~122 reasoning tokens
+        # at `minimal` vs ~400-1015 at `medium`). `none` does not disable
+        # thinking upstream and measurably thinks MORE, so `minimal` is as
+        # close to no-thinking as the wire allows.
+        #
+        # CEL `== nil` matters: the CEL string `null` is NOT null - it
+        # serialises as a JSON string and the upstream rejects the field.
+        # Portal chat pins `minimal` per turn (lib/chat/preset.ts), so a user
+        # preset that raises effort still wins; this sets the API / Claude
+        # Desktop default, which used to inherit the upstream's own 'high'.
+        reasoning_effort: 'has(llmRequest.reasoning_effort) ? llmRequest.reasoning_effort : "minimal"'
+        reasoning: 'has(llmRequest.input) && !has(llmRequest.reasoning_effort) ? {"effort": "minimal"} : nil'
+        # PDF/remote-image guard (see docs §16.1): unchanged logic.
         messages: 'llmRequest.messages.map(m, has(m.content) && type(m.content) == list ? {"role": m.role, "content": size(m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url"))))) == 0 ? [{"type": "text", "text": "[Attachment removed by the gateway: this model cannot read PDF documents or remote image links. Ask the user to paste the text, or to attach the pages as inline images.]"}] : (size(m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url"))))) < size(m.content) ? m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url")))) + [{"type": "text", "text": "[Attachment removed by the gateway: this model cannot read PDF documents or remote image links. Ask the user to paste the text, or to attach the pages as inline images.]"}] : m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url")))))} : m)'
         input: 'has(llmRequest.input) && type(llmRequest.input) == list ? llmRequest.input.filter(i, !(has(i.type) && (i.type == "input_file" || (i.type == "input_image" && has(i.file_id))))) : llmRequest.input'
         max_tokens: "has(llmRequest.max_tokens) ? math.least(65536, math.greatest(llmRequest.max_tokens, 4000)) : llmRequest.max_tokens"
@@ -251,8 +386,22 @@ llm:
         apiKey: ${UPSTREAM_API_KEY}
         model: gpt-6-astra
       transformation:
-        reasoning_effort: "'minimal'"
-        reasoning: 'has(llmRequest.input) ? {"effort": "minimal"} : null'
+        # TTFT #1 — the reasoning floor. Reasoning tokens are generated
+        # BEFORE the first visible token and are never streamed on this
+        # upstream, so this line IS the interactive latency floor
+        # (2026-12-13: p50 TTFT 2.8–4.3s at `medium`, ~122 reasoning tokens
+        # at `minimal` vs ~400-1015 at `medium`). `none` does not disable
+        # thinking upstream and measurably thinks MORE, so `minimal` is as
+        # close to no-thinking as the wire allows.
+        #
+        # CEL `== nil` matters: the CEL string `null` is NOT null - it
+        # serialises as a JSON string and the upstream rejects the field.
+        # Portal chat pins `minimal` per turn (lib/chat/preset.ts), so a user
+        # preset that raises effort still wins; this sets the API / Claude
+        # Desktop default, which used to inherit the upstream's own 'high'.
+        reasoning_effort: 'has(llmRequest.reasoning_effort) ? llmRequest.reasoning_effort : "minimal"'
+        reasoning: 'has(llmRequest.input) && !has(llmRequest.reasoning_effort) ? {"effort": "minimal"} : nil'
+        # PDF/remote-image guard (see docs §16.1): unchanged logic.
         messages: 'llmRequest.messages.map(m, has(m.content) && type(m.content) == list ? {"role": m.role, "content": size(m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url"))))) == 0 ? [{"type": "text", "text": "[Attachment removed by the gateway: this model cannot read PDF documents or remote image links. Ask the user to paste the text, or to attach the pages as inline images.]"}] : (size(m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url"))))) < size(m.content) ? m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url")))) + [{"type": "text", "text": "[Attachment removed by the gateway: this model cannot read PDF documents or remote image links. Ask the user to paste the text, or to attach the pages as inline images.]"}] : m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url")))))} : m)'
         input: 'has(llmRequest.input) && type(llmRequest.input) == list ? llmRequest.input.filter(i, !(has(i.type) && (i.type == "input_file" || (i.type == "input_image" && has(i.file_id))))) : llmRequest.input'
         max_tokens: "has(llmRequest.max_tokens) ? math.least(65536, math.greatest(llmRequest.max_tokens, 4000)) : llmRequest.max_tokens"

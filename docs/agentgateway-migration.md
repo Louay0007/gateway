@@ -1197,6 +1197,42 @@ text) live separately in `request_log_payloads` and are **not** written unless
 > Messages / Embeddings / Rerank, and the `zn-` key works without the prefix
 > rewrite. The `edge/` directory and Redis are gone.
 
+## 15.5 Latency pass (2026-12-13)
+
+Where TTFT and stalled-stream time actually come from, and what the config
+now guarantees. Every number here is measured, not assumed.
+
+**The measured floor.** 1.1–2.9 s TTFT direct to the provider
+(`claude-desktop.md`), 2.8–4.3 s p50 at `reasoning_effort: medium`
+(`preset.ts`). Reasoning tokens are generated *before* the first visible
+token and never streamed, so effort is the dominant term by an order of
+magnitude; gateway overhead (~16 ms class, `PRODUCT-AUDIT-2026-12-12` §4)
+and Caddy's keep-alive pool are noise beside it.
+
+| Lever | Before | After | Why |
+|---|---|---|---|
+| `reasoning_effort` (API + Claude Desktop) | upstream's own `high` — the pin only existed per-request for portal chat | `minimal` default, caller value forwarded unchanged | ~122 reasoning tokens at `minimal` vs ~400–1015 at `medium`. Portal presets still raise it; this only sets what a *default* client gets. |
+| `retry.codes` | `[429, 500, 503]` | `[429, 503]` | A 500 is a generation that already started; retrying it makes the user wait N + N for the same turn. |
+| `retry.attempts` / `backoff` | 2 × 1 s | 1 × 200 ms | LiteLLM carried `num_retries: 0` as a perf fix (§1.1 R3). 429s here are bursty, so one 200 ms retry absorbs them; sustained failures are `health.eviction`'s job. |
+| `timeout.responseIdleTimeout` | 180 s | 60 s | No legitimate inter-token pause is near 60 s. A dead stream now surfaces in a minute instead of hanging a pane for three. |
+| `requestTimeout` | 300 s | 300 s (unchanged) | Must stay ≥ Caddy's `response_header_timeout 300s`, or the gateway cuts before the proxy does and the client sees a gateway error instead of Caddy's. |
+
+**Pinned by test.** `pricing-consistency.test.ts` now asserts the reasoning
+floor on all eight chat aliases (defaulting *and* forwarding the caller's
+value, and that the Responses variant uses CEL `nil` rather than the string
+`null`) and the retry shape. Verified by mutation: restoring
+`reasoning_effort: "'medium'"` fails the suite.
+
+**Deliberately not changed.** `guardrails` runs on every request; moving it
+off the hot path (e.g. skipping the request guard when no attachment and no
+identity-shaped text is present) is a behaviour change with its own test
+burden, and the pass-through cost is small next to a 1.1 s first token. The
+`messages`/`input` CEL filters are per-request but only walk the block
+lists — no allocation on text-only bodies beyond the `map`.
+
+---
+
+
 ---
 
 ## 16. Implementation deviations (verified live, 2026-12-13)
