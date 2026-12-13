@@ -54,6 +54,30 @@ llm:
       backoff: 1s
       codes: [429, 500, 503]
 
+    # ── Timeouts. requestTimeout bounds time-to-response-headers across
+    #    retries (aligned with Caddy's 300s response_header_timeout);
+    #    responseIdleTimeout kills a stream whose upstream stalls
+    #    mid-generation (legit generation pauses are far below 180s once
+    #    tokens flow; pre-first-token deliberation already happened
+    #    before the first frame this guards).
+    timeout:
+      requestTimeout: 300s
+      responseIdleTimeout: 180s
+
+    # ── Per-key request rate limit (abuse blast-radius cap). Keyed by the
+    #    key hash minted into metadata at creation; keys without the hash
+    #    share one fallback bucket. Generous on purpose: coding agents
+    #    burst legitimately (parallel subagents), and the product wall is
+    #    the portal's prompt meter — this only stops a runaway loop from
+    #    opening thousands of upstream calls in a minute. Token-bucket
+    #    type `requests`: 1200/min sustained per key.
+    localRateLimit:
+      - maxTokens: 1200
+        tokensPerFill: 1200
+        fillInterval: 60s
+        type: requests
+        key: apiKey.zaino_key_hash
+
     # NOTE: no concurrencyLimit here — v1.8.1's llm.policies has no such
     # field (validated against the binary). The old edge rule (2 in-flight
     # per key on embed/rerank) now lives in the engine's own admission
@@ -300,6 +324,11 @@ llm:
 #    the turn's row id. API clients get the CEL-computed fingerprint:
 #    sha256 over the request messages, stable across identical retries.
 frontendPolicies:
+  http:
+    # In-flight request cap: a traffic spike sheds with 503 instead of
+    # exhausting memory/file descriptors on this 2-vCPU box. HTTP/2
+    # streams count individually. 512 is far above legitimate load.
+    maxConcurrentRequests: 512
   accessLog:
     database:
       add:
