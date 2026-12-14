@@ -158,6 +158,9 @@ describe('API access policy', () => {
       '/api/chat/scheduled/abc/run',
       '/api/chat/messages/abc/feedback',
       '/api/attachments',
+      // Account deletion from a device. The bearer IS the credential, so the
+      // proxy must not demand a session the device cannot have.
+      '/api/device/account',
     ]) {
       expect(isPublicApi(p), `${p} must stay reachable without a session`).toBe(true);
     }
@@ -194,6 +197,10 @@ describe('page access policy', () => {
       '/device',
       '/share/abc',
       '/billing/confirm',
+      // Both stores link to this URL from the store listing. A reviewer
+      // opens it with no session; a redirect to sign-in would read as the
+      // requirement being unmet.
+      '/account/delete',
     ]) {
       expect(isPublicPage(p), `${p} must stay reachable`).toBe(true);
     }

@@ -262,6 +262,12 @@ export const PUBLIC_PAGES: readonly string[] = [
   '/share',
   '/billing',
   '/checkout',
+  // The account-deletion page. Public AT THIS LAYER because both app stores
+  // require a web deletion path that a reviewer (and a person who has
+  // already lost their device) can reach without signing in first. The page
+  // itself asks for a session before it will delete anything — being
+  // reachable is not the same as being authorized.
+  '/account',
   // The console. Public AT THIS LAYER on purpose: it has its own credential
   // (the console session, lib/auth/staff-session.ts) and requiring a PORTAL
   // session here would mean an operator had to hold two logins to reach a
