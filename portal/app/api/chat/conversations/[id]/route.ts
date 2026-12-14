@@ -9,10 +9,12 @@
 
 import { z } from 'zod';
 
-import { requireActiveOrg } from '@/lib/auth/authorize';
+import { requireActiveOrgOrDeviceKey } from '@/lib/device/actor';
 import { errorResponse, jsonError } from '@/lib/api/errors';
 import {
   archiveConversation,
+  getConversation,
+  listMessages,
   renameConversation,
   setPinned,
   updateConversationSettings,
@@ -39,8 +41,34 @@ const Patch = z
     message: 'Nothing to change.',
   });
 
+export async function GET(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> },
+): Promise<Response> {
+  try {
+    const { id } = await params;
+    if (!uuid.safeParse(id).success) return jsonError('not_found', 'Conversation not found.');
+
+    const ctx = await requireActiveOrgOrDeviceKey(request);
+    const conversation = await getConversation({
+      organizationId: ctx.orgId,
+      userId: ctx.userId,
+      conversationId: id,
+    });
+    if (!conversation) return jsonError('not_found', 'Conversation not found.');
+
+    const messages = await listMessages(id);
+    return Response.json(
+      { conversation, messages },
+      { headers: { 'Cache-Control': 'no-store' } },
+    );
+  } catch (e) {
+    return errorResponse(e);
+  }
+}
+
 export async function DELETE(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ id: string }> },
 ): Promise<Response> {
   try {
@@ -49,7 +77,7 @@ export async function DELETE(
     // be indistinguishable or the error code becomes an oracle.
     if (!uuid.safeParse(id).success) return jsonError('not_found', 'Conversation not found.');
 
-    const ctx = await requireActiveOrg();
+    const ctx = await requireActiveOrgOrDeviceKey(request);
     const removed = await archiveConversation({
       organizationId: ctx.orgId,
       userId: ctx.userId,
@@ -78,7 +106,7 @@ export async function PATCH(
       return jsonError('validation', 'Nothing to change.');
     }
 
-    const ctx = await requireActiveOrg();
+    const ctx = await requireActiveOrgOrDeviceKey(request);
     const result: { title?: string; pinnedAt?: string | null; settings?: boolean } = {};
 
     if (body.title !== undefined) {

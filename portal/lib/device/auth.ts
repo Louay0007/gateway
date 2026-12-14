@@ -80,6 +80,35 @@ export async function keyInfoFor(
   };
 }
 
+export interface DeviceActor {
+  organizationId: string;
+  userId: string;
+  role: string;
+}
+
+/**
+ * The actor a device key speaks for: its org, the user who minted it
+ * (`api_keys.created_by` — for device keys, the approving user), and that
+ * user's membership role there. Null for unknown, revoked or expired keys
+ * and for keys whose creator is no longer a member.
+ */
+export async function deviceActorForKey(key: string): Promise<DeviceActor | null> {
+  const [row] = (await db.execute(sql`
+    SELECT ak.organization_id, ak.created_by AS user_id, m.role
+      FROM api_keys ak
+      JOIN organizations o ON o.id = ak.organization_id
+      JOIN organization_members m
+        ON m.organization_id = ak.organization_id AND m.user_id = ak.created_by
+     WHERE ak.key_hash = ${keyDigest(key)}
+       AND ak.revoked_at IS NULL
+       AND o.status = 'active'
+       AND (ak.expires_at IS NULL OR ak.expires_at > now())
+     LIMIT 1
+  `)) as unknown as { organization_id: string; user_id: string; role: string }[];
+  if (!row) return null;
+  return { organizationId: row.organization_id, userId: row.user_id, role: row.role };
+}
+
 /**
  * The `zn-` key from an Authorization header, or null.
  *
