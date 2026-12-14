@@ -114,7 +114,6 @@ describe('API access policy', () => {
     // asserted by name rather than trusted to the list.
     for (const p of [
       '/api/chat',
-      '/api/chat/conversations',
       '/api/keys',
       '/api/usage',
       '/api/usage/export',
@@ -142,6 +141,12 @@ describe('API access policy', () => {
       '/api/share/abc',
       '/api/playground',
       '/api/device/usage',
+      // Conversations pass the proxy without a session because the
+      // handler itself resolves session-or-device-key to the same
+      // org+user scope — the credential IS the auth, like /api/device.
+      '/api/chat/conversations',
+      '/api/chat/conversations/abc',
+      '/api/chat/conversations/abc/messages',
     ]) {
       expect(isPublicApi(p), `${p} must stay reachable without a session`).toBe(true);
     }

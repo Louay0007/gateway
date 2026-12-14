@@ -89,6 +89,16 @@ export const PUBLIC_API: readonly PublicRoute[] = [
     why: 'anonymous marketing assistant: per-IP throttle, per-UTC-day spend ceiling, a system key with its own budget; no tenant data and nothing persisted',
   },
 
+  // ── Chat conversations, session OR gateway key in the handler ─────
+  {
+    path: '/api/chat/conversations',
+    why: 'sidebar list + create: handler resolves session or Bearer zn- key to one org+user scope (requireActiveOrgOrDeviceKey); tenant rows never answer unauthenticated',
+  },
+  {
+    path: '/api/chat/conversations/*',
+    why: 'conversation detail, appends, archive/patch: same dual resolution in handler, ownership scoping unchanged',
+  },
+
   // ── Device data, authenticated by a gateway key ────────────────────
   {
     path: '/api/device/*',
@@ -117,7 +127,7 @@ export const PRIVATE_NOTES: readonly { path: string; why: string }[] = [
     // exists to prevent.
     why: 'staff only: console session (isStaffApi) + requireStaff() role-gated per route',
   },
-  { path: '/api/chat/*', why: 'tenant data: requireActiveOrg() + conversation ownership' },
+  { path: '/api/chat/*', why: 'tenant data: requireActiveOrg() + conversation ownership (the conversations subpaths above are the one dual-auth exception, resolved in-handler)' },
   { path: '/api/keys/*', why: 'credentials: requireActiveOrg() + owner role' },
   { path: '/api/account/delete', why: 'irreversible: requireActiveOrg() + owner role + slug confirmation' },
   { path: '/api/usage/*', why: 'tenant ledger: requireActiveOrg()' },
