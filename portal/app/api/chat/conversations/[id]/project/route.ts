@@ -13,7 +13,7 @@
 import { z } from 'zod';
 
 import { errorResponse, jsonError } from '@/lib/api/errors';
-import { requireActiveOrg } from '@/lib/auth/authorize';
+import { requireActiveOrgOrDeviceKey } from '@/lib/device/actor';
 import { setConversationProject } from '@/lib/chat/projects';
 
 export const runtime = 'nodejs';
@@ -27,7 +27,7 @@ export async function PUT(
   context: { params: Promise<{ id: string }> },
 ): Promise<Response> {
   try {
-    const ctx = await requireActiveOrg();
+    const ctx = await requireActiveOrgOrDeviceKey(request);
     const { id } = await context.params;
     if (!UUID.test(id)) return jsonError('not_found', 'That conversation does not exist.');
 
