@@ -140,6 +140,7 @@ export async function GET(request: Request): Promise<Response> {
 
     return Response.json({
       planCode: bundle.plan?.code ?? null,
+      organizationSlug: info.organizationSlug,
       avatarImage: owner?.image ?? null,
       models: entitled,
       tokenLimits,

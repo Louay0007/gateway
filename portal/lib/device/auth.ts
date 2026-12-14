@@ -61,9 +61,13 @@ export async function orgIdForKey(key: string): Promise<string | null> {
  */
 export async function keyInfoFor(
   key: string,
-): Promise<{ organizationId: string; expiresAt: string | null } | null> {
+): Promise<{
+  organizationId: string;
+  organizationSlug: string;
+  expiresAt: string | null;
+} | null> {
   const [row] = (await db.execute(sql`
-    SELECT ak.organization_id, ak.expires_at
+    SELECT ak.organization_id, o.slug AS organization_slug, ak.expires_at
       FROM api_keys ak
       JOIN organizations o ON o.id = ak.organization_id
      WHERE ak.key_hash = ${keyDigest(key)}
@@ -71,11 +75,16 @@ export async function keyInfoFor(
        AND o.status = 'active'
        AND (ak.expires_at IS NULL OR ak.expires_at > now())
      LIMIT 1
-  `)) as unknown as { organization_id: string; expires_at: Date | string | null }[];
+  `)) as unknown as {
+    organization_id: string;
+    organization_slug: string;
+    expires_at: Date | string | null;
+  }[];
   if (!row) return null;
   const expiry = row.expires_at ? new Date(row.expires_at) : null;
   return {
     organizationId: row.organization_id,
+    organizationSlug: row.organization_slug,
     expiresAt: expiry && !Number.isNaN(expiry.getTime()) ? expiry.toISOString() : null,
   };
 }
