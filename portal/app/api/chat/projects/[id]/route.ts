@@ -14,7 +14,7 @@
 import { z } from 'zod';
 
 import { errorResponse, jsonError } from '@/lib/api/errors';
-import { requireActiveOrg } from '@/lib/auth/authorize';
+import { requireActiveOrgOrDeviceKey } from '@/lib/device/actor';
 import { archiveProject, updateProject } from '@/lib/chat/projects';
 
 export const runtime = 'nodejs';
@@ -35,7 +35,7 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> },
 ): Promise<Response> {
   try {
-    const ctx = await requireActiveOrg();
+    const ctx = await requireActiveOrgOrDeviceKey(request);
     const { id } = await context.params;
     if (!UUID.test(id)) return jsonError('not_found', 'That project does not exist.');
 
@@ -66,11 +66,11 @@ export async function PATCH(
 }
 
 export async function DELETE(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ id: string }> },
 ): Promise<Response> {
   try {
-    const ctx = await requireActiveOrg();
+    const ctx = await requireActiveOrgOrDeviceKey(request);
     const { id } = await context.params;
     if (!UUID.test(id)) return jsonError('not_found', 'That project does not exist.');
 

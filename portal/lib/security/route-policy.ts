@@ -99,6 +99,47 @@ export const PUBLIC_API: readonly PublicRoute[] = [
     why: 'conversation detail, appends, archive/patch: same dual resolution in handler, ownership scoping unchanged',
   },
 
+  {
+    path: '/api/chat/instructions',
+    why: 'custom instructions: handler resolves session or device key to the same user scope',
+  },
+  {
+    path: '/api/chat/memories',
+    why: 'memories list/add/clear: same dual resolution in handler',
+  },
+  {
+    path: '/api/chat/memories/*',
+    why: 'one memory edit/delete: same dual resolution in handler',
+  },
+  {
+    path: '/api/chat/presets',
+    why: 'generation presets: same dual resolution in handler, user-scoped rows',
+  },
+  {
+    path: '/api/chat/projects',
+    why: 'projects list/create: same dual resolution in handler',
+  },
+  {
+    path: '/api/chat/projects/*',
+    why: 'one project edit/delete: same dual resolution in handler',
+  },
+  {
+    path: '/api/chat/scheduled',
+    why: 'scheduled prompts list/create: same dual resolution in handler',
+  },
+  {
+    path: '/api/chat/scheduled/*',
+    why: 'one schedule edit/delete/run: same dual resolution in handler',
+  },
+  {
+    path: '/api/chat/messages/*',
+    why: 'message feedback: handler resolves session or device key; feedback scoped to own messages',
+  },
+  {
+    path: '/api/attachments',
+    why: 'file upload/read: handler resolves session or device key; rows scoped to the caller org+user',
+  },
+
   // ── Device data, authenticated by a gateway key ────────────────────
   {
     path: '/api/device/*',

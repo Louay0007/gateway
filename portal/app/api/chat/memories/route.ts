@@ -16,7 +16,7 @@
 import { z } from 'zod';
 
 import { errorResponse, jsonError } from '@/lib/api/errors';
-import { requireActiveOrg } from '@/lib/auth/authorize';
+import { requireActiveOrgOrDeviceKey } from '@/lib/device/actor';
 import {
   forgetAllMemories,
   listMemories,
@@ -31,9 +31,9 @@ const Add = z.object({
   category: z.string().max(40).optional(),
 });
 
-export async function GET(): Promise<Response> {
+export async function GET(request: Request): Promise<Response> {
   try {
-    const ctx = await requireActiveOrg();
+    const ctx = await requireActiveOrgOrDeviceKey(request);
     const memories = await listMemories({ organizationId: ctx.orgId, userId: ctx.userId });
     return Response.json({ memories }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (e) {
@@ -43,7 +43,7 @@ export async function GET(): Promise<Response> {
 
 export async function POST(request: Request): Promise<Response> {
   try {
-    const ctx = await requireActiveOrg();
+    const ctx = await requireActiveOrgOrDeviceKey(request);
 
     let body: z.infer<typeof Add>;
     try {
@@ -71,9 +71,9 @@ export async function POST(request: Request): Promise<Response> {
   }
 }
 
-export async function DELETE(): Promise<Response> {
+export async function DELETE(request: Request): Promise<Response> {
   try {
-    const ctx = await requireActiveOrg();
+    const ctx = await requireActiveOrgOrDeviceKey(request);
     const removed = await forgetAllMemories({ organizationId: ctx.orgId, userId: ctx.userId });
     return Response.json({ removed });
   } catch (e) {

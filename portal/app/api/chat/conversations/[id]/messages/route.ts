@@ -10,7 +10,9 @@
  * scope as every other conversation route (404, never 403).
  */
 
+import { sql } from 'drizzle-orm';
 import { z } from 'zod';
+import { db } from '@/db';
 
 import { errorResponse, jsonError } from '@/lib/api/errors';
 import { appendMessage, getConversation } from '@/lib/chat/service';
@@ -26,6 +28,7 @@ const Append = z.object({
         role: z.enum(['user', 'assistant']),
         content: z.string().min(1).max(512_000),
         reasoning: z.string().nullable().optional(),
+        attachmentIds: z.array(z.string().uuid()).max(10).optional(),
         model: z.string().max(120).nullable().optional(),
         status: z.enum(['complete', 'error', 'aborted']).optional(),
       }),
@@ -59,18 +62,40 @@ export async function POST(
       return jsonError('validation', 'Invalid messages.');
     }
 
+    // Attachment ids must belong to this org+user before anything is
+    // written — a foreign id is a validation error, not a silent skip,
+    // so a buggy client learns its upload never landed.
+    const wanted = body.messages.flatMap((m) => m.attachmentIds ?? []);
+    if (wanted.length > 0) {
+      const owned = (await db.execute(sql`
+        SELECT id FROM attachments
+         WHERE id = ANY(${wanted}::uuid[])
+           AND organization_id = ${ctx.orgId}::uuid
+           AND user_id = ${ctx.userId}::uuid
+      `)) as unknown as { id: string }[];
+      if (owned.length !== new Set(wanted).size) {
+        return jsonError('validation', 'Unknown attachment.');
+      }
+    }
+
     const ids: string[] = [];
     for (const message of body.messages) {
-      ids.push(
-        await appendMessage({
-          conversationId: id,
-          role: message.role,
-          content: message.content,
-          reasoning: message.reasoning ?? null,
-          model: message.model ?? null,
-          status: message.status ?? 'complete',
-        }),
-      );
+      const messageId = await appendMessage({
+        conversationId: id,
+        role: message.role,
+        content: message.content,
+        reasoning: message.reasoning ?? null,
+        model: message.model ?? null,
+        status: message.status ?? 'complete',
+      });
+      ids.push(messageId);
+      for (const attachmentId of message.attachmentIds ?? []) {
+        await db.execute(sql`
+          INSERT INTO message_attachments (message_id, attachment_id)
+          VALUES (${messageId}::uuid, ${attachmentId}::uuid)
+          ON CONFLICT DO NOTHING
+        `);
+      }
     }
     return Response.json({ ids }, { status: 201 });
   } catch (e) {

@@ -13,7 +13,7 @@
 import { z } from 'zod';
 
 import { errorResponse, jsonError } from '@/lib/api/errors';
-import { requireActiveOrg } from '@/lib/auth/authorize';
+import { requireActiveOrgOrDeviceKey } from '@/lib/device/actor';
 import {
   clampShareDays,
   createShare,
@@ -43,11 +43,11 @@ const Create = z.object({
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function GET(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ id: string }> },
 ): Promise<Response> {
   try {
-    const ctx = await requireActiveOrg();
+    const ctx = await requireActiveOrgOrDeviceKey(request);
     const { id } = await context.params;
     if (!UUID.test(id)) return jsonError('not_found', 'That conversation does not exist.');
 
@@ -73,7 +73,7 @@ export async function POST(
   context: { params: Promise<{ id: string }> },
 ): Promise<Response> {
   try {
-    const ctx = await requireActiveOrg();
+    const ctx = await requireActiveOrgOrDeviceKey(request);
     const { id } = await context.params;
     if (!UUID.test(id)) return jsonError('not_found', 'That conversation does not exist.');
 
@@ -130,7 +130,7 @@ export async function DELETE(
   context: { params: Promise<{ id: string }> },
 ): Promise<Response> {
   try {
-    const ctx = await requireActiveOrg();
+    const ctx = await requireActiveOrgOrDeviceKey(request);
     // The conversation id in the URL is a real predicate, not decoration: a
     // share of chat A cannot be revoked through chat B's path.
     const { id } = await context.params;

@@ -16,6 +16,7 @@ import { z } from 'zod';
 
 import { errorResponse, jsonError } from '@/lib/api/errors';
 import { requireActiveOrg } from '@/lib/auth/authorize';
+import { requireActiveOrgOrDeviceKey } from '@/lib/device/actor';
 import { createProject, listProjects } from '@/lib/chat/projects';
 
 export const runtime = 'nodejs';
@@ -27,9 +28,9 @@ const Create = z.object({
   color: z.string().max(20).optional(),
 });
 
-export async function GET(): Promise<Response> {
+export async function GET(request: Request): Promise<Response> {
   try {
-    const ctx = await requireActiveOrg();
+    const ctx = await requireActiveOrgOrDeviceKey(request);
     const projects = await listProjects({ organizationId: ctx.orgId, userId: ctx.userId });
     return Response.json({ projects }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (e) {
@@ -39,7 +40,7 @@ export async function GET(): Promise<Response> {
 
 export async function POST(request: Request): Promise<Response> {
   try {
-    const ctx = await requireActiveOrg();
+    const ctx = await requireActiveOrgOrDeviceKey(request);
 
     let body: z.infer<typeof Create>;
     try {

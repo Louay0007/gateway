@@ -21,7 +21,7 @@
 import { z } from 'zod';
 
 import { errorResponse, jsonError } from '@/lib/api/errors';
-import { requireActiveOrg } from '@/lib/auth/authorize';
+import { requireActiveOrgOrDeviceKey } from '@/lib/device/actor';
 import { normalizeComment } from '@/lib/chat/feedback';
 import { setMessageFeedback } from '@/lib/chat/service';
 
@@ -45,7 +45,7 @@ export async function PUT(
     // A malformed id is a 404, not a 400 — same reason as the message routes.
     if (!uuid.safeParse(id).success) return jsonError('not_found', 'Message not found.');
 
-    const ctx = await requireActiveOrg();
+    const ctx = await requireActiveOrgOrDeviceKey(request);
 
     let body: z.infer<typeof Put>;
     try {

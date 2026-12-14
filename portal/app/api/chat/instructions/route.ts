@@ -13,7 +13,7 @@
 import { z } from 'zod';
 
 import { errorResponse, jsonError } from '@/lib/api/errors';
-import { currentUser, requireActiveOrg } from '@/lib/auth/authorize';
+import { requireActiveOrgOrDeviceKey } from '@/lib/device/actor';
 import { loadInstructions, MAX_ABOUT, MAX_STYLE, saveInstructions } from '@/lib/chat/instructions';
 
 export const runtime = 'nodejs';
@@ -24,12 +24,11 @@ const Put = z.object({
   responseStyle: z.string().max(MAX_STYLE).optional(),
 });
 
-export async function GET(): Promise<Response> {
+export async function GET(request: Request): Promise<Response> {
   try {
-    const user = await currentUser();
-    if (!user) return jsonError('unauthorized', 'Not signed in');
+    const ctx = await requireActiveOrgOrDeviceKey(request);
 
-    const instructions = await loadInstructions(user.id);
+    const instructions = await loadInstructions(ctx.userId);
     return Response.json({ instructions }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (e) {
     return errorResponse(e);
@@ -40,7 +39,7 @@ export async function PUT(request: Request): Promise<Response> {
   try {
     // `requireActiveOrg` as well as the user: the row carries an org for
     // tenancy hygiene, so it cannot be written without one.
-    const ctx = await requireActiveOrg();
+    const ctx = await requireActiveOrgOrDeviceKey(request);
 
     let body: z.infer<typeof Put>;
     try {

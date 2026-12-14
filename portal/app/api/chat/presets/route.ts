@@ -12,7 +12,7 @@
 import { z } from 'zod';
 
 import { errorResponse, jsonError } from '@/lib/api/errors';
-import { currentUser } from '@/lib/auth/authorize';
+import { requireActiveOrgOrDeviceKey } from '@/lib/device/actor';
 import { GenerationSettings } from '@/lib/chat/preset';
 import { loadPresets, savePreset } from '@/lib/chat/settings';
 
@@ -27,12 +27,11 @@ const Put = z.object({
   settings: GenerationSettings,
 });
 
-export async function GET(): Promise<Response> {
+export async function GET(request: Request): Promise<Response> {
   try {
-    const user = await currentUser();
-    if (!user) return jsonError('unauthorized', 'Not signed in');
+    const ctx = await requireActiveOrgOrDeviceKey(request);
     return Response.json(
-      { presets: await loadPresets(user.id) },
+      { presets: await loadPresets(ctx.userId) },
       { headers: { 'Cache-Control': 'no-store' } },
     );
   } catch (e) {
@@ -42,8 +41,7 @@ export async function GET(): Promise<Response> {
 
 export async function PUT(request: Request): Promise<Response> {
   try {
-    const user = await currentUser();
-    if (!user) return jsonError('unauthorized', 'Not signed in');
+    const ctx = await requireActiveOrgOrDeviceKey(request);
 
     let body: z.infer<typeof Put>;
     try {
@@ -52,8 +50,8 @@ export async function PUT(request: Request): Promise<Response> {
       return jsonError('validation', 'Those settings could not be read.');
     }
 
-    await savePreset({ userId: user.id, scope: body.scope, settings: body.settings });
-    return Response.json({ presets: await loadPresets(user.id) });
+    await savePreset({ userId: ctx.userId, scope: body.scope, settings: body.settings });
+    return Response.json({ presets: await loadPresets(ctx.userId) });
   } catch (e) {
     return errorResponse(e);
   }

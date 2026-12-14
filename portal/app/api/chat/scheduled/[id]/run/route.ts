@@ -10,7 +10,7 @@
  * (`lib/security/route-policy.ts`), so `tests/route-auth.test.ts` files this
  * route as tenant data without a policy edit.
  */
-import { requireActiveOrg } from '@/lib/auth/authorize';
+import { requireActiveOrgOrDeviceKey } from '@/lib/device/actor';
 import { errorResponse, jsonError } from '@/lib/api/errors';
 import { runScheduleNow } from '@/lib/chat/schedule-run';
 
@@ -20,11 +20,11 @@ export const dynamic = 'force-dynamic';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function POST(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ id: string }> },
 ): Promise<Response> {
   try {
-    const ctx = await requireActiveOrg();
+    const ctx = await requireActiveOrgOrDeviceKey(request);
     const { id } = await params;
     if (!UUID.test(id)) return jsonError('not_found', 'That schedule does not exist.');
 

@@ -30,6 +30,7 @@ import { db } from '@/db';
 import { errorResponse, jsonError } from '@/lib/api/errors';
 import { MINUTE, rateLimit } from '@/lib/api/ratelimit';
 import { requireActiveOrg } from '@/lib/auth/authorize';
+import { requireActiveOrgOrDeviceKey } from '@/lib/device/actor';
 import { ATTACHMENT_TYPES_HINT, isAllowedFile } from '@/lib/chat/attachments';
 import { engineConfigured, extractDocument, maxUploadBytes } from '@/lib/engine/client';
 import { MAX_INLINE_IMAGE_BYTES, imageMediaTypeFor } from '@/lib/chat/vision';
@@ -48,7 +49,7 @@ export const dynamic = 'force-dynamic';
 
 export async function POST(request: Request): Promise<Response> {
   try {
-    const ctx = await requireActiveOrg();
+    const ctx = await requireActiveOrgOrDeviceKey(request);
 
     // Uploads are the most expensive thing a client can ask for: bytes,
     // an engine parse, a row. 20 a minute per person is generous for a
@@ -199,7 +200,7 @@ export async function POST(request: Request): Promise<Response> {
  */
 export async function GET(request: Request): Promise<Response> {
   try {
-    const ctx = await requireActiveOrg();
+    const ctx = await requireActiveOrgOrDeviceKey(request);
     const id = new URL(request.url).searchParams.get('id');
     if (!id || !/^[0-9a-f-]{36}$/i.test(id)) return jsonError('validation', 'Unknown attachment.');
 

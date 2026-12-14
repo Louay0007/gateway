@@ -147,6 +147,17 @@ describe('API access policy', () => {
       '/api/chat/conversations',
       '/api/chat/conversations/abc',
       '/api/chat/conversations/abc/messages',
+      '/api/chat/instructions',
+      '/api/chat/memories',
+      '/api/chat/memories/abc',
+      '/api/chat/presets',
+      '/api/chat/projects',
+      '/api/chat/projects/abc',
+      '/api/chat/scheduled',
+      '/api/chat/scheduled/abc',
+      '/api/chat/scheduled/abc/run',
+      '/api/chat/messages/abc/feedback',
+      '/api/attachments',
     ]) {
       expect(isPublicApi(p), `${p} must stay reachable without a session`).toBe(true);
     }

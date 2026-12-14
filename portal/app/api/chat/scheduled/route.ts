@@ -18,7 +18,7 @@ import { z } from 'zod';
 
 import { db } from '@/db';
 import { errorResponse, jsonError } from '@/lib/api/errors';
-import { requireActiveOrg } from '@/lib/auth/authorize';
+import { requireActiveOrgOrDeviceKey } from '@/lib/device/actor';
 import { getAllowedModels } from '@/lib/entitlements/allowed-models';
 import { wallRefusal } from '@/lib/chat/wall';
 
@@ -37,9 +37,9 @@ const Create = z.object({
   conversationId: z.string().uuid().nullish(),
 });
 
-export async function GET(): Promise<Response> {
+export async function GET(request: Request): Promise<Response> {
   try {
-    const ctx = await requireActiveOrg();
+    const ctx = await requireActiveOrgOrDeviceKey(request);
 
     const rows = (await db.execute(sql`
       SELECT id, title, prompt, alias, every_minutes, enabled,
@@ -89,7 +89,7 @@ export async function GET(): Promise<Response> {
 
 export async function POST(request: Request): Promise<Response> {
   try {
-    const ctx = await requireActiveOrg();
+    const ctx = await requireActiveOrgOrDeviceKey(request);
 
     let body: z.infer<typeof Create>;
     try {
