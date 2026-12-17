@@ -26,6 +26,7 @@ const PORT = Number(process.env.PORT || 4300);
 const HOST = process.env.HOST || '127.0.0.1';
 const DB_PATH = process.env.SARRA_DB || path.join(HERE, 'data', 'visits.db');
 const ADMIN_TOKEN = process.env.SARRA_ADMIN_TOKEN || '';
+const TRACKED_HOST = (process.env.SARRA_TRACKED_HOST || 'sarra.zaino-ai.com').toLowerCase();
 const BODY_LIMIT = 8 * 1024;
 
 // User agents that are never a person looking at the page. Deliberately
@@ -131,6 +132,17 @@ function clientIp(req) {
 
 function recordVisit(req, path) {
   const ua = String(req.headers['user-agent'] || '');
+  // Only the one host this tracker exists for. Caddy already routes by
+  // Host, so in production nothing else reaches this service - this is
+  // the second lock, so a misrouted vhost or a direct port hit can never
+  // land in the table. localhost/127.0.0.1 stay open for local testing.
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || '')
+    .split(',')[0]
+    .trim()
+    .split(':')[0]
+    .toLowerCase();
+  const hostOk = host === TRACKED_HOST || host === 'localhost' || host === '127.0.0.1';
+  if (!hostOk) return null;
   // Crawlers, link-preview bots and scanners are not visitors. They would
   // otherwise be most of the table (a new hostname gets scanned within
   // minutes) and bury the one real phone visit the page exists to show.

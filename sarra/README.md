@@ -34,6 +34,7 @@ Environment:
 | `HOST` | `127.0.0.1` | Listen address (`0.0.0.0` in Docker) |
 | `SARRA_DB` | `./data/visits.db` | SQLite file location |
 | `SARRA_ADMIN_TOKEN` | unset | Required for `/api/visits`; unset = dashboard disabled (503) |
+| `SARRA_TRACKED_HOST` | `sarra.zaino-ai.com` | The only Host whose page views are recorded (`localhost`/`127.0.0.1` allowed for testing) |
 
 ## Deploy
 
