@@ -1,7 +1,15 @@
 "use client";
 
 import * as React from "react";
-import { Brain, Pin, PinOff, Plus, Quote, Sparkles, Trash2 } from "lucide-react";
+import {
+  Brain,
+  Plus,
+  PushPin,
+  PushPinSlash,
+  Quotes,
+  Sparkle,
+  Trash,
+} from "@phosphor-icons/react";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
@@ -166,7 +174,7 @@ export function MemoryPanel() {
               className="min-w-0 flex-1"
             />
             <Button size="sm" onClick={add} disabled={!draft.trim() || busy}>
-              <Plus />
+              <Plus className="size-4" aria-hidden />
               Add
             </Button>
           </div>
@@ -197,7 +205,7 @@ export function MemoryPanel() {
 
         {!loading && !error && memories.length === 0 ? (
           <div className="border-t border-border px-4 py-10 text-center sm:px-5">
-            <Quote className="mx-auto mb-2 size-5 text-muted-foreground" aria-hidden />
+            <Quotes className="mx-auto mb-2 size-5 text-muted-foreground" aria-hidden />
             <p className="text-sm font-medium text-foreground">Nothing remembered yet</p>
             <p className="mx-auto mt-1 max-w-sm text-xs text-muted-foreground">
               Facts are picked up from your conversations as you work. Anything the
@@ -248,7 +256,11 @@ export function MemoryPanel() {
                     memory.pinned ? "Pinned — survives pruning" : "Pin — survives pruning"
                   }
                 >
-                  {memory.pinned ? <Pin /> : <PinOff />}
+                  {memory.pinned ? (
+                    <PushPin className="size-4" aria-hidden />
+                  ) : (
+                    <PushPinSlash className="size-4" aria-hidden />
+                  )}
                 </Button>
                 <Button
                   type="button"
@@ -258,7 +270,7 @@ export function MemoryPanel() {
                   className="shrink-0 text-muted-foreground hover:text-destructive"
                   aria-label="Delete this memory"
                 >
-                  <Trash2 />
+                  <Trash className="size-4" aria-hidden />
                 </Button>
               </li>
             ))}
@@ -335,7 +347,7 @@ export function InstructionsPanel() {
   return (
     <SettingsSection
       id="instructions"
-      icon={<Sparkles />}
+      icon={<Sparkle />}
       title="Custom instructions"
       description="Applied to every conversation, before any per-chat setting. This is who you are and how you want answers — not a generation parameter, so a chat cannot override it."
       footer={

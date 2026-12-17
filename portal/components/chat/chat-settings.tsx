@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { SlidersHorizontal } from "lucide-react";
+import { SlidersHorizontal } from "@phosphor-icons/react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -19,7 +19,7 @@ import {
   SettingsRow,
   SettingsSection,
 } from "@/components/settings/settings-section";
-import { PanelSkeleton } from "@/components/dashboard/states";
+import { ErrorState, PanelSkeleton } from "@/components/dashboard/states";
 import { useApi, apiSend } from "@/lib/api/use-api";
 import type { GenerationSettings } from "@/lib/chat/preset";
 
@@ -45,9 +45,9 @@ import type { GenerationSettings } from "@/lib/chat/preset";
  * lives on AI; account details live on Profile.
  */
 export function ChatSettings() {
-  const { data, loading, reload } = useApi<{ presets: Record<string, GenerationSettings> }>(
-    "/api/chat/presets",
-  );
+  const { data, loading, error, reload } = useApi<{
+    presets: Record<string, GenerationSettings>;
+  }>("/api/chat/presets");
   const [prompt, setPrompt] = React.useState("");
   const [temperature, setTemperature] = React.useState("");
   // `auto` is the UI's word for "no stored value": the server then decides
@@ -106,6 +106,8 @@ export function ChatSettings() {
   }
 
   if (loading) return <PanelSkeleton rows={3} />;
+  // Without this a failed read left the card as a skeleton forever.
+  if (error) return <ErrorState error={error} onRetry={reload} />;
 
   return (
     <SettingsSection

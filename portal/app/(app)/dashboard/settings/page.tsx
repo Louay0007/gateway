@@ -9,10 +9,10 @@ export const dynamic = "force-dynamic";
 /**
  * /dashboard/settings — the settings page, in the console shell.
  *
- * Renders the SAME `SettingsPanel` as `/settings`. It used to render
- * `SettingsForms` (profile, password, danger) and nothing else, so the
- * console's answer to "where do I change my password" was a page that
- * silently lacked plan, usage and API keys.
+ * The only renderer of `SettingsPanel`. `/settings` is a 301 here. It used
+ * to render `SettingsForms` (profile, password, danger) and nothing else,
+ * so "where do I change my password" had a page silently lacking AI and
+ * notifications.
  *
  * The guard is the (app) layout's — it already redirects an anonymous
  * request to /sign-in, so repeating `currentUser()` here would be a second
@@ -49,7 +49,7 @@ export default async function DashboardSettingsPage({
         size="console"
         lede="Your account: who you are, how the model answers you, and the way out. Plan, usage, keys and billing each have their own page."
       />
-      <SettingsPanel tab={tab} shell="console" />
+      <SettingsPanel tab={tab} />
     </div>
   );
 }

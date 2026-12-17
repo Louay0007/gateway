@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
  * product competes with: a label rail on the left that states the SETTING,
  * a control column on the right that holds the CONTROL and its explanation,
  * and a hairline between rows. The label and its field are never further
- * apart than the measure, because the rail is `minmax(11rem, 16rem)` and the
+ * apart than the measure, because the rail is `minmax(0,13rem)` and the
  * control column takes the rest — at 375px the rail collapses above the
  * control instead of squeezing it.
  *

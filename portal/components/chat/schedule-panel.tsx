@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { CalendarClock, Play, Plus, Trash2 } from "lucide-react";
+import { Calendar, Clock, Play, Plus, Trash } from "@phosphor-icons/react";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
@@ -174,7 +174,7 @@ export function SchedulePanel() {
     <>
       <SettingsSection
         id="schedules"
-        icon={<CalendarClock />}
+        icon={<Clock />}
         title="Scheduled prompts"
         description="Run a prompt on an interval and append the answer to its own conversation. Every run is a real, metered turn — it spends this plan's token pool, with no one watching."
         footer={
@@ -265,7 +265,7 @@ export function SchedulePanel() {
 
           <div className="flex justify-end">
             <Button size="sm" onClick={() => void create()} disabled={!canCreate}>
-              <Plus aria-hidden />
+              <Plus className="size-4" aria-hidden />
               {busy ? "Creating…" : "Create schedule"}
             </Button>
           </div>
@@ -276,7 +276,7 @@ export function SchedulePanel() {
           // card, and a card inside this section is a nested box the settings
           // grammar forbids. Same tone as MemoryPanel's "nothing yet" row.
           <div className="grid justify-items-center gap-1.5 border-t border-border px-4 py-10 text-center sm:px-5">
-            <CalendarClock className="size-5 text-muted-foreground/60" aria-hidden />
+            <Calendar className="size-5 text-muted-foreground/60" aria-hidden />
             <p className="text-sm font-medium text-foreground">No schedules yet</p>
             <p className="max-w-sm text-xs text-muted-foreground">
               Create one above and it runs on the interval you choose, appending a
@@ -346,7 +346,7 @@ export function SchedulePanel() {
                       aria-label="Run this schedule now"
                       title="Run now"
                     >
-                      <Play aria-hidden />
+                      <Play className="size-4" aria-hidden />
                     </Button>
                     <Button
                       type="button"
@@ -356,7 +356,7 @@ export function SchedulePanel() {
                       aria-label="Delete this schedule"
                       className={cn("text-muted-foreground hover:text-destructive")}
                     >
-                      <Trash2 aria-hidden />
+                      <Trash className="size-4" aria-hidden />
                     </Button>
                   </div>
                 </li>

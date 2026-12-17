@@ -2,7 +2,7 @@
 
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Languages } from "lucide-react";
+import { CaretDown, Check, Translate } from "@phosphor-icons/react";
 
 import { setLocale } from "@/app/actions/locale";
 import { LOCALES, type Locale } from "@/lib/i18n/config";
@@ -51,6 +51,7 @@ export function LanguageSwitcher({
   variant = "menu",
   align = "end",
   side = "bottom",
+  hideLabel = false,
   className,
 }: {
   locale: Locale;
@@ -59,6 +60,8 @@ export function LanguageSwitcher({
   /** Translated display names, keyed by locale. */
   labels: Record<Locale, string>;
   variant?: "menu" | "inline" | "field";
+  /** Keep the label for assistive tech but hide it visibly (the card header names the setting). */
+  hideLabel?: boolean;
   align?: "start" | "end";
   /** Where the popup opens. `right` when the trigger sits at a column's top. */
   side?: "top" | "bottom" | "left" | "right";
@@ -86,30 +89,44 @@ export function LanguageSwitcher({
       <div className={cn("grid gap-1.5", className)}>
         <label
           htmlFor="language-select"
-          className="text-sm font-medium text-foreground"
+          className={cn(
+            "text-sm font-medium text-foreground",
+            hideLabel && "sr-only",
+          )}
         >
           {label}
         </label>
-        <select
-          id="language-select"
-          value={locale}
-          disabled={pending}
-          onChange={(e) => {
-            const next = e.target.value;
-            if (next === "en" || next === "fr") choose(next);
-          }}
-          className={cn(
-            "h-10 w-full max-w-xs rounded-lg border border-input bg-background px-3 text-sm text-foreground",
-            "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-            "disabled:opacity-60",
-          )}
-        >
-          {LOCALES.map((l) => (
-            <option key={l} value={l}>
-              {labels[l]}
-            </option>
-          ))}
-        </select>
+        <div className="relative w-full max-w-xs">
+          <select
+            id="language-select"
+            value={locale}
+            disabled={pending}
+            onChange={(e) => {
+              const next = e.target.value;
+              if (next === "en" || next === "fr") choose(next);
+            }}
+            className={cn(
+              // Same box as Input: 32px, one border token, one focus ring.
+              // The native select keeps its semantics and gets an appearance
+              // reset so the two languages read in the product's type, not
+              // the OS's.
+              "h-8 w-full appearance-none rounded-lg border border-input bg-transparent py-1 pr-8 pl-2.5 text-sm text-foreground transition-colors outline-none",
+              "focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
+              "disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50",
+              "dark:bg-input/30",
+            )}
+          >
+            {LOCALES.map((l) => (
+              <option key={l} value={l}>
+                {labels[l]}
+              </option>
+            ))}
+          </select>
+          <CaretDown
+            className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden
+          />
+        </div>
       </div>
     );
   }
@@ -180,7 +197,7 @@ export function LanguageSwitcher({
               className,
             )}
           >
-            <Languages className="size-4 shrink-0" aria-hidden />
+            <Translate className="size-4 shrink-0" aria-hidden />
             <span className="tabular-nums uppercase">{locale}</span>
           </Button>
         }

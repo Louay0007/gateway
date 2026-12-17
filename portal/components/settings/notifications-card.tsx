@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Bell, BellOff } from "lucide-react";
+import { Bell, BellSlash } from "@phosphor-icons/react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -75,7 +75,7 @@ export function NotificationsCard() {
 
   const enabled = prefs.data.channel === "email";
 
-  async function save(patch: Partial<AlertPrefs>) {
+  async function save(patch: Partial<AlertPrefs>): Promise<boolean> {
     setSaving(true);
     // Optimistic, then server-confirmed: a switch that does nothing until a
     // round trip feels broken on a slow connection.
@@ -88,9 +88,10 @@ export function NotificationsCard() {
     if ("error" in res) {
       toast.error(res.error.message);
       prefs.reload();
-      return;
+      return false;
     }
     prefs.reload();
+    return true;
   }
 
   async function saveThresholds(next: number[] | readonly number[] | string) {
@@ -108,8 +109,9 @@ export function NotificationsCard() {
     }
     const clean = [...new Set(parsed)].sort((a, b) => a - b);
     setThresholds(clean.join(", "));
-    await save({ thresholds: clean });
-    toast.success("Saved.");
+    // `save` already toasts the failure. Only report success on the truth
+    // value, or a rejected PATCH shows "couldn't save" and "Saved." together.
+    if (await save({ thresholds: clean })) toast.success("Saved.");
   }
 
   return (
@@ -220,7 +222,7 @@ export function NotificationsCard() {
 
       {!enabled ? (
         <p className="flex items-start gap-2 border-b-0 px-4 py-3 text-xs text-muted-foreground sm:px-5">
-          <BellOff className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+          <BellSlash className="mt-0.5 size-3.5 shrink-0" aria-hidden />
           Choices above are kept. Turn email back on and they apply again — nothing
           is reset.
         </p>

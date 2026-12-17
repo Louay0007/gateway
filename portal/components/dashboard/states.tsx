@@ -1,5 +1,5 @@
 import * as React from "react";
-import { RefreshCw, TriangleAlert, Wallet } from "lucide-react";
+import { ArrowsClockwise, Wallet, Warning } from "@phosphor-icons/react";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -61,7 +61,7 @@ export function ErrorState({
       role="alert"
       className={`grid gap-3 rounded-xl border border-destructive/30 bg-destructive/5 px-6 py-8 text-center ${className ?? ""}`}
     >
-      <TriangleAlert className="mx-auto size-5 text-destructive" aria-hidden />
+      <Warning className="mx-auto size-5 text-destructive" aria-hidden />
       <div>
         <p className="text-sm font-medium text-foreground">
           We couldn&apos;t load this
@@ -73,7 +73,7 @@ export function ErrorState({
       {error.recoverable && onRetry ? (
         <div className="flex justify-center">
           <Button variant="outline" size="sm" onClick={onRetry}>
-            <RefreshCw />
+            <ArrowsClockwise />
             Try again
           </Button>
         </div>

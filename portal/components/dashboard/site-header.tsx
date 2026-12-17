@@ -113,7 +113,7 @@ export function SiteHeader() {
 
         <HeaderThemeToggle />
 
-        <HeaderUserMenu onNavigate={() => router.push("/dashboard/settings")} />
+        <HeaderUserMenu onNavigate={() => router.push("/dashboard/settings?tab=profile")} />
       </div>
 
       <SearchDialog open={searchOpen} onOpenChange={setSearchOpen} />
@@ -288,7 +288,7 @@ function SearchDialog({
       { label: t("nav.usage"), href: "/dashboard/usage", hint: t("header.search.usage") },
       { label: t("nav.keys"), href: "/dashboard/keys", hint: t("header.search.keys") },
       { label: t("nav.billing"), href: "/dashboard/billing", hint: t("header.search.billing") },
-      { label: t("nav.settings"), href: "/dashboard/settings", hint: t("header.search.settings") },
+      { label: t("nav.settings"), href: "/dashboard/settings?tab=profile", hint: t("header.search.settings") },
     ];
     const q = query.trim().toLowerCase();
     if (!q) return items;

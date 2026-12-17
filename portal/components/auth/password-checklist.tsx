@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Circle } from "lucide-react";
+import { Check, Circle } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 
 /**

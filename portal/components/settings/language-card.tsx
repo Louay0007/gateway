@@ -1,6 +1,6 @@
 "use client";
 
-import { Languages } from "lucide-react";
+import { Translate } from "@phosphor-icons/react";
 
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 import { SettingsSection } from "@/components/settings/settings-section";
@@ -30,16 +30,22 @@ export function LanguageCard() {
   return (
     <SettingsSection
       id="language"
-      icon={<Languages />}
+      icon={<Translate />}
       title={t("settings.language")}
       description={t("settings.language.note")}
     >
-      <LanguageSwitcher
-        locale={locale}
-        label={t("settings.language")}
-        labels={{ en: t("lang.en"), fr: t("lang.fr") }}
-        variant="field"
-      />
+      {/* SettingsSection's body has no padding — its rows carry their own.
+          The field variant is a bare control, so it needs the same inset to
+          keep its edge aligned with every other card on this page. */}
+      <div className="px-4 py-4 sm:px-5">
+        <LanguageSwitcher
+          locale={locale}
+          label={t("settings.language")}
+          labels={{ en: t("lang.en"), fr: t("lang.fr") }}
+          variant="field"
+          hideLabel
+        />
+      </div>
     </SettingsSection>
   );
 }

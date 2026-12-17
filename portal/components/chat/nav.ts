@@ -18,7 +18,7 @@ export type ChatNavItem = {
  * two mental models of the same screen.
  */
 export const chatNav: ChatNavItem[] = [
-  { title: "Settings", href: "/dashboard/settings", icon: Settings },
+  { title: "Settings", href: "/dashboard/settings?tab=profile", icon: Settings },
   { title: "API keys", href: "/dashboard/keys", icon: KeyRound },
   { title: "Download", href: "/download", icon: Download },
   { title: "Operations", href: "/admin", icon: ShieldCheck, staffOnly: true },

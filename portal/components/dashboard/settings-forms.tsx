@@ -3,12 +3,12 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import {
-  KeyRound,
-  Mail,
+  Envelope,
+  Key,
   ShieldCheck,
-  TriangleAlert,
-  UserRound,
-} from "lucide-react";
+  UserCircle,
+  Warning,
+} from "@phosphor-icons/react";
 
 import { PasswordChecklist } from "@/components/auth/password-checklist";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -215,7 +215,7 @@ export function ProfileCard() {
   return (
     <SettingsSection
       id="profile"
-      icon={<UserRound />}
+      icon={<UserCircle />}
       title="Profile"
       description="How you appear across the dashboard — your picture and name sit beside every message you send."
       footer={
@@ -271,7 +271,7 @@ export function ProfileCard() {
               </span>
               {verified ? (
                 <Badge variant="secondary">
-                  <ShieldCheck aria-hidden />
+                  <ShieldCheck className="size-3.5" aria-hidden />
                   Verified
                 </Badge>
               ) : (
@@ -341,7 +341,7 @@ export function ProfileCard() {
       <SettingsRow
         label={
           <span className="flex items-center gap-1.5">
-            <Mail className="size-3.5 text-muted-foreground" aria-hidden />
+            <Envelope className="size-3.5 text-muted-foreground" aria-hidden />
             Email
           </span>
         }
@@ -412,7 +412,7 @@ export function PasswordCard() {
   return (
     <SettingsSection
       id="password"
-      icon={<KeyRound />}
+      icon={<Key />}
       title="Password"
       description="Changing your password signs out every device, including this one."
       footer={
@@ -494,6 +494,8 @@ export function PasswordCard() {
             <span role="alert" className="text-destructive">
               Passwords do not match.
             </span>
+          ) : confirm.length > 0 && next.length > 0 ? (
+            <span className="text-success">Passwords match.</span>
           ) : undefined
         }
       >
@@ -592,7 +594,7 @@ export function DangerCard() {
       <SettingsSection
         id="danger"
         tone="danger"
-        icon={<TriangleAlert />}
+        icon={<Warning />}
         title="Delete account"
         description="Permanent, and it takes effect immediately. Plan, usage and API keys each have their own page if one of those is what you were looking for."
       >
@@ -661,7 +663,7 @@ export function DangerCard() {
                 too, so a mistake in the dialog cannot delete anything.
               </p>
               <Button variant="destructive" size="sm" onClick={() => setOpen(true)}>
-                <TriangleAlert />
+                <Warning className="size-4" aria-hidden />
                 Delete account
               </Button>
             </div>

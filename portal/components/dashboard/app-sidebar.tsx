@@ -230,7 +230,7 @@ function UserMenu({ collapsed }: { collapsed: boolean }) {
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <DropdownMenuItem render={<Link href="/dashboard/settings" />}>
+        <DropdownMenuItem render={<Link href="/dashboard/settings?tab=profile" />}>
           <UserRound />
           Account settings
         </DropdownMenuItem>

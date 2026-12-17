@@ -14,24 +14,12 @@ import { InstructionsPanel, MemoryPanel } from "@/components/chat/memory-panel";
 import { SchedulePanel } from "@/components/chat/schedule-panel";
 
 /**
- * SettingsPanel — the one settings body, rendered by BOTH shells.
+ * SettingsPanel — the one settings body, rendered by the console route.
  *
- * There used to be two settings pages: this six-tab one under `/settings`,
- * and a `/dashboard/settings` page that was `ProfileCard` + `PasswordCard`
- * + `DangerCard` and nothing else. Two pages meant two answers to "where
- * do I change my password", and the console's answer silently lacked plan,
- * usage and API keys. The components were already shared; only the page
- * was duplicated.
- *
- * So the page is shared too. Both routes render this, each inside its own
- * shell, and `?tab=` is the source of truth in both — every panel here is
- * a link target from somewhere else (the 402 in chat points at
- * `?tab=plan`, the header's key button at `?tab=keys`), and a tab that
- * resets on refresh breaks those flows.
- *
- * `shell` decides only the footer link: a customer in the console is
- * offered the way into chat and vice versa. It is not a layout switch —
- * the shell comes from the route group.
+ * There used to be two settings pages. `/settings` is now a 301 to
+ * `/dashboard/settings`, so this is the only renderer. `?tab=` is the source
+ * of truth: every panel here is a link target from somewhere else, and a
+ * tab that resets on refresh breaks those flows.
  */
 /**
  * SETTINGS OWNS ACCOUNT-LEVEL THINGS ONLY.
@@ -93,21 +81,7 @@ const MOVED_TO_PAGE: Record<string, string> = {
 };
 export type SettingsTab = (typeof TABS)[number];
 
-/**
- * Where a retired settings tab now lives, or null when it is a real tab.
- *
- * INFORMATIONAL — the forwarding itself is `redirects()` in next.config.ts.
- * A page-level redirect() in a streamed server render answers 200 with a
- * client-side meta tag, which no crawler, curl or fetch follows, so the
- * config is the only place it actually works. This map exists so the two
- * lists can be compared by hand and by test.
- */
-export function movedTab(value: string | undefined): string | null {
-  if (!value) return null;
-  return MOVED_TO_PAGE[value] ?? null;
-}
-
-/** Unknown or absent `?tab=` falls back to plan, never to an empty page. */
+/** Unknown or absent `?tab=` falls back to profile, never to an empty page. */
 export function resolveSettingsTab(raw: string | string[] | undefined): SettingsTab {
   const value = Array.isArray(raw) ? raw[0] : raw;
   // Default is `profile`: the old default was `plan`, which now has its own
@@ -115,13 +89,7 @@ export function resolveSettingsTab(raw: string | string[] | undefined): Settings
   return (TABS as readonly string[]).includes(value ?? "") ? (value as SettingsTab) : "profile";
 }
 
-export function SettingsPanel({
-  tab,
-  shell,
-}: {
-  tab: SettingsTab;
-  shell: "chat" | "console";
-}) {
+export function SettingsPanel({ tab }: { tab: SettingsTab }) {
   return (
     <>
       <SettingsTabs tab={tab}>
@@ -164,23 +132,11 @@ export function SettingsPanel({
       </SettingsTabs>
 
       <p className="mt-8 text-xs text-muted-foreground">
-        {shell === "chat" ? (
-          <>
-            Need your API keys for a script?{" "}
-            <Link href="/dashboard/keys" className="underline underline-offset-4">
-              Open the keys page
-            </Link>
-            .
-          </>
-        ) : (
-          <>
-            Want to talk to a model?{" "}
-            <Link href="/chat" className="underline underline-offset-4">
-              Open chat
-            </Link>
-            .
-          </>
-        )}
+        Want to talk to a model?{" "}
+        <Link href="/chat" className="underline underline-offset-4">
+          Open chat
+        </Link>
+        .
       </p>
     </>
   );

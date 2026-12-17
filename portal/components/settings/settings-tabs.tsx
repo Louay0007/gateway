@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Bell, Brain, TriangleAlert, UserRound } from "lucide-react";
+import { Bell, Brain, UserCircle, Warning } from "@phosphor-icons/react";
 
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -42,10 +42,10 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
  * that looks clickable and explains its own absence.
  */
 const TABS = [
-  ["profile", "Profile", UserRound],
+  ["profile", "Profile", UserCircle],
   ["ai", "AI", Brain],
   ["notifications", "Notifications", Bell],
-  ["danger", "Danger", TriangleAlert],
+  ["danger", "Danger", Warning],
 ] as const;
 
 type Panel = { value: string; keepMounted?: boolean };
@@ -105,9 +105,9 @@ export function SettingsTabs({
           <TabsTrigger
             key={key}
             value={key}
-            className="h-8 gap-1.5 px-2 text-[13px] sm:text-sm"
+            className="h-9 gap-1.5 px-2 text-[13px] sm:text-sm"
           >
-            <Icon className="size-3.5 sm:size-4" aria-hidden />
+            <Icon className="size-4" aria-hidden />
             {label}
           </TabsTrigger>
         ))}
