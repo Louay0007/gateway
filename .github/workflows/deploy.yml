@@ -392,15 +392,21 @@ jobs:
           #
           # Every check above asks a service on the box. None of them proves
           # the proxy in front is serving the CURRENT Caddyfile — and that is
-          # the exact failure this deploy hit: the engine was healthy, LiteLLM
-          # had all 11 model groups, every container was up, and /v1/embeddings
-          # still answered 404 because Caddy had loaded its config before the
-          # route existed. Caddy answers an unknown path with 404 and an
-          # allowed one with 401/400 (the key is bad, the route is not), so
-          # "not 404" is the assertion.
+          # the exact failure this deploy hit once: the engine was healthy,
+          # LiteLLM had every model group, every container was up, and a newly
+          # allowlisted path still answered 404 because Caddy had loaded its
+          # config before the route existed. Caddy answers an unknown path with
+          # 404 and an allowed one with 401/400 (the key is bad, the route is
+          # not), so "not 404" is the assertion.
+          #
+          # The list mirrors the @modelApi allowlist in config/Caddyfile, not
+          # every /v1 path LiteLLM used to serve: 0071 retired the retrieval
+          # aliases, so /v1/embeddings and /v1/rerank are checked as CLOSED
+          # below. Asserting them public here made every deploy red after an
+          # intentional removal.
           set -a; . ./.env; set +a
           host="${API_DOMAIN:?set in .env}"
-          for path in /v1/models /v1/embeddings /v1/rerank; do
+          for path in /v1/models /v1/chat/completions /v1/messages /v1/responses; do
             code=000
             for i in $(seq 1 20); do
               code=$(curl -sS -m 8 -o /dev/null -w '%{http_code}' \
@@ -418,11 +424,13 @@ jobs:
           done
 
           # And the paths we deliberately do NOT publish must stay closed.
-          for path in /v2/rerank /rerank; do
+          # /v1/embeddings and /v1/rerank were retired with the retrieval
+          # aliases (0071); /v2/rerank and bare /rerank were never published.
+          for path in /v1/embeddings /v1/rerank /v2/rerank /rerank; do
             code=$(curl -sS -m 8 -o /dev/null -w '%{http_code}' \
               -X POST "https://$host$path" -H 'content-type: application/json' -d '{}' 2>/dev/null || echo 000)
             [ "$code" = "404" ] || { echo "::error::$path must be 404, got $code"; exit 1; }
           done
-          echo "closed $path : 404 as intended"
+          echo "closed /v1/embeddings /v1/rerank /v2/rerank /rerank : 404 as intended"
 
           echo "deployed commit   : $(git rev-parse HEAD)"
