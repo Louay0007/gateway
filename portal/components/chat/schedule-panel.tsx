@@ -242,6 +242,11 @@ export function SchedulePanel() {
                 onChange={(e) => setEveryMinutes(Number(e.target.value))}
                 className="max-w-40"
               />
+              <p className="text-xs text-muted-foreground">
+                {everyMinutes >= MIN_EVERY_MINUTES
+                  ? `Runs every ${humanInterval(everyMinutes)}.`
+                  : `Minimum ${MIN_EVERY_MINUTES} minutes.`}
+              </p>
             </div>
           </div>
 

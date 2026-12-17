@@ -5,7 +5,6 @@ import {
   Brain,
   Plus,
   PushPin,
-  PushPinSlash,
   Quotes,
   Sparkle,
   Trash,
@@ -256,11 +255,14 @@ export function MemoryPanel() {
                     memory.pinned ? "Pinned — survives pruning" : "Pin — survives pruning"
                   }
                 >
-                  {memory.pinned ? (
-                    <PushPin className="size-4" aria-hidden />
-                  ) : (
-                    <PushPinSlash className="size-4" aria-hidden />
-                  )}
+                  {/* One shape, weight as state: a crossed-out pin on an
+                      unpinned row reads as the action "unpin", which is the
+                      opposite of what the button does. */}
+                  <PushPin
+                    className="size-4"
+                    weight={memory.pinned ? "fill" : "regular"}
+                    aria-hidden
+                  />
                 </Button>
                 <Button
                   type="button"

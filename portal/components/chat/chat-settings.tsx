@@ -186,10 +186,12 @@ export function ChatSettings() {
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="auto">Auto — best for coding requests</SelectItem>
-            <SelectItem value="lite">Use for all replies — light</SelectItem>
-            <SelectItem value="full">Use for all replies — standard</SelectItem>
-            <SelectItem value="ultra">Use for all replies — strictest</SelectItem>
+            {/* Short enough to read whole in the trigger: the row's hint
+                already explains what auto does and what the levels mean. */}
+            <SelectItem value="auto">Auto (recommended)</SelectItem>
+            <SelectItem value="lite">All replies: light</SelectItem>
+            <SelectItem value="full">All replies: standard</SelectItem>
+            <SelectItem value="ultra">All replies: strictest</SelectItem>
             <SelectItem value="off">Off</SelectItem>
           </SelectContent>
         </Select>
