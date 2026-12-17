@@ -244,6 +244,26 @@ services:
       # first boot must never hold the portal's own start.
       searxng: { condition: service_started }
 
+  # ── sarra.zaino-ai.com: one page + its visit tracker ────────────────
+  # Zero-dependency Node service (sarra/). Loopback only - Caddy is the
+  # front door. The SQLite file is on the host so visits survive a
+  # rebuild.
+  sarra:
+    build: ./sarra
+    restart: unless-stopped
+    environment:
+      # Unset disables the dashboard (503) instead of opening it.
+      SARRA_ADMIN_TOKEN: ${SARRA_ADMIN_TOKEN:-}
+    volumes:
+      - ./sarra/data:/app/data
+    ports:
+      - "127.0.0.1:4300:4300"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "-", "http://127.0.0.1:4300/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
   jobs:
     # The background runner: usage collection,
     # rollups, entitlement reconcile. A separate image target because the

@@ -480,6 +480,49 @@
 	}
 }
 
+# ── Sarra's page (sarra.$PORTAL_DOMAIN) ─────────────────────────────
+# A small standalone service (sarra/), not the portal: one page plus a
+# local visit tracker. Caddy is the public entry point; the service
+# listens on loopback only.
+#
+# Accept-CH is what makes the phone model reachable at all: Chromium
+# sends Sec-CH-UA-Model (and the version hints) only to origins that ask
+# for them. Critical-CH is the subset that triggers an immediate retry,
+# so the FIRST page load already carries the model instead of the
+# second. Both are set on documents only - assets gain nothing.
+#
+# WebKit (every browser on iPhone/iPad) has no Client Hints, so there the
+# model stays "iPhone"/"iPad" plus a screen-size family guess.
+{$CADDY_SCHEME:}sarra.{$PORTAL_DOMAIN} {
+	encode zstd gzip
+
+	@sarraDoc path / /admin /index.html
+	header @sarraDoc Accept-CH "Sec-CH-UA-Model, Sec-CH-UA-Platform-Version, Sec-CH-UA-Full-Version-List"
+	@sarraRoot path /
+	header @sarraRoot Critical-CH "Sec-CH-UA-Model"
+
+	reverse_proxy {$SARRA_UPSTREAM:127.0.0.1:4300} {
+		transport http {
+			dial_timeout 5s
+			response_header_timeout 30s
+			read_timeout 60s
+			write_timeout 60s
+		}
+	}
+
+	log {
+		output stdout
+		format json
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+}
+
 # ── Operations console (admin.$CONSOLE_DOMAIN) ──────────────────────
 # The staff-facing Next.js console — suspend accounts, read revenue and
 # margin, manage plans and staff.

@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Visits · sarra.zaino-ai.com</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" href="/assets/zaino-icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/assets/zaino.css" />
+    <style>
+      .toolbar {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: center;
+        margin: 28px 0 10px;
+      }
+      .toolbar .input {
+        flex: 1 1 280px;
+      }
+      .status {
+        font-size: 13px;
+        color: var(--faint);
+        min-height: 20px;
+        margin-bottom: 22px;
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 12px;
+        margin-bottom: 26px;
+      }
+      .stat {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 14px 16px;
+      }
+      .stat .n {
+        font-family: var(--font-mono);
+        font-size: 26px;
+        color: var(--paper);
+        line-height: 1.2;
+      }
+      .stat .k {
+        font-size: 11px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--faint);
+      }
+      h2.section {
+        font-size: 13px;
+        font-family: var(--font-mono);
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        color: var(--accent);
+        margin: 34px 0 12px;
+      }
+      .models {
+        display: grid;
+        gap: 10px;
+      }
+      .model-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+        padding: 12px 16px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+      }
+      .model-row .name {
+        font-weight: 500;
+        flex: 1 1 220px;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .model-row .count {
+        font-family: var(--font-mono);
+        color: var(--accent);
+      }
+      .model-row .when {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        color: var(--faint);
+      }
+      .table-wrap {
+        overflow-x: auto;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--border);
+        white-space: nowrap;
+        vertical-align: top;
+      }
+      th {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--faint);
+        background: var(--surface);
+        position: sticky;
+        top: 0;
+      }
+      tr:last-child td {
+        border-bottom: none;
+      }
+      td.wrap-cell {
+        white-space: normal;
+        max-width: 320px;
+        overflow-wrap: anywhere;
+        color: var(--body);
+      }
+      .empty {
+        padding: 40px;
+        text-align: center;
+        color: var(--faint);
+        border: 1px dashed var(--border-strong);
+        border-radius: var(--radius);
+      }
+      .note {
+        font-size: 12px;
+        color: var(--faint);
+        margin-top: 26px;
+        max-width: 70ch;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="nav">
+      <a class="brand" href="https://zaino-ai.com">
+        <img src="/assets/zaino-icon.svg" alt="" />
+        <span>zaino<span class="dim"> AI</span></span>
+      </a>
+      <span class="nav-note">/admin · visits</span>
+    </header>
+
+    <main class="wrap" style="padding-top: 40px">
+      <p class="eyebrow">Tracker</p>
+      <h1 style="font-size: clamp(34px, 6vw, 54px)">Who came by.</h1>
+
+      <form class="toolbar" id="auth">
+        <input
+          class="input mono"
+          id="token"
+          type="password"
+          placeholder="Admin token (SARRA_ADMIN_TOKEN)"
+          autocomplete="current-password"
+        />
+        <button class="btn" type="submit">Load visits</button>
+        <button class="btn" type="button" id="forget" style="background: transparent; color: var(--faint)">
+          Forget
+        </button>
+      </form>
+      <div class="status" id="status"></div>
+
+      <div class="stats" id="stats"></div>
+
+      <h2 class="section">By device model</h2>
+      <div class="models" id="models"></div>
+
+      <h2 class="section">Recent visits</h2>
+      <div class="table-wrap" id="visits">
+        <div class="empty">Load the visits to see them here.</div>
+      </div>
+
+      <p class="note">
+        "Exact" means the browser reported the model (Android Chromium, via
+        Client Hints). "Family guess" means the model was inferred from
+        screen size and DPR - iPhone and iPad never expose an exact model to
+        the web. Everything is stored locally in this server's SQLite file;
+        nothing is sent to a third party.
+      </p>
+    </main>
+
+    <footer class="footer">
+      <span>sarra.zaino-ai.com</span>
+      <span class="mono">zaino-ai.com</span>
+    </footer>
+
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const key = "sarra_admin_token";
+      $("token").value = localStorage.getItem(key) || "";
+
+      const esc = (v) =>
+        String(v ?? "").replace(/[&<>"']/g, (c) => ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;",
+        })[c]);
+
+      const when = (iso) => {
+        if (!iso) return "-";
+        const d = new Date(iso);
+        return d.toLocaleString(undefined, {
+          month: "short",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+      };
+
+      const sourceBadge = (src) => {
+        if (src === "client-hint")
+          return '<span class="badge exact">exact</span>';
+        if (src === "resolution-guess")
+          return '<span class="badge guess">family guess</span>';
+        return `<span class="badge">${esc(src || "ua")}</span>`;
+      };
+
+      function render(data) {
+        const { totals, summary, visits } = data;
+        $("stats").innerHTML = `
+          <div class="stat"><div class="n">${esc(totals.visits ?? 0)}</div><div class="k">Page views</div></div>
+          <div class="stat"><div class="n">${esc(totals.enriched ?? 0)}</div><div class="k">Enriched</div></div>
+          <div class="stat"><div class="n">${esc(summary.length)}</div><div class="k">Model buckets</div></div>
+        `;
+
+        $("models").innerHTML = summary.length
+          ? summary
+              .map(
+                (m) => `
+            <div class="model-row">
+              <span class="name">${esc(m.model)}</span>
+              ${sourceBadge(m.source)}
+              <span class="badge">${esc(m.platforms || "unknown platform")}</span>
+              <span class="count">${esc(m.n)}x</span>
+              <span class="when">last ${esc(when(m.last_seen))}</span>
+            </div>`,
+              )
+              .join("")
+          : '<div class="empty">No visits yet.</div>';
+
+        $("visits").innerHTML = visits.length
+          ? `<table>
+              <thead><tr>
+                <th>When</th><th>Model</th><th>Source</th><th>Platform</th>
+                <th>Browser</th><th>Screen</th><th>IP</th><th>Referrer</th>
+              </tr></thead>
+              <tbody>${visits
+                .map(
+                  (v) => `<tr>
+                <td class="mono">${esc(when(v.ts))}</td>
+                <td>${esc(v.model || "Unknown")}</td>
+                <td>${sourceBadge(v.model_source)}</td>
+                <td>${esc([v.platform, v.platform_version].filter(Boolean).join(" "))}</td>
+                <td>${esc([v.browser, v.browser_version].filter(Boolean).join(" "))}</td>
+                <td class="mono">${v.screen_w ? `${esc(v.screen_w)}x${esc(v.screen_h)} @${esc(v.dpr)}x` : "-"}</td>
+                <td class="mono">${esc(v.ip)}</td>
+                <td class="wrap-cell">${esc(v.referrer || "-")}</td>
+              </tr>`,
+                )
+                .join("")}</tbody>
+            </table>`
+          : '<div class="empty">No visits yet.</div>';
+      }
+
+      async function load() {
+        const token = $("token").value.trim();
+        if (!token) {
+          $("status").textContent = "Enter the admin token first.";
+          return;
+        }
+        localStorage.setItem(key, token);
+        $("status").textContent = "Loading…";
+        try {
+          const res = await fetch("/api/visits", {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+          render(data);
+          $("status").textContent = `Updated ${new Date().toLocaleTimeString()}`;
+        } catch (err) {
+          $("status").textContent = `Could not load visits: ${err.message}`;
+        }
+      }
+
+      $("auth").addEventListener("submit", (e) => {
+        e.preventDefault();
+        load();
+      });
+      $("forget").addEventListener("click", () => {
+        localStorage.removeItem(key);
+        $("token").value = "";
+        $("status").textContent = "Token forgotten.";
+      });
+
+      if ($("token").value) load();
+    </script>
+  </body>
+</html>

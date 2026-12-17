@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en" data-visit="__VISIT_ID__">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sarra · Zaino AI</title>
+    <meta name="description" content="Sarra's corner of Zaino AI." />
+    <meta name="theme-color" content="#050507" />
+    <link rel="icon" href="/assets/zaino-icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/assets/zaino.css" />
+    <style>
+      .glow {
+        position: fixed;
+        inset: -20% -10% auto;
+        height: 70vh;
+        background:
+          radial-gradient(600px 340px at 24% 8%, rgba(73, 34, 229, 0.28), transparent 70%),
+          radial-gradient(420px 260px at 82% 0%, rgba(165, 88, 251, 0.16), transparent 70%);
+        pointer-events: none;
+        z-index: -1;
+      }
+      .hero {
+        padding: 96px 0 64px;
+      }
+      .hero .dot {
+        color: var(--accent);
+      }
+      .sub {
+        color: var(--faint);
+        font-size: 14px;
+        margin: 10px 0 0;
+      }
+      .slot {
+        margin-top: 28px;
+      }
+      .slot p {
+        color: var(--body);
+        margin: 0;
+        max-width: 62ch;
+      }
+      @media (max-width: 640px) {
+        .hero {
+          padding: 56px 0 40px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="glow" aria-hidden="true"></div>
+
+    <header class="nav">
+      <a class="brand" href="https://zaino-ai.com">
+        <img src="/assets/zaino-icon.svg" alt="" />
+        <span>zaino<span class="dim"> AI</span></span>
+      </a>
+      <span class="nav-note">sarra.zaino-ai.com</span>
+    </header>
+
+    <main class="wrap">
+      <section class="hero">
+        <p class="eyebrow">Personal page</p>
+        <h1>Sarra<span class="dot">.</span></h1>
+        <p class="lede">This page is ready. The words come next.</p>
+        <p class="sub">Built on the Zaino design system - ink, paper, and one violet.</p>
+      </section>
+
+      <section class="card slot">
+        <div class="slot-head">
+          <span class="slot-index">01</span>
+          <h2>Content slot</h2>
+        </div>
+        <p>
+          Send the copy and it lands here: a heading, paragraphs, links,
+          whatever the page should say. The layout takes one section at a
+          time without changing the frame.
+        </p>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>© 2026 Sarra · Zaino AI</span>
+      <span class="mono">zaino-ai.com</span>
+    </footer>
+
+    <!--
+      Visit enrichment. The server already recorded this page view from the
+      request headers; this adds only what the browser alone knows: screen
+      size, DPR, time zone, and the high-entropy Client Hints. On Android
+      Chrome "model" is the exact phone model. On iPhone/iPad WebKit sends
+      no model - the server falls back to a screen-size family guess and
+      labels it as such.
+    -->
+    <script>
+      (() => {
+        const visitId = document.documentElement.dataset.visit;
+        if (!visitId) return;
+        const client = {
+          screenW: window.screen.width,
+          screenH: window.screen.height,
+          dpr: window.devicePixelRatio || 1,
+          timezone: (() => {
+            try {
+              return Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+            } catch {
+              return "";
+            }
+          })(),
+          lang: navigator.language || "",
+          touch: "ontouchstart" in window || navigator.maxTouchPoints > 0,
+          uaData: null,
+        };
+        const send = () => {
+          const body = JSON.stringify({ visitId, client });
+          if (navigator.sendBeacon) {
+            navigator.sendBeacon(
+              "/api/track",
+              new Blob([body], { type: "application/json" }),
+            );
+          } else {
+            fetch("/api/track", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body,
+              keepalive: true,
+            }).catch(() => {});
+          }
+        };
+        if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
+          navigator.userAgentData
+            .getHighEntropyValues([
+              "model",
+              "platform",
+              "platformVersion",
+              "uaFullVersion",
+              "fullVersionList",
+              "architecture",
+              "bitness",
+            ])
+            .then((hints) => {
+              client.uaData = hints;
+              send();
+            })
+            .catch(send);
+        } else {
+          send();
+        }
+      })();
+    </script>
+  </body>
+</html>
