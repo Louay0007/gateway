@@ -1,0 +1,13 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch();
+const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
+const p = await ctx.newPage();
+await p.goto('http://localhost:3100/sign-in', { waitUntil: 'networkidle' });
+await p.fill('#email', 'customer@example.test');
+await p.fill('#password', 'local-dev-password-1');
+await p.click('button[type="submit"]');
+await p.waitForTimeout(6000);
+console.log('URL:', p.url());
+console.log('TEXT:', (await p.evaluate(() => document.body.innerText.slice(0, 500))).replace(/\n{2,}/g, '\n'));
+await p.screenshot({ path: '/tmp/shots/probe.png' });
+await b.close();

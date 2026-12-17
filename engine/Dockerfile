@@ -117,7 +117,10 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
 # docker-compose.yml). `docker build --build-arg ENGINE_RERANK_ENABLED=1`
 # bakes the reranker for an 8 GB box. The same values are passed to the RUN,
 # because they decide what `--download-models` fetches.
-ARG ENGINE_EMBED_ENABLED=1
+# BOTH DEFAULT OFF since 0071 — the retrieval aliases are retired and no
+# gateway model group references them. Baking weights the runtime never loads
+# is 465 MB of image for nothing. Pass 1 to bake retrieval back in.
+ARG ENGINE_EMBED_ENABLED=0
 ARG ENGINE_RERANK_ENABLED=0
 RUN --mount=type=cache,target=/root/.cache/zaino-models,sharing=locked \
     ENGINE_MODEL_DIR=/root/.cache/zaino-models \

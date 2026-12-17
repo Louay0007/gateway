@@ -66,6 +66,15 @@ _rescue/
 # VPS path is set; they are served read-only to staff, never publicly.
 data/
 
+# ── Marketing publisher: runtime output, never commit ────────────────
+# history.jsonl is what has been posted (it lives on the box); out/ is
+# rendered cards. Both are state, not source — the source is marketing/.
+marketing/state/
+marketing/out/
+# The symlinked Playwright tree used for local renders. The box installs
+# its own from package.json; a macOS symlink here would be dead weight.
+marketing/node_modules/
+
 # ── A different product, vendored by accident (never commit) ──────────
 # mobile-app/ is a 2.9 GB clone of https://github.com/cogwheel0/conduit
 # (its own .git, its own release cadence) sitting inside this repo. It is
@@ -77,6 +86,13 @@ data/
 # 2.9 GB in. That is the kind of mistake that is only noticed at push
 # time, after the history is already large.
 /mobile-app/
+
+# ── Local scratch trees, never project source ───────────────────────
+# zaino-ide/ is a separate 54MB product (its own package.json/bun.lock);
+# .screenshots/ is 9.5MB of local QA captures. Neither is imported by the
+# gateway, and `git add .` would otherwise sweep both into history.
+/zaino-ide/
+/.screenshots/
 
 # ── Secrets backups (never commit) ──────────────────────────────────
 # .env.bak-codehost is a root-owned copy of the live .env (SMTP, Postgres,

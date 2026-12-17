@@ -87,9 +87,9 @@ export const PLAN_FACTS: PlanFacts[] = [
     priceTndMillimes: 40000,
     prompts: 500,
     poolLabel: "500 prompts",
-    // fast + smart + frontier, with retrieval. No fable: that is what Max
-    // sells, and it is the only thing that separates the two tiers.
-    models: ["fast", "smart", "frontier", "embed", "embed-query", "rerank"],
+    // fast + smart + frontier. No fable: that is what Max sells, and it is the
+    // only thing that separates the two tiers.
+    models: ["fast", "smart", "frontier"],
     maxKeys: 5,
     headline: "Fast, Smart and Frontier — 500 prompts",
   },
@@ -101,7 +101,7 @@ export const PLAN_FACTS: PlanFacts[] = [
     priceTndMillimes: 70000,
     prompts: 1000,
     poolLabel: "1,000 prompts",
-    models: ["fast", "smart", "frontier", "fable", "embed", "embed-query", "rerank"],
+    models: ["fast", "smart", "frontier", "fable"],
     maxKeys: 10,
     headline: "All four models — 1,000 prompts",
   },
@@ -116,7 +116,7 @@ export const PLAN_FACTS: PlanFacts[] = [
     // "Let's talk" for exactly this reason.
     prompts: null,
     poolLabel: "Custom",
-    models: ["fast", "smart", "frontier", "fable", "embed", "embed-query", "rerank"],
+    models: ["fast", "smart", "frontier", "fable"],
     maxKeys: 100,
     headline: "Custom volume, on a contract",
   },
@@ -454,7 +454,7 @@ export const PRICING_FAQ: { q: string; a: string }[] = [
   },
   {
     q: "What is the difference between Zaino Pro and Zaino Max?",
-    a: "Pro is 500 prompts on Fast, Smart and Frontier, with embeddings and rerank, for 40 DT. Max is 1,000 prompts and adds Fable, the long-horizon agent model, plus more keys, for 70 DT. Everything else — the wire formats, the meter, the invoice — is identical.",
+    a: "Pro is 500 prompts on Fast, Smart and Frontier for 40 DT. Max is 1,000 prompts and adds Fable, the long-horizon agent model, plus more keys, for 70 DT. Everything else — the wire formats, the meter, the invoice — is identical.",
   },
   {
     q: "Why does a Frontier prompt cost the same as a Fast one?",

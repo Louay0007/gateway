@@ -1,0 +1,37 @@
+{
+	# ACME contact. Same address the gateway's Caddy uses, so expiry notices
+	# land in one inbox rather than two.
+	email ceo-louayrjili@sohabi.app
+}
+
+# ── listmonk.zaino-ai.com ───────────────────────────────────────────
+# The public origin for the newsletter admin + subscription pages. listmonk
+# binds 127.0.0.1:9000 deliberately (it holds the subscriber DB and SMTP
+# credentials); Caddy is the only front door, as on the gateway box.
+#
+# DNS: add an A record `listmonk` → 197.5.133.70 before expecting the cert.
+# Until then the app is reachable over an SSH tunnel:
+#   ssh -L 9000:127.0.0.1:9000 app   →   http://localhost:9000
+#
+# No CDN / DNS-only A record, so the TCP peer is the real client IP.
+{$LISTMONK_HOST:listmonk.zaino-ai.com} {
+	encode zstd gzip
+
+	reverse_proxy 127.0.0.1:9000 {
+		# listmonk streams campaign progress over SSE.
+		flush_interval -1
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}

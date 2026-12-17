@@ -491,37 +491,15 @@ llm:
           consecutiveFailures: 4
           duration: 60s
 
-    # ── Retrieval: the Rust engine, unchanged. `embed-query` differs only
-    #    in params.model (the E5 query prefix), as litellm.yaml did.
-    - name: embed
-      provider:
-        custom:
-          formats: [{ type: embeddings }]
-          providerOverride: custom
-      params:
-        baseUrl: ${ENGINE_INFERENCE_URL}
-        apiKey: ${ENGINE_TOKEN}
-        model: multilingual-e5-small
-
-    - name: embed-query
-      provider:
-        custom:
-          formats: [{ type: embeddings }]
-          providerOverride: custom
-      params:
-        baseUrl: ${ENGINE_INFERENCE_URL}
-        apiKey: ${ENGINE_TOKEN}
-        model: multilingual-e5-small-query
-
-    - name: rerank
-      provider:
-        custom:
-          formats: [{ type: rerank }]
-          providerOverride: custom
-      params:
-        baseUrl: ${ENGINE_INFERENCE_URL}
-        apiKey: ${ENGINE_TOKEN}
-        model: bge-reranker-v2-m3
+    # ── Retrieval aliases RETIRED (0071) ─────────────────────────────
+    # `embed`, `embed-query` and `rerank` were served by the local Rust
+    # engine. They are removed: the engine's ONNX weights cost ~465 MB
+    # resident for 18 lifetime requests, and conversation search is tantivy
+    # BM25 — it never used them. A request for one of these names now fails
+    # as an unknown model, which is the intended contract.
+    #
+    # The engine itself STAYS: /extract and /search are still how an upload
+    # is parsed and how the sidebar finds a message.
 
 # ── Ledger contract: the attributes collect-usage reads from request_logs.
 #    Portal chat sends x-zaino-prompt-id / x-zaino-user-messages headers

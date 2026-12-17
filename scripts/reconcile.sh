@@ -120,12 +120,9 @@ ALIAS = {
     "claude-smart": "sonnet-5.5",
     "claude-frontier": "opus-5.5",
     "claude-fable": "gpt-6-astra",
-    # Inference aliases, served by the local engine (engine/src/embed.rs), not
-    # by the chat upstream. The bare model id is what LiteLLM reports back, so
-    # the ledger row can be priced from prices/models.yaml like any other.
-    "embed": "multilingual-e5-small",
-    "embed-query": "multilingual-e5-small-query",
-    "rerank": "bge-reranker-v2-m3",
+    # Retrieval aliases (embed, embed-query, rerank) were retired in 0071 and
+    # removed here too: the pricing suite fails if this map names an alias no
+    # deployment serves, which is the check that keeps this file honest.
 }
 
 def usage_of(r):

@@ -22,3 +22,4 @@ test-results/
 scripts/ieee-branches.json
 scripts/partners.json
 
+.dyad/

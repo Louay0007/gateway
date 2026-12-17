@@ -1,0 +1,3657 @@
+% =====================================================================
+%  CHABAQA — RAPPORT DE PROJET DE FIN D’ANNEE
+%  Fichier unique, compilable tel quel (pdfLaTeX ou XeLaTeX/Tectonic).
+% ---------------------------------------------------------------------
+%  DIMENSIONS : A4, marges 2,5 / 2,5 / 3,0 / 2,5 cm (reliure a gauche),
+%               Times-like 12 pt, interligne 1,5, noir et blanc strict.
+%
+%  POURQUOI CES DIMENSIONS
+%   - 3 cm a gauche : la reliure consomme 5 a 10 mm ; 2,5 cm ailleurs
+%     laisse une ligne de 155 mm, soit environ 95 caracteres a 12 pt,
+%     limite au-dela de laquelle l’oeil perd la ligne suivante.
+%   - 12 pt / interligne 1,5 : regle des rapports PFA/PFE tunisiens.
+%   - Noir et blanc strict : une impression monochrome de figures
+%     colorees devient illisible ; seuls les traits portent du sens.
+%
+%  CONVENTIONS
+%   - Tous les chiffres du rapport sont mesures sur le depot
+%     (comptages, versions declarees, extraits de code).
+%   - Tout ce qui doit etre renseigne par l’etudiant est marque \todo.
+%   - Aucune donnee n’a ete inventee.
+% =====================================================================
+
+\documentclass[12pt,a4paper,oneside]{article}
+
+% ---------- Encodage et langue ----------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb}
+\usepackage{newtxtext,newtxmath}
+\usepackage[french]{babel}
+
+% ---------- Mise en page ----------
+\usepackage{geometry}
+\geometry{
+  a4paper,
+  top=2.5cm, bottom=2.5cm,
+  left=3.0cm, right=2.5cm,
+  headsep=0.7cm, footskip=1.1cm
+}
+\usepackage{setspace}
+\onehalfspacing
+\setlength{\parindent}{1.5em}
+\setlength{\parskip}{0.15em}
+
+% ---------- Graphiques et flottants ----------
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage[font=small,labelfont=bf,justification=centering,skip=6pt]{caption}
+
+% ---------- Tableaux ----------
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{multirow}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+
+% ---------- Listes ----------
+\usepackage{enumitem}
+\setlist[itemize]{leftmargin=1.4em,itemsep=0.15em,topsep=0.3em}
+\setlist[enumerate]{leftmargin=1.6em,itemsep=0.15em,topsep=0.3em}
+
+% ---------- Code source ----------
+\usepackage{listings}
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true,
+  breakatwhitespace=false,
+  frame=single,
+  framesep=4pt,
+  xleftmargin=8pt,
+  xrightmargin=4pt,
+  numbers=left,
+  numberstyle=\tiny\ttfamily,
+  numbersep=6pt,
+  showstringspaces=false,
+  tabsize=2,
+  aboveskip=0.8em,
+  belowskip=0.8em,
+  columns=fullflexible,
+  keepspaces=true
+}
+
+% Le paquet ne fournit pas TypeScript ; cette declaration suffit pour les
+% extraits du rapport, qui sont courts et sans chaines complexes.
+\lstdefinelanguage{TypeScript}{
+  keywords={abstract,as,async,await,break,case,catch,class,const,continue,
+    default,delete,do,else,enum,export,extends,false,finally,for,from,
+    function,if,implements,import,in,instanceof,interface,let,new,null,
+    private,protected,public,readonly,return,static,super,switch,this,
+    throw,true,try,type,typeof,var,void,while,yield},
+  sensitive=true,
+  morecomment=[l]{//},
+  morecomment=[s]{/*}{*/},
+  morestring=[b]{"},
+  morestring=[b]{'},
+  morestring=[b]{`}
+}
+
+% ---------- Couleurs : aucune, sauf le noir ----------
+\usepackage{xcolor}
+\definecolor{noir}{gray}{0}
+\color{noir}
+
+% ---------- En-tetes et pieds de page ----------
+\usepackage{fancyhdr}
+\setlength{\headheight}{15pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\nouppercase{\leftmark}}
+\fancyhead[R]{\footnotesize\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \fancyfoot[C]{\footnotesize\thepage}%
+  \renewcommand{\headrulewidth}{0pt}%
+}
+
+% ---------- Titres ----------
+\usepackage{titlesec}
+\titleformat{\section}[display]
+  {\normalfont\centering}
+  {\large\scshape\MakeUppercase{Chapitre}~\thesection}
+  {0.4em}
+  {\Large\bfseries}
+  [{\vspace{0.6em}\rule{\linewidth}{0.4pt}}]
+\titlespacing*{\section}{0pt}{0pt}{2.0em}
+
+\titleformat{\subsection}
+  {\normalfont\large\bfseries}
+  {\thesubsection}{0.7em}{}
+\titlespacing*{\subsection}{0pt}{1.6em}{0.6em}
+
+\titleformat{\subsubsection}
+  {\normalfont\normalsize\bfseries}
+  {\thesubsubsection}{0.6em}{}
+\titlespacing*{\subsubsection}{0pt}{1.2em}{0.5em}
+
+\renewcommand{\sectionmark}[1]{\markboth{\thesection.~#1}{}}
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{2}
+
+% ---------- Table des matieres ----------
+\usepackage{tocloft}
+\renewcommand{\cftsecfont}{\normalfont\bfseries}
+\renewcommand{\cftsecpagefont}{\normalfont\bfseries}
+\renewcommand{\cftsecaftersnum}{.}
+\setlength{\cftbeforesecskip}{0.5em}
+\renewcommand{\cfttoctitlefont}{\hfill\Large\bfseries}
+\renewcommand{\cftaftertoctitle}{\hfill}
+\renewcommand{\cftloftitlefont}{\hfill\Large\bfseries}
+\renewcommand{\cftafterloftitle}{\hfill}
+\renewcommand{\cftlottitlefont}{\hfill\Large\bfseries}
+\renewcommand{\cftafterlottitle}{\hfill}
+
+% ---------- Liens ----------
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+
+% ---------- Microtypographie ----------
+\usepackage{microtype}
+\setlength{\emergencystretch}{2.5em}
+\hbadness=10000
+\tolerance=2000
+
+% ---------- Outils ----------
+\usepackage{etoolbox}
+\usepackage{calc}
+
+% ---------- Figures vectorielles ----------
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,shapes.multipart,fit,backgrounds,calc,decorations.pathreplacing,decorations.markings,patterns}
+
+% Styles communs : tout est en noir et blanc, seuls les traits portent du sens.
+\tikzset{
+  boite/.style   = {draw, minimum height=0.85cm, minimum width=2.2cm,
+                    align=center, font=\footnotesize, inner sep=3pt},
+  boitep/.style  = {boite, rounded corners=2pt},
+  boiteg/.style  = {boitep, line width=0.9pt},
+  bande/.style   = {draw, dashed, inner sep=6pt, rounded corners=2pt},
+  flux/.style    = {-{Latex[length=1.8mm]}, semithick},
+  fluxr/.style   = {{Latex[length=1.8mm]}-{Latex[length=1.8mm]}, semithick},
+  fluxp/.style   = {-{Latex[length=1.8mm]}, semithick, dashed},
+  acteur/.style  = {draw, minimum width=1.9cm, minimum height=0.7cm,
+                    align=center, font=\footnotesize},
+  etiquette/.style = {font=\scriptsize, inner sep=1.5pt, fill=white},
+  legende/.style = {font=\scriptsize, align=left},
+}
+
+% =====================================================================
+%  COMMANDES SPECIFIQUES AU RAPPORT
+% =====================================================================
+
+% Un nom de fichier ou un chemin, sans avoir a echapper les underscores.
+% NE PAS utiliser dans un argument mobile (caption, titrage).
+\newcommand{\fichier}[1]{\texttt{\detokenize{#1}}}
+
+% Un identifiant technique (route, champ, variable) dans le corps du texte.
+% detokenize protege les tirets bas des identifiants ; il casse en revanche
+% dans un argument mobile (caption, titrage), ou l’on ecrit \codebrut.
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\codebrut}[1]{\texttt{#1}}
+
+% Chapitre non numerote (Introduction, Conclusion, Bibliographie, Annexes).
+\newcommand{\chapitreNonNum}[1]{%
+  \clearpage
+  \phantomsection
+  \markboth{#1}{}%
+  \section*{#1}%
+  \addcontentsline{toc}{section}{#1}%
+}
+
+% Encadre de definition / attention (filet, sans couleur).
+\newcommand{\encadre}[2]{%
+  \par\vspace*{1.0em}%
+  \noindent\begin{minipage}{\linewidth}%
+    \textbf{#1}\par\vspace*{0.45em}%
+    \noindent\rule{\linewidth}{0.4pt}\par\vspace*{0.65em}%
+    \noindent #2%
+  \end{minipage}%
+  \par\vspace*{1.0em}%
+}
+
+\newcommand{\todo}[1]{\textbf{[A COMPLETER~: #1]}}
+
+% La legende d’une figure ou d’un tableau : petite, ferree a gauche, jamais
+% justifiee (une legende justifiee creuse des blancs illegibles en petit corps).
+\newcommand{\legende}{\scriptsize\raggedright}
+
+% =====================================================================
+\begin{document}
+
+% =====================================================================
+%  PAGE DE GARDE
+%  Ordre impose par les modeles INSAT et ESPRIT
+% =====================================================================
+\begin{titlepage}
+\centering
+\thispagestyle{empty}
+\singlespacing
+
+{\small\scshape République Tunisienne}\\[0.25em]
+{\small Ministère de l’Enseignement Supérieur\\ et de la Recherche Scientifique}\\[0.7em]
+{\small\scshape Université \todo{nom de l’université}}\\[0.15em]
+{\large\bfseries École \todo{nom exact de l’école}}\\[0.15em]
+{\small Département \todo{département} --- Filière \todo{filière}}\\[1.2em]
+
+\rule{\linewidth}{0.6pt}\\[1.1em]
+
+{\normalsize\scshape Rapport de Projet de Fin d’Année}\\[0.5em]
+{\small Cycle d’ingénieur en \todo{spécialité}, \todo{$X^{e}$} année}\\[1.4em]
+
+% --- Titre ---
+{\LARGE\bfseries Chabaqa}\\[0.55em]
+{\large\bfseries Conception et réalisation d’une plateforme\\[0.25em]
+de communautés payantes et d’apprentissage en ligne\\[0.25em]
+destinée aux créateurs de contenu}\\[1.0em]
+{\normalsize\itshape Une communauté, un espace de formation, un guichet de paiement}\\[1.4em]
+
+\rule{\linewidth}{0.6pt}\\[1.4em]
+
+% --- Realise par / Encadre par ---
+\begin{minipage}[t]{0.47\linewidth}
+  \begin{flushleft}
+  {\bfseries Réalisé par}\\[0.5em]
+  \todo{Prénom NOM de l’étudiant}\\[0.3em]
+  {\small\todo{identifiant, classe}}
+  \end{flushleft}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.47\linewidth}
+  \begin{flushright}
+  {\bfseries Encadré par}\\[0.5em]
+  \todo{Prénom NOM --- encadrant académique}\\[0.3em]
+  {\small\todo{grade, département}}\\[0.4em]
+  {\small\todo{Prénom NOM --- encadrant professionnel}}
+  \end{flushright}
+\end{minipage}\\[1.5em]
+
+% --- Bloc jury (obligatoire au PFE INSAT, absent des modeles ESPRIT) ---
+{\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}r@{\hspace{1.2em}}l@{}}
+\textbf{Président du jury}    & \todo{Prénom NOM, grade} \\
+\textbf{Rapporteur}           & \todo{Prénom NOM, grade} \\
+\textbf{Examinateur}          & \todo{Prénom NOM, grade} \\
+\end{tabular}}\\[1.6em]
+
+\vfill
+{\small Année universitaire \todo{20xx--20yy}}
+\end{titlepage}
+
+
+% =====================================================================
+%  PAGES LIMINAIRES   (chiffres romains)
+% =====================================================================
+\pagenumbering{roman}
+\setcounter{page}{1}
+\pagestyle{plain}
+
+% ------------------------------------------------------------- dedicace
+\clearpage
+\thispagestyle{empty}
+\vspace*{3cm}
+\begin{flushright}
+\itshape
+À \todo{prénom}, \todo{un fait précis, pas un superlatif}.\\[0.6em]
+À \todo{prénom}, \todo{ce qu’il ou elle a réellement fait}.\\[0.6em]
+À \todo{la personne à qui ce travail doit le plus}.
+\end{flushright}
+
+% ------------------------------------------------------ remerciements
+\clearpage
+\thispagestyle{plain}
+\chapitreNonNum{Remerciements}
+
+\noindent
+Ce travail n’aurait pas abouti sans \todo{nommer des gens et dire ce qu’ils
+ont fait, pas « leur disponibilité » : une relecture, un accès, une réunion où
+le problème a été cadré}.
+
+\medskip
+\noindent
+Nous remercions \todo{encadrant académique}, qui \todo{ce qu’il a corrigé, orienté,
+imposé}. Son exigence sur \todo{les diagrammes / la traçabilité} a changé la
+façon dont ce rapport est construit.
+
+\medskip
+\noindent
+Notre reconnaissance va également à \todo{encadrant professionnel et équipe
+d’accueil}, pour \todo{ce qu’ils ont fourni}.
+
+\medskip
+\noindent
+Nous remercions les membres du jury d’avoir accepté \todo{d’évaluer} ce travail,
+ainsi que \todo{enseignants, coéquipiers} pour \todo{un fait précis}.
+
+\medskip
+\noindent
+À ma famille, qui \todo{un fait précis}.
+
+% --------------------------------------------------------------- resume
+\clearpage
+\thispagestyle{plain}
+\chapitreNonNum{Résumé}
+
+\noindent
+\textbf{Contexte.} Un créateur de contenu qui réunit une audience autour d’un
+sujet la monétise rarement par un seul canal. Il lui faut à la fois un espace
+d’échange, un catalogue de formations et un moyen d’encaisser, alors que les
+outils disponibles sont séparés~: une plateforme de cours ignore les
+communautés, un outil de facturation ignore la progression pédagogique, et un
+groupe de messagerie n’a ni rôles, ni droits, ni statistiques.
+
+\medskip
+\noindent
+\textbf{Problème.} Réunir ces trois fonctions dans un produit unique impose de
+résoudre un même problème à trois endroits~: qui a le droit de faire quoi, sur
+quel contenu, et à quel moment le paiement conditionne-t-il l’accès. Sans
+réponse commune, chaque module réimplémente ses contrôles, les droits
+divergent, et un abonnement impayé laisse un membre accéder à un cours payant.
+
+\medskip
+\noindent
+\textbf{Travail réalisé.} Nous avons conçu et réalisé \emph{Chabaqa}, une
+plateforme multi-locataire où chaque créateur ouvre sa communauté, y publie des
+cours, des défis, des sessions, des produits et des événements, et la fait
+vivre par des fils de discussion, des notifications et des campagnes de
+messages. Le système repose sur une interface \emph{Next.js} de 173 pages, une
+API \emph{NestJS} de 68 contrôleurs et 846 routes réparties en onze domaines
+métier, et une base documentaire de 82 schémas. Un modèle de rôles hiérarchique
+--- propriétaire, administrateur, modérateur, support, membre --- est résolu en
+un seul point du code et gouverne les onze permissions de la plateforme. Le
+paiement passe par Stripe, avec un repli sur un portefeuille interne, et une
+tâche planifiée fait glisser l’abonnement d’\emph{actif} à \emph{impayé} dès
+l’échéance. L’ensemble s’exécute en seize conteneurs, avec analyse
+antivirus obligatoire des fichiers déposés, recherche plein texte, messagerie
+temps réel et supervision.
+
+\medskip
+\noindent
+\textbf{Résultat.} La plateforme est livrée avec 173 pages d’interface, 846
+routes d’API, 82 schémas de données, 84 fichiers de test côté serveur et 101
+fichiers de test côté client, dont onze scénarios de bout en bout. Le rapport
+mesure ce qui existe, sans extrapoler~: l’inventaire du dépôt et les compteurs
+cités sont reproductibles par une commande, et les fonctions non exécutées dans
+l’environnement de rédaction sont signalées comme telles.
+
+\medskip
+\noindent
+\textbf{Mots-clés.} plateforme SaaS, communauté de créateurs, apprentissage en
+ligne, architecture multi-locataire, contrôle d’accès par rôles, NestJS,
+Next.js, MongoDB, paiement en ligne, supervision.
+
+% ------------------------------------------------------------- abstract
+\clearpage
+\thispagestyle{plain}
+\chapitreNonNum{Abstract}
+
+\noindent
+\textbf{Context.} A content creator who gathers an audience around a topic
+rarely monetises it through a single channel. They need a place to talk, a
+catalogue of courses and a way to collect money, while the tools available are
+separate: a course platform ignores communities, a billing tool ignores
+learning progress, and a messaging group has neither roles, nor rights, nor
+statistics.
+
+\medskip
+\noindent
+\textbf{Problem.} Bringing those three functions into one product means solving
+the same question in three places: who may do what, on which content, and at
+what point payment gates access. Without a shared answer, each module
+reimplements its own checks, rights drift apart, and an unpaid subscription
+leaves a member with access to a paid course.
+
+\medskip
+\noindent
+\textbf{Work carried out.} We designed and built \emph{Chabaqa}, a
+multi-tenant platform on which each creator opens a community, publishes
+courses, challenges, sessions, products and events, and keeps it alive through
+discussion feeds, notifications and message campaigns. The system relies on a
+\emph{Next.js} front end of 173 pages, a \emph{NestJS} API of 68 controllers
+and 846 routes spread over eleven business domains, and a document database of
+82 schemas. A hierarchical role model --- owner, administrator, moderator,
+support, member --- is resolved at a single point in the code and governs the
+eleven permissions of the platform. Payments go through Stripe, with a fallback
+to an internal wallet, and a scheduled task moves a subscription from
+\emph{active} to \emph{past due} once the period ends. The whole runs in
+seventeen containers, with mandatory antivirus scanning of uploaded files, full
+text search, real time messaging and monitoring.
+
+\medskip
+\noindent
+\textbf{Result.} The platform ships with 173 interface pages, 846 API routes, 82
+data schemas, 84 server test files and 101 client test files, including eleven
+end to end scenarios. This report measures what exists rather than extrapolating:
+the repository inventory and the counters quoted here are reproducible with a
+single command, and the functions that could not be executed in the writing
+environment are reported as such.
+
+\medskip
+\noindent
+\textbf{Keywords.} SaaS platform, creator community, online learning,
+multi-tenant architecture, role-based access control, NestJS, Next.js, MongoDB,
+online payment, monitoring.
+
+% --------------------------------------------------- table des matieres
+\clearpage
+\thispagestyle{plain}
+\renewcommand{\contentsname}{Table des matières}
+\tableofcontents
+
+% ------------------------------------------------------ liste des figures
+\clearpage
+\thispagestyle{plain}
+\renewcommand{\listfigurename}{Liste des figures}
+\listoffigures
+
+% ----------------------------------------------------- liste des tableaux
+\clearpage
+\thispagestyle{plain}
+\renewcommand{\listtablename}{Liste des tableaux}
+\listoftables
+
+% ------------------------------------------------------- liste des annexes
+\clearpage
+\thispagestyle{plain}
+\chapitreNonNum{Liste des annexes}
+
+\noindent
+Les annexes sont identifiées par une lettre majuscule et un titre, et
+numérotées en conséquence (A-1, B-3). Chacune est citée au moins une fois dans
+le corps du rapport.
+
+\medskip
+{\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{@{}L{1.42cm}L{5.70cm}L{7.20cm}@{}}
+\toprule
+\textbf{Annexe} & \textbf{Titre} & \textbf{Contenu} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Annexe} & \textbf{Titre} & \textbf{Contenu} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+A & Cahier des charges fonctionnel &
+Périmètre et hors-périmètre, besoins fonctionnels EF-01 à EF-20, exigences
+non fonctionnelles ENF-01 à ENF-09, et traçabilité vers les modules livrés. \\
+B & Contrat d’API &
+Inventaire exhaustif des 68 contrôleurs et de leurs 846 routes, par domaine,
+avec les gardes qui les protègent et les conventions de réponse. \\
+C & Schéma de la base de données &
+Les 82 schémas de documents, leur répartition par paquet, leurs champs
+principaux et leurs index. \\
+D & Configuration de la plateforme &
+Les seize services conteneurisés et leurs onze volumes, la configuration du
+mandataire de bord et les en-têtes de sécurité. \\
+E & Procédures d’exploitation &
+Déploiement, vérification de bout en bout, sauvegarde et restauration,
+retour arrière. \\
+F & Extraits de code représentatifs &
+La résolution des permissions en un point unique, du rôle à la décision, et
+l’écriture idempotente de la progression. \\
+\end{longtable}}
+
+\clearpage
+\thispagestyle{plain}
+\chapitreNonNum{Liste des abréviations}
+
+\noindent
+Chaque sigle est également défini à sa première apparition dans le texte.
+
+\medskip
+{\renewcommand{\arraystretch}{1.05}
+\begin{longtable}{@{}L{0.15\linewidth}L{0.77\linewidth}@{}}
+\toprule
+\textbf{Sigle} & \textbf{Signification} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Sigle} & \textbf{Signification} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+API     & Application Programming Interface \\
+CDN     & Content Delivery Network (réseau de diffusion de contenu) \\
+CI/CD   & Intégration continue et déploiement continu \\
+CLI     & Command Line Interface \\
+CRUD    & Create, Read, Update, Delete \\
+CSP     & Content Security Policy \\
+CSRF    & Cross-Site Request Forgery \\
+DTO     & Data Transfer Object \\
+E2E     & End-to-End (test de bout en bout) \\
+GA4     & Google Analytics 4 \\
+HLS     & HTTP Live Streaming \\
+HMAC    & Hash-based Message Authentication Code \\
+HTTP    & HyperText Transfer Protocol \\
+HTTPS   & HTTP over TLS \\
+i18n    & Internationalisation \\
+ISR     & Incremental Static Regeneration \\
+JSON    & JavaScript Object Notation \\
+JWT     & JSON Web Token \\
+MCD     & Modèle conceptuel de données \\
+MFA     & Multi-Factor Authentication (authentification multifacteur) \\
+NoSQL   & Not Only SQL (base de données non relationnelle) \\
+ORM     & Object-Relational Mapping \\
+OTP     & One-Time Password (code à usage unique) \\
+PFA     & Projet de Fin d’Année \\
+PFE     & Projet de Fin d’Études \\
+RBAC    & Role-Based Access Control \\
+REST    & Representational State Transfer \\
+RTL     & Right-To-Left (écriture de droite à gauche) \\
+S3      & Simple Storage Service (stockage objet compatible) \\
+SaaS    & Software as a Service \\
+SDK     & Software Development Kit \\
+SEO     & Search Engine Optimization \\
+SPA     & Single Page Application \\
+SSE     & Server-Sent Events \\
+SSR     & Server-Side Rendering \\
+TLS     & Transport Layer Security \\
+TTL     & Time To Live \\
+UI      & User Interface \\
+UML     & Unified Modeling Language \\
+UUID    & Universally Unique Identifier \\
+UX      & User Experience \\
+VPS     & Virtual Private Server \\
+WAF     & Web Application Firewall \\
+WSS     & WebSocket Secure \\
+YAML    & YAML Ain’t Markup Language \\
+\end{longtable}}
+
+
+% =====================================================================
+%  CORPS DU RAPPORT   (chiffres arabes a partir d’ici)
+% =====================================================================
+\clearpage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+\pagestyle{fancy}
+
+% =====================================================================
+\chapitreNonNum{Introduction générale}
+% =====================================================================
+
+\noindent
+Le marché de la formation en ligne s’est déplacé, en quelques années, du
+catalogue institutionnel vers la personne qui enseigne. Un formateur indépendant
+réunit aujourd’hui son audience sur un réseau social, la déplace vers une
+messagerie pour la faire vivre, puis cherche à lui vendre un cours. Chacune de
+ces trois étapes se fait sur un service différent, avec un compte différent, et
+sans qu’aucun des trois ne sache ce que fait l’autre.
+
+\medskip
+\noindent
+Cette dispersion a un coût mesurable pour le créateur~: il exporte des listes,
+ressaisit des inscriptions, vérifie à la main si un membre a payé avant de lui
+ouvrir un cours, et ne peut pas dire combien de ses membres sont actifs. Elle a
+un coût plus grave pour l’apprenant~: il paie sur un site, apprend sur un autre,
+et se demande sur un troisième pourquoi il n’a plus accès.
+
+\medskip
+\noindent
+La question posée par ce projet est donc la suivante~: \emph{peut-on réunir,
+dans un seul produit et sous une seule authentification, la communauté, le
+catalogue pédagogique et l’encaissement, sans que chaque module réinvente ses
+propres règles d’accès~?}
+
+\medskip
+\noindent
+L’objectif est une plateforme multi-locataire~: chaque créateur ouvre sa
+communauté, choisit son offre, publie son contenu et perçoit ses revenus~;
+chaque apprenant dispose d’un compte unique qui lui donne accès à ce qu’il a
+acheté, et à rien d’autre. Trois contraintes structurent la conception~: le
+contrôle d’accès doit être résolu en un point unique, la progression
+pédagogique doit être enregistrée à la granularité de la section, et le
+paiement doit conditionner l’accès sans jamais bloquer la lecture d’un contenu
+déjà acquis. La pile associe \emph{Next.js} pour l’interface, \emph{NestJS} pour
+l’API, \emph{MongoDB} pour les données, \emph{Redis} pour le cache et la
+messagerie temps réel, et seize conteneurs pour l’exploitation.
+
+\medskip
+\noindent
+Le \textbf{premier chapitre} situe le projet, analyse les solutions existantes
+et justifie les choix retenus. Le \textbf{deuxième chapitre} formalise les
+acteurs, les besoins et les cas d’utilisation. Le \textbf{troisième chapitre}
+présente la conception~: architecture en couches, modèle de rôles, modèle de
+données, contrat d’API et diagrammes de séquence. Le \textbf{quatrième chapitre}
+décrit la réalisation module par module, l’environnement d’exécution et la
+chaîne de déploiement. Le \textbf{cinquième chapitre} rend compte des tests, des
+résultats mesurés et de l’exploitation. La \textbf{conclusion} reprend les
+objectifs un à un, expose les limites réelles du système et propose des
+perspectives.
+
+
+% =====================================================================
+\clearpage
+\section{Contexte, problématique et choix technologiques}
+% =====================================================================
+
+\noindent
+Ce premier chapitre situe le projet. Nous y décrivons le contexte
+professionnel qui a fait naître Chabaqa, nous y formulons la problématique
+et nous y analysons les solutions déjà disponibles. Nous terminons par la
+justification des choix techniques et par la démarche de travail réellement
+suivie. L’objectif de ce chapitre n’est pas de présenter le produit~: il est
+d’établir qu’un problème existe, qu’il n’est pas résolu par les outils
+existants, et que la solution retenue est la plus raisonnable pour le
+résoudre.
+
+% ---------------------------------------------------------------------
+\subsection{Le créateur de contenu, nouvel intermédiaire de la formation}
+% ---------------------------------------------------------------------
+
+Un enseignant, un coach, un développeur qui publie des tutoriels, un
+photographe qui forme des débutants~: tous réunissent autour d’eux une
+audience qui les suit pour ce qu’ils savent faire, non pour un diplôme. Cette
+audience est la ressource du créateur, et la monétiser est devenu un métier à
+part entière.
+
+La formation en ligne a suivi ce déplacement. Le catalogue institutionnel
+--- une université, un organisme de formation --- suppose un programme arrêté à
+l’avance et un public inscrit par voie administrative. Le créateur, lui,
+travaille par cycles courts~: il publie un cours, observe ce qui est suivi,
+ajuste, relance. Son public n’est pas une promotion, c’est une
+communauté~: des gens qui se connaissent, s’entraident, reviennent, et dont
+une partie seulement achète.
+
+Cette différence change la nature de l’outil nécessaire. Il ne suffit pas de
+diffuser de la vidéo~: il faut faire vivre un groupe, mesurer son activité,
+segmenter ceux qui payent, et donner à chaque membre un statut visible. Une
+plateforme de cours répond à la première moitié de ce besoin et ignore la
+seconde.
+
+% ---------------------------------------------------------------------
+\subsection{La dispersion des outils~: un coût quotidien}
+% ---------------------------------------------------------------------
+
+Le créateur équipé « au mieux » utilise aujourd’hui trois familles d’outils
+distinctes. Un réseau social ou une messagerie pour l’animation~; une
+plateforme de cours pour le contenu pédagogique~; un outil de facturation ou
+un lien de paiement pour l’encaissement. Chacun est excellent dans son
+domaine, et aucun ne connaît les autres.
+
+Les conséquences de cette séparation sont concrètes et vérifiables~:
+
+\begin{itemize}
+  \item \textbf{Une identité par outil.} Un membre s’inscrit trois fois, avec
+        trois mots de passe, et le créateur ne sait pas avec certitude que
+        l’acheteur du cours et le participant du groupe sont la même personne.
+  \item \textbf{Un contrôle d’accès manuel.} Après un virement, il faut ouvrir
+        le cours à la main. Après une annulation, le refermer à la main. Entre
+        les deux, l’accès dépend de la disponibilité du créateur, pas d’une
+        règle.
+  \item \textbf{Aucune vue consolidée.} Le nombre de membres actifs, le taux de
+        complétion d’un cours et le chiffre d’affaires du mois vivent dans
+        trois tableaux de bord qui ne se parlent pas. Décider quel contenu
+        produire ensuite demande de recouper ces chiffres soi-même.
+  \item \textbf{Un coût fixe qui s’empile.} Chaque abonnement à un outil
+        s’ajoute aux autres, indépendamment du nombre de membres réellement
+        actifs.
+\end{itemize}
+
+La figure~\ref{fig:silos} représente cette organisation avant le projet.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.7cm and 1.0cm]
+
+  \node[acteur, minimum width=2.6cm, minimum height=0.9cm]
+        (createur) {\textbf{Créateur}};
+  \node[acteur, minimum width=2.6cm, minimum height=0.9cm, below=0.55cm of createur]
+        (audience) {Audience};
+
+  \node[boite, right=1.5cm of createur, yshift=1.1cm, minimum width=3.1cm]
+        (social) {Messagerie\\\scriptsize animation};
+  \node[boite, right=1.5cm of createur, minimum width=3.1cm]
+        (lms) {Plateforme de cours\\\scriptsize contenu};
+  \node[boite, right=1.5cm of createur, yshift=-1.1cm, minimum width=3.1cm]
+        (pay) {Lien de paiement\\\scriptsize encaissement};
+
+  \node[boite, right=0.9cm of social, minimum width=2.5cm] (id1) {\scriptsize compte 1};
+  \node[boite, right=0.9cm of lms,    minimum width=2.5cm] (id2) {\scriptsize compte 2};
+  \node[boite, right=0.9cm of pay,    minimum width=2.5cm] (id3) {\scriptsize compte 3};
+
+  \draw[flux] (createur.east) -- ++(0.35,0) |- (social.west);
+  \draw[flux] (createur.east) -- (lms.west);
+  \draw[flux] (createur.east) -- ++(0.35,0) |- (pay.west);
+
+  \draw[fluxp] (createur.south) -- (audience.north);
+  \draw[fluxp] (audience.east) -- ++(0.45,0) |- (lms.west);
+
+  \draw[-{Latex[length=1.6mm]}, densely dotted]
+        (social.east) -- node[etiquette, above]{\scriptsize export} (id1.west);
+  \draw[-{Latex[length=1.6mm]}, densely dotted]
+        (lms.east) -- (id2.west);
+  \draw[-{Latex[length=1.6mm]}, densely dotted]
+        (pay.east) -- (id3.west);
+
+  \draw[decorate, decoration={brace, amplitude=5pt}, semithick]
+        ([yshift=0.42cm]id1.north east) -- ([yshift=-0.42cm]id3.south east)
+        node[midway, right=6pt, legende, align=left]
+        {trois identités\\trois factures\\aucune vue commune};
+
+\end{tikzpicture}
+
+\caption{Organisation du créateur avant le projet~: trois services séparés,
+chacun avec son compte et sa facturation.}
+\label{fig:silos}
+
+\vspace{0.35em}
+\begin{minipage}{0.92\linewidth}
+\legende
+\textbf{Légende.} Trait plein~: usage quotidien par le créateur. Trait
+pointillé~: dépendance entre outils, non automatisée. Le trait tireté
+horizontal figure l’audience, qui ne circule pas d’un outil à l’autre.
+\end{minipage}
+\end{figure}
+
+Chaque outil fonctionne, et c’est précisément ce qui rend le problème
+difficile à voir. La difficulté n’est pas la qualité d’un outil~: c’est la
+rupture entre eux.
+
+% ---------------------------------------------------------------------
+\subsection{Problématique}
+% ---------------------------------------------------------------------
+
+La problématique peut se formuler ainsi~:
+
+\begin{quote}
+\itshape
+Comment faire tenir, dans un produit unique et sous une identité unique, la
+communauté d’un créateur, son catalogue pédagogique et l’encaissement de ses
+ventes --- sans que chaque module réimplémente ses propres règles d’accès, et
+sans qu’un changement d’état du paiement laisse l’accès au contenu dans un
+état incohérent~?
+\end{quote}
+
+Cette formulation désigne le vrai point dur. Réunir trois fonctions dans une
+seule base de données est un travail d’intégration~; le faire sans que les
+droits divergent est un travail de conception. Si l’accès à un cours payant
+est décidé par le module de cours, l’accès à une session vidéo par le module
+de session et l’accès à un produit par le module de commerce, alors trois
+règles coexistent, et la même question --- \emph{ce membre a-t-il le
+droit~?} --- reçoit trois réponses qui peuvent se contredire.
+
+Nous en déduisons trois exigences non fonctionnelles qui pèseront sur toute
+la conception et que le chapitre~3 traitera une à une~:
+
+\begin{enumerate}
+  \item \textbf{Un point unique de décision.} Le droit d’un membre doit être
+        calculé par une seule fonction, appelée par tous les modules, à
+        partir d’un rôle stocké et non dupliqué.
+  \item \textbf{Une progression au bon grain.} L’apprentissage doit être suivi
+        au niveau de la section, et non du cours entier, pour reprendre là où
+        l’apprenant s’est arrêté.
+  \item \textbf{Un état de paiement qui fait foi.} L’accès à un contenu payant
+        doit dépendre d’un état d’abonnement calculé par le système, jamais
+        d’une décision manuelle.
+\end{enumerate}
+
+% ---------------------------------------------------------------------
+\subsection{Étude de l’existant}
+% ---------------------------------------------------------------------
+
+Quatre familles de solutions sont disponibles. Nous les examinons pour ce
+qu’elles font bien, puis pour ce qu’elles laissent au créateur.
+
+\subsubsection{Les plateformes de cours en ligne}
+
+Elles excellent sur le contenu~: structure en sections et chapitres, lecteur
+vidéo, suivi de progression, certificat. Certaines proposent une page de
+vente et un paiement. Elles ignorent en revanche la vie du groupe~: pas de
+fil de discussion général, pas de rôle intermédiaire entre « inscrit » et
+« administrateur », pas de modération déléguée. Un créateur qui anime une
+communauté vivante se retrouve à côté de l’outil.
+
+\subsubsection{Les plateformes de communauté payante}
+
+Elles font l’inverse~: elles gèrent l’adhésion, les rôles, les canaux et
+parfois l’abonnement mensuel, mais traitent le contenu pédagogique comme des
+pièces jointes. L’absence de progression structurée est rédhibitoire dès que
+le contenu dépasse quelques heures.
+
+\subsubsection{Les messageries de groupe monétisées}
+
+Elles ont l’avantage de l’usage~: tout le monde sait déjà s’en servir. Elles
+n’ont ni recherche dans le contenu, ni statistiques d’engagement par membre,
+ni gestion fine des droits, et la modération y est soit inexistante, soit
+totale. Le créateur ne peut pas confier la modération à un tiers sans lui
+donner les mêmes pouvoirs qu’à lui.
+
+\subsubsection{Les outils de paiement et de facturation}
+
+Ils encaissent correctement et ne savent rien du contenu. Utilisés seuls, ils
+déplacent le problème~: ils produisent un reçu, pas un droit d’accès.
+
+\medskip
+Le tableau~\ref{tab:existant} résume la comparaison sur les critères issus de
+la problématique.
+
+\begin{table}[H]
+\centering
+\caption{Comparaison des familles de solutions existantes sur les critères
+issus de la problématique.}
+\label{tab:existant}
+\small
+\begin{tabular}{@{}L{2.50cm}C{2.40cm}C{2.40cm}C{2.40cm}C{2.40cm}@{}}
+\toprule
+\textbf{Critère} & \textbf{Plateforme\newline de cours}
+                 & \textbf{Commune\-auté\newline payante}
+                 & \textbf{Messagerie}
+                 & \textbf{Outil de\newline paiement} \\
+\midrule
+Communauté intégrée          & non & oui & partiel & non \\
+Catalogue pédagogique        & oui & partiel & non & non \\
+Suivi de progression         & oui & non & non & non \\
+Rôles fins et délégués       & non & partiel & non & non \\
+Encaissement                 & partiel & oui & non & oui \\
+Statistiques par membre      & partiel & partiel & non & non \\
+Contenu et paiement liés     & partiel & oui & non & non \\
+Identité unique des membres  & non & oui & non & non \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.4em}
+\begin{minipage}{0.94\linewidth}
+\legende
+\textbf{Légende.} \emph{oui}~: fonction couverte nativement~;
+\emph{partiel}~: couverte par un module complémentaire ou de façon
+incomplète~; \emph{non}~: absente. Cette comparaison est qualitative~: elle
+porte sur les catégories d’outils et non sur un produit précis, dont les
+fonctions évoluent.
+\end{minipage}
+\end{table}
+
+Aucun outil ne couvre l’ensemble. Ce n’est pas un défaut de maturité~: c’est
+la conséquence d’une séparation historique entre trois métiers ---
+l’animation, la pédagogie, le commerce --- que le créateur, lui, exerce seul.
+
+% ---------------------------------------------------------------------
+\subsection{Analyse critique~: ce que le projet doit résoudre en priorité}
+% ---------------------------------------------------------------------
+
+Trois constats orientent la conception.
+
+\paragraph{Le rôle est la clé de voûte.} Dans tous les outils étudiés, la
+question des droits revient et est traitée différemment selon le module. Une
+plateforme qui réussit l’intégration doit donc traiter les rôles comme un
+sujet de premier rang, avec une hiérarchie explicite et des permissions
+nommées, et non comme une condition parsemée dans les contrôleurs.
+
+\paragraph{L’abonnement est un état, pas un événement.} Un paiement réussi
+ouvre un droit pour une période~; ce droit doit expirer seul. Un système qui
+traite le paiement comme un événement ponctuel oblige à des corrections
+manuelles, et c’est exactement le coût que le projet veut supprimer.
+
+\paragraph{Le contenu déposé est une surface d’attaque.} Publier des fichiers
+est une fonction centrale de la plateforme. Un fichier non vérifié déposé par
+un membre met en danger les postes de tous les autres. Cette contrainte n’est
+pas visible dans l’étude de l’existant, mais elle est imposée par le
+contexte~: elle structurera le chapitre~4.
+
+% ---------------------------------------------------------------------
+\subsection{Choix technologiques}
+% ---------------------------------------------------------------------
+
+Le projet est un produit web multi-locataire, avec du temps réel, du contenu
+média et un encaissement. Le tableau~\ref{tab:pile} fixe la pile retenue, avec
+la justification de chaque choix et la version réellement déclarée dans le
+dépôt.
+
+{\footnotesize
+\begin{longtable}{@{}L{2.60cm}L{2.05cm}L{1.75cm}L{4.55cm}@{}}
+\caption{Pile technique retenue et justification de chaque choix.}
+\label{tab:pile}\\
+\toprule
+\textbf{Besoin} & \textbf{Choix} & \textbf{Version} & \textbf{Justification} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Besoin} & \textbf{Choix} & \textbf{Version} & \textbf{Justification} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Interface     & Next.js (App Router) & 16.3.1 & Rendu serveur pour le référencement des pages publiques de communauté, et composants serveur pour limiter le JavaScript envoyé. \\
+Langage       & TypeScript           & 6      & Un même langage du navigateur à la base~; les types partagés évitent les désaccords entre interface et API. \\
+Style         & Tailwind CSS         & 3.4.17 & Utilitaires compilés~: aucune feuille de style orpheline, et un thème de communauté surchargeable par variables. \\
+Composants    & Radix UI (27 paquets)& ---    & Primitives accessibles non stylées~: le comportement clavier et le focus sont corrects dès le départ. \\
+API           & NestJS               & 11.2.1 & Découpage en modules, injection de dépendances, gardes et tubes réutilisables~: le contrôle d’accès s’écrit une fois. \\
+Base          & MongoDB (Mongoose)   & 7.5, 8.24.3 & Le contenu est hétérogène par nature (cours, produits, défis, sessions)~; un schéma rigide multiplierait les tables de jointure. \\
+Cache         & Redis                & 7      & Compteurs, sessions et diffusion des événements temps réel entre instances. \\
+Temps réel    & Socket.IO            & 4.8.1  & Trois passerelles (notifications, messagerie, présence) avec adaptateur Redis~; repli par sondage si le WebSocket échoue. \\
+Recherche     & Meilisearch          & ---    & Indexation tolérante aux fautes, latence faible, déploiement autonome. \\
+Fichiers      & MinIO (compatible S3)& ---    & Stockage objet auto-hébergé~; les URL signées évitent de faire transiter les fichiers par l’API. \\
+Antivirus     & ClamAV               & ---    & Analyse à l’envoi, en mode obligatoire en production. \\
+Paiement      & Stripe               & 22.5.0 & Abonnements, factures et webhooks signés~; repli sur un portefeuille interne. \\
+Ordonnanceur  & NestJS Schedule      & 6.1.3  & Tâches périodiques dans le processus applicatif~; aucune file externe à exploiter. \\
+Supervision   & Prometheus, Alertmanager, Grafana & --- & Métriques applicatives exposées par l’API, dix règles d’alerte. \\
+\end{longtable}
+}
+
+\vspace{-0.6em}
+\begin{minipage}{0.94\linewidth}
+\legende
+\textbf{Légende.} Les versions sont celles déclarées dans les fichiers de
+dépendances du dépôt~; un tiret signale un service déployé en conteneur dont
+la version est fixée par l’image, non par le projet.
+\end{minipage}
+
+Deux choix méritent d’être défendus, parce qu’ils sont contestables.
+
+\paragraph{MongoDB plutôt qu’une base relationnelle.} Les entités du domaine
+sont nombreuses et peu homogènes~: un cours, un produit, un défi et une
+session partagent la notion d’achat et diffèrent sur tout le reste. Dans un
+modèle relationnel, la table des achats devrait référencer quatre tables
+distinctes ou porter quatre colonnes nullables. Le document permet de
+conserver la référence à l’objet acheté et son type dans un même
+enregistrement. Le prix payé est un compromis assumé~: les contraintes
+d’intégrité référentielle sont à la charge du code, et le chapitre~3 montre
+comment les index et les schémas Mongoose les rétablissent partiellement.
+
+\paragraph{Un monorepo plutôt que deux dépôts.} L’API et l’interface partagent
+des énumérations --- rôles, statuts d’abonnement, types de contenu --- qui
+doivent rester identiques. Deux dépôts imposent une publication de paquet à
+chaque changement de contrat. Le monorepo permet de faire évoluer ces
+énumérations dans la même modification.
+
+% ---------------------------------------------------------------------
+\subsection{Démarche et planification}
+% ---------------------------------------------------------------------
+
+Le travail a été mené en solo, en alternant construction et vérification. Il
+n’a pas suivi un découpage en sprints~: l’historique du dépôt compte trois
+validations sur quatre jours, et prétendre à des itérations régulières serait
+faux. Ce qui a réellement structuré le travail est un ordre de dépendance~:
+on ne peut pas écrire le module de commerce avant d’avoir un modèle de
+communauté, ni le paiement avant l’authentification.
+
+Quatre étapes se sont succédé, chacune se terminant par une vérification
+utilisable~:
+
+\begin{enumerate}
+  \item \textbf{Socle} --- authentification, utilisateurs, communautés,
+        rôles et permissions. Vérification~: un membre invité voit la
+        communauté, un visiteur ne la voit pas.
+  \item \textbf{Contenu} --- cours, sections, chapitres, leçons, défis,
+        sessions, produits et événements. Vérification~: parcours complet
+        d’un cours, progression enregistrée.
+  \item \textbf{Commerce et communication} --- abonnements, achats,
+        portefeuille, campagnes, notifications, messagerie temps réel.
+        Vérification~: un abonnement expiré ferme l’accès au contenu payant.
+  \item \textbf{Exploitation} --- conteneurisation, analyse antivirus,
+        supervision, déploiement. Vérification~: la pile démarre et
+        l’interface répond.
+\end{enumerate}
+
+Cette démarche a un défaut que nous assumons~: le socle de tests a été écrit
+au fil des modules et non avant eux. Le chapitre~5 en donne l’état exact,
+module par module, sans arrondir.
+
+% ---------------------------------------------------------------------
+\subsection*{Conclusion}
+\addcontentsline{toc}{subsection}{Conclusion}
+
+Le créateur de contenu exerce seul trois métiers que les outils actuels
+séparent. La problématique n’est donc pas d’ajouter des fonctions, mais de
+faire tenir trois fonctions sous une même règle d’accès et un même état de
+paiement. Les solutions existantes échouent sur ce point précis, et les choix
+techniques retenus --- un cadre applicatif qui centralise les gardes, une
+base documentaire adaptée à des contenus hétérogènes, un ordonnanceur
+interne --- découlent de cette contrainte.
+
+Il reste à transformer cette intention en exigences vérifiables. C’est l’objet
+du chapitre suivant~: nous y identifions les acteurs, nous y formalisons leurs
+besoins, nous y construisons les cas d’utilisation et nous y rattachons chaque
+exigence à une fonction du produit et à un test.
+
+
+% =====================================================================
+\clearpage
+\section{Acteurs, besoins et cas d’utilisation}
+% =====================================================================
+
+\noindent
+Le chapitre précédent a établi le problème. Nous en tirons maintenant des
+exigences vérifiables. Nous identifions d’abord les acteurs du système et ce
+qui les distingue, puis nous formalisons les besoins fonctionnels et non
+fonctionnels, nous construisons les cas d’utilisation, et nous rattachons
+chaque exigence à une fonction du produit et à un test. Cette chaîne ---
+besoin, cas d’utilisation, fonction, test --- est ce qui rendra le
+chapitre~5 vérifiable plutôt qu’affirmatif.
+
+% ---------------------------------------------------------------------
+\subsection{Identification des acteurs}
+% ---------------------------------------------------------------------
+
+Un acteur est ici défini par le \emph{type de relation} qu’il entretient avec
+la plateforme, et non par un niveau d’abonnement. Un créateur qui n’a pas
+encore payé son offre reste un créateur~; ce qui change est son droit
+d’usage, pas sa nature.
+
+\subsubsection{Le visiteur}
+
+Il n’a pas de compte. Il consulte les pages publiques d’une communauté, sa
+page d’accueil, la présentation de ses cours et de ses offres. Son besoin est
+de décider s’il s’inscrit, sans créer de compte pour cela. C’est un acteur à
+part entière~: une page publique mal conçue tarit l’entrée du système.
+
+\subsubsection{L’apprenant}
+
+Il possède un compte. Il rejoint une ou plusieurs communautés, suit les
+cours auxquels il a accès, enregistre sa progression, participe aux fils de
+discussion, aux défis et aux sessions. Il ne publie pas de contenu payant et
+ne gère pas de membres. Dans le code, ce rôle porte le nom \code{user} de
+l’énumération \code{UserRole}~; il est le cas par défaut de toute inscription.
+
+\subsubsection{Le créateur}
+
+Il possède un compte de rôle \code{creator} et il est propriétaire d’au moins
+une communauté. Il publie du contenu, définit ses offres, consulte ses
+statistiques et perçoit ses revenus. Il ne voit ni les communautés des
+autres, ni les données de la plateforme. C’est l’acteur qui justifie
+l’architecture multi-locataire~: toutes ses requêtes portent implicitement
+son périmètre.
+
+\subsubsection{Le staff de communauté}
+
+Un créateur ne modère pas seul. Il délègue à des membres qu’il nomme, et
+cette délégation est la partie la plus délicate du modèle de droits. Le
+système distingue le rôle \emph{stocké} --- \code{CommunityStaffRole} avec
+\code{admin}, \code{moderator} et \code{support} --- du rôle \emph{résolu},
+qui ajoute le propriétaire. Ce dernier n’est jamais stocké~: il se déduit du
+champ \code{createur} de la communauté. Un membre promu propriétaire par
+erreur ne peut donc pas exister, et un changement de propriétaire ne laisse
+pas de rôle orphelin.
+
+\subsubsection{L’administrateur de la plateforme}
+
+Il gère le système, non le contenu. Il traite les inscriptions, suspend un
+compte, consulte les indicateurs globaux, vérifie les communautés signalées.
+Son rôle est \code{admin} dans \code{UserRole}, et son accès passe par une
+page de connexion distincte, protégée par une authentification à deux
+facteurs.
+
+\subsubsection{Les acteurs techniques}
+
+Trois services interagissent avec le système sans être des personnes~: Stripe
+pour les paiements et les abonnements, les passerelles d’envoi pour les
+courriels et les messages, et le moteur d’analyse antivirus. Nous les
+traitons comme des acteurs secondaires, car ils imposent des contraintes de
+conception --- signatures de webhooks, files d’attente, quotas --- au même
+titre qu’un utilisateur.
+
+Le tableau~\ref{tab:acteurs} récapitule ces acteurs et leur périmètre.
+
+\begin{table}[H]
+\centering
+\caption{Acteurs du système et périmètre d’action.}
+\label{tab:acteurs}
+\small
+\begin{tabular}{@{}L{2.7cm}L{2.3cm}L{8.1cm}@{}}
+\toprule
+\textbf{Acteur} & \textbf{Rôle technique} & \textbf{Périmètre et actions principales} \\
+\midrule
+Visiteur & aucun & Consulte les pages publiques d’une communauté, ses cours et ses offres~; s’inscrit. \\
+Apprenant & \code{user} & Suit les cours acquis, enregistre sa progression, participe aux discussions, aux défis et aux sessions. \\
+Créateur & \code{creator} & Propriétaire d’une communauté~: publie du contenu, définit ses offres, consulte ses statistiques et ses revenus. \\
+Staff --- administrateur & \code{admin} & Délégation complète sauf suppression de la communauté~; gère les membres et les rôles. \\
+Staff --- modérateur & \code{moderator} & Modère les publications et consulte les membres~; ne gère ni contenu ni finances. \\
+Staff --- support & \code{support} & Répond aux demandes des membres~; ne modère pas, ne publie pas. \\
+Administrateur plateforme & \code{admin} (compte séparé) & Gère les comptes et les signalements~; n’accède pas au contenu privé des communautés. \\
+Services externes & --- & Paiement, courriel, messagerie, analyse antivirus, recherche. \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.4em}
+\begin{minipage}{0.94\linewidth}
+\legende
+\textbf{Légende.} Les deux rôles nommés \code{admin} appartiennent à deux
+énumérations distinctes et à deux jetons distincts~: un administrateur de
+communauté ne peut pas ouvrir la console de la plateforme.
+\end{minipage}
+\end{table}
+
+% ---------------------------------------------------------------------
+\subsection{Besoins fonctionnels}
+% ---------------------------------------------------------------------
+
+Les besoins fonctionnels sont dérivés de l’inventaire du produit, non
+imaginés~: chaque ligne correspond à un module réel de l’API. Nous les
+numérotons \code{EF-n} pour pouvoir les citer en traçabilité.
+
+\begin{longtable}{@{}L{1.15cm}L{7.6cm}L{2.55cm}L{1.55cm}@{}}
+\caption{Besoins fonctionnels du système, priorité et acteur initiateur.}
+\label{tab:ef}\\
+\toprule
+\textbf{ID} & \textbf{Besoin fonctionnel} & \textbf{Acteur} & \textbf{Priorité} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{ID} & \textbf{Besoin fonctionnel} & \textbf{Acteur} & \textbf{Priorité} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+EF-01 & S’inscrire, vérifier son adresse et réinitialiser son mot de passe. & Tous & Haute \\
+EF-02 & Se connecter, y compris par un fournisseur d’identité externe. & Tous & Haute \\
+EF-03 & Consulter et modifier son profil, ses préférences et sa langue. & Tous & Moyenne \\
+EF-04 & Créer une communauté, la configurer et publier sa page publique. & Créateur & Haute \\
+EF-05 & Rejoindre une communauté par invitation, demande ou lien public. & Apprenant & Haute \\
+EF-06 & Nommer, révoquer et contrôler les rôles du staff. & Créateur & Haute \\
+EF-07 & Structurer un cours en sections, chapitres et leçons. & Créateur & Haute \\
+EF-08 & Déposer des fichiers et les retrouver dans une médiathèque. & Créateur & Haute \\
+EF-09 & Suivre un cours, reprendre à la dernière section et marquer une leçon terminée. & Apprenant & Haute \\
+EF-10 & Créer des défis, des sessions et des événements, et recueillir les inscriptions. & Créateur & Moyenne \\
+EF-11 & Publier des produits et des offres avec un prix et une devise. & Créateur & Haute \\
+EF-12 & Souscrire un abonnement et l’encaisser par un prestataire de paiement. & Apprenant & Haute \\
+EF-13 & Gérer un portefeuille interne et un solde de remboursement. & Apprenant & Moyenne \\
+EF-14 & Animer une communauté par des fils de discussion et une messagerie directe. & Créateur & Moyenne \\
+EF-15 & Envoyer des campagnes de courriel et de messages, avec suivi des envois. & Créateur & Moyenne \\
+EF-16 & Recevoir des notifications temps réel et les régler. & Tous & Moyenne \\
+EF-17 & Consulter des tableaux de bord d’activité et de revenus. & Créateur & Moyenne \\
+EF-18 & Rechercher dans le contenu des communautés. & Tous & Moyenne \\
+EF-19 & Gérer les comptes, les signalements et les invitations de la plateforme. & Administrateur & Haute \\
+EF-20 & Exporter des données et supprimer son compte. & Tous & Basse \\
+\end{longtable}
+
+Vingt besoins, rattachés aux onze domaines de l’API. Leur répartition n’est
+pas uniforme~: le contenu pédagogique et le commerce en concentrent la
+moitié, ce qui est cohérent avec la problématique du chapitre~1.
+
+% ---------------------------------------------------------------------
+\subsection{Besoins non fonctionnels}
+% ---------------------------------------------------------------------
+
+Un besoin fonctionnel décrit ce que le système fait~; un besoin non
+fonctionnel décrit à quel prix. Les neuf exigences suivantes ont été
+retenues parce qu’elles ont réellement contraint une décision de conception.
+
+\begin{table}[H]
+\centering
+\caption{Exigences non fonctionnelles et cible retenue.}
+\label{tab:nfr}
+\footnotesize
+\begin{tabular}{@{}L{1.0cm}L{5.0cm}L{7.9cm}@{}}
+\toprule
+\textbf{ID} & \textbf{Exigence} & \textbf{Cible et moyen de vérification} \\
+\midrule
+ENF-01 & Isolement entre communautés & Aucune requête ne renvoie d’objet d’une communauté dont l’appelant n’est pas membre~; vérifié par test d’intégration sur chaque contrôleur. \\
+ENF-02 & Contrôle d’accès centralisé & Une seule fonction résout le rôle à partir du propriétaire et du rôle stocké~; onze permissions nommées, aucune condition de rôle écrite dans un contrôleur. \\
+ENF-03 & Cohérence de l’état d’abonnement & Une tâche horaire fait passer tout abonnement échu à \emph{impayé}~; le mode d’application est désactivable par configuration. \\
+ENF-04 & Sécurité des fichiers déposés & Tout fichier est analysé avant d’être accessible~; en mode obligatoire, une analyse indisponible place le fichier en quarantaine. \\
+ENF-05 & Temps de réponse perçu & Les pages publiques sont rendues côté serveur~; le contenu payant n’est jamais envoyé avant vérification du droit. \\
+ENF-06 & Internationalisation & Deux langues, anglais et arabe, avec mise en page de droite à gauche~; la langue est portée par un cookie et par l’URL. \\
+ENF-07 & Exploitabilité & Démarrage complet par une commande~; seize services conteneurisés~; sauvegarde et restauration documentées. \\
+ENF-08 & Observabilité & Métriques applicatives exposées et collectées~; dix règles d’alerte couvrant disponibilité, cache, ressources hôtes et intégrations. \\
+ENF-09 & Traçabilité des opérations sensibles & Chaque action d’administration laisse une trace horodatée avec l’auteur et la cible. \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.4em}
+\begin{minipage}{0.94\linewidth}
+\legende
+\textbf{Légende.} Aucune de ces cibles n’est un objectif chiffré de performance
+inventé~: chacune correspond à un mécanisme présent dans le code, cité au
+chapitre~3 ou au chapitre~4.
+\end{minipage}
+\end{table}
+
+% ---------------------------------------------------------------------
+\subsection{Cas d’utilisation}
+% ---------------------------------------------------------------------
+
+Les besoins se regroupent en huit cas d’utilisation. La
+figure~\ref{fig:uc} en donne la vue d’ensemble~; chaque cas est ensuite
+détaillé par son scénario nominal.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+
+  % --- frontieres du systeme ---
+  \draw[dashed] (4.45,-0.75) rectangle (9.55,7.75);
+  \node[font=\footnotesize\bfseries] at (7.0,7.45) {Chabaqa};
+
+  % --- cas d’utilisation ---
+  \node[draw, ellipse, fill=white, minimum width=4.3cm, minimum height=0.72cm,
+        align=center, font=\scriptsize, text width=4.0cm]
+        (uc1) at (7.0,7.00) {S’inscrire et gérer son profil};
+  \node[draw, ellipse, fill=white, minimum width=4.3cm, minimum height=0.72cm,
+        align=center, font=\scriptsize, text width=4.0cm]
+        (uc2) at (7.0,6.00) {Rejoindre une communauté};
+  \node[draw, ellipse, fill=white, minimum width=4.3cm, minimum height=0.72cm,
+        align=center, font=\scriptsize, text width=4.0cm]
+        (uc3) at (7.0,5.00) {Suivre un cours et sa progression};
+  \node[draw, ellipse, fill=white, minimum width=4.3cm, minimum height=0.72cm,
+        align=center, font=\scriptsize, text width=4.0cm]
+        (uc4) at (7.0,4.00) {Publier et organiser du contenu};
+  \node[draw, ellipse, fill=white, minimum width=4.3cm, minimum height=0.72cm,
+        align=center, font=\scriptsize, text width=4.0cm]
+        (uc5) at (7.0,3.00) {Gérer les membres et les rôles};
+  \node[draw, ellipse, fill=white, minimum width=4.3cm, minimum height=0.72cm,
+        align=center, font=\scriptsize, text width=4.0cm]
+        (uc6) at (7.0,2.00) {Souscrire ou acheter un contenu};
+  \node[draw, ellipse, fill=white, minimum width=4.3cm, minimum height=0.72cm,
+        align=center, font=\scriptsize, text width=4.0cm]
+        (uc7) at (7.0,1.00) {Animer et notifier};
+  \node[draw, ellipse, fill=white, minimum width=4.3cm, minimum height=0.72cm,
+        align=center, font=\scriptsize, text width=4.0cm]
+        (uc8) at (7.0,0.00) {Superviser la plateforme};
+
+  % --- acteurs ---
+  \node[acteur, minimum width=1.9cm, fill=white] (vis) at (1.0,6.30) {Visiteur};
+  \node[acteur, minimum width=1.9cm, fill=white] (app) at (1.0,3.10) {Apprenant};
+  \node[acteur, minimum width=2.2cm, fill=white] (cre) at (11.35,4.60) {Créateur};
+  \node[acteur, minimum width=2.2cm, fill=white] (adm) at (11.35,0.90) {Administrateur};
+
+  % --- associations, tracees avant les noeuds pour rester sous leur remplissage ---
+  \draw[semithick] (1.95,6.55) -- (4.85,6.15);
+  \draw[semithick] (1.95,6.20) -- (4.85,5.75);
+  \draw[semithick] (1.95,3.30) -- (4.85,4.85);
+  \draw[semithick] (1.95,3.10) -- (4.85,2.20);
+  \draw[semithick] (1.95,2.90) -- (4.85,4.60);
+
+  \draw[semithick] (9.15,3.75) -- (10.50,3.60);
+  \draw[semithick] (9.15,2.85) -- (10.50,2.60);
+  \draw[semithick] (9.15,1.95) -- (10.50,1.50);
+  \draw[semithick] (9.15,1.00) -- (10.50,1.30);
+  \draw[semithick] (9.15,-0.15) -- (10.50,0.60);
+
+\end{tikzpicture}
+
+\caption{Cas d’utilisation du système et acteurs qui les déclenchent.}
+\label{fig:uc}
+
+\vspace{0.35em}
+\begin{minipage}{0.92\linewidth}
+\legende
+\textbf{Légende.} Le cadre tireté délimite le système. Un acteur relié à un
+cas d’utilisation peut le déclencher~; les cas partagés par plusieurs acteurs
+--- inscription, adhésion, paiement --- sont tracés vers chacun d’eux.
+\end{minipage}
+\end{figure}
+
+\subsubsection{UC1 --- S’inscrire et gérer son profil}
+
+Le visiteur crée un compte avec une adresse et un mot de passe, ou par un
+fournisseur d’identité externe. Le système envoie un message de vérification,
+crée l’utilisateur avec le rôle \code{user} et ouvre une session. Le compte
+non vérifié existe et peut se connecter, mais ne peut pas acheter. Le
+scénario alternatif est la panne d’envoi~: le compte est créé, le message
+n’est pas parti, et un renvoi est proposé sans recréer le compte.
+
+\subsubsection{UC2 --- Rejoindre une communauté}
+
+Trois chemins mènent à l’adhésion~: l’invitation nominative, la demande
+soumise à validation et l’adhésion par lien public. Ils produisent le même
+résultat --- une adhésion de rôle \code{member} --- mais diffèrent par qui
+décide. L’invitation crée directement l’adhésion~; la demande la crée en
+attente, et un membre du staff l’accepte ou la refuse. Un refus est
+enregistré, ce qui évite qu’un membre soit réinvité indéfiniment.
+
+\subsubsection{UC3 --- Suivre un cours et sa progression}
+
+L’apprenant ouvre un cours acquis, parcourt ses sections, démarre un
+chapitre, puis marque une leçon terminée. Le système enregistre le temps de
+visionnage, la position et l’état d’achèvement, puis recalcule
+l’avancement de la section et du cours. Une section terminée n’est jamais
+recalculée à la baisse~: une reprise de lecture ne fait pas reculer le
+pourcentage affiché.
+
+\subsubsection{UC4 --- Publier et organiser du contenu}
+
+Le créateur crée un cours, y ajoute des sections puis des chapitres. Chaque
+chapitre peut être gratuit, payant, ou conditionné à une offre. Les fichiers
+qui l’accompagnent passent par la chaîne de dépôt décrite au chapitre~4. Le
+contenu reste en brouillon tant que le créateur ne l’a pas publié, ce qui
+permet de préparer un cours sans qu’il apparaisse dans le catalogue.
+
+\subsubsection{UC5 --- Gérer les membres et les rôles}
+
+Le propriétaire nomme un membre administrateur, modérateur ou support, puis
+peut le révoquer. La nomination est refusée si elle viserait à créer un
+second propriétaire~: ce rôle se déduit du champ \code{createur} et ne
+s’attribue pas. La révocation supprime le rôle stocké et laisse l’intéressé
+membre ordinaire.
+
+\subsubsection{UC6 --- Souscrire ou acheter un contenu}
+
+L’apprenant choisit une offre, ouvre une session de paiement chez le
+prestataire, puis revient sur la plateforme. C’est le webhook signé, et non
+le retour du navigateur, qui ouvre le droit~: un retour falsifié ne donne
+donc rien. En cas d’échec du prestataire, le paiement peut être réglé par le
+portefeuille interne si celui-ci est approvisionné et si le mode de repli est
+autorisé.
+
+\subsubsection{UC7 --- Animer et notifier}
+
+Le créateur publie dans un fil, envoie un message direct, ou lance une
+campagne. Une campagne est découpée en destinataires et traitée par une tâche
+périodique, ce qui évite qu’une liste de plusieurs milliers d’adresses bloque
+la requête de l’utilisateur.
+
+\subsubsection{UC8 --- Superviser la plateforme}
+
+L’administrateur consulte les indicateurs globaux, traite les signalements,
+suspend un compte. Il ne peut pas lire le contenu privé d’une communauté~:
+son rôle est de faire respecter les règles, non de les contourner.
+
+% ---------------------------------------------------------------------
+\subsection{Matrice des permissions}
+% ---------------------------------------------------------------------
+
+Les cas UC4 à UC7 posent tous la même question~: ce membre peut-il agir~?
+Plutôt que de la trancher cas par cas, la conception la tranche une fois,
+dans un tableau. Onze permissions nommées sont réparties sur cinq rôles.
+
+\begin{table}[H]
+\centering
+\caption{Matrice des permissions par rôle de communauté.}
+\label{tab:perm}
+\footnotesize
+\begin{tabular}{@{}L{4.95cm}C{1.65cm}C{1.65cm}C{1.65cm}C{1.65cm}C{1.65cm}@{}}
+\toprule
+\textbf{Permission} & \textbf{Proprié\-taire} & \textbf{Admin.} & \textbf{Modér.} & \textbf{Support} & \textbf{Membre} \\
+\midrule
+\code{community.manage_settings} & oui & oui & --- & --- & --- \\
+\code{roles.manage}              & oui & oui & --- & --- & --- \\
+\code{members.view}              & oui & oui & oui & oui & --- \\
+\code{members.manage}            & oui & oui & --- & --- & --- \\
+\code{posts.moderate}            & oui & oui & oui & --- & --- \\
+\code{content.manage}            & oui & oui & --- & --- & --- \\
+\code{marketing.manage}          & oui & oui & --- & --- & --- \\
+\code{analytics.view}            & oui & oui & --- & --- & --- \\
+\code{finance.view}              & oui & oui & --- & --- & --- \\
+\code{affiliates.manage}         & oui & oui & --- & --- & --- \\
+\code{support.manage}            & oui & oui & --- & oui & --- \\
+\midrule
+\textbf{Rang hiérarchique}       & 100 & 80 & 40 & 20 & 10 \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.4em}
+\begin{minipage}{0.94\linewidth}
+\legende
+\textbf{Légende.} \emph{oui}~: permission accordée~; ---~: refusée. Le rôle
+\emph{aucun} (rang 0) correspond à un visiteur non membre et ne possède
+aucune permission. Les permissions marquées \code{members.view} sont les
+seules accordées aux deux rôles délégués, ce qui borne leur portée à
+l’observation et au support.
+\end{minipage}
+\end{table}
+
+Deux propriétés de cette matrice méritent d’être soulignées, car elles
+expliquent la suite.
+
+\paragraph{Le modérateur et le support ne se recouvrent presque pas.} Le
+modérateur voit les membres et modère~; le support voit les membres et
+répond. Aucun des deux ne publie de contenu ni ne touche aux finances. Cette
+séparation est délibérée~: un support compromis ne peut pas publier au nom du
+créateur.
+
+\paragraph{Le rang sert à comparer, pas à autoriser.} Le rang 100/80/40/20/10/0
+permet de refuser qu’un membre agisse sur un autre de rang supérieur ou égal,
+sans écrire de comparaison de noms de rôles. L’autorisation elle-même reste
+lue dans la matrice~: un rang élevé n’accorde aucune permission par
+lui-même.
+
+% ---------------------------------------------------------------------
+\subsection{Backlog et traçabilité}
+% ---------------------------------------------------------------------
+
+Le backlog traduit chaque besoin en une ligne réalisable, formulée à
+l’infinitif pour rester vérifiable. Le tableau~\ref{tab:backlog} en donne
+l’extrait le plus significatif~; l’annexe~A le reprend intégralement.
+
+\begin{table}[H]
+\centering
+\caption{Extrait du backlog~: récits fonctionnels et module concerné.}
+\label{tab:backlog}
+\footnotesize
+\begin{tabular}{@{}L{1.05cm}L{8.70cm}L{4.30cm}@{}}
+\toprule
+\textbf{ID} & \textbf{Récit} & \textbf{Module de l’API} \\
+\midrule
+BL-01 & En tant que visiteur, pouvoir créer un compte et vérifier son adresse afin d’accéder au catalogue. & \code{auth} \\
+BL-02 & En tant que créateur, pouvoir ouvrir une communauté et fixer son adresse publique afin d’être trouvé. & \code{community} \\
+BL-03 & En tant qu’apprenant, pouvoir demander à rejoindre une communauté afin d’en voir le contenu privé. & \code{community} \\
+BL-04 & En tant que propriétaire, pouvoir nommer un modérateur afin de déléguer la modération. & \code{shared/permissions} \\
+BL-05 & En tant que créateur, pouvoir structurer un cours en sections et chapitres afin de le publier par étapes. & \code{content} \\
+BL-06 & En tant que créateur, pouvoir déposer une vidéo afin de l’attacher à une leçon. & \code{upload}, \code{media} \\
+BL-07 & En tant qu’apprenant, pouvoir reprendre un cours à la dernière section vue afin de ne pas chercher ma place. & \code{learning} \\
+BL-08 & En tant qu’apprenant, pouvoir souscrire une offre afin d’ouvrir l’accès aux contenus payants. & \code{commerce/subscription} \\
+BL-09 & En tant que système, devoir fermer l’accès à l’échéance afin de ne pas dépendre d’une action manuelle. & \code{commerce/subscription} \\
+BL-10 & En tant que créateur, pouvoir lancer une campagne afin de prévenir mes membres d’une nouveauté. & \code{communication} \\
+BL-11 & En tant que membre, pouvoir échanger en message direct afin de poser une question sans créer de sujet. & \code{communication} \\
+BL-12 & En tant que créateur, pouvoir lire mes revenus du mois afin de suivre mon activité. & \code{analytics}, \code{commerce} \\
+BL-13 & En tant qu’administrateur, pouvoir suspendre un compte signalé afin de protéger les communautés. & \code{admin} \\
+BL-14 & En tant que visiteur, pouvoir rechercher un cours dans une communauté afin de trouver le bon contenu. & \code{search} \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.4em}
+\begin{minipage}{0.94\linewidth}
+\legende
+\textbf{Légende.} La colonne de droite est le répertoire réel de l’API qui
+porte la fonction~; un récit qui traverserait deux modules est découpé plutôt
+que dupliqué.
+\end{minipage}
+\end{table}
+
+Le tableau~\ref{tab:trace} ferme la chaîne~: chaque exigence renvoie à son cas
+d’utilisation, à sa fonction et à son test.
+
+\begin{table}[H]
+\centering
+\caption{Matrice de traçabilité entre besoin, cas d’utilisation, fonction et
+vérification.}
+\label{tab:trace}
+\footnotesize
+\begin{tabular}{@{}L{1.15cm}L{1.25cm}L{5.55cm}L{5.05cm}@{}}
+\toprule
+\textbf{Besoin} & \textbf{Cas} & \textbf{Fonction porteuse} & \textbf{Vérification prévue} \\
+\midrule
+EF-01 & UC1 & \code{auth}, inscription et vérification & Test d’inscription avec adresse déjà prise \\
+EF-04 & UC4 & \code{community}, création et page publique & Test d’isolation entre deux créateurs \\
+EF-05 & UC2 & \code{community}, adhésions et invitations & Test des trois chemins d’adhésion \\
+EF-06 & UC5 & \code{shared/permissions}, résolution de rôle & Test de la matrice des onze permissions \\
+EF-07 & UC4 & \code{content}, cours, sections, chapitres & Test de publication et de brouillon \\
+EF-08 & UC4 & \code{upload}, \code{media} & Test de dépôt avec fichier infecté simulé \\
+EF-09 & UC3 & \code{learning}, progression & Test de reprise et de non-régression \\
+EF-12 & UC6 & \code{commerce}, abonnement et webhook & Test de webhook signé et de retour falsifié \\
+EF-15 & UC7 & \code{communication}, campagnes & Test de découpage des destinataires \\
+EF-19 & UC8 & \code{admin} & Test d’accès refusé à un rôle de communauté \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.4em}
+\begin{minipage}{0.94\linewidth}
+\legende
+\textbf{Légende.} La colonne «~Cas~» renvoie aux cas de la
+figure~\ref{fig:uc}~; la dernière colonne nomme le test attendu, dont
+l’exécution est discutée au chapitre~5.
+\end{minipage}
+\end{table}
+
+% ---------------------------------------------------------------------
+\subsection*{Conclusion}
+\addcontentsline{toc}{subsection}{Conclusion}
+
+Les acteurs se distinguent par leur périmètre, non par un rang d’abonnement~;
+le staff se partage onze permissions et deux seulement sont communes au
+modérateur et au support. Les vingt besoins fonctionnels se ramènent à huit
+cas d’utilisation, et la matrice des permissions permet de trancher une fois
+la question que chaque cas repose.
+
+Il reste à transformer ce tableau en architecture. C’est l’objet du chapitre
+suivant~: nous y décrivons le découpage en domaines, la résolution des rôles
+en un point unique, le modèle de données de 82 schémas, le contrat d’API et
+les diagrammes de séquence des opérations les plus délicates.
+
+
+% =====================================================================
+\clearpage
+\section{Conception de l’architecture}
+% =====================================================================
+
+\noindent
+Ce chapitre présente la conception. Nous y décrivons le découpage en couches
+et en domaines, la manière dont les rôles sont résolus en un point unique,
+le modèle de données, le contrat d’API et l’architecture de l’interface.
+Nous terminons par deux diagrammes de séquence qui montrent comment ces
+éléments coopèrent sur les opérations les plus délicates~: l’ouverture d’un
+accès après paiement et l’enregistrement d’une progression.
+
+% ---------------------------------------------------------------------
+\subsection{Vue d’ensemble}
+% ---------------------------------------------------------------------
+
+Le système est une application web à deux processus~: un serveur d’API et un
+serveur d’interface, derrière un mandataire inverse. Cette séparation n’est
+pas une préférence esthétique~: elle permet à l’interface d’être rendue côté
+serveur --- donc indexable et rapide au premier affichage --- tout en gardant
+les règles métier dans un seul processus, où elles peuvent être testées sans
+navigateur.
+
+La figure~\ref{fig:archi} montre les quatre couches et le sens des
+dépendances. La règle est stricte~: une couche ne connaît que celle qui la
+suit, jamais celle qui la précède.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.45cm]
+
+  % ---- couche 4 : navigateur ----
+  \node[boiteg, minimum width=13.4cm, minimum height=0.95cm]
+        (nav) {\textbf{Navigateur} --- React 19, composants serveur et client,
+               deux langues (anglais, arabe de droite à gauche)};
+
+  % ---- couche 3 : interface ----
+  \node[boiteg, minimum width=13.4cm, minimum height=1.45cm, below=of nav]
+        (ui) {};
+  \node[anchor=north west, font=\scriptsize\bfseries] at ([xshift=4pt,yshift=-3pt]ui.north west)
+        {Interface --- Next.js 16.3.1 (App Router)};
+  \node[boite, minimum width=3.0cm, minimum height=0.62cm, below=0.30cm of ui.north,
+        anchor=north] (ui1) at ([xshift=-4.2cm]ui.north) {\scriptsize pages (173)};
+  \node[boite, minimum width=3.0cm, minimum height=0.62cm] (ui2) at ([xshift=0cm]ui1) {\scriptsize mandataire de bord};
+  \node[boite, minimum width=3.0cm, minimum height=0.62cm] (ui3) at ([xshift=4.2cm]ui1) {\scriptsize routes d’API locales (17)};
+  \node[boite, minimum width=3.0cm, minimum height=0.62cm] (ui4) at ([xshift=8.4cm]ui1) {\scriptsize client HTTP};
+
+  % ---- couche 2 : API ----
+  \node[boiteg, minimum width=13.4cm, minimum height=2.15cm, below=0.55cm of ui]
+        (api) {};
+  \node[anchor=north west, font=\scriptsize\bfseries] at ([xshift=4pt,yshift=-3pt]api.north west)
+        {API --- NestJS 11.2.1 (68 contrôleurs, 846 routes)};
+  \node[boite, minimum width=2.55cm, minimum height=0.60cm] (a1) at ([xshift=-4.05cm,yshift=-1.15cm]api.north)
+        {\scriptsize gardes};
+  \node[boite, minimum width=2.55cm, minimum height=0.60cm] (a2) at ([xshift=-1.2cm]a1)
+        {\scriptsize tubes de validation};
+  \node[boite, minimum width=2.55cm, minimum height=0.60cm] (a3) at ([xshift=2.75cm]a1)
+        {\scriptsize domaines (11)};
+  \node[boite, minimum width=2.55cm, minimum height=0.60cm] (a4) at ([xshift=5.55cm]a1)
+        {\scriptsize services (127)};
+  \node[boite, minimum width=2.55cm, minimum height=0.60cm] (a5) at ([xshift=8.35cm]a1)
+        {\scriptsize ordonnanceur};
+
+  % ---- couche 1 : donnees et services ----
+  \node[boiteg, minimum width=13.4cm, minimum height=1.55cm, below=0.55cm of api]
+        (dat) {};
+  \node[anchor=north west, font=\scriptsize\bfseries] at ([xshift=4pt,yshift=-3pt]dat.north west)
+        {Données et services};
+  \node[boite, minimum width=2.35cm, minimum height=0.58cm] (d1) at ([xshift=-4.3cm,yshift=-0.95cm]dat.north)
+        {\scriptsize MongoDB (82 schémas)};
+  \node[boite, minimum width=2.15cm, minimum height=0.58cm] (d2) at ([xshift=-1.4cm]d1)
+        {\scriptsize Redis};
+  \node[boite, minimum width=2.05cm, minimum height=0.58cm] (d3) at ([xshift=1.75cm]d1)
+        {\scriptsize MinIO (S3)};
+  \node[boite, minimum width=1.75cm, minimum height=0.58cm] (d4) at ([xshift=4.15cm]d1)
+        {\scriptsize ClamAV};
+  \node[boite, minimum width=2.15cm, minimum height=0.58cm] (d5) at ([xshift=6.25cm]d1)
+        {\scriptsize Meilisearch};
+  \node[boite, minimum width=2.05cm, minimum height=0.58cm] (d6) at ([xshift=8.6cm]d1)
+        {\scriptsize Stripe};
+
+  % ---- fleches verticales ----
+  \draw[fluxr] (nav.south) -- node[etiquette, right]{\scriptsize HTTPS} (ui.north);
+  \draw[fluxr] (ui.south) -- node[etiquette, right]{\scriptsize REST, JSON} (api.north);
+  \draw[fluxr] (api.south) -- node[etiquette, right]{\scriptsize TCP, pilotes} (dat.north);
+
+  % ---- sens de dependance ----
+  \draw[decorate, decoration={brace, amplitude=5pt, mirror}, semithick]
+        ([xshift=0.22cm]nav.north east) -- ([xshift=0.22cm]dat.south east)
+        node[midway, xshift=9pt, rotate=-90, anchor=south, legende]
+        {sens unique des dépendances};
+
+\end{tikzpicture}
+
+\caption{Architecture en quatre couches~: le navigateur, l’interface, l’API et
+les données.}
+\label{fig:archi}
+
+\vspace{0.35em}
+\begin{minipage}{0.92\linewidth}
+\legende
+\textbf{Légende.} Les dépendances ne vont que vers le bas~: l’API ignore
+l’interface qui l’appelle. Les compteurs entre parenthèses sont mesurés sur
+le dépôt. L’ordonnanceur partage le processus de l’API~: c’est un compromis
+assumé, discuté au chapitre~5.
+\end{minipage}
+\end{figure}
+
+Cette organisation a une conséquence pratique. Un défaut de règle métier ne
+peut pas être corrigé dans l’interface~: il n’y a aucune règle dans
+l’interface. Réciproquement, un défaut d’affichage ne peut pas être masqué
+par l’API, qui renvoie des données et non des pages.
+
+% ---------------------------------------------------------------------
+\subsection{Découpage en domaines}
+% ---------------------------------------------------------------------
+
+L’API n’est pas organisée par type technique --- contrôleurs d’un côté,
+services de l’autre --- mais par domaine métier. Chaque domaine contient ses
+contrôleurs, ses services, ses modèles, et ne dépend des autres que par des
+services explicitement injectés.
+
+Le tableau~\ref{tab:domaines} donne la répartition réelle des fichiers.
+
+\begin{table}[H]
+\centering
+\caption{Répartition des modules, services et contrôleurs par domaine de
+l’API.}
+\label{tab:domaines}
+\small
+\begin{tabular}{@{}L{3.70cm}R{1.40cm}R{1.45cm}R{2.35cm}L{3.35cm}@{}}
+\toprule
+\textbf{Domaine} & \textbf{Modules} & \textbf{Services} & \textbf{Contrôleurs} & \textbf{Responsabilité} \\
+\midrule
+\code{admin}         & 11 & 21 & 12 & Console de plateforme \\
+\code{community}     & 11 & 12 & 14 & Communautés, adhésions, rôles \\
+\code{communication} &  9 & 15 & 10 & Fils, messages, campagnes \\
+\code{commerce}      &  7 &  6 &  7 & Offres, abonnements, achats \\
+\code{learning}      &  7 & 13 &  5 & Cours, progression, sessions \\
+\code{content}       &  5 &  4 &  4 & Cours, leçons, médias \\
+\code{shared}        &  5 & 14 &  6 & Socle transverse, permissions \\
+\code{auth}          &  2 &  2 &  1 & Inscription, session, jetons \\
+\code{analytics}     &  2 &  4 &  1 & Indicateurs et rapports \\
+\code{search}        &  1 &  1 &  1 & Recherche plein texte \\
+\code{user}          &  --- & 1 &  1 & Profil et préférences \\
+\midrule
+\textbf{Total}       & 74 (60) & 127 (93) & 68 (62) & \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.4em}
+\begin{minipage}{0.94\linewidth}
+\legende
+\textbf{Légende.} Les totaux de la ligne finale comptent l’ensemble du
+dépôt~; les parenthèses donnent le total des seuls domaines listés, la
+différence correspondant aux trois modules d’agrégation
+(\code{commerce-domain}, \code{community-domain}, \code{learning-domain}) et
+au socle d’infrastructure. Un domaine sans module propre --- \code{user} ---
+est rattaché au module de son voisin.
+\end{minipage}
+\end{table}
+
+Trois éléments de ce tableau méritent explication.
+
+\paragraph{\code{shared} n’est pas un domaine métier.} Il porte les
+permissions, les filtres d’exception, les intercepteurs, l’observabilité et
+les utilitaires de base de données. Il a beaucoup de services parce qu’il
+centralise ce que les autres ne doivent pas réécrire.
+
+\paragraph{Le découpage n’est pas parfaitement équilibré.} Le domaine
+\code{community} compte onze modules pour un seul concept~; le domaine
+\code{user} n’en a aucun. C’est le résultat d’une croissance par
+sédimentation plutôt que d’un plan initial. Nous le signalons parce que
+c’est un défaut réel~: un nouveau venu cherchera longtemps où se trouve la
+gestion des invitations.
+
+\paragraph{Les modules d’agrégation existent pour casser les cycles.} Un
+cours a besoin de connaître son offre pour savoir s’il est payant, et l’offre
+a besoin de connaître son cours pour calculer son prix. Les trois modules
+\code{*-domain} portent les dépendances croisées, de sorte que les domaines
+métier ne se référencent jamais entre eux.
+
+% ---------------------------------------------------------------------
+\subsection{Le modèle de rôles, résolu en un point unique}
+% ---------------------------------------------------------------------
+
+C’est la décision de conception centrale du projet. Le chapitre~1 a posé
+l’exigence~; voici comment elle est tenue.
+
+\subsubsection{Trois énumérations, trois usages}
+
+Le système manipule trois notions de rôle qu’il ne faut pas confondre.
+
+\begin{itemize}
+  \item \code{UserRole} --- \code{creator} ou \code{user}~: ce qu’une
+        \emph{personne} est sur la plateforme, indépendamment de toute
+        communauté.
+  \item \code{CommunityStaffRole} --- \code{admin}, \code{moderator},
+        \code{support}~: le rôle \emph{stocké} d’une adhésion, c’est-à-dire ce
+        que le propriétaire a explicitement accordé.
+  \item \code{CommunityRole} --- \code{OWNER}, \code{ADMIN},
+        \code{MODERATOR}, \code{SUPPORT}, \code{MEMBER}, \code{NONE}~: le rôle
+        \emph{résolu} à la lecture, qui ajoute le propriétaire et retire les
+        cas non membres.
+\end{itemize}
+
+La séparation entre rôle stocké et rôle résolu est ce qui évite les
+incohérences. Le propriétaire n’est jamais écrit~: il se déduit de
+l’identifiant porté par le champ \code{createur} de la communauté. Un membre
+dont le rôle stocké a été supprimé retombe sur \code{MEMBER} s’il est dans la
+liste des adhérents, et sur \code{NONE} sinon.
+
+\subsubsection{La résolution}
+
+Une seule fonction privée du service de permissions parcourt la chaîne~:
+elle lit l’adhésion, compare l’identifiant de l’appelant au propriétaire,
+puis retourne un rôle de l’énumération résolue. Tous les modules passent par
+elle~; aucun contrôleur ne compare de chaîne de rôle.
+
+La figure~\ref{fig:roles} montre cette chaîne.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.5cm and 0.85cm]
+
+  \node[boite, minimum width=2.5cm] (req) {Requête HTTP};
+  \node[boite, minimum width=3.0cm, right=of req] (garde) {Garde\\\scriptsize authentification};
+  \node[boite, minimum width=3.2cm, right=of garde] (serv) {Service de\\\scriptsize permissions};
+  \node[boite, minimum width=2.8cm, right=of serv] (dec) {Décision\\\scriptsize autorisé / refusé};
+
+  \node[boite, minimum width=3.2cm, below=1.0cm of serv] (adh) {Adhésion\\\scriptsize rôle stocké};
+  \node[boite, minimum width=3.2cm, below=of adh] (comm) {Communauté\\\scriptsize champ \code{createur}};
+  \node[boite, minimum width=3.2cm, below=of comm] (mat) {Matrice\\\scriptsize 11 permissions};
+
+  \draw[flux] (req) -- node[etiquette, above]{\scriptsize jeton} (garde);
+  \draw[flux] (garde) -- node[etiquette, above]{\scriptsize identité} (serv);
+  \draw[flux] (serv) -- node[etiquette, above]{\scriptsize rôle résolu} (dec);
+
+  \draw[flux] (serv.south) -- (adh.north);
+  \draw[flux] (adh.south) -- (comm.north);
+  \draw[flux] (comm.south) -- (mat.north);
+
+  \draw[fluxp] (dec.south) |- node[etiquette, below, pos=0.3]{\scriptsize permission demandée} (mat.east);
+
+\end{tikzpicture}
+
+\caption{Chaîne de résolution du rôle~: de la requête à la décision.}
+\label{fig:roles}
+
+\vspace{0.35em}
+\begin{minipage}{0.92\linewidth}
+\legende
+\textbf{Légende.} Trait plein~: appel de fonction. Trait tireté~: lecture de
+la permission demandée par le point d’entrée. La matrice n’est consultée
+qu’après résolution du rôle~: un rang élevé n’accorde rien à lui seul.
+\end{minipage}
+\end{figure}
+
+\subsubsection{Les gardes}
+
+L’authentification et l’autorisation sont deux étapes distinctes, dans deux
+gardes distincts. Le premier vérifie le jeton et place l’identité sur la
+requête~; le second lit la permission exigée par le point d’entrée et
+interroge le service de permissions. Un contrôleur déclare donc~:
+
+\begin{lstlisting}[language=TypeScript]
+@RequirePermission(CommunityPermission.CONTENT_MANAGE)
+@Post('courses')
+createCourse(@Body() dto: CreateCourseDto) { ... }
+\end{lstlisting}
+
+Cette écriture a deux vertus. Elle rend la règle visible à l’endroit où elle
+s’applique, et elle permet de vérifier mécaniquement qu’aucune route sensible
+n’en est dépourvue~: une recherche sur le décorateur suffit.
+
+% ---------------------------------------------------------------------
+\subsection{Modèle de données}
+% ---------------------------------------------------------------------
+
+La base compte 82 schémas Mongoose. Leur répartition suit les domaines, avec
+une particularité~: 69 d’entre eux vivent sous
+\fichier{infrastructure/database/schemas}, regroupés par paquet, tandis que
+13 restent dans les domaines, principalement pour l’administration et les
+affiliations.
+
+\begin{table}[H]
+\centering
+\caption{Répartition des 82 schémas de données par paquet.}
+\label{tab:schemas}
+\small
+\begin{tabular}{@{}L{3.10cm}R{1.45cm}L{8.35cm}@{}}
+\toprule
+\textbf{Paquet} & \textbf{Schémas} & \textbf{Contenu principal} \\
+\midrule
+\code{communication} & 22 & fils, publications, commentaires, messages, conversations, campagnes, modèles de message, notifications \\
+\code{commerce}      & 18 & offres, abonnements, achats, articles de commande, portefeuille, transactions, coupons, remboursements \\
+\code{learning}      &  7 & cours, sections, chapitres, leçons, inscriptions, progression, sessions, défis \\
+\code{auth}          &   5 & utilisateurs, jetons d’actualisation, jetons de vérification, invitations, jetons d’administration, journal de sécurité \\
+\code{content}       &   4 & contenus, médias, pièces jointes, catégories, versions \\
+\code{community}     &   4 & communautés, adhésions, rôles, demandes, signalements \\
+\code{shared}        &   4 & réglages, préférences, séquences, journaux, métadonnées \\
+\code{analytics}     &   3 & événements, agrégats quotidiens, rapports, vues \\
+\code{ai}            &  2 & conversations assistées, générations de champs \\
+\code{domaines}      & 13 & administration (7), affiliation et parrainage (6) \\
+\midrule
+\textbf{Total}       & 82 & \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.4em}
+\begin{minipage}{0.94\linewidth}
+\legende
+\textbf{Légende.} Les paquets suivent l’arborescence du dépôt~; le paquet
+\code{domaines} regroupe les schémas qui n’ont pas été remontés dans
+l’infrastructure.
+\end{minipage}
+\end{table}
+
+Le modèle conceptuel se lit autour de trois axes. La
+figure~\ref{fig:mcd} en donne la partie centrale~: communauté, adhésion,
+contenu, offre et droit d’accès.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.55cm and 1.05cm]
+
+  % ---- entites ----
+  \node[boite, minimum width=2.35cm, minimum height=0.9cm] (user) at (0,0)
+        {\textbf{Utilisateur}\\\scriptsize rôle, courriel, langue};
+  \node[boite, minimum width=2.75cm, minimum height=0.95cm] (com) at (5.0,0)
+        {\textbf{Communauté}\\\scriptsize nom, adresse, propriétaire};
+  \node[boite, minimum width=2.4cm, minimum height=0.9cm] (adh) at (2.5,-1.9)
+        {\textbf{Adhésion}\\\scriptsize rôle stocké, état};
+  \node[boite, minimum width=2.55cm, minimum height=0.9cm] (cours) at (9.4,-2.5)
+        {\textbf{Cours}\\\scriptsize sections, chapitres};
+  \node[boite, minimum width=2.2cm, minimum height=0.9cm] (offre) at (5.75,-4.35)
+        {\textbf{Offre}\\\scriptsize prix, devise, période};
+  \node[boite, minimum width=2.75cm, minimum height=0.95cm] (abo) at (2.85,-4.35)
+        {\textbf{Abonnement}\\\scriptsize état, échéance};
+  \node[boite, minimum width=2.4cm, minimum height=0.9cm] (achat) at (9.1,-4.5)
+        {\textbf{Achat}\\\scriptsize type, montant, référence};
+  \node[boite, minimum width=2.55cm, minimum height=0.9cm] (prog) at (12.3,-0.2)
+        {\textbf{Progression}\\\scriptsize section, état, temps};
+
+  % ---- associations ----
+  \draw[semithick] (user.east) -- node[etiquette, above]{\scriptsize 1,--n} (com.west);
+  \draw[semithick] (user) -- (adh);
+  \draw[semithick] (com) -- (adh);
+  \draw[semithick] (com.south east) -- node[etiquette, above, pos=0.55]{\scriptsize 1,--n} (cours.north west);
+  \draw[semithick] (com) -- (offre);
+  \draw[semithick] (offre) -- (abo);
+  \draw[semithick] (cours) -- (achat);
+  \draw[semithick] (offre) -- (achat);
+  \draw[semithick] (cours) -- (prog);
+  \draw[semithick] (adh.east) -- ++(0.5,0) |- (prog.west);
+
+  % ---- cardinalites ----
+  \node[etiquette] at (2.5,-2.55) {\scriptsize 1,--1 par membre et communauté};
+
+\end{tikzpicture}
+
+\caption{Extrait du modèle conceptuel de données~: communauté, adhésion,
+contenu, offre et droits.}
+\label{fig:mcd}
+
+\vspace{0.35em}
+\begin{minipage}{0.92\linewidth}
+\legende
+\textbf{Légende.} Les cardinalités notées \emph{1,--n} signifient «~un pour
+plusieurs~». Le trait entre adhésion et progression signifie que la
+progression est lue à travers l’adhésion~: un ancien membre qui repart ne
+conserve pas son avancement.
+\end{minipage}
+\end{figure}
+
+Deux remarques sur ce modèle.
+
+\paragraph{L’achat porte son type.} Un achat ne référence pas une seule
+table~: il porte le type de l’objet acheté --- cours, chapitre, offre,
+produit, défi, session, événement --- et l’identifiant de cet objet. C’est ce
+qui permet à un même historique d’achats de couvrir des contenus de nature
+différente, et c’est la raison du choix documentaire défendu au chapitre~1.
+
+\paragraph{La progression est double.} Elle est enregistrée par chapitre
+(position et temps de visionnage) et recalculée par section. Le calcul par
+section n’est pas stocké comme une vérité indépendante~: il est dérivé des
+chapitres, ce qui évite qu’une section marquée terminée à la main contredise
+l’état de ses chapitres.
+
+% ---------------------------------------------------------------------
+\subsection{Contrat d’API}
+% ---------------------------------------------------------------------
+
+L’API expose 846 routes réparties sur 68 contrôleurs. Elle suit les
+conventions REST~: nom au pluriel, verbe porté par la méthode HTTP,
+identifiants dans le chemin. Le préfixe global est \code{/api}.
+
+\subsubsection{Conventions}
+
+\begin{itemize}
+  \item \textbf{Validation.} Chaque corps de requête est décrit par un DTO et
+        validé par un tube global configuré pour refuser les champs inconnus.
+        Un client qui envoie un champ non déclaré reçoit une erreur 400, ce
+        qui interdit les mises à jour silencieuses par effet de bord.
+  \item \textbf{Erreurs.} Le format est uniforme~: un code, un message, un
+        identifiant de requête. Le même identifiant se retrouve dans les
+        journaux, ce qui rend un incident reproductible.
+  \item \textbf{Pagination.} Les listes acceptent un curseur et une limite~;
+        le décalage n’est pas utilisé sur les collections qui changent
+        souvent, car il fait sauter des éléments entre deux pages.
+  \item \textbf{Cache.} Les réponses de lecture portent une empreinte et
+        répondent 304 quand le client possède déjà la version.
+\end{itemize}
+
+\subsubsection{Un extrait du contrat}
+
+Le tableau~\ref{tab:routes} donne un extrait représentatif, avec la
+permission exigée. Il illustre la règle~: la permission est déclarée au
+niveau du point d’entrée, et non enfouie dans le corps de la fonction.
+
+\begin{table}[H]
+\centering
+\caption{Extrait du contrat d’API~: routes, permission exigée et effet.}
+\label{tab:routes}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}L{6.60cm}L{2.95cm}L{3.55cm}@{}}
+\toprule
+\textbf{Route} & \textbf{Permission} & \textbf{Effet} \\
+\midrule
+\code{GET /api/communities/:slug}       & --- (publique) & Page publique d’une communauté \\
+\code{POST /api/communities}             & rôle créateur  & Création de la communauté \\
+\code{POST /api/communities/:id/join}    & --- (membre)   & Demande ou adhésion \\
+\code{PATCH /api/communities/:id}        & \code{community.}\allowbreak\code{manage_settings} & Réglages \\
+\code{PUT /api/communities/:id/staff/:uid} & \code{roles.manage} & Nomination d’un rôle \\
+\code{GET /api/learning/courses/:id/progress} & \code{members.view} & Avancement d’un membre \\
+\code{PUT /api/learning/courses/:id/}\newline\code{chapters/:cid/complete} & adhésion & Leçon terminée \\
+\code{POST /api/content/courses}         & \code{content.manage} & Création d’un cours \\
+\code{POST /api/upload/presign}          & \code{content.manage} & Autorisation de dépôt \\
+\code{GET /api/upload/media/:id/download} & adhésion       & Lien signé temporaire \\
+\code{POST /api/commerce/subscriptions}  & --- (membre)   & Ouverture d’un abonnement \\
+\code{POST /api/commerce/webhooks/stripe} & signature HMAC & Mise à jour de l’état après paiement \\
+\code{GET /api/analytics/community/:id}  & \code{analytics.view} & Indicateurs d’une communauté \\
+\code{POST /api/admin/users/:id/suspend} & rôle admin     & Suspension d’un compte \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.4em}
+\begin{minipage}{0.94\linewidth}
+\legende
+\textbf{Légende.} «~--- (publique)~» signifie qu’aucune authentification
+n’est exigée~; «~--- (membre)~» qu’une adhésion est requise sans permission
+particulière. Le webhook n’est pas authentifié par un jeton mais par
+l’empreinte du corps de la requête.
+\end{minipage}
+\end{table}
+
+Le point le plus délicat du contrat est le téléchargement. Un fichier déposé
+n’est jamais servi directement depuis son emplacement de stockage~: l’API
+vérifie le droit, puis délivre une URL signée de courte durée. Un lien
+partagé hors de la communauté cesse donc de fonctionner.
+
+% ---------------------------------------------------------------------
+\subsection{Diagrammes de séquence}
+% ---------------------------------------------------------------------
+
+Deux opérations concentrent la complexité du système, parce qu’elles
+traversent plusieurs domaines et qu’une erreur y est visible immédiatement
+par l’utilisateur.
+
+\subsubsection{Ouverture d’un accès après paiement}
+
+La figure~\ref{fig:seq-paiement} montre la séquence. Le point important est
+la position du webhook~: le retour du navigateur ne fait qu’afficher un
+message d’attente.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+
+  % ---- lignes de vie ----
+  \foreach \x/\n in {0.9/Apprenant, 3.9/Interface, 6.9/API, 9.9/Stripe, 12.5/Base} {
+    \node[font=\scriptsize\bfseries, align=center] at (\x,0) {\n};
+    \draw[densely dotted] (\x,-0.3) -- (\x,-7.4);
+  }
+
+  % ---- messages ----
+  \draw[flux] (0.9,-1.0) -- node[etiquette, above]{\scriptsize 1. choisit une offre} (3.9,-1.0);
+  \draw[flux] (3.9,-1.6) -- node[etiquette, above]{\scriptsize 2. POST abonnement} (6.9,-1.6);
+  \draw[flux] (6.9,-2.2) -- node[etiquette, above]{\scriptsize 3. ouvre une session de paiement} (9.9,-2.2);
+  \draw[fluxp] (9.9,-2.8) -- node[etiquette, above]{\scriptsize 4. redirection} (3.9,-2.8);
+  \draw[flux] (3.9,-3.4) -- node[etiquette, above]{\scriptsize 5. affiche «~en attente~»} (0.9,-3.4);
+
+  \draw[flux] (9.9,-4.2) -- node[etiquette, above]{\scriptsize 6. webhook signé} (6.9,-4.2);
+  \draw[flux] (6.9,-4.8) -- node[etiquette, above]{\scriptsize 7. vérifie la signature} (6.9,-4.8);
+  \draw[flux] (6.9,-5.4) -- node[etiquette, above]{\scriptsize 8. écrit l’état} (12.5,-5.4);
+  \draw[fluxp] (12.5,-6.0) -- node[etiquette, above]{\scriptsize 9. accusé} (9.9,-6.0);
+  \draw[flux] (6.9,-6.6) -- node[etiquette, above]{\scriptsize 10. ouvre le droit} (12.5,-6.6);
+
+  % ---- cadre de la periode d’attente ----
+  \draw[dashed] (0.35,-2.55) rectangle (10.45,-3.65);
+  \node[legende, anchor=south west] at (0.45,-2.60)
+        {\scriptsize aucun droit n’est ouvert dans cet intervalle};
+
+\end{tikzpicture}
+
+\caption{Séquence d’ouverture d’un accès après paiement.}
+\label{fig:seq-paiement}
+
+\vspace{0.35em}
+\begin{minipage}{0.92\linewidth}
+\legende
+\textbf{Légende.} Trait plein~: appel ou notification. Trait tireté~: réponse
+ou redirection. Le cadre tireté marque la période durant laquelle
+l’utilisateur a payé sans que l’accès soit encore ouvert~: c’est un état
+normal, non une erreur.
+\end{minipage}
+\end{figure}
+
+La vérification de signature (étape 7) précède toute écriture. Un appel non
+signé est rejeté avant d’atteindre la base, ce qui interdit à un tiers
+d’ouvrir un accès en forgeant une requête.
+
+\subsubsection{Enregistrement d’une progression}
+
+La figure~\ref{fig:seq-prog} montre la séquence d’une leçon terminée. Deux
+écritures ont lieu~: le chapitre, puis le recalcul de la section.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+
+  \foreach \x/\n in {0.9/Apprenant, 3.7/Interface, 7.0/API, 10.4/Progression, 12.9/Section} {
+    \node[font=\scriptsize\bfseries, align=center] at (\x,0) {\n};
+    \draw[densely dotted] (\x,-0.3) -- (\x,-5.6);
+  }
+
+  \draw[flux] (0.9,-0.9) -- node[etiquette, above]{\scriptsize 1. termine la leçon} (3.7,-0.9);
+  \draw[flux] (3.7,-1.5) -- node[etiquette, above]{\scriptsize 2. PUT .../complete} (7.0,-1.5);
+  \draw[flux] (7.0,-2.1) -- node[etiquette, above]{\scriptsize 3. vérifie le droit d’accès} (10.4,-2.1);
+  \draw[flux] (7.0,-2.7) -- node[etiquette, above]{\scriptsize 4. lue, non écrasée si déjà terminée} (10.4,-2.7);
+  \draw[flux] (7.0,-3.3) -- node[etiquette, above]{\scriptsize 5. recalcule l’avancement} (12.9,-3.3);
+  \draw[fluxp] (12.9,-3.9) -- node[etiquette, above]{\scriptsize 6. pourcentage de section} (7.0,-3.9);
+  \draw[fluxp] (7.0,-4.5) -- node[etiquette, above]{\scriptsize 7. pourcentage de cours} (3.7,-4.5);
+  \draw[fluxp] (3.7,-5.1) -- node[etiquette, above]{\scriptsize 8. met à jour l’affichage} (0.9,-5.1);
+
+\end{tikzpicture}
+
+\caption{Séquence d’enregistrement d’une leçon terminée et du recalcul de la
+progression.}
+\label{fig:seq-prog}
+
+\vspace{0.35em}
+\begin{minipage}{0.92\linewidth}
+\legende
+\textbf{Légende.} L’étape 4 est l’invariant du système~: elle ne fait que
+lire, ce qui garantit qu’une reprise de lecture ne fait jamais reculer le
+pourcentage affiché.
+\end{minipage}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\subsection{Architecture de l’interface}
+% ---------------------------------------------------------------------
+
+L’interface compte 173 pages et 192 composants. Elle utilise le routeur
+d’application de Next.js, qui organise les pages en groupes n’ayant pas
+d’effet sur l’URL mais partageant une mise en page et des règles d’accès.
+
+\begin{table}[H]
+\centering
+\caption{Organisation de l’interface par groupe de routes.}
+\label{tab:frontend}
+\small
+\begin{tabular}{@{}L{3.95cm}R{1.30cm}L{7.95cm}@{}}
+\toprule
+\textbf{Groupe} & \textbf{Pages} & \textbf{Rôle} \\
+\midrule
+\code{(landing)}      & 17 & Pages publiques de la plateforme et des communautés \\
+\code{(community)}    & 43 & Espaces membres~: cours, discussions, défis, sessions \\
+\code{(creator)}      & 50 & Espace créateur~: contenu, offres, membres, revenus \\
+\code{(admin)}        & 47 & Console d’administration de la plateforme \\
+\code{(dashboard)}    &  4 & Tableau de bord partagé \\
+\code{(auth)}         &  5 & Connexion, inscription, vérification, mot de passe \\
+\code{(build-community)} & 1 & Assistant de création \\
+\code{(onboarding)}   &  1 & Prise en main après inscription \\
+\midrule
+\textbf{Total}        & 168 & + 5 pages hors groupe = 173 \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.4em}
+\begin{minipage}{0.94\linewidth}
+\legende
+\textbf{Légende.} Les pages hors groupe sont les gabarits racine et les
+routes transverses (invitation, recherche, statut, ticket).
+\end{minipage}
+\end{table}
+
+\subsubsection{Le mandataire de bord}
+
+Chaque requête passe par un mandataire qui s’exécute avant la page. Il fait
+trois choses, dans cet ordre~: il résout la langue, il vérifie le jeton pour
+les chemins protégés, il place l’identité dans les en-têtes transmis aux
+composants serveur.
+
+Ce choix a un avantage et un risque. L’avantage est que la page n’est jamais
+rendue pour un utilisateur non autorisé~: le contrôle a lieu avant le rendu.
+Le risque est qu’un jeton mal validé ouvrirait tout le site~; c’est pourquoi
+la clé de signature provient de la configuration et que l’absence de clé fait
+l’objet d’un avertissement explicite au démarrage. Nous revenons sur ce point
+au chapitre~5, car c’est un durcissement à prévoir.
+
+\subsubsection{Le rendu}
+
+Les pages publiques sont rendues côté serveur et mises en cache~; les pages
+privées sont rendues à la demande, à chaque requête, parce qu’elles dépendent
+de l’identité. Vouloir mettre en cache une page privée sans clé d’identité
+reviendrait à servir à un membre le contenu d’un autre.
+
+% ---------------------------------------------------------------------
+\subsection{Topologie de déploiement}
+% ---------------------------------------------------------------------
+
+L’exploitation tient en seize services conteneurisés et onze volumes
+nommés. La figure~\ref{fig:deploy} en donne l’organisation~; la
+configuration exacte figure en annexe~D.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.4cm and 0.55cm]
+
+  % ---- bord ----
+  \node[boiteg, minimum width=3.0cm, minimum height=0.85cm] (edge)
+        {\textbf{Mandataire}\\\scriptsize TLS, en-têtes};
+
+  % ---- applicatif ----
+  \node[boite, minimum width=2.5cm, minimum height=0.85cm, below=0.75cm of edge, xshift=-1.6cm]
+        (fe) {\textbf{Interface}\\\scriptsize port 8083};
+  \node[boite, minimum width=2.5cm, minimum height=0.85cm, below=0.75cm of edge, xshift=1.6cm]
+        (be) {\textbf{API}\\\scriptsize port 3000};
+
+  % ---- donnees : cinq services sur une ligne ----
+  \node[boite, minimum width=1.95cm, minimum height=0.8cm, below=0.85cm of fe, xshift=-3.1cm] (mongo) {MongoDB};
+  \node[boite, minimum width=1.95cm, minimum height=0.8cm, right=0.28cm of mongo] (redis) {Redis};
+  \node[boite, minimum width=1.95cm, minimum height=0.8cm, right=0.28cm of redis] (minio) {MinIO};
+  \node[boite, minimum width=1.95cm, minimum height=0.8cm, right=0.28cm of minio] (meili) {Meili.};
+  \node[boite, minimum width=1.95cm, minimum height=0.8cm, right=0.28cm of meili] (clam) {ClamAV};
+
+  % ---- supervision : rangee separee, plus bas ----
+  \node[boite, minimum width=2.15cm, minimum height=0.75cm,
+        below=1.15cm of minio, xshift=1.55cm] (prom) {Prométhée};
+  \node[boite, minimum width=2.15cm, minimum height=0.75cm, right=0.35cm of prom] (graf) {Grafana};
+
+  % ---- liens ----
+  \draw[flux] (edge.south) -- (fe.north);
+  \draw[flux] (edge.south) -- (be.north);
+  \draw[flux] (fe.south) -- ++(0,-0.25) -| (be.north);
+  \draw[flux] (be.south) -- (redis.north);
+  \draw[flux] (be.south) -- (minio.north);
+  \draw[flux] (be.south) -- (mongo.north);
+  \draw[flux] (be.south) -- (meili.north);
+  \draw[flux] (be.south) -- (clam.north);
+  \draw[fluxp] (prom.west) -| node[etiquette, pos=0.25, below]{\scriptsize collecte} (be.south);
+  \draw[flux] (prom) -- (graf);
+
+  % ---- bande ----
+  \begin{scope}[on background layer]
+  \node[bande, fit=(mongo)(clam), inner sep=7pt] (b1) {};
+  \node[bande, fit=(prom)(graf), inner sep=6pt] (b2) {};
+  \end{scope}
+  \node[legende, below=2pt of b1] {\scriptsize stockage et services};
+  \node[legende, below=2pt of b2] {\scriptsize supervision};
+
+\end{tikzpicture}
+
+\caption{Topologie de déploiement~: seize services conteneurisés.}
+\label{fig:deploy}
+
+\vspace{0.35em}
+\begin{minipage}{0.92\linewidth}
+\legende
+\textbf{Légende.} Trait plein~: trafic applicatif. Trait tireté~: collecte de
+métriques. Les services de supervision sont hors du chemin d’une requête
+utilisateur~: leur arrêt ne dégrade pas le service.
+\end{minipage}
+\end{figure}
+
+Trois propriétés de cette topologie sont volontaires.
+
+\paragraph{Le mandataire est le seul point d’entrée.} L’interface et l’API ne
+sont pas exposées directement~; les ports ne sont joignables que depuis le
+réseau interne.
+
+\paragraph{Les services de supervision sont isolés.} Prométhée collecte, Grafana
+affiche, Alertmanager décide d’alerter. Un redémarrage de Grafana ne coupe
+pas l’application, et une alerte peut partir même si l’affichage est en
+panne.
+
+\paragraph{L’analyse antivirus est un service à part.} ClamAV tient sa base de
+signatures en mémoire et se met à jour seul~; il est appelé par l’API au
+moment du dépôt, en mode obligatoire en production.
+
+% ---------------------------------------------------------------------
+\subsection*{Conclusion}
+\addcontentsline{toc}{subsection}{Conclusion}
+
+La conception tient en quatre décisions. Le découpage en domaines place chaque
+règle près de la donnée qu’elle protège. La séparation entre rôle stocké et
+rôle résolu rend le propriétaire indélébile et les révocations propres. Le
+modèle documentaire, avec un achat qui porte son type, absorbe des contenus
+de nature différente sans multiplier les tables. Le mandataire de bord, enfin,
+fait que la vérification précède le rendu plutôt que de le suivre.
+
+Il reste à montrer comment ces décisions se traduisent en code exécutable.
+C’est l’objet du chapitre suivant~: nous y décrivons la réalisation module par
+module, la chaîne de dépôt des fichiers, l’état des abonnements, les tâches
+périodiques, la chaîne de déploiement et les difficultés rencontrées.
+
+% =====================================================================
+\section{Réalisation}
+% =====================================================================
+
+\noindent
+Ce chapitre présente la réalisation. Nous y décrivons ce que produit chaque
+domaine, puis les trois chaînes dont dépend la justesse du système~: le dépôt
+des fichiers, l’état des abonnements et les tâches périodiques. Nous
+exposons ensuite la chaîne de déploiement et le mandataire d’interface, avant
+de revenir sur les difficultés réellement rencontrées. Les chiffres cités
+sont mesurés sur le dépôt~; ils ne sont pas des estimations.
+
+% ---------------------------------------------------------------------
+\subsection{Ce que produit chaque domaine}
+% ---------------------------------------------------------------------
+
+Le code exécutable représente 612 fichiers TypeScript hors tests, soit
+158\,231 lignes. S’y ajoutent 83 fichiers de tests unitaires, 16\,834
+lignes, et un fichier de test de bout en bout. Le fichier d’amorçage
+\fichier{main.ts} compte à lui seul 730 lignes~: il porte le préfixe global,
+les tubes de validation, le rendu des erreurs, la politique de sécurité du
+contenu et le service des fichiers déposés.
+
+Le tableau~\ref{tab:realisation} reprend le découpage du chapitre~3 en y
+ajoutant le volume produit. La dernière colonne indique la décision de
+conception que le domaine matérialise, et non une description de son
+contenu~: c’est ce qui distingue un module qui compte d’un module qui
+explique.
+
+\begin{table}[H]
+\centering
+\caption{Volume réalisé par domaine de l’API et décision qu’il porte.}
+\label{tab:realisation}
+\small
+\begin{tabular}{@{}L{3.05cm}R{1.35cm}R{1.55cm}L{7.35cm}@{}}
+\toprule
+\textbf{Domaine} & \textbf{Fichiers} & \textbf{Lignes} & \textbf{Décision portée par le code} \\
+\midrule
+\code{admin}         & 113 & 35\,216 & Séparation stricte entre console de plateforme et espace créateur \\
+\code{communication} &  64 & 16\,554 & Livraison durable~: la file vit en base, pas dans le processus \\
+\code{community}     &  54 & 14\,317 & Rôle stocké distinct du rôle résolu \\
+\code{commerce}      &  49 & 16\,222 & L’abonnement est un état, non un événement \\
+\code{learning}      &  47 & 16\,913 & Progression idempotente, rejouable sans doublon \\
+\code{shared}         &  36 &  5\,725 & Un seul point de résolution des permissions \\
+\code{auth}          &  26 &  2\,684 & Jeton court, renouvellement distinct \\
+\code{content}       &  24 &  6\,204 & Média adressé par identifiant, jamais par chemin \\
+\code{analytics}     &   9 &  8\,119 & Agrégation en lecture, aucune table de total \\
+\code{search}        &   3 &    301 & Index externe, source de vérité unique \\
+\code{user}          &   3 &  1\,662 & Profil dérivé du compte, non dupliqué \\
+\midrule
+Infrastructure       &  86 & 16\,181 & Un adaptateur par ressource externe \\
+Socle transverse     &  89 & 17\,027 & Observabilité et garde-fous communs \\
+Amorçage et types    &   6 &  1\,016 & Composition racine de l’application \\
+\midrule
+\textbf{Total hors tests} & \textbf{612} & \textbf{158\,231} & \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.4em}
+\begin{minipage}{0.94\linewidth}
+\legende
+\textbf{Légende.} Les colonnes de volume excluent les fichiers
+\code{*.spec.ts}, comptés séparément. La ligne «~Amorçage et types~»
+regroupe \fichier{main.ts}, \fichier{tracing.ts} et les trois modules
+d’agrégation. Le total avec les tests atteint 695 fichiers et 175\,065
+lignes.
+\end{minipage}
+\end{table}
+
+Trois déséquilibres de ce tableau sont instructifs.
+
+\paragraph{\code{admin} pèse un cinquième du code.} La console de plateforme
+gère les créateurs, les invitations, les remboursements, la modération et les
+indicateurs globaux~; elle n’a pas d’équivalent côté créateur, qui dispose
+seulement de son tableau de bord. Ce rapport de un à cinq traduit un choix~:
+la plateforme se donne les moyens d’administrer ce qu’elle héberge, y compris
+quand un créateur est indisponible.
+
+\paragraph{\code{commerce} est dense, pas large.} Quarante-neuf fichiers pour
+16\,222 lignes, soit 331 lignes par fichier contre 150 pour \code{auth}. La
+raison est que les règles d’accès, de quota et de facturation y sont
+co-localisées~: un service d’abonnement qui déléguerait ses décisions à trois
+voisins serait plus court et moins lisible.
+
+\paragraph{\code{search} est délibérément mince.} Trois fichiers pour 301
+lignes, parce que l’indexation est déléguée à Meilisearch et que le domaine
+ne fait que traduire une requête. Un domaine mince qui délègue correctement
+vaut mieux qu’un moteur de recherche réécrit à la main.
+
+% ---------------------------------------------------------------------
+\subsection{La chaîne de dépôt des fichiers}
+% ---------------------------------------------------------------------
+
+Un fichier déposé traverse cinq étapes avant d’être servi. La
+figure~\ref{fig:upload} les montre dans l’ordre, avec les valeurs mesurées.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.42cm]
+
+  \node[boitep, minimum width=2.42cm, minimum height=1.12cm, align=center]
+        (recu) {Réception\\[0.1em]\scriptsize limite 500 Mo};
+  \node[boitep, right=of recu, minimum width=2.42cm, minimum height=1.12cm, align=center]
+        (sig) {Signature\\[0.1em]\scriptsize en-tête 4\,100 o};
+  \node[boitep, right=of sig, minimum width=2.42cm, minimum height=1.12cm, align=center]
+        (av) {Antivirus\\[0.1em]\scriptsize ClamAV, requis};
+  \node[boitep, right=of av, minimum width=2.42cm, minimum height=1.12cm, align=center]
+        (reg) {Enregistrement\\[0.1em]\scriptsize disque + objet};
+  \node[boitep, right=of reg, minimum width=2.42cm, minimum height=1.12cm, align=center]
+        (url) {Lien signé\\[0.1em]\scriptsize 300 s};
+
+  \draw[flux] (recu) -- (sig);
+  \draw[flux] (sig) -- (av);
+  \draw[flux] (av) -- (reg);
+  \draw[flux] (reg) -- (url);
+
+  \node[boitep, below=0.85cm of av, minimum width=2.42cm, minimum height=0.85cm, align=center]
+        (quar) {Quarantaine};
+  \draw[fluxp] (av) -- node[etiquette, right]{\scriptsize infecté} (quar);
+
+  \node[below=0.2cm of recu, align=center, font=\scriptsize] {rejet si type inconnu};
+  \node[below=0.2cm of sig, align=center, font=\scriptsize] {rejet si incohérent};
+
+\end{tikzpicture}
+\caption{Chaîne de dépôt d’un fichier, de la réception au lien signé.}
+\label{fig:upload}
+
+\vspace{0.3em}
+\begin{minipage}{0.94\linewidth}
+\legende
+\textbf{Légende.} Les flèches pleines marquent le chemin nominal, la flèche
+en pointillés le chemin d’échec. Un fichier mis en quarantaine n’est jamais
+servi~; le dépôt échoue et l’utilisateur reçoit une erreur explicite.
+\end{minipage}
+\end{figure}
+
+\paragraph{La taille est bornée avant la lecture.} Le collecteur de fichiers
+impose 500 Mo sur la route générique, 10 Mo pour une image, 50 Mo pour un
+document et 500 Mo pour une vidéo, avec au plus dix fichiers par envoi. Ces
+bornes ne protègent pas seulement la mémoire~: elles rendent le coût d’un
+envoi prévisible, ce qui permet de dimensionner le conteneur sans marge
+arbitraire.
+
+\paragraph{Le type est vérifié sur les octets, pas sur le nom.} Le service lit
+les 4\,100 premiers octets du fichier et les compare à une table de
+signatures par catégorie~: \code{FF D8 FF} pour un JPEG,
+\code{89 50 4E 47} pour un PNG, \code{25 50 44 46} pour un PDF, \code{ftyp}
+à l’offset quatre pour un conteneur MP4, \code{1A 45 DF A3} pour un WebM.
+Cette taille de lecture n’est pas arbitraire~: elle couvre la signature la
+plus profonde de la table, celle des conteneurs Office, dont la marque se
+trouve au-delà de l’en-tête immédiat. Un fichier dont le nom annonce une
+image et dont les octets annoncent un exécutable est refusé avant toute
+écriture durable.
+
+\paragraph{L’analyse antivirus est obligatoire en production.} ClamAV est
+appelé sur le chemin du fichier, en flux, et le service traite trois cas.
+Une analyse positive met le fichier en quarantaine et rejette le dépôt. Une
+analyse indisponible met également le fichier en quarantaine lorsque le mode
+est \code{required}, ce qui est le réglage de production~: nous avons préféré
+refuser un dépôt à servir un fichier non analysé. Une analyse indisponible en
+mode permissif laisse passer le fichier, ce qui n’est utilisé qu’en
+développement local, où le démon n’est pas démarré.
+
+\paragraph{Le fichier est écrit deux fois, volontairement.} Le dépôt écrit
+sur le volume local et mirrorise vers le stockage objet. Le miroir peut être
+rendu obligatoire par configuration~; en production il l’est, mais la lecture
+reste servie depuis le disque quand l’objet manque. Ce choix coûte de
+l’espace~: il évite qu’une indisponibilité de MinIO rende les médias
+inaccessibles, ce qui est le mode de panne le plus visible pour un apprenant.
+Nous décrivons ici le mécanisme tel que le service de médias l’appelle~; les
+deux adaptateurs qu’il invoque ne figurent pas dans l’instantané publié du
+dépôt, et c’est un point que le chapitre~5 établit.
+
+\paragraph{Le lien de téléchargement est signé et daté.} Un contenu protégé
+n’est jamais servi depuis son emplacement de stockage. L’API vérifie le
+droit, résout la référence --- qui peut être un identifiant d’actif média ---
+puis délivre une URL signée valable 300 secondes. Un lien extrait d’une page
+et partagé hors de la communauté cesse donc de fonctionner en cinq minutes.
+La référence est en outre filtrée~: une référence absolue hors de
+\code{/uploads/} est refusée, et une clé contenant \code{..} ou une
+antislash l’est aussi.
+
+Le service des fichiers déposés est une route de l’API et non du mandataire,
+parce qu’elle doit consulter la base pour connaître la visibilité de chaque
+fichier. Le code ci-dessous en montre le cœur~: la vérification du chemin
+précède toute lecture, et l’en-tête de réponse dépend de l’extension.
+
+\begin{lstlisting}[language=TypeScript]
+const uploadsRoot = resolve(resolveUploadsRoot());
+const filePath = resolve(uploadsRoot, storageKey);
+const relativePath = relative(uploadsRoot, filePath);
+if (!relativePath || relativePath.startsWith('..') || isAbsolute(relativePath)) {
+  next(); return;
+}
+const access = await mediaService.getStorageAccess(storageKey);
+if (access === 'private' || access === 'blocked') { res.status(404).end(); return; }
+res.setHeader('X-Content-Type-Options', 'nosniff');
+res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+if (!inlineSafeExtensions.has(extension)) {
+  res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+}
+\end{lstlisting}
+
+\noindent
+Deux décisions s’y lisent. La première est que le confinement du chemin est
+calculé sur le chemin résolu, non sur la chaîne reçue~: une séquence
+\texttt{\%2e\%2e\%2f} décodée plus tard ne peut donc pas sortir de la racine.
+La seconde est que seules treize extensions --- images, sons et vidéos ---
+sont servies en ligne~; tout le reste est proposé au téléchargement, ce qui
+empêche un fichier déposé de s’exécuter dans l’origine de l’application.
+
+% ---------------------------------------------------------------------
+\subsection{L’état des abonnements}
+% ---------------------------------------------------------------------
+
+L’abonnement est modélisé comme un état daté, non comme la conséquence d’un
+paiement. Un paiement réussi ne fait qu’écrire une transition~; l’accès est
+ensuite calculé à partir de l’état courant et de sa date de fin. Cette
+inversion a une conséquence pratique~: un webhook perdu ne laisse pas un
+compte ouvert indéfiniment, puisqu’une tâche périodique referme la période.
+
+La figure~\ref{fig:etats} montre les cinq états et les transitions
+autorisées.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=1.55cm]
+
+  \node[boitep, minimum width=2.25cm, minimum height=0.85cm] (tri) {Essai};
+  \node[boitep, right=of tri, minimum width=2.25cm, minimum height=0.85cm] (act) {Actif};
+  \node[boitep, right=of act, minimum width=2.25cm, minimum height=0.85cm] (due) {Impayé};
+  \node[boitep, below=1.15cm of act, minimum width=2.25cm, minimum height=0.85cm] (can) {Résilié};
+  \node[boitep, right=of can, minimum width=2.25cm, minimum height=0.85cm] (arc) {Archivé};
+
+  \draw[flux] (tri) -- node[etiquette, above]{\scriptsize paiement} (act);
+  \draw[flux] (act) -- node[etiquette, above]{\scriptsize échéance} (due);
+  \draw[fluxr] (due) to[bend left=32] node[etiquette, above]{\scriptsize règlement} (act);
+  \draw[fluxp] (tri) to[bend right=34] node[etiquette, below]{\scriptsize essai clos} (due);
+  \draw[flux] (act) -- node[etiquette, right]{\scriptsize résiliation} (can);
+  \draw[flux] (can) -- node[etiquette, above]{\scriptsize 90 jours} (arc);
+
+\end{tikzpicture}
+\caption{Cycle de vie d’un abonnement créateur et transitions autorisées.}
+\label{fig:etats}
+
+\vspace{0.3em}
+\begin{minipage}{0.94\linewidth}
+\legende
+\textbf{Légende.} La flèche double marque le retour possible après
+règlement~; la flèche en pointillés la sortie d’essai sans moyen de paiement.
+Aucune transition ne mène directement de «~Résilié~» à «~Actif~»~: un
+réabonnement crée un document neuf.
+\end{minipage}
+\end{figure}
+
+\paragraph{Tout est désactivable par configuration.} Les cinq tâches qui font
+avancer ces états commencent toutes par la même garde~: si la variable
+\code{PLAN\_ENFORCEMENT\_MODE} ne vaut pas \code{true}, la tâche s’arrête
+immédiatement. Ce n’est pas une facilité de développement~: c’est la
+possibilité de déployer le calcul des états sans en subir l’effet, puis
+d’activer l’application des limites une fois les données vérifiées.
+
+\paragraph{L’expiration révoque en réclamant d’abord.} La tâche horaire qui
+retire l’accès récurrent ne révoque pas un membre sur la seule lecture d’un
+abonnement échu. Elle écrit d’abord la transition, avec la condition
+d’échéance répétée dans le filtre, puis vérifie que l’écriture a bien modifié
+un document. Si un renouvellement a étendu la période entre-temps, le filtre
+ne correspond plus, l’écriture ne modifie rien, et le membre est laissé
+tranquille. Le code ci-dessous montre cette séquence.
+
+\begin{lstlisting}[language=TypeScript]
+const cancellation = await this.memberSubscriptionModel.updateOne(
+  { _id: subscription._id, status: { $in: [ACTIVE, TRIALING, PAST_DUE] },
+    currentPeriodEnd: { $lte: now } },
+  { $set: { status: CANCELED, cancelAtPeriodEnd: false },
+    $unset: { nextBillingAt: 1 } },
+).exec();
+if (cancellation.modifiedCount === 0) continue;
+
+const replacement = await this.memberSubscriptionModel.exists({
+  communityId: subscription.communityId, subscriberId: subscription.subscriberId,
+  status: { $in: [ACTIVE, TRIALING] }, currentPeriodEnd: { $gt: now },
+});
+if (replacement) continue;
+\end{lstlisting}
+
+\noindent
+La seconde vérification traite le cas qui nous a coûté le plus de temps~: un
+membre qui souscrit un nouvel abonnement le jour même de l’échéance possède
+deux documents, dont l’ancien vient d’expirer. Sans la recherche d’un
+remplacement encore vivant, la tâche révoquait l’accès que le paiement du
+jour venait d’ouvrir.
+
+\paragraph{Le propriétaire n’est jamais révoqué.} La mise à jour de la
+communauté porte la condition \texttt{createur: \{\$ne: subscriberId\}}. Le
+propriétaire est déduit de la communauté et non stocké comme rôle, ce qui
+interdit de le retirer par une transition d’abonnement. Un créateur dont
+l’abonnement échue perd des capacités --- nombre d’administrateurs, quota
+d’envois, profondeur d’historique --- mais garde l’accès à sa communauté.
+
+\paragraph{La rétrogradation réécrit les limites, elle ne les recalcule pas.}
+Lorsqu’une résiliation programmée arrive à son terme, la tâche recopie dans
+l’abonnement les limites du palier d’entrée, telles qu’elles figurent dans le
+plan actif en base, et remet le montant à zéro. Recopier plutôt que
+recalculer garantit qu’un changement de grille tarifaire ne réécrit pas
+rétroactivement le passé~: la limite appliquée est celle du plan au moment de
+la transition.
+
+\paragraph{Trois paliers, une grille unique.} Le dépôt ne livre que trois
+plans par défaut. Tous accordent sept jours d’essai et une commission de
+0,5 DT fixe par transaction~; ils diffèrent par le pourcentage prélevé et par
+les plafonds.
+
+\begin{table}[H]
+\centering
+\caption{Paliers créateur livrés par défaut et limites associées.}
+\label{tab:paliers}
+\small
+\begin{tabular}{@{}L{2.25cm}R{1.45cm}R{1.85cm}L{1.60cm}R{1.95cm}L{2.95cm}@{}}
+\toprule
+\textbf{Palier} & \textbf{Prix\newline mensuel (DT)} & \textbf{Prix annuel\newline (DT/mois)} & \textbf{Commis-\newline sion} & \textbf{Stockage\newline (Go)} & \textbf{Principaux plafonds} \\
+\midrule
+Entrée  &  39 &  31 & 7,9~\% &   5 & 1 admin, 100 membres, 3 cours \\
+Croissance &  99 &  79 & 4,9~\% &  50 & 2 admins, 500 membres, 1\,000 courriels \\
+Étendue & 159 & 127 & 2,9~\% & 300 & 3 admins, membres illimités \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.4em}
+\begin{minipage}{0.94\linewidth}
+\legende
+\textbf{Légende.} La commission s’ajoute à 0,5 DT fixe par transaction. Le
+plafond de cours du palier d’entrée est de trois activations simultanées et
+non de trois créations~; les deux autres paliers le portent à une valeur
+sentinelle qui vaut absence de limite. Un quatrième palier existe dans
+l’énumération sans document par défaut~: il n’est pas commercialisé.
+\end{minipage}
+\end{table}
+
+% ---------------------------------------------------------------------
+\subsection{Les tâches périodiques}
+% ---------------------------------------------------------------------
+
+Le dépôt compte 25 tâches planifiées réparties sur 14 fichiers. Elles sont
+toutes portées par le processus de l’API~: il n’y a pas de processus
+d’ordonnanceur séparé. Ce choix évite un conteneur et une file de messages,
+au prix d’une propriété à tenir~: chaque tâche doit être idempotente et
+borner son propre travail, puisque rien n’empêche deux instances de la
+déclencher simultanément lors d’un redéploiement.
+
+\begin{table}[H]
+\centering
+\caption{Répartition des 25 tâches planifiées par cadence.}
+\label{tab:crons}
+\small
+\begin{tabular}{@{}L{4.05cm}R{1.35cm}L{7.65cm}@{}}
+\toprule
+\textbf{Cadence} & \textbf{Sites} & \textbf{Travail effectué} \\
+\midrule
+10 secondes     & 3 & Files d’envoi~: courriel, message direct, WhatsApp \\
+1 minute        & 3 & Relance de webhook, notifications, relances d’intégration \\
+5 minutes       & 3 & Rappels de session, état des passerelles de messagerie \\
+10 minutes      & 2 & Distributions différées, relances d’intégration \\
+Toutes les heures & 6 & Expiration d’abonnement, libération de versement \\
+Heure fixe, quotidienne & 7 & Archivage, commissions d’affiliation, purge \\
+Hebdomadaire    & 1 & Rapport d’activité de connexion \\
+\midrule
+\textbf{Total}  & \textbf{25} & \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.4em}
+\begin{minipage}{0.94\linewidth}
+\legende
+\textbf{Légende.} Les cadences sont celles déclarées dans le code, y compris
+l’expression cron textuelle pour les tâches à heure fixe. Une même tâche
+logique peut apparaître sur deux lignes lorsqu’elle se scinde en un balayage
+rapide et une agrégation quotidienne.
+\end{minipage}
+\end{table}
+
+\paragraph{Trois files tournent toutes les dix secondes.} Les campagnes de
+courriel, de message direct et de WhatsApp partagent la même architecture~:
+la commande d’envoi écrit une ligne de livraison par destinataire, et un
+travailleur prélève un petit lot de livraisons en attente. Le lot est de cinq
+campagnes pour le message direct, de vingt-cinq livraisons par passe pour les
+campagnes, et de cent pour les automatisations. Ces valeurs sont basses
+volontairement~: un lot plus large augmente le débit et le risque qu’une
+panne du fournisseur immobilise une heure de travail.
+
+\paragraph{La file vit en base, pas dans le processus.} Une campagne de dix
+mille destinataires survit à un redéploiement parce que chaque destinataire
+possède sa ligne de livraison avec son statut. Le rédémarrage reprend les
+lignes \code{queued} et \code{failed}, sans doublon, grâce à une écriture en
+insertion seule.
+
+\begin{lstlisting}[language=TypeScript]
+await this.deliveryModel.bulkWrite(recipientIds.map((recipientId) => ({
+  updateOne: {
+    filter: { broadcastId: broadcast._id, recipientId },
+    update: { $setOnInsert: {
+      kind: 'broadcast', broadcastId: broadcast._id,
+      communityId: broadcast.communityId, recipientId,
+      status: 'queued', attempts: 0,
+    } },
+    upsert: true,
+  },
+})));
+\end{lstlisting}
+
+\noindent
+L’intérêt de \code{$setOnInsert} est qu’il rend l’appel rejouable. Un
+opérateur qui relance une campagne déjà partie ne crée pas de seconde ligne
+pour le même destinataire et ne renvoie pas deux fois le message~; il ne
+touche qu’aux destinataires qui manquaient. Le compteur de tentatives est
+plafonné à trois, après quoi la livraison est abandonnée et signalée.
+
+\paragraph{Un disjoncteur protège la file quand Redis tombe.} Les
+travailleurs marquent leur état d’exécution en mémoire et refusent de
+démarrer si la passe précédente n’est pas terminée. Sur erreur
+d’infrastructure Redis --- connexion refusée, délai dépassé, grappe
+indisponible --- ils n’échouent pas en boucle~: ils suspendent le traitement
+pendant trente secondes, puis doublent ce délai à chaque échec consécutif,
+jusqu’à un plafond de cinq minutes.
+
+\paragraph{Le cache refuse de démarrer sans Redis en production.} Le service
+de cache bascule en mémoire locale quand Redis n’est pas activé, mais si
+\code{REDIS_ENABLED} vaut \code{true} et que la connexion échoue en
+production, l’amorçage est interrompu. La raison est explicite dans le
+message~: un cache local par instance ferait diverger les compteurs de quota
+entre deux instances derrière le mandataire, ce qui produirait des
+dépassements silencieux. Mieux vaut un service indisponible qu’un service
+qui ment.
+
+% ---------------------------------------------------------------------
+\subsection{La chaîne de déploiement}
+% ---------------------------------------------------------------------
+
+Le déploiement est un script de 471 lignes, exécuté sur le serveur, qui
+part d’un dépôt distant et se termine par des assertions HTTP. Il est écrit
+pour être rejouable~: chaque étape peut être relancée après un échec sans
+laisser l’hôte dans un état intermédiaire.
+
+\paragraph{L’ordre est contraint, et c’est le script qui l’impose.} Avant
+toute construction, le script libère les ports occupés par des processus
+hérités --- une ancienne application gérée par PM2 tenait encore les ports
+3000 et 8083 --- puis sauvegarde la base par \code{mongodump} vers une archive
+horodatée. Une sauvegarde ratée interrompt le déploiement~: il n’y a pas de
+déploiement sans retour arrière possible.
+
+\paragraph{Les services montent par vagues, avec des délais mesurés.} Les
+sept services d’infrastructure démarrent d’abord, en conservant les
+conteneurs existants~; le script attend que MongoDB et Redis soient sains en
+120 secondes, ClamAV en 60 secondes. Ce dernier n’est pas bloquant~: si le
+moteur antiviral tarde à charger ses signatures, le déploiement continue
+puisque les dépôts restent refusés tant qu’il n’est pas prêt. Viennent
+ensuite l’API, recréée sans exception et attendue 180 secondes, puis
+l’interface, attendue 120 secondes, puis la supervision.
+
+\paragraph{La fin du script est une vérification, pas un constat.} Onze
+assertions HTTP contrôlent que les pages publiques répondent 200, que les
+actifs de repli sont servis, que Prométhée et Blackbox sont prêts, et que la
+route de vérification de paiement répond bien 400 --- cette route appartient à
+l’interface et non à l’API, et un 404 signalerait que le mandataire l’a mal
+dirigée. Deux scripts prennent ensuite le relais, l’un de vérification, l’autre
+de fumigation.
+
+\paragraph{Les deux processus sont bornés en mémoire.} L’API et l’interface
+reçoivent toutes deux l’option \code{--max-old-space-size=384} et un
+semi-espace de 32 Mo, dans des conteneurs limités à 512 Mo. Sans cette borne,
+le ramasse-miettes dimensionne son tas d’après la mémoire de l’hôte et
+dépasse la limite du conteneur, ce qui produit un arrêt par manque de mémoire
+au lieu d’une collecte plus fréquente. La construction de l’interface, elle,
+dispose de 3\,072 Mo, parce qu’une compilation Next.js a besoin de plus que
+l’exécution.
+
+\paragraph{Le mandataire met en cache les pages publiques.} La configuration
+nginx déclare une zone de 50 Mo pour la sortie de l’interface, plafonnée à
+1 Go sur disque et expirée après soixante minutes d’inactivité. Seules les
+pages publiques --- accueil, tarifs, foire aux questions, pages légales et
+blogues --- bénéficient d’un cache de dix minutes~: un contenu qui dépend
+d’une session n’est jamais mis en cache, ce qui évite de servir la page d’un
+membre à un autre.
+
+\paragraph{Une exception de routage est volontaire.} Le préfixe
+\code{/api/payments/} est dirigé vers l’interface et non vers l’API, avec un
+\texttt{\^{}\textasciitilde} qui empêche toute expression plus générale de le capturer. La
+raison est dans le commentaire du fichier~: ces routes servent de relais
+entre le navigateur authentifié et les routes de paiement de l’API, et elles
+ont besoin du contexte de session que seul le serveur d’interface possède.
+Cette exception est la seule du mandataire.
+
+% ---------------------------------------------------------------------
+\subsection{Le mandataire d’interface}
+% ---------------------------------------------------------------------
+
+Le point d’entrée de l’interface exécute trois contrôles avant de rendre une
+page~: la langue, la session et le rôle. Le filtre de routes exclut l’API, les
+ressources statiques et tout chemin contenant un point, ce qui évite de
+vérifier un jeton pour une image.
+
+\paragraph{La langue est dans l’URL, pas seulement dans un témoin.} Une
+requête sans préfixe de langue est redirigée vers \code{/en} ou \code{/ar}
+selon le témoin de préférence, puis réécrite en interne vers le chemin sans
+préfixe. Deux langues sont supportées, l’anglais par défaut et l’arabe en
+écriture de droite à gauche. Rediriger plutôt que réécrire en place rend
+chaque page citable dans une langue donnée~; le préfixe est donc visible et
+indexable.
+
+\paragraph{La session est vérifiée au bord, avec deux jetons distincts.} Un
+témoin porte la session d’un membre, un autre celle d’un administrateur de
+plateforme. Les deux sont vérifiés séparément, et un membre ne peut pas
+accéder à la console d’administration avec son propre témoin, même si son
+rôle le mentionnait~: la liste des rôles autorisés est explicite et ne
+contient que les rôles d’administration.
+
+\paragraph{L’échec est journalisé sans être répété.} Quatre motifs sont
+distingués --- jeton absent, secret absent, jeton invalide, rôle inadéquat ---
+et chaque motif est journalisé au plus vingt-cinq fois par instance. Sans ce
+plafond, un client qui boucle sur une page protégée avec un jeton expiré
+remplirait le disque de lignes identiques en quelques minutes. C’est un
+compromis assumé~: après vingt-cinq occurrences, la trace s’arrête alors que
+l’incident continue, mais les journaux restent lisibles.
+
+\paragraph{La redirection de retour est filtrée.} Le paramètre qui indique où
+revenir après connexion est refusé s’il ne commence pas par une barre oblique
+ou s’il en commence par deux. Sans ce filtre, un lien
+\code{/signin?redirect=//exemple.test} transformerait la page de connexion en
+tremplin vers un site tiers, avec le jeton de la victime en chemin.
+
+\paragraph{Les en-têtes de sécurité sont posés par l’interface.} Sept en-têtes
+sont appliqués à toutes les réponses~: interdiction de renifler le type,
+cadrage limité à la même origine, politique de référent restreinte, refus des
+périphériques, politique de contenu explicite, et en production l’obligation
+de transport sécurisé pour un an avec préchargement. La politique de contenu
+autorise le script en ligne, ce qui est un affaiblissement assumé~: le
+retirer demanderait de déplacer toutes les amorces en fichiers séparés, et
+nous avons préféré un en-tête réellement appliqué à un en-tête parfait mais
+désactivé.
+
+% ---------------------------------------------------------------------
+\subsection{L’application des permissions}
+% ---------------------------------------------------------------------
+
+Un modèle de rôles ne vaut que par l’endroit où il est vérifié. Ce point
+unique existe~: un garde, \code{CommunityPermissionGuard}, déclenché par un
+décorateur. Le compte est éloquent~: cent trente-neuf déclarations réparties
+sur dix-sept contrôleurs, ce que résume le tableau~\ref{tab:permissions-appliquees}.
+Autrement dit, près d’une route sur six de l’API passe par le même verrou.
+
+\begin{table}[H]
+\centering
+\caption{Les onze permissions communautaires et le nombre de routes qui les exigent.}
+\label{tab:permissions-appliquees}
+\small
+\begin{tabular}{@{}L{5.40cm}R{1.30cm}L{6.40cm}@{}}
+\toprule
+\textbf{Permission} & \textbf{Routes} & \textbf{Surface couverte} \\
+\midrule
+\code{MARKETING_MANAGE}            & 50 & campagnes, publipostage, intégrations \\
+\code{CONTENT_MANAGE}              & 35 & cours, leçons, ressources \\
+\code{ANALYTICS_VIEW}              & 16 & tableaux de bord et exports \\
+\code{POSTS_MODERATE}              & 10 & fil communautaire, signalements \\
+\code{FINANCE_VIEW}                &  6 & reversements, écritures \\
+\code{COMMUNITY_MANAGE_SETTINGS}   &  6 & identité, réglages, page publique \\
+\code{AFFILIATES_MANAGE}           &  5 & programmes et commissions \\
+\code{SUPPORT_MANAGE}              &  3 & tickets et conversations d’aide \\
+\code{ROLES_MANAGE}                &  3 & attribution des rôles \\
+\code{MEMBERS_VIEW}                &  3 & annuaire des membres \\
+\code{MEMBERS_MANAGE}              &  2 & exclusion, changement de statut \\
+\midrule
+\textbf{Total}                     & \textbf{139} & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La répartition n’est pas uniforme, et c’est le premier enseignement~:
+\code{MARKETING_MANAGE} à elle seule couvre plus du tiers des points de
+contrôle. Ce n’est pas un hasard. Une campagne mal autorisée coûte de
+l’argent réel, en envois et en réputation d’expéditeur~; une page de contenu
+mal autorisée coûte une correction. Le code place le verrou là où l’erreur
+est chère, non là où elle est fréquente.
+
+Le garde doit ensuite répondre à une question qui n’est pas évidente~: à
+quelle communauté l’action se rapporte-t-elle~? La réponse n’est pas toujours
+dans l’URL. Une route peut porter l’identifiant dans le chemin, dans le corps,
+dans la chaîne de requête, ou seulement un alias lisible. Le garde essaie donc
+quatre sources dans un ordre fixe~: la valeur imposée par le décorateur
+lorsqu’elle existe, puis \code{params.communityId}, puis \code{body.communityId},
+puis \code{query.communityId}~; à défaut, il résout \code{slug} ou
+\code{communitySlug} par une lecture en base. Un cinquième cas subsiste, celui
+d’une route qui ne désigne qu’une entité fille --- une session, un programme
+d’affiliation --- dont la communauté se déduit. Le garde charge alors le
+document par son identifiant, après avoir vérifié qu’il s’agit bien d’un
+identifiant de vingt-quatre caractères hexadécimaux, puis remonte le lien
+\code{programId} jusqu’à \code{AffiliateProgram}. Si aucune source ne répond,
+la route est refusée avec le message
+\textit{Could not determine which community this action belongs to} --- un
+refus explicite plutôt qu’un passage silencieux.
+
+Une échappatoire existe, et elle est délibérée~: une clé de métadonnées
+distincte marque les routes qui n’ont pas de contexte communautaire. Sans
+elle, une route de liste globale devrait inventer une communauté. Avec elle,
+le garde laisse passer et la vérification de rôle revient au service. Nous
+assumons ce choix~: un garde qui exige un contexte inexistant pousse à le
+contourner.
+
+Reste le coût. Résoudre un rôle demande deux lectures --- la communauté, puis
+la fiche de personnel --- et le faire à chaque requête doublerait le trafic de
+lecture. Le service d’accès tient donc un cache en mémoire de quarante-cinq
+secondes, indexé par couple communauté--utilisateur, invalidé à chaque
+attribution ou retrait de rôle. Quarante-cinq
+secondes est un compromis assumé~: assez pour absorber les rafales d’une
+page qui charge dix composants, assez court pour qu’une révocation se voie
+avant la fin d’une session de travail. Le cache est en outre purgé des
+entrées expirées dès qu’il dépasse dix mille clés, ce qui borne sa mémoire
+sans dépendre d’un minuteur.
+
+Un second verrou, distinct, porte sur l’abonnement et non sur le rôle~: le
+décorateur \code{RequireFeature}. Il n’est posé que sur trois routes ---
+événements, sessions, défis --- celles dont l’ouverture dépend du palier
+souscrit et non du rang dans la communauté. Son garde commence par une
+condition de configuration~: si \code{PLAN_ENFORCEMENT_MODE} n’est pas
+\code{true}, il laisse tout passer. Ce n’est pas une négligence mais une
+précaution de déploiement, et nous la signalons parce qu’elle déplace la
+garantie du code vers la configuration~: un environnement dont la variable
+n’est pas posée n’applique aucun plafond de palier.
+
+% ---------------------------------------------------------------------
+\subsection{Le temps réel}
+% ---------------------------------------------------------------------
+
+Trois passerelles WebSocket, quatre cent quatre-vingt-quatorze lignes au
+total, portent tout le temps réel~: notifications, messagerie directe, et
+assistance en direct. Aucune ne fait de diffusion large~; toutes diffusent
+par salle.
+
+Le canal de notifications est le plus simple et le plus révélateur. À la
+connexion, la passerelle authentifie le client, refuse et coupe si le jeton
+est invalide, puis abonne la socket à une salle nominative construite sur
+l’identifiant du porteur. Un message \code{register} permet ensuite au client
+d’annoncer son identifiant --- mais la passerelle ne le croit pas~: si la
+valeur annoncée diffère de celle du jeton, elle l’ignore et journalise une
+tentative d’usurpation. C’est trois lignes de code qui ferment une fuite
+entière, celle qui consisterait à s’abonner à la salle d’un autre et à lire
+ses notifications.
+
+La messagerie directe est plus délicate parce qu’elle ouvre des salles sur
+demande. Un message \code{dm:join} n’abonne pas directement~: la passerelle
+vérifie d’abord, par le service, que l’appelant participe bien à la
+conversation, et refuse sinon. La liste des utilisateurs en ligne suit la
+même pente~: le client peut demander l’état de deux cents identifiants au
+plus, mais la réponse est intersectée avec l’ensemble des pairs réellement
+visibles pour lui. On ne peut donc pas sonder la présence des membres d’une
+communauté à laquelle on n’appartient pas.
+
+L’assistance ajoute une dimension~: le personnel et le demandeur ne partagent
+pas la même salle. Le personnel rejoint une salle d’équipe et une salle
+nominative par agent, l’utilisateur une salle nominative~; le ticket lui-même
+a la sienne, créée au moment de l’ouverture. Un agent qui prend un ticket
+émet dans la salle du ticket, non dans celle de l’utilisateur~: la
+notification n’atteint que les personnes concernées, et le nombre de salles
+croît avec le nombre de tickets ouverts, non avec le nombre de messages.
+
+L’authentification de socket réutilise celle de l’API~: même secret, même
+vérification, et surtout même liste de révocation. Le service extrait le jeton
+de la poignée de main, vérifie la signature, reconstruit l’identifiant de
+jeton à partir du champ \code{jti} ou, à défaut, du couple sujet--date
+d’émission, puis interroge la liste de révocation avant d’accepter. Une
+déconnexion forcée côté API ferme donc aussi le canal temps réel, sans qu’il
+ait fallu écrire un second mécanisme.
+
+Reste le passage à plusieurs instances. Une salle Socket.IO n’existe que dans
+le processus qui l’a créée~: deux instances derrière le mandataire, et un
+message émis par l’une n’atteint pas la socket connectée à l’autre.
+L’adaptateur Redis corrige cela en publiant chaque émission sur un canal
+partagé. Il est branché, mais il dégrade~: si Redis ne répond pas au
+démarrage, l’adaptateur se tait et l’application démarre avec un temps réel
+local plutôt que de refuser de servir. Nous avons préféré cette dégradation
+à une indisponibilité totale, au prix d’un comportement asymétrique qu’il
+faut connaître~: sous une seule instance, tout fonctionne~; sous plusieurs,
+la diffusion entre instances dépend de Redis.
+
+% ---------------------------------------------------------------------
+\subsection{Le durcissement des requêtes}
+% ---------------------------------------------------------------------
+
+Toute requête traverse un intergiciel unique, monté avant le préfixe
+d’API, donc avant les contrôleurs. Il pose les en-têtes de sécurité ---
+politique de contenu, interdiction d’encadrement, type de contenu strict,
+référent, permissions, et HSTS en production seulement --- puis assainit ce
+qui entre.
+
+L’assainissement est borné par trois plafonds, et c’est le point qui compte~:
+vingt niveaux d’imbrication, cinq cents clés par objet, cent éléments par
+tableau. Sans eux, un corps JSON de quelques mégaoctets suffirait à faire
+parcourir récursivement une structure qui n’a pas de fond. Au-delà du
+plafond, la requête est refusée, pas tronquée.
+
+La seconde règle vise l’injection NoSQL. Une clé qui commence par \texttt{\$},
+qui contient un point, un octet nul, ou qui vaut \texttt{\_\_proto\_\_},
+\texttt{prototype} ou \texttt{constructor} est refusée et journalisée. Cette
+liste ferme deux classes d’attaque d’un coup~: l’opérateur Mongo glissé dans
+un filtre, et la pollution de prototype. Un troisième contrôle refuse les
+paramètres de requête répétés, sauf pour sept clés explicitement autorisées
+--- identifiants, étiquettes, catégories, rôles, permissions, statuts, types
+--- qui sont légitimement des listes. Un quatrième journalise, sans refuser,
+les motifs suspects dans l’URL~: remontée de répertoire, balise de script,
+schéma \texttt{javascript:}, fragment d’union SQL, opérateur en début de
+paramètre.
+
+Un intergiciel de pare-feu applicatif, plus complet, existe également~: deux
+cent quarante-quatre lignes de motifs pour l’injection SQL, le script
+croisé, la traversée de chemin et l’injection de commande. Il n’est branché
+nulle part. Le module qui le déclare ne l’applique pas, et aucun consommateur
+de middlewares ne le monte. Nous le signalons plutôt que de le compter~: du
+code écrit n’est pas du code actif, et le déclarer en place serait faux.
+
+La limitation de débit, elle, est bien active, mais pas d’un seul tenant.
+Le module de sécurité, global, déclare quatre paliers nommés~: dix requêtes
+par seconde, cent par minute, mille par heure, et un palier serré de vingt
+par minute. Vingt-cinq gestionnaires portent en outre une surcharge
+\code{@Throttle} qui resserre le plafond là où l’abus est le plus coûteux ---
+connexion, seconde authentification, renvoi de code, réinitialisation de mot
+de passe. Sur ces routes, trois tentatives par quart d’heure.
+
+Trois gardes consomment ces paliers, chacun à sa portée. Le garde public
+protège treize routes anonymes et traduit le dépassement en 429 bilingue. Le
+garde d’administration est enregistré comme garde global, mais il
+s’auto-exclut~: toute URL qui ne commence pas par \texttt{/api/admin} le
+traverse sans être comptée, et il compte par identifiant d’utilisateur
+lorsqu’il y en a un, par adresse sinon. Le garde de l’API publique des
+créateurs, enfin, est posé au niveau du contrôleur et isole les quotas de
+cette API à trois paliers propres.
+
+Deux réserves, que nous préférons écrire. D’abord, aucun magasin partagé
+n’est configuré~: les compteurs vivent dans la mémoire du processus. Derrière
+le mandataire, avec plusieurs instances, un client voit donc un plafond
+multiplié par le nombre d’instances. Ensuite, cinq contrôleurs portent une
+surcharge \code{@Throttle} sans qu’aucun garde de limitation ne figure dans
+leur chaîne~: la messagerie directe et le service vidéo. La déclaration y est
+inerte. Nous l’avons constaté en traçant les gardes effectivement appliqués,
+et nous le rapportons tel quel~: le plafond annoncé par la décoration n’est
+pas le plafond appliqué.
+
+% ---------------------------------------------------------------------
+\subsection{Les difficultés rencontrées}
+% ---------------------------------------------------------------------
+
+Quatre incidents ont occupé l’essentiel du temps de mise au point. Nous les
+rapportons parce qu’ils ont chacun changé le code, et non seulement le
+diagnostic.
+
+\paragraph{Le mandataire capturait les routes de paiement.} La règle
+générale \code{/api/} vers l’API s’appliquait avant la règle plus spécifique.
+La vérification de paiement atteignait donc l’API, qui ne connaissait pas la
+route, et renvoyait 404 alors que la page fonctionnait en local. La
+correction a été de préfixer la règle spécifique par \texttt{\^{}\textasciitilde}, qui lui
+donne priorité sur toute correspondance d’expression régulière. L’assertion
+HTTP du script de déploiement, qui attend 400 et non 200, existe pour que
+cette régression ne repasse pas inaperçue.
+
+\paragraph{Deux applications se disputaient les ports.} L’ancienne
+installation gérée par PM2 continuait de tourner après le passage aux
+conteneurs. Les conteneurs démarraient, mais le mandataire joignait l’ancien
+processus. Le script de déploiement désactive désormais les unités de
+démarrage héritées, libère les ports par \code{fuser} puis \code{lsof}, et
+vérifie par \code{ss} qu’aucun écouteur ne subsiste avant de poursuivre.
+
+\paragraph{La base vivait hors des conteneurs.} Le déploiement initial
+utilisait un MongoDB installé sur l’hôte. Le passage au conteneur a produit
+une base vide et une application apparemment fonctionnelle mais sans données.
+Le script détecte ce cas --- conteneur vide, hôte non vide --- et migre par
+\code{mongodump} puis \code{mongorestore}, en vérifiant après restauration que
+le contenu n’est pas nul. Cette migration est idempotente et ne se déclenche
+plus une fois le conteneur peuplé.
+
+\paragraph{Un renouvellement pouvait révoquer l’accès qu’il venait d’ouvrir.}
+Nous l’avons décrit plus haut~: la tâche de révocation lisait un abonnement
+échu, puis écrivait, sans que la lecture et l’écriture soient liées. Sur une
+souscription le jour de l’échéance, les deux documents coexistaient et la
+révocation portait sur le mauvais. La correction --- réclamer d’abord,
+vérifier ensuite la présence d’un droit de remplacement --- a déplacé la
+garantie de la lecture vers l’écriture. C’est la leçon la plus utile du
+projet~: en base documentaire, la condition qui décide doit figurer dans le
+filtre de l’écriture, non dans une lecture préalable.
+
+Une cinquième limite, elle, n’a pas été levée~: aucun magasin partagé ne
+reçoit les compteurs de limitation de débit, qui vivent donc dans la mémoire
+de chaque processus. Le choix d’un magasin commun reste à faire~; nous le
+décrivons au paragraphe consacré au durcissement des requêtes plutôt que de
+le taire.
+
+% ---------------------------------------------------------------------
+\subsection*{Conclusion}
+\addcontentsline{toc}{subsection}{Conclusion}
+
+La réalisation tient en trois constats. Le volume est concentré là où les
+règles vivent~: \code{admin} et \code{commerce} portent un tiers du code
+parce qu’ils portent les décisions les plus coûteuses à se tromper. Les
+chaînes critiques --- dépôt, abonnement, envoi --- sont toutes construites
+sur le même principe~: une condition dans le filtre d’écriture plutôt qu’une
+vérification préalable, un travail borné et rejouable, et un refus explicite
+plutôt qu’un passage silencieux. Le déploiement, enfin, ne se contente pas
+de démarrer des conteneurs~: il sauvegarde, attend, affirme et vérifie.
+
+Il reste à établir que ce système se comporte comme annoncé. C’est l’objet du
+chapitre suivant~: nous y décrivons la stratégie de vérification, les tests
+unitaires et de bout en bout, la supervision en production, puis l’exploitation
+courante et les limites de ce que nous avons pu mesurer.
+
+% =====================================================================
+\section{Tests, validation et exploitation}
+% =====================================================================
+
+\noindent
+Ce chapitre présente la vérification. Nous y décrivons la stratégie de test
+retenue, puis les résultats réellement obtenus en exécutant les suites sur
+le dépôt~: 83 fichiers de tests côté API, 90 côté interface, 11 fichiers de
+tests de navigateur. Nous exposons ensuite la supervision, les contrôles de
+sécurité et la chaîne d’exploitation, avant de revenir sur les défauts que
+ces exécutions ont révélés. Tous les chiffres qui suivent sont mesurés sur
+le dépôt tel qu’il est publié~; ceux que nous n’avons pas pu mesurer sont
+signalés comme tels plutôt qu’estimés.
+
+% ---------------------------------------------------------------------
+\subsection{Stratégie de test}
+% ---------------------------------------------------------------------
+
+Le dépôt déclare 1\,488 cas de test répartis sur quatre niveaux, plus une
+trentaine d’assertions dans les scripts de mise en production. Cette
+répartition n’est pas un plan théorique~: chaque niveau correspond à un
+outil installé, à un fichier de configuration présent, et à un mode
+d’exécution documenté dans \fichier{package.json}. Le
+tableau~\ref{tab:plan-test} en donne le plan, avec la colonne qui compte
+réellement~: ce que l’exécution a produit.
+
+\begin{table}[H]
+\centering
+\caption{Plan de test~: quatre niveaux automatisés et une vérification
+d’exploitation.}
+\label{tab:plan-test}
+\small
+\begin{tabular}{@{}L{3.55cm}L{3.05cm}R{1.15cm}R{1.05cm}L{4.60cm}@{}}
+\toprule
+\textbf{Niveau} & \textbf{Outil} & \textbf{Fich.} & \textbf{Cas} &
+\textbf{Résultat mesuré} \\
+\midrule
+Unitaires et intégration, API & Jest 30, ts-jest & 83 & 638 &
+65 suites sur 83~; 569 cas sur 579 \\
+Unitaires, interface & Jest 30, jsdom & 90 & 339 &
+90 suites sur 90~; 339 cas sur 339 \\
+Bout en bout, API & Jest, supertest & 1 & 1 &
+aucune suite ne compile \\
+Navigateur & Playwright 1.62 & 11 & 510 &
+listés, non exécutés \\
+Mise en production & \code{bash}, \code{curl} & 3 & 30 &
+non exécutés sur ce poste \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.4em}
+\begin{minipage}{0.94\linewidth}
+\legende
+\textbf{Légende.} La colonne «~cas~» compte les blocs de test déclarés dans
+les fichiers, non les assertions~: un bloc peut contenir plusieurs
+\code{expect}. Les tests unitaires et d’intégration cohabitent dans les mêmes
+fichiers \code{*.spec.ts}, placés à côté du code qu’ils couvrent~; c’est la
+raison pour laquelle le tableau les réunit. Les trois scripts de mise en
+production ne sont pas des tests~: ils affirment des propriétés après le
+déploiement.
+\end{minipage}
+\end{table}
+
+\paragraph{Le premier niveau vit à côté du code.} Chaque service, garde,
+contrôleur ou utilitaire non trivial possède un fichier \code{*.spec.ts}
+dans son propre répertoire. La suite se construit avec
+\code{Test.createTestingModule}, en remplaçant les dépendances sortantes
+--- modèles Mongoose, Redis, MinIO, Stripe, ClamAV --- par des doubles. Un
+cas typique monte le service réel et lui donne un modèle factice~; un cas
+d’intégration monte le module complet et n’intercepte que la couche de
+persistance. Cette cohabitation explique les 16\,834 lignes de test pour
+158\,231 lignes de code applicatif, soit un rapport d’environ un pour dix.
+
+\paragraph{Le choix de ne pas viser un seuil de couverture a une
+conséquence, et nous l’assumons.} Les deux projets déclarent un seuil global
+de 40~\% sur les quatre métriques. Aucun des deux ne l’atteint, et les
+chiffres du paragraphe~\ref{sec:couverture} le montrent sans ambiguïté. Nous
+aurions pu écrire des tests de rendu pour gonfler le pourcentage~; nous
+avons préféré des tests qui épinglent une décision de conception, quitte à
+en avoir moins. Un seuil déclaré et jamais tenu reste néanmoins un défaut de
+configuration, et nous le traitons comme tel~: c’est une porte qui n’a jamais
+été fermée, pas une garantie.
+
+\paragraph{Le niveau de bout en bout de l’API est embryonnaire.} Un seul
+fichier, \fichier{test/app.e2e-spec.ts}, une seule assertion --- un appel
+\code{GET /api} qui doit renvoyer \code{\{success: true, data\}} --- et un
+module de test qui monte \code{AppModule} en entier. Ce fichier ne s’exécute
+pas~: nous verrons pourquoi au paragraphe~\ref{sec:defauts}. Il reste
+néanmoins le seul endroit où l’application est montée telle qu’elle se
+démarre, et c’est ce qui lui donne sa valeur de témoin.
+
+% ---------------------------------------------------------------------
+\subsection{Tests unitaires et d’intégration}
+% ---------------------------------------------------------------------
+
+Les 83 fichiers de tests de l’API contiennent 249 blocs \code{describe} et
+638 blocs \code{it}. Ils sont inégalement répartis, et la répartition suit
+le risque plutôt que le volume de code. Le tableau~\ref{tab:tests-domaines}
+confronte, domaine par domaine, ce qui est écrit et ce qui s’exécute.
+
+\begin{table}[H]
+\centering
+\caption{Cas de test de l’API par domaine~: écrits, jamais atteints, exécutés.}
+\label{tab:tests-domaines}
+\small
+\begin{tabular}{@{}L{3.55cm}R{1.50cm}R{2.00cm}R{2.00cm}R{2.10cm}R{1.35cm}@{}}
+\toprule
+\textbf{Domaine} & \textbf{Fichiers} & \textbf{Cas écrits} &
+\textbf{Cas bloqués} & \textbf{Cas exécutés} & \textbf{Échecs} \\
+\midrule
+\code{admin}         & 18 & 219 & -- & 223 & -- \\
+\code{shared}        & 23 & 119 & 18 & 112 & -- \\
+\code{community}     &  6 & 103 & -- & 103 & -- \\
+\code{communication} & 11 &  68 & -- &  68 & 2 \\
+\code{commerce}      &  9 &  48 & 18 &  30 & -- \\
+\code{learning}      &  6 &  31 & 21 &  17 & -- \\
+\code{content}       &  4 &  28 & 10 &  18 & 8 \\
+\code{auth}          &  4 &   9 &  7 &   2 & -- \\
+\code{analytics}     &  1 &   4 & -- &   4 & -- \\
+\code{user}          &  1 &  -- & -- &   2 & -- \\
+\midrule
+\textbf{Total}       & \textbf{83} & \textbf{629} & \textbf{74} &
+\textbf{579} & \textbf{10} \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.4em}
+\begin{minipage}{0.94\linewidth}
+\legende
+\textbf{Légende.} «~Cas écrits~» compte les blocs \code{it} déclarés~;
+«~cas bloqués~» ceux que l’exécution n’atteint jamais parce que leur suite ne
+compile pas~; «~cas exécutés~» ceux que Jest a effectivement lancés. La
+colonne des cas exécutés dépasse parfois les cas écrits non bloqués~: les
+neuf tables \code{it.each} du dépôt se déploient en plusieurs cas à
+l’exécution, et les cinq tables atteignables en produisent vingt-quatre à
+elles seules. Le domaine \code{user} ne déclare aucun bloc nommé~; ses deux
+cas proviennent d’une table \code{it.each} de limitation de débit.
+\end{minipage}
+\end{table}
+
+\paragraph{Ce que ces tests épinglent.} Un test utile ne vérifie pas qu’une
+fonction renvoie quelque chose~; il fixe une décision qu’une refonte
+ultérieure pourrait défaire sans bruit. Nous en retenons six, cités dans
+leur formulation d’origine, parce qu’ils portent chacun une règle métier que
+le code seul ne rendrait pas évidente.
+
+Le premier est
+\textit{does not unlock a paid chapter from a whole-course purchase alone}~:
+l’achat d’un cours complet n’ouvre pas un chapitre vendu séparément. Le
+deuxième,
+\textit{REGRESSION: completed current chapter + preview next chapter =>
+navigate}, porte le scénario exact d’un défaut signalé~; le fichier qui le
+contient est précédé d’un commentaire qui le désigne comme tel, ce qui rend
+la régression impossible à supprimer sans le voir. Le troisième,
+\textit{ignores a stale recurring event that would shorten a paid period},
+protège l’abonné contre un événement Stripe arrivé en désordre. Le
+quatrième, \textit{should reject self-referral (buyer === partner)}, ferme
+la fraude la plus simple du programme d’affiliation. Le cinquième,
+\textit{blocks prototype-pollution keys}, et son voisin
+\textit{blocks duplicate scalar query parameters}, vérifient
+l’assainissement à l’entrée. Le sixième,
+\textit{moderator has MEMBERS\_VIEW and POSTS\_MODERATE only}, asserte la
+matrice des permissions dans les deux sens~: ce que le rôle accorde, et ce
+qu’il n’accorde pas --- le test vérifie explicitement que
+\code{FINANCE_VIEW} et \code{MARKETING_MANAGE} restent faux.
+
+\paragraph{Deux cent vingt-trois cas pour \code{admin}.} Ce domaine concentre
+plus d’un tiers des assertions exécutées, pour 35\,216 lignes de code. C’est
+le rapport le plus dense du dépôt, et il n’est pas fortuit~: la console de
+plateforme porte les décisions les plus coûteuses à se tromper ---
+suspension d’un compte, changement de palier, accès aux écritures
+financières. À l’inverse, \code{analytics} ne compte que quatre cas pour
+8\,119 lignes. C’est une faiblesse que nous préférons nommer~: ce domaine
+agrège des lectures, et une agrégation fausse se voit à l’usage plutôt
+qu’elle ne casse une invariante.
+
+\paragraph{Les échecs se répartissent en deux causes, pas en vingt.} Des
+dix-huit suites en échec, seize ne compilent pas du tout et n’exécutent donc
+aucun cas~; ce sont elles qui bloquent les 74 blocs du tableau. Les deux
+autres compilent et échouent sur assertion. La première,
+\fichier{post.service.spec.ts}, échoue huit fois sur le même message~: le
+module de test ne fournit pas la dépendance \code{CreatorIntegrationsService}
+que le service réclame désormais au sixième rang de son constructeur. C’est
+un test qui a cessé de suivre le code, non un service cassé. La seconde,
+\fichier{creator-api-key-throttler.guard.spec.ts}, échoue deux fois parce
+que le garde qu’elle couvre ne fait pas ce que son commentaire annonce~:
+nous y revenons au paragraphe~\ref{sec:defauts}.
+
+% ---------------------------------------------------------------------
+\subsection{Tests de bout en bout}
+% ---------------------------------------------------------------------
+
+L’interface dispose d’une suite de navigateur réelle, séparée de Jest et
+pilotée par Playwright. Onze fichiers décrivent 85 scénarios distincts, que
+la configuration rejoue sur six cibles~: Chromium, Firefox, WebKit, deux
+profils mobiles et Microsoft Edge. La commande \code{npx playwright test
+--list} en dénombre 510--- 85 fois six. Les scénarios couvrent la connexion
+administrateur, la modération de contenu, la validation d’une adhésion
+communautaire, le versement des gains d’un créateur, la gestion des
+comptes, les campagnes de courriel, la localisation arabe et la mise en page
+mobile. Deux fichiers sont d’une autre nature~: \fichier{performance.spec.ts}
+et \fichier{reliability-smoke.spec.ts} mesurent le temps de chargement et la
+tenue d’une session longue plutôt qu’ils n’assertent une fonctionnalité.
+
+\paragraph{Le parallélisme est volontairement bas, et le fichier le dit.}
+La configuration fixe \code{workers: process.env.CI ? 2 : undefined}, avec
+ce commentaire que nous citons parce qu’il documente une contrainte réelle
+et non une préférence~: \textit{All specs share one backend and one Mongo, so
+this is deliberately low rather than unbounded}. Deux travailleurs divisent
+le temps d’exécution sans laisser plusieurs tests modifier les mêmes
+enregistrements en même temps. C’est le signe d’une suite qui partage un
+état~: elle gagne en réalisme ce qu’elle perd en isolation.
+
+\paragraph{Cette suite n’a pas été exécutée ici, et c’est une limite.} Elle
+exige une pile complète --- API, MongoDB, Redis --- à l’adresse
+\code{http://localhost:8083}, et le poste de travail dont nous disposions ne
+comportait pas de moteur de conteneurs. Nous avons donc vérifié le
+décompte, pas le résultat. Une réserve plus gênante tient au mécanisme
+d’authentification~: les scénarios posent un jeton d’accès factice dans le
+stockage local du navigateur, ce qui leur permet d’atteindre des pages
+protégées sans passer par le formulaire de connexion. Les parcours sont donc
+réels du point de vue de l’interface, mais ils ne vérifient pas la chaîne
+d’authentification elle-même~; celle-ci relève des tests d’intégration du
+domaine \code{auth}, dont nous avons vu qu’ils font partie des suites qui ne
+compilent pas. La couverture des parcours est donc large, la couverture de
+l’authentification par ces parcours est nulle.
+
+% ---------------------------------------------------------------------
+\subsection{Résultats mesurés}
+\label{sec:couverture}
+% ---------------------------------------------------------------------
+
+Les deux suites Jest ont été exécutées sur le dépôt publié, en série, avec
+les dépendances installées depuis les fichiers de verrouillage. Côté API,
+l’exécution dure 35,6 secondes et rend 65 suites vertes sur 83~; côté
+interface, 4,8 secondes et 90 suites vertes sur 90. Le rapport de
+couverture, lui, est sans appel, et le tableau~\ref{tab:couverture} le
+reproduit tel que l’outil l’imprime.
+
+\begin{table}[H]
+\centering
+\caption{Couverture mesurée des deux projets, confrontée au seuil déclaré.}
+\label{tab:couverture}
+\small
+\begin{tabular}{@{}L{3.35cm}R{2.30cm}R{2.00cm}R{2.10cm}R{1.80cm}R{1.50cm}@{}}
+\toprule
+\textbf{Projet} & \textbf{Instructions} & \textbf{Branches} &
+\textbf{Fonctions} & \textbf{Lignes} & \textbf{Seuil} \\
+\midrule
+API (\code{backend})      & 20,78~\% & 11,69~\% & 15,17~\% & 20,92~\% & 40~\% \\
+Interface (\code{frontend}) & 12,42~\% & 10,79~\% &  9,04~\% & 12,68~\% & 40~\% \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.4em}
+\begin{minipage}{0.94\linewidth}
+\legende
+\textbf{Légende.} Valeurs produites par \code{jest --coverage} sur le dépôt
+tel qu’il est publié. Le seuil est celui déclaré dans la configuration des
+deux projets (\code{coverageThreshold.global}). Les quatre métriques de
+chaque projet sont en dessous, et Jest imprime lui-même l’écart pour chacune
+--- ce n’est donc pas une appréciation de notre part mais la sortie de
+l’outil.
+\end{minipage}
+\end{table}
+
+\paragraph{Un seuil jamais atteint est un seuil décoratif.} Les huit messages
+que Jest imprime --- quatre par projet --- se lisent
+\textit{Coverage for statements (20.78\%) does not meet "global" threshold
+(40\%)}. Aucun des deux projets ne fait échouer la construction pour autant,
+parce que la couverture est invoquée par une commande distincte de celle qui
+construit. Nous aurions pu retirer le seuil~; nous le laissons visible, avec
+sa valeur mesurée, parce qu’il documente un objectif et un écart. Mais il
+faut être clair sur ce qu’il garantit~: rien. La seule barrière réelle est le
+jugement porté sur chaque test pris isolément.
+
+\paragraph{La supervision, elle, est en place et instrumentée.} L’API publie
+son point de mesure au format d’exposition de Prométhée, à l’adresse
+\code{/api/metrics/prometheus}, sans bibliothèque tierce~: 19 familles de
+métriques y sont sérialisées à la main,
+dont un histogramme de durée de requête à huit classes, de 50 à 5\,000
+millisecondes puis l’infini. Ce choix évite une dépendance et garde le
+contrôle du vocabulaire exposé, au prix d’un code qu’il faut maintenir
+soi-même. L’accès est protégé par un garde à comparaison de durée constante
+lorsqu’un jeton est configuré, et restreint à l’interface locale sinon.
+
+\paragraph{Deux réglages manquent pour que la collecte fonctionne en
+production, et nous les signalons.} D’une part, le jeton attendu par le
+garde n’est fourni par aucun des fichiers de composition~: la variable
+n’existe nulle part, donc le garde retombe sur sa seconde branche et refuse
+toute adresse qui n’est pas la boucle locale. D’autre part, la tâche de
+collecte qui vise l’API ne déclare aucun en-tête d’autorisation. Tant que
+Prométhée s’exécute sur l’hôte et interroge \code{127.0.0.1}, le système
+fonctionne~; dès qu’il interroge l’API par le nom du service, il reçoit un
+refus. Le même angle mort affecte l’adresse du client~: la variable qui
+demande à l’application de faire confiance au mandataire n’est posée nulle
+part, si bien que l’adresse vue par l’API est celle du mandataire pour toutes
+les requêtes, ce qui fausse à la fois les journaux et le comptage par
+adresse.
+
+\paragraph{Le reste de la chaîne est complet.} Sept tâches de collecte sont
+déclarées, à quinze secondes d’intervalle. Dix règles d’alerte sont réparties
+en deux groupes et couvrent la disponibilité, le cache, les ressources de
+l’hôte et les intégrations~: par exemple \textit{BackendDown} sur deux
+minutes en criticité haute, \textit{HostLowDiskSpace} sous 10~\% d’espace
+libre, \textit{CacheHitRateLow} sous 0,5 sur quinze minutes, ou
+\textit{IntegrationDeliveryExhausted} après épuisement des relances. Deux de
+ces règles renvoient explicitement à un mode opératoire écrit, ce qui est la
+seule façon de rendre une alerte actionnable. Le tableau de bord Grafana
+compte vingt-quatre panneaux répartis en quatre rangées --- application,
+ressources de l’hôte, conteneurs, stockage objet. Dix modes opératoires
+accompagnent l’ensemble, de la panne de MongoDB à la rotation d’un
+certificat, en passant par la restauration d’une sauvegarde.
+
+% ---------------------------------------------------------------------
+\subsection{Sécurité}
+% ---------------------------------------------------------------------
+
+Les contrôles de sécurité ne sont pas seulement écrits~: une partie est
+tenue par des tests qui échouent si la protection disparaît. Nous en
+recensons quatorze, répartis sur quatre familles, et nous les citons par leur
+intitulé pour que le lecteur puisse les retrouver.
+
+Sur les paiements~: \textit{rejects a missing stripe signature},
+\textit{rejects the deprecated unsigned webhook endpoint},
+\textit{refunds the Stripe payment intent rather than checkout session id},
+\textit{revokes the entitlement after refund}. Le troisième mérite un mot~:
+il vérifie que le remboursement porte sur l’intention de paiement et non sur
+l’identifiant de la session de paiement, deux valeurs voisines qu’une
+confusion rendrait silencieusement inopérante.
+
+Sur les fichiers~: \textit{detects EICAR test payloads before external
+scanning}, \textit{throws when required scanning is unavailable},
+\textit{rejects polyglot-like active markers even when the extension is
+otherwise allowed}, \textit{rejects completion when the object was signed for
+another owner}. Le premier utilise la chaîne de test normalisée de
+l’antivirus, ce qui permet de vérifier le chemin de quarantaine sans
+installer de charge malveillante.
+
+Sur les entrées~: \textit{blocks prototype-pollution keys},
+\textit{blocks duplicate scalar query parameters},
+\textit{allows reviewed multi-value query parameters}. Le troisième compte
+autant que les deux premiers~: une règle qui refuse tout paramètre répété
+casserait les filtres légitimes, et le test fixe la liste des sept clés
+tolérées.
+
+Sur l’affiliation et l’accès~: \textit{should reject self-referral (buyer ===
+partner)}, \textit{should reject expired click (past cookie window)},
+\textit{should mark conversions as paid FIFO until payout amount covered},
+\textit{ignores a stale recurring event that would shorten a paid period}.
+
+\paragraph{Ce qu’aucun test ne couvre, et qu’il faut donc dire.} Le
+pare-feu applicatif de 244 lignes n’est monté nulle part~; aucun test ne le
+couvre, et il n’y a rien à couvrir. Le garde de limitation de débit est
+déclaré sur cinq contrôleurs sans figurer dans leur chaîne, ce qui rend la
+décoration inerte --- nous l’avons décrit au chapitre~4. Les compteurs de
+limitation vivent dans la mémoire de chaque processus, ce qui multiplie le
+plafond par le nombre d’instances. Enfin, le seul test qui visait
+explicitement une propriété de sécurité non implémentée est celui du garde de
+l’API publique des créateurs, et il échoue~: nous y revenons.
+
+% ---------------------------------------------------------------------
+\subsection{Exploitation}
+% ---------------------------------------------------------------------
+
+L’exploitation repose sur trois scripts et un service systemd, dont le
+chapitre~4 a décrit la logique. Nous nous limitons ici à ce que la
+vérification apporte.
+
+Le script de déploiement principal compte 471 lignes et douze affirmations
+HTTP, réparties après les six attentes de démarrage. Le script de
+vérification en compte quatorze autres, précédées de neuf contrôles de
+conteneur et de sept contrôles de port, et il compare en outre la
+configuration du mandataire installée à celle du dépôt. Le script de fumée
+ajoute quatre assertions inconditionnelles et une conditionnelle, cette
+dernière réservée au paiement réel. Trente assertions au total, donc, qui
+couvrent les trois niveaux~: le conteneur tourne, le port écoute, l’URL
+répond, et l’asset public est bien servi.
+
+\paragraph{Ce qui manque est plus instructif que ce qui est présent.} Aucun
+des trois scripts, ni le service systemd, ni la définition de travail qui les
+appelle, ne comporte d’étape de test, de vérification de types ou de
+vérification de style. Le chemin qui mène du dépôt à la production ne passe
+donc par aucune barrière automatisée~: il clone, il construit, il redémarre,
+puis il vérifie que le service répond. Un défaut de compilation y devient
+une erreur d’exécution, ou pire, un démarrage réussi sur un artefact
+partiel. Le chapitre~4 a montré que la commande de construction de l’API
+absorbe volontairement l’échec du compilateur Nest~; combinée à l’absence
+d’étape de test, cette tolérance fait de la vérification post-déploiement le
+seul filet.
+
+\paragraph{La définition de travail existe mais n’est pas installée.} Le
+fichier \fichier{workflow-definitions/deploy.yml} décrit un travail complet
+et correctement borné~: clone isolé et superficiel dans un répertoire nommé
+par le commit, extraction détachée, appel du script de déploiement sous
+\code{sudo} non interactif, deux contrôles de santé, puis nettoyage. Il
+déclare un groupe de concurrence partagé qui n’annule aucune exécution
+engagée --- deux déploiements ne peuvent donc pas se chevaucher --- et un
+délai maximal de quarante-cinq minutes. Mais le dépôt ne contient pas de répertoire de travaux~: seule la
+définition est livrée. Le déploiement se fait donc à la main, ce qui est
+cohérent avec un projet mené par une seule personne et incohérent avec un
+projet qui prétendrait à une exploitation outillée.
+
+\paragraph{Vingt-cinq tâches planifiées, aucune supervisée individuellement.}
+Les tâches périodiques décrites au chapitre~4 s’exécutent toutes dans le
+processus de l’API. Une tâche qui échoue laisse une trace dans le journal,
+mais aucune métrique ne compte ses exécutions ni ses échecs~: les 19
+familles exposées portent sur les requêtes, la mémoire, le cache, la sécurité
+et les intégrations, pas sur l’ordonnanceur. C’est un angle mort assumé~: une
+tâche de purge qui ne s’exécute plus ne se voit qu’à la croissance du
+volume.
+
+% ---------------------------------------------------------------------
+\subsection{Incidents et défauts corrigés}
+\label{sec:defauts}
+% ---------------------------------------------------------------------
+
+Le chapitre~4 a décrit quatre défauts qui ont coûté du temps pendant la
+construction~: le mandataire qui capturait les routes de paiement, deux
+applications qui se disputaient les ports, la base qui vivait hors des
+conteneurs, et le renouvellement qui révoquait l’accès qu’il venait
+d’ouvrir. Nous n’y revenons pas. L’exécution des suites en a révélé trois
+autres, d’une nature différente~: ils ne cassent rien à l’usage, ils cassent
+la vérification.
+
+\paragraph{Le premier est une absence, et il est grave.} Trois fichiers sont
+importés par cinq modules --- un adaptateur de disque, un adaptateur de
+stockage objet et leur interface --- et aucun des trois n’existe dans le
+dépôt. Le répertoire qui devait les contenir est absent, l’historique
+complet ne les a jamais contenus, et ils ne figurent dans aucun fichier
+d’exclusion. La conséquence est mécanique~: \code{npx tsc --noEmit} rend huit
+erreurs \code{TS2307}, toutes sur ces trois modules, et sort en échec. Seize
+des 83 suites ne compilent pas, parce qu’elles importent, directement ou par
+procuration, le service de médias~; la suite de bout en bout ne compile pas
+davantage. Les 74 blocs du tableau~\ref{tab:tests-domaines} sont perdus pour
+cette raison, et non par négligence de test.
+
+L’effet le plus trompeur est ailleurs. La commande de construction de l’API
+enchaîne la compilation du Nest avec un \code{|| true} avant de réécrire les
+alias de chemins, si bien qu’elle sort en succès alors que le compilateur a
+imprimé \textit{Found 8 error(s)} et que l’artefact produit est partiel. Un
+arbre qui ne vérifie pas ses types se présente donc comme déployable. C’est
+exactement le défaut que rend possible l’absence d’étape de test dans la
+chaîne d’exploitation, et les deux constats se renforcent~: la tolérance du
+script de construction n’a d’effet que parce que rien, en aval, ne
+recompile.
+
+\paragraph{Le deuxième est un test qui a cessé de suivre son service.}
+\code{PostService} a gagné une dépendance, \code{CreatorIntegrationsService},
+au sixième rang de son constructeur. Le module de test correspondant monte le
+service avec cinq doubles et n’a pas été mis à jour~; Nest refuse de résoudre
+le sixième argument, et les huit cas de la suite tombent sur le même message
+d’injection. Le service n’est pas en cause~: c’est le test qui a pris du
+retard. Nous le classons comme défaut de vérification, non comme défaut
+fonctionnel, parce que le corriger demande une ligne dans le module de test.
+
+\paragraph{Le troisième est une intention non tenue, et c’est le plus
+instructif.} Le garde de l’API publique des créateurs porte un commentaire
+qui annonce son objet~: \textit{Separates public creator API quotas by
+credential instead of shared IP}. Sa méthode de résolution, elle, construit
+la clé de comptage à partir de l’adresse réseau et non de la clé d’API~:
+elle hache l’adresse, pas le secret. Les deux tests qui l’accompagnent
+vérifient pourtant l’inverse --- que la clé est un condensat non réversible
+de la clé secrète, et que deux clés distinctes obtiennent des compartiments
+indépendants --- et les deux échouent. Le test avait raison avant le code.
+Nous citons ce cas parce qu’il illustre la valeur d’une suite qui échoue~:
+sans ces deux tests, le commentaire aurait suffi à faire croire la propriété
+acquise.
+
+\paragraph{Un quatrième écart relève de la traçabilité, et non du code.} Le
+tableau~\ref{tab:trace} du chapitre~2 associe dix exigences fonctionnelles à
+une vérification prévue. Nous avons cherché, pour chacune, un test qui la
+nomme. Deux correspondent exactement~: la matrice des permissions
+(EF-06) et la signature de webhook (EF-12). Deux correspondent par
+équivalence sémantique~: le brouillon par défaut pour EF-07, et la
+construction des destinataires pour EF-15. Les six autres --- inscription,
+isolation entre créateurs, chemins d’adhésion, dépôt infecté, reprise de
+progression et refus d’accès inter-communautés --- n’ont pas de test qui
+porte ce nom. Certains sont couverts indirectement, par un test de service
+plus bas dans la pile~; nous ne pouvons pas l’affirmer sans l’avoir vérifié
+cas par cas. Le tableau annonce donc une intention de vérification, non un
+inventaire~; sa légende le dit, et nous préférons le préciser ici plutôt que
+de laisser croire à dix correspondances.
+
+\paragraph{Les limites de ce chapitre.} Aucune mesure de latence n’est
+rapportée, faute de pouvoir démarrer la pile~: ni le temps de réponse par
+saut, ni les centiles p50 et p95. Nous aurions pu recopier les objectifs du
+tableau~\ref{tab:nfr}~; ce serait un chiffre inventé. Les tests de navigateur
+n’ont pas été exécutés, la suite de bout en bout de l’API ne compile pas, et
+les trente assertions de déploiement n’ont pas été lancées sur ce poste. Sur
+1\,488 cas déclarés, 918 ont été réellement exécutés, dont 908 avec succès.
+
+% ---------------------------------------------------------------------
+\subsection*{Conclusion}
+\addcontentsline{toc}{subsection}{Conclusion}
+
+La vérification tient en trois constats. Le premier est que le dépôt contient
+une vraie suite de tests, inégalement répartie mais orientée par le risque~:
+les domaines qui portent des décisions coûteuses sont les plus couverts, et
+six tests au moins fixent des règles métier qu’une refonte pourrait défaire
+silencieusement. Le deuxième est que cette suite n’est pas tenue~: un seuil
+de couverture déclaré et jamais atteint, une commande de construction qui
+absorbe l’échec du compilateur, et aucune étape de test dans le chemin de
+mise en production. Le troisième est que les tests ont fait leur travail~:
+c’est en les exécutant que nous avons établi qu’un répertoire entier manque
+au dépôt, qu’un test a cessé de suivre son service, et qu’un garde ne fait
+pas ce que son commentaire annonce.
+
+Ces constats laissent des questions ouvertes, et c’est l’objet de la
+conclusion générale~: nous y reprenons les objectifs du chapitre~1 un par un,
+nous y disons lesquels sont atteints, partiels ou manqués, et nous y
+indiquons les perspectives qui découlent de ce que ces mesures ont montré.
+
+% =====================================================================
+\chapitreNonNum{Conclusion générale}
+% =====================================================================
+
+\noindent
+Ce travail partait d’une question~: peut-on réunir, dans un seul produit et
+sous une seule authentification, la communauté, le catalogue pédagogique et
+l’encaissement, sans que chaque module réinvente ses propres règles d’accès~?
+La réponse est un système en fonctionnement, non une maquette~: 612 fichiers
+et 158\,231 lignes d’API, 127 services et 846 routes, une interface en deux
+langues, seize conteneurs démarrés par une seule commande. Le
+tableau~\ref{tab:bilan} reprend les objectifs de l’introduction un à un.
+
+\begin{table}[H]
+\centering
+\caption{État des objectifs et des contraintes fixés en introduction.}
+\label{tab:bilan}
+\small
+\begin{tabular}{@{}L{5.15cm}L{2.10cm}L{7.05cm}@{}}
+\toprule
+\textbf{Objectif ou contrainte} & \textbf{État} & \textbf{Preuve ou réserve} \\
+\midrule
+Un seul produit, une seule authentification & Atteint &
+Un compte, un jeton, une liste de révocation commune à l’API et aux trois
+passerelles temps réel. \\
+Chaque créateur ouvre sa communauté et perçoit ses revenus & Atteint &
+Domaine \code{community} pour l’ouverture, \code{content} pour la
+publication, \code{commerce} pour le reversement. \\
+Un compte donnant accès à ce qui est acheté, et à rien d’autre &
+Partiellement atteint & Droit vérifié à chaque lecture~; mais les adaptateurs
+de stockage manquent au dépôt, donc la chaîne de dépôt n’est pas rejouable. \\
+Contrôle d’accès résolu en un point unique & Atteint & Un garde, cent
+quarante déclarations, onze permissions nommées. \\
+Progression enregistrée à la section & Atteint & Une écriture idempotente par
+section, un test de reprise dédié. \\
+Paiement conditionnant l’accès sans bloquer l’acquis & Atteint & Condition
+dans le filtre d’écriture~; l’achat d’un cours n’ouvre pas un chapitre vendu
+à part. \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.4em}
+\begin{minipage}{0.94\linewidth}
+\legende
+\textbf{Légende.} Les six lignes reprennent, dans l’ordre, les objectifs et
+les contraintes énoncés à la fin de l’introduction générale. Un objectif
+n’est déclaré atteint que si un mécanisme du code le porte et que la
+vérification correspondante existe.
+\end{minipage}
+\end{table}
+
+\paragraph{Le premier objectif est tenu, et c’est celui qui justifiait le
+projet.} La dispersion de départ --- un réseau social pour l’audience, une
+messagerie pour la vie de la communauté, un site de paiement pour le cours ---
+imposait trois comptes et trois vérités. Le système les ramène à un compte~: le
+même jeton pour l’API et pour les trois canaux temps réel, et la révocation
+d’une session ferme les quatre à la fois. C’est la condition pour qu’une règle
+d’accès puisse être énoncée une seule fois. Les trois contraintes structurelles
+suivent~: le contrôle passe par un garde unique dont la matrice de permissions
+est assertée dans les deux sens, la progression est écrite à la section de
+façon idempotente, et le paiement conditionne l’accès par une condition placée
+dans le filtre d’écriture plutôt que par une vérification préalable --- ce qui
+ouvre un contenu à l’instant où l’encaissement est confirmé, sans bloquer la
+lecture d’un contenu déjà acquis.
+
+\paragraph{Le troisième objectif n’est tenu qu’en partie, et il faut le dire
+simplement.} Le droit est vérifié à chaque lecture, la référence est filtrée,
+le lien est signé et daté pour cinq minutes. Mais la chaîne de dépôt s’appuie
+sur trois modules absents de l’instantané publié du dépôt~: le contrôle de
+types échoue sur huit erreurs, seize suites de tests ne compilent pas, et la
+construction sort en succès malgré l’échec du compilateur. Un artefact partiel
+se présente donc comme déployable parce que rien, en aval, ne recompile.
+
+\paragraph{Les difficultés techniques ont été de trois ordres.} Deux sont des
+erreurs de conception payées~: un mandataire qui capturait les routes de
+paiement, deux applications qui se disputaient les mêmes ports. La troisième
+est plus générale~: la base vivait hors des conteneurs, si bien que le
+déploiement n’était reproductible que sur la machine qui l’avait vu naître.
+
+\paragraph{Les difficultés d’organisation tiennent au cadre du travail.} Le
+dépôt est celui d’une personne~: trois commits, pas de sprints, pas de revue
+par les pairs, donc aucune relecture qui aurait vu un répertoire manquant avant
+la soutenance.
+
+\paragraph{Les limites sont précises.} La couverture mesurée est de 20,78~\%
+côté API et 12,42~\% côté interface, contre un seuil déclaré de 40~\% sans
+effet sur la construction. Aucune latence n’est rapportée faute d’avoir pu
+démarrer la pile, les 510 scénarios de navigateur ne sont pas joués, et le
+chemin de mise en production ne comporte ni test ni contrôle de types. Deux
+protections écrites restent inertes~: un pare-feu jamais monté et une
+décoration de quota sur cinq contrôleurs.
+
+\paragraph{Trois perspectives découlent de ces mesures, et aucune n’est une
+projection.} D’abord rendre le dépôt vérifiable~: livrer les adaptateurs de
+stockage, retirer la tolérance qui absorbe l’échec du compilateur, puis
+brancher le contrôle de types et la suite de tests dans le déploiement, avant
+tout autre travail. Ensuite instrumenter la latence de bout en bout~:
+l’histogramme n’attend qu’un budget par saut à comparer, ce qui transformerait
+une cible déclarée en contrainte mesurée. Enfin rendre tenues les protections
+déjà écrites~: brancher le pare-feu, déplacer les compteurs dans Redis, et
+faire du mode d’application des paliers une propriété du code.
+
+Le système fait donc ce qu’il annonce sur le parcours nominal, et l’écart entre
+ce qu’il déclare et ce qu’il prouve est établi plutôt que dissimulé~: c’est cet
+écart que le travail qui suit doit refermer.

@@ -101,9 +101,10 @@ describe('plan facts match the database', () => {
   it('plan model lists match the catalog', () => {
     // Solo and Starter are retired: no longer public, no longer on any page.
     // Zaino Pro adds Frontier; Zaino Max adds Fable. That split is the only
-    // thing separating the two tiers, so it is pinned.
-    expect(plan('pro').models).toEqual(['fast', 'smart', 'frontier', 'embed', 'embed-query', 'rerank']);
-    expect(plan('max').models).toEqual(['fast', 'smart', 'frontier', 'fable', 'embed', 'embed-query', 'rerank']);
+    // thing separating the two tiers, so it is pinned. The retrieval aliases
+    // (embed, embed-query, rerank) were retired in 0071.
+    expect(plan('pro').models).toEqual(['fast', 'smart', 'frontier']);
+    expect(plan('max').models).toEqual(['fast', 'smart', 'frontier', 'fable']);
     expect(plan('pro').models).not.toContain('fable');
     expect(plan('max').models).toContain('fable');
   });

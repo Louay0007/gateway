@@ -135,15 +135,12 @@ export const MODEL_WEIGHT_SQL = `
     WHEN 'smart'       THEN 3
     WHEN 'frontier'    THEN 15
     WHEN 'fable'       THEN 15
-    -- Embeddings and rerank cost a fraction of a fresh smart token. The
-    -- numbers are the published rate divided by $3.00/Mtok, the same rule the
-    -- chat tiers follow above, so 50M units buys $150 of either service —
-    -- identical to 50M smart tokens. 'embed' is $0.10/Mtok (1/30),
-    -- 'rerank' is $0.05/Mtok (1/60). pricing-consistency.test.ts asserts
-    -- these arms still equal prices/models.yaml / 3.
-    WHEN 'embed'       THEN 0.1
-    WHEN 'embed-query' THEN 0.1
-    WHEN 'rerank'      THEN 0.05
+    -- RETRIEVAL ARMS RETIRED (0071): embed, embed-query and rerank are
+    -- no longer served, and no usage_records row ever held one in
+    -- production (verified: 0 rows). The three arms were removed rather than
+    -- left to fall through to ELSE — an arm for an alias the gateway cannot
+    -- route is dead config that would keep the price-consistency suite
+    -- demanding a matching deployment that no longer exists.
     -- An alias nobody registered is billed as smart rather than free. A
     -- missed CASE arm is a deploy bug; silently free inference is worse.
     ELSE 3

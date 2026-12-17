@@ -21,7 +21,13 @@ describe('agentgateway PDF/image guard (CEL transformation)', () => {
     for (const name of chatModels) {
       const start = cfg.indexOf(`- name: ${name}`);
       expect(start, `${name} configured`).toBeGreaterThan(-1);
-      const block = cfg.slice(start, start + 2600);
+      // Bound the slice at the NEXT model's `- name:` rather than a fixed
+      // character count. A fixed window (was 2600) broke when a comment grew
+      // above the model — the filter sat at char 3349 and the test failed on
+      // a change that never touched the filter. Spanning to the next entry
+      // makes the assertion robust to comments and ordering.
+      const next = cfg.indexOf('\n    - name: ', start + 1);
+      const block = cfg.slice(start, next === -1 ? undefined : next);
       expect(block, `${name} carries the messages filter`).toContain('llmRequest.messages.map');
       expect(block, `${name} drops document blocks`).toContain('"document"');
       expect(block, `${name} drops remote image blocks`).toContain('"url"');

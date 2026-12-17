@@ -99,7 +99,6 @@ export const DOCS_RULE = "border-t border-border";
 export const DOCS_SECTIONS = [
   { id: "quickstart", label: "Quickstart" },
   { id: "models", label: "Models" },
-  { id: "embeddings", label: "Embeddings" },
   { id: "openai", label: "OpenAI" },
   { id: "anthropic", label: "Anthropic" },
   { id: "codex", label: "Codex" },

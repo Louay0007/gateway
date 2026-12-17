@@ -49,9 +49,9 @@ curl https://zaino-ai.com/api/v1/usage -H "Authorization: Bearer zn-…"
   "prompts": { "used": 123, "limit": 500, "remaining": 377, "enforced": true },
   "chat": { "unlimited": true, "daily": null },
   "models": {
-    "entitled": ["fast", "smart", "frontier", "embed", "embed-query", "rerank"],
-    "chat": ["fast", "smart", "frontier", "embed", "embed-query", "rerank"],
-    "api": ["fast", "smart", "frontier", "embed", "embed-query", "rerank"]
+    "entitled": ["fast", "smart", "frontier"],
+    "chat": ["fast", "smart", "frontier"],
+    "api": ["fast", "smart", "frontier"]
   },
   "tokens": {
     "used_by_model": { "smart": 123456 },
@@ -91,13 +91,14 @@ The aliases available to this key.
   "plan_kind": "paid",
   "data": [
     { "id": "fast", "object": "model", "owned_by": "zaino", "kind": "chat", "chat": true, "api": true },
-    { "id": "embed", "object": "model", "owned_by": "zaino", "kind": "embedding", "chat": true, "api": true }
+    { "id": "smart", "object": "model", "owned_by": "zaino", "kind": "chat", "chat": true, "api": true }
   ]
 }
 ```
 
-`id` is always an alias, never an upstream model name. `kind` is `chat`,
-`embedding`, or `rerank`.
+`id` is always an alias, never an upstream model name. `kind` is `chat`.
+The `embedding` and `rerank` kinds were retired in 0071, so no entry carries
+them.
 
 ---
 

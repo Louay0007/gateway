@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
 import {
   ArrowLeftRight,
@@ -53,6 +53,8 @@ import type {
 import { compact, formatPlanPrice, tndPrice, usd, usdPrice } from "@/lib/dashboard/format";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { isPaidActivePlan } from "@/lib/billing/confirmation";
+import { InvoiceHistory } from "@/components/dashboard/invoice-history";
 
 /**
  * Per-model token pricing from prices/models.yaml.
@@ -93,9 +95,14 @@ function promoEndsLabel(endsAt: string): string {
   });
 }
 
-function usdPerMtok(usd: number): string {
-  return `$${usd.toFixed(2)} / MTok`;
+/**
+ * F4: one cell, one unit. The old cell called `usdPerMtok()` twice and
+ * joined them with ` / `, producing "$1.00 / MTok / $5.00 / MTok".
+ */
+function usdRates(input: number, output: number): string {
+  return `$${input.toFixed(2)} in / $${output.toFixed(2)} out per MTok`;
 }
+
 
 /**
  * BillingView — plan, spend and the exits, live.
@@ -105,10 +112,14 @@ function usdPerMtok(usd: number): string {
  */
 export function BillingView() {
   const router = useRouter();
-  const search = useSearchParams();
 
   const bundle = useApi<SubscriptionBundle>("/api/subscription");
   const catalog = useApi<PlanListResponse>("/api/plans");
+  // F1/F6: the payment confirmation is DERIVED, never taken from a query
+  // param. A bookmarked `?state=active` cannot manufacture a payment, and a
+  // staff-approved transfer is confirmed when the customer opens billing
+  // later — not at the moment they left checkout.
+  const payments = useApi<{ payments: PaymentHistoryItem[] }>("/api/billing/payments");
 
   const [changeOpen, setChangeOpen] = React.useState(false);
   const [cancelMode, setCancelMode] = React.useState<"period" | "now" | null>(null);
@@ -118,8 +129,6 @@ export function BillingView() {
    *  dialog is where card vs conversation gets chosen, BEFORE anything
    *  ships. */
   const [checkoutPlan, setCheckoutPlan] = React.useState<PlanSummary | null>(null);
-
-  const justPaid = search.get("state") === "active";
 
   const b = bundle.data;
   const plan = b?.plan ?? null;
@@ -132,31 +141,31 @@ export function BillingView() {
   // them because it explains the customer's cost, not because it limits
   // anything — the retired pool used to sit here as "Tokens remaining",
   // which read as an allowance and no longer is one.
-  const poolTokens = b?.poolTokens ?? null;
   const poolUsed = b?.poolUsedTokens ?? 0;
-  const hasBudget = typeof poolTokens === "number" && poolTokens > 0;
   const promptLimit = b?.promptLimit ?? null;
   const promptsUsed = b?.promptsUsed ?? 0;
   const promptsRemaining =
     promptLimit === null ? null : Math.max(0, promptLimit - promptsUsed);
 
   /**
-   * Confirm an active plan independently of `?state=active`.
+   * Confirm an active plan from the data, never from `?state=active`.
    *
    * A transfer is approved by STAFF, minutes or hours after the customer left
    * the checkout page. They cannot be handed a query param at the moment it
    * matters — they simply open billing later and expect to see where they
-   * stand. So the confirmation is derived from the data: an active
-   * subscription whose latest recorded payment is `paid`.
+   * stand. So the confirmation is derived: an active subscription with at
+   * least one `paid` activation row.
    *
-   * Gated on the payment being `paid` rather than merely active so this
-   * cannot duplicate the pending/rejected banners further down, which own
-   * every non-active state.
+   * Gated on the payment being `paid` rather than merely active so a trial or
+   * a dev plan with no payment does not claim one arrived. The pure helper is
+   * asserted in `billing-confirmation.test.ts` — a tautology here would pass
+   * typecheck and every render test while being permanently false/true.
    */
-  const showActiveConfirmation =
-    !justPaid &&
-    b?.state === "active" &&
-    b.state === "active";
+  const showActiveConfirmation = isPaidActivePlan(
+    b?.state ?? null,
+    payments.data?.payments ?? [],
+    payments.loading,
+  );
 
   const renews = b?.subscription?.currentPeriodEnd
     ? new Date(b.subscription.currentPeriodEnd).toLocaleDateString("en-US", {
@@ -337,24 +346,11 @@ export function BillingView() {
         />
       ) : null}
 
-      {justPaid ? (
-        <Card className="border-success/40 bg-success/10">
-          <CardContent className="flex flex-wrap items-center gap-3 py-4">
-            <BadgeCheck className="size-5 text-success" />
-            <p className="text-sm">
-              <span className="font-medium">Payment received.</span> Your gateway
-              limits are live.
-            </p>
-          </CardContent>
-        </Card>
-      ) : null}
-
-      {/* The banner above needs ?state=active, which the checkout success page
-          links to. Someone who arrives here another way — a bookmark, the nav
-          link, a refresh after approving on a second device — is equally
-          entitled to be told the plan is live, so an ACTIVE subscription with a
-          recently-paid row confirms itself here too. `justPaid` wins so the
-          banner still fires on a plan with no payment row (trial, dev). */}
+      {/* ONE confirmation, derived from the ledger — not from a query param.
+          A bookmarked `?state=active` cannot claim a payment that did not
+          happen; an active plan with a paid activation row confirms itself
+          however the customer arrived. Trials and dev plans have no payment
+          row and correctly show nothing here. */}
       {showActiveConfirmation ? (
         <Card className="border-success/40 bg-success/10">
           <CardContent className="flex flex-wrap items-center gap-3 py-4">
@@ -674,6 +670,9 @@ export function BillingView() {
                 </CardContent>
               </Card>
               <PaymentHistory />
+              {/* The money side lives at Dodo; the documents we issued
+                  live here. One card payment = one numbered invoice. */}
+              <InvoiceHistory />
             </div>
           </div>
 
@@ -772,7 +771,7 @@ export function BillingView() {
             <DialogDescription>
               {cancelMode === "period"
                 ? `You keep full access until ${renews ?? "the end of the period"}. The subscription ends automatically after that — no further charges.`
-                : "Access is cut now: the next request returns 429. Your keys stay valid, so re-subscribing restores service instantly."}
+                : "Access is cut now: the next request returns 403. Your keys stay valid, so re-subscribing restores service instantly."}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -822,7 +821,10 @@ function PlanComparisonTable({
       const price = formatPlanPrice(p.promo?.priceCents ?? p.priceCents, p.priceTndMillimes);
       return p.promo ? `${price} (was ${formatPlanPrice(p.promo.originalPriceCents, p.priceTndMillimes)})` : price;
     } },
-    { key: "pool-tokens", label: "Shared token pool", getValue: (p: typeof plans[0]) => {
+    // F5: prompts are the quota (0061). The token figure is still worth
+    // showing, but it is a spend allowance, not the limit that pauses the
+    // account — the row below ("API prompts / period") is the wall.
+    { key: "pool-tokens", label: "Token spend allowance (reporting only)", getValue: (p: typeof plans[0]) => {
       // 0039: ONE POOL. Listing a row per alias advertised a split that no
       // longer binds — a customer on 25M+25M still had all 50M available on
       // whichever alias they chose.
@@ -924,7 +926,7 @@ function PlanComparisonTable({
                             <div key={modelId} className="flex items-center justify-center gap-1">
                               <span className="text-muted-foreground">{price.label}:</span>
                               <span className="tabular-nums text-muted-foreground">
-                                {usdPerMtok(price.input)} / {usdPerMtok(price.output)}
+                                {usdRates(price.input, price.output)}
                               </span>
                             </div>
                           );
@@ -934,7 +936,7 @@ function PlanComparisonTable({
                           <div key={id} className="flex items-center justify-center gap-1">
                             <span className="text-muted-foreground">{price.label}:</span>
                             <span className="tabular-nums text-muted-foreground">
-                              {usdPerMtok(price.input)} / {usdPerMtok(price.output)}
+                              {usdRates(price.input, price.output)}
                             </span>
                           </div>
                         ))

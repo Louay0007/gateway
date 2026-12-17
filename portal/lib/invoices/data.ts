@@ -215,6 +215,9 @@ export async function buildPendingInvoices(limit = 5): Promise<BuildResult> {
 export interface InvoiceListRow {
   id: string;
   number: string;
+  /** The activation event this document was issued for. One invoice per
+   *  activation — the exact key the payments table joins on. */
+  activationEventId: string | null;
   issuedAt: string;
   totalMillimes: number;
   status: string;
@@ -223,7 +226,8 @@ export interface InvoiceListRow {
 
 export async function listInvoices(organizationId: string, limit = 50): Promise<InvoiceListRow[]> {
   const rows = (await db.execute(sql`
-    SELECT id, number, issued_at, total_millimes, status, (pdf IS NOT NULL) AS has_pdf
+    SELECT id, number, activation_event_id, issued_at, total_millimes, status,
+           (pdf IS NOT NULL) AS has_pdf
       FROM invoices
      WHERE organization_id = ${organizationId}::uuid
      ORDER BY issued_at DESC
@@ -231,6 +235,7 @@ export async function listInvoices(organizationId: string, limit = 50): Promise<
   `)) as unknown as {
     id: string;
     number: string;
+    activation_event_id: string | null;
     issued_at: Date | string;
     total_millimes: number;
     status: string;
@@ -239,6 +244,7 @@ export async function listInvoices(organizationId: string, limit = 50): Promise<
   return rows.map((r) => ({
     id: r.id,
     number: r.number,
+    activationEventId: r.activation_event_id,
     issuedAt: new Date(r.issued_at).toISOString(),
     totalMillimes: Number(r.total_millimes),
     status: r.status,
@@ -265,6 +271,8 @@ export async function invoicePdf(
 export interface AdminInvoiceRow {
   id: string;
   number: string;
+  /** The activation this document was issued for — the payments join key. */
+  activationEventId: string | null;
   orgName: string;
   issuedAt: string;
   totalMillimes: number;
@@ -275,8 +283,9 @@ export interface AdminInvoiceRow {
 /** The console's list: newest first, no customer PII beyond the org name. */
 export async function listInvoicesForAdmin(limit = 100): Promise<AdminInvoiceRow[]> {
   const rows = (await db.execute(sql`
-    SELECT i.id, i.number, o.name AS org_name, i.issued_at, i.total_millimes,
-           i.status, (i.pdf IS NOT NULL) AS has_pdf
+    SELECT i.id, i.number, i.activation_event_id, o.name AS org_name,
+           i.issued_at, i.total_millimes, i.status,
+           (i.pdf IS NOT NULL) AS has_pdf
       FROM invoices i
       JOIN organizations o ON o.id = i.organization_id
      ORDER BY i.issued_at DESC
@@ -284,6 +293,7 @@ export async function listInvoicesForAdmin(limit = 100): Promise<AdminInvoiceRow
   `)) as unknown as {
     id: string;
     number: string;
+    activation_event_id: string | null;
     org_name: string;
     issued_at: Date | string;
     total_millimes: number;
@@ -293,12 +303,48 @@ export async function listInvoicesForAdmin(limit = 100): Promise<AdminInvoiceRow
   return rows.map((r) => ({
     id: r.id,
     number: r.number,
+    activationEventId: r.activation_event_id,
     orgName: r.org_name,
     issuedAt: new Date(r.issued_at).toISOString(),
     totalMillimes: Number(r.total_millimes),
     status: r.status,
     hasPdf: r.has_pdf,
   }));
+}
+
+/**
+ * Project the console's invoice list to the shape `PaymentHistoryTable`
+ * reads. The two share `activationEventId`, so the join is exact.
+ */
+export function adminInvoicesForPayments(
+  rows: AdminInvoiceRow[],
+): InvoiceListRow[] {
+  return rows.map((r) => ({
+    id: r.id,
+    number: r.number,
+    activationEventId: r.activationEventId,
+    issuedAt: r.issuedAt,
+    totalMillimes: r.totalMillimes,
+    status: r.status,
+    hasPdf: r.hasPdf,
+  }));
+}
+
+/**
+ * The stored PDF for ANY invoice, for the staff console.
+ *
+ * The customer route scopes on `organization_id = session org`; staff have no
+ * org, so the console needs its own read. Same 409 contract for "issued but
+ * PDF still compiling" so an operator sees the same state a customer does.
+ */
+export async function adminInvoicePdf(
+  invoiceId: string,
+): Promise<{ number: string; pdf: Buffer | null } | null> {
+  const rows = (await db.execute(sql`
+    SELECT number, pdf FROM invoices WHERE id = ${invoiceId}::uuid LIMIT 1
+  `)) as unknown as { number: string; pdf: Buffer | null }[];
+  const row = rows[0];
+  return row ? { number: row.number, pdf: row.pdf } : null;
 }
 
 export interface InvoiceVerificationRow {

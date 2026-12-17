@@ -8,13 +8,28 @@
  * client component can only be checked by rendering it. Kept pure, every
  * tone is asserted in `dashboard-status-copy.test.ts` with no DOM, no
  * network and no fixtures beyond a bundle-shaped object.
+ *
+ * THE QUOTA IS PROMPTS (0061), NOT TOKENS. `promptLimit`/`promptsUsed` are
+ * what the gateway walls on — `lib/billing/service.ts` states plainly that
+ * "NOTHING is ever 'tokens'-exhausted now". A strip that reads token spend
+ * therefore tells a customer they are out while the gateway still serves
+ * them, or tells them they are fine one prompt from a 403. Both are worse
+ * than no strip at all. Tokens are accepted here only as a reporting line;
+ * they never decide the tone, headline or CTA.
  */
-import { compact } from "@/lib/dashboard/format";
 import { quotaPercent, quotaTone, type QuotaTone } from "@/lib/dashboard/quota-tone";
 
+/** Prompts are small counts — never abbreviated to "1.2k" like tokens. */
+const promptsFormat = (value: number): string =>
+  new Intl.NumberFormat("en-US").format(value);
+
 export interface StatusCopyInput {
-  poolTokens: number | null | undefined;
-  poolUsedTokens: number;
+  /** THE QUOTA. Null = this plan has no prompt wall (unlimited). */
+  promptLimit: number | null | undefined;
+  promptsUsed: number | null | undefined;
+  /** Reporting only — never decides the tone. */
+  poolTokens?: number | null | undefined;
+  poolUsedTokens?: number;
   /** Period end, already formatted for display ("15 December") or null. */
   resets: string | null;
   /** Days left at the current average rate, or null when unknowable. */
@@ -31,19 +46,22 @@ export interface StatusCopy {
 }
 
 export function statusCopy({
-  poolTokens,
-  poolUsedTokens,
+  promptLimit,
+  promptsUsed,
+  poolTokens: _poolTokens,
+  poolUsedTokens: _poolUsedTokens,
   resets,
   daysLeft,
   noPlan = false,
 }: StatusCopyInput): StatusCopy {
-  const tone: QuotaTone = noPlan ? "blocked" : quotaTone(poolUsedTokens, poolTokens);
-  const percent = quotaPercent(poolUsedTokens, poolTokens);
+  const used = Math.max(0, promptsUsed ?? 0);
+  const tone: QuotaTone = noPlan ? "blocked" : quotaTone(used, promptLimit);
+  const percent = quotaPercent(used, promptLimit);
   const limit =
-    typeof poolTokens === "number" && Number.isFinite(poolTokens) && poolTokens > 0
-      ? poolTokens
+    typeof promptLimit === "number" && Number.isFinite(promptLimit) && promptLimit > 0
+      ? promptLimit
       : null;
-  const remaining = limit !== null ? Math.max(0, limit - poolUsedTokens) : null;
+  const remaining = limit !== null ? Math.max(0, limit - used) : null;
 
   let headline: string;
   let detail: string | null;
@@ -52,15 +70,15 @@ export function statusCopy({
     headline = "No active plan";
     detail = "Pick a plan to mint a key and send your first request.";
   } else if (tone === "unlimited") {
-    headline = "No token cap on this plan";
+    headline = "No prompt limit on this plan";
     detail = resets ? `Billing period ends ${resets}.` : null;
   } else if (tone === "blocked") {
-    headline = "Out of tokens for this period";
+    headline = "Out of prompts for this period";
     detail = resets
       ? `Every model is paused until renewal on ${resets}.`
       : "Every model is paused until renewal.";
   } else if (tone === "warning" || tone === "watching") {
-    headline = `${percent}% used — ${compact(remaining ?? 0)} left`;
+    headline = `${percent}% used — ${promptsFormat(remaining ?? 0)} prompts left`;
     detail =
       daysLeft !== null && daysLeft > 0
         ? `about ${daysLeft} day${daysLeft === 1 ? "" : "s"} left at this rate`
@@ -68,7 +86,7 @@ export function statusCopy({
           ? `resets ${resets}`
           : null;
   } else {
-    headline = `${compact(remaining ?? 0)} of ${compact(limit ?? 0)} left`;
+    headline = `${promptsFormat(remaining ?? 0)} of ${promptsFormat(limit ?? 0)} prompts left`;
     detail = resets ? `resets ${resets}` : null;
   }
 
@@ -76,7 +94,7 @@ export function statusCopy({
     tone === "blocked" || tone === "warning" || noPlan
       ? { label: "Upgrade", href: "/dashboard/billing" }
       : tone === "watching"
-        ? { label: "Add tokens", href: "/dashboard/billing" }
+        ? { label: "Add prompts", href: "/dashboard/billing" }
         : null;
 
   return { tone, percent, headline, detail, cta };

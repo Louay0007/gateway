@@ -28,8 +28,6 @@ import {
   PUBLIC_ORIGIN,
   CLAUDE_ENV,
   CLAUDE_SETTINGS,
-  EMBED_TIERS,
-  EMBED_DIMENSIONS,
 } from '@/components/docs/docs-data';
 
 const REPO_ROOT = new URL('../../', import.meta.url);
@@ -109,8 +107,9 @@ describe('docs plan mapping matches the plan table', () => {
     // Exactly three plans, and the only model difference between the two
     // priced ones is Fable.
     expect(POOL_PLANS.map((p) => p.code)).toEqual(['pro', 'max', 'enterprise']);
-    expect(models('pro')).toEqual(['fast', 'smart', 'frontier', 'embed', 'embed-query', 'rerank']);
-    expect(models('max')).toEqual(['fast', 'smart', 'frontier', 'fable', 'embed', 'embed-query', 'rerank']);
+    // Retrieval aliases (embed/embed-query/rerank) retired in 0071.
+    expect(models('pro')).toEqual(['fast', 'smart', 'frontier']);
+    expect(models('max')).toEqual(['fast', 'smart', 'frontier', 'fable']);
     expect(models('pro')).not.toContain('fable');
   });
 });
@@ -161,7 +160,7 @@ describe('docs allowances match migration 0061', () => {
     expect(TRIAL.tokens).toBe(30_000_000);
     expect(TRIAL.days).toBe(3);
     expect(TRIAL.maxKeys).toBe(5);
-    expect(TRIAL.models).toEqual(['smart', 'frontier', 'fable', 'embed', 'embed-query']);
+    expect(TRIAL.models).toEqual(['smart', 'frontier', 'fable']);
   });
 
   it('the note meters the API, and does not claim chat pauses', () => {
@@ -202,86 +201,34 @@ describe('docs technical constants', () => {
 });
 
 /**
- * Embeddings & rerank — the section that publishes a permanent contract.
+ * Retrieval (embeddings & rerank) was retired in 0071.
  *
- * A wrong dimension or limit here is not a doc typo: the reader sizes chunks
- * and creates a vector column from these numbers, and nothing at runtime
- * tells them the page was wrong. So each is pinned to its source.
+ * The section, its `EMBED_TIERS` data and its published 384-dimension
+ * contract are gone: the aliases served 18 lifetime requests and cost
+ * ~465 MB resident. This pins the ABSENCE so a future edit cannot quietly
+ * re-document a surface the gateway no longer routes.
  */
-describe('docs embeddings contract', () => {
-  const embed = EMBED_TIERS.find((t) => t.alias === 'embed')!;
-  const embedQuery = EMBED_TIERS.find((t) => t.alias === 'embed-query')!;
-  const rerank = EMBED_TIERS.find((t) => t.alias === 'rerank')!;
-
-  it('publishes embed-query at the same width and rate as embed', () => {
-    // The two are one model with two prefixes. Different numbers would mean
-    // the docs describe a second model nobody configured.
-    expect(embedQuery.dimensions).toBe(embed.dimensions);
-    expect(embedQuery.inputPerMtok).toBe(embed.inputPerMtok);
-    expect(embedQuery.maxBatch).toBe(embed.maxBatch);
-  });
-
-  it('publishes 384 dimensions, matching engine/src/embed.rs', () => {
-    const rust = readFileSync(new URL('engine/src/embed.rs', REPO_ROOT), 'utf8');
-    const m = /pub const EMBED_DIM: usize = (\d+);/.exec(rust);
-    expect(m, 'EMBED_DIM not found in engine/src/embed.rs').toBeTruthy();
-    expect(Number(m![1])).toBe(EMBED_DIMENSIONS);
-    expect(embed.dimensions).toBe(EMBED_DIMENSIONS);
-  });
-
-  it('the engine knows the query model code the alias rewrites to', () => {
-    const rust = readFileSync(new URL('engine/src/embed.rs', REPO_ROOT), 'utf8');
-    expect(rust).toContain('EMBED_QUERY_MODEL_CODE');
-    const agw = readFileSync(new URL('config/agentgateway/config.yaml', REPO_ROOT), 'utf8');
-    // agentgateway forwards `params.model` verbatim; the engine keys the prefix on it.
-    const m = /model: (multilingual-e5-small-query)/.exec(agw);
-    expect(m, 'embed-query deployment missing from agentgateway config').toBeTruthy();
-    expect(rust).toContain(m![1]);
-  });
-
-  it('published limits match the engine constants', () => {
-    const rust = readFileSync(new URL('engine/src/embed.rs', REPO_ROOT), 'utf8');
-    const maxText = /pub const MAX_TOKENS_PER_TEXT: usize = (\d+);/.exec(rust)!;
-    const maxInputs = /pub const MAX_INPUTS: usize = (\d+);/.exec(rust)!;
-    const maxDocs = /pub const MAX_DOCUMENTS: usize = (\d+);/.exec(rust)!;
-
-    expect(embed.maxInputTokensPerText).toBe(Number(maxText[1]));
-    expect(rerank.maxInputTokensPerText).toBe(Number(maxText[1]));
-    expect(embed.maxBatch).toBe(Number(maxInputs[1]));
-    expect(rerank.maxBatch).toBe(Number(maxDocs[1]));
-  });
-
-  it('states a published rate the price table agrees with', () => {
-    const prices = readFileSync(new URL('prices/models.yaml', REPO_ROOT), 'utf8');
-    const embedRow = /multilingual-e5-small:\n(?:.*\n)*?\s+input_per_mtok:\s+([\d.]+)/.exec(prices)!;
-    const rerankRow = /bge-reranker-v2-m3:\n(?:.*\n)*?\s+input_per_mtok:\s+([\d.]+)/.exec(prices)!;
-    expect(embed.inputPerMtok).toBe(`$${Number(embedRow[1]).toFixed(2)}`);
-    expect(rerank.inputPerMtok).toBe(`$${Number(rerankRow[1]).toFixed(2)}`);
-  });
-
-  it('plan availability matches migration 0057', () => {
-    const migration = readFileSync(
-      new URL('portal/db/migrations/0057_embedding_aliases.sql', REPO_ROOT),
+describe('docs retrieval retirement', () => {
+  it('no longer publishes an embeddings or rerank section', () => {
+    const data = readFileSync(
+      new URL('portal/components/docs/docs-data.ts', REPO_ROOT),
       'utf8',
     );
-    // `embed` on every plan; `rerank` on the company tiers only.
-    expect(migration).toMatch(/code IN \('solo', 'starter', 'pro', 'team', 'business', 'trial', 'free'\)/);
-    expect(migration).toMatch(/code IN \('pro', 'team', 'business'\)/);
-    expect(embed.plans.toLowerCase()).toMatch(/every plan/);
-    // Rerank is on every sellable plan, so the derived pill says "Every plan"
-    // — it used to be a hardcoded "Pro · Team · Business". Assert the FACT
-    // (rerank ships everywhere) rather than the wording that encoded it.
-    expect(rerank.plans.toLowerCase()).toMatch(/every plan/);
-    expect(POOL_PLANS.every((p) => p.models.includes('rerank'))).toBe(true);
+    expect(data).not.toMatch(/EMBED_TIERS|EMBED_DIMENSIONS/);
+    const layout = readFileSync(
+      new URL('portal/components/docs/docs-layout.ts', REPO_ROOT),
+      'utf8',
+    );
+    expect(layout).not.toMatch(/id: "embeddings"/);
   });
 
-  it('never names the local checkpoint on the customer surface', () => {
-    // "multilingual" is a plain-English property and is fine; a CHECKPOINT id
-    // is not, for the same reason a chat alias never reveals its upstream
-    // model — the engine must stay swappable behind the alias.
-    const blob = JSON.stringify(EMBED_TIERS).toLowerCase();
-    for (const checkpoint of ['intfloat', 'e5-small', 'e5-base', 'bge-reranker', 'jinaai']) {
-      expect(blob, `docs mention the checkpoint "${checkpoint}"`).not.toContain(checkpoint);
+  it('no plan or trial constant advertises a retired alias', () => {
+    const data = readFileSync(
+      new URL('portal/components/docs/docs-data.ts', REPO_ROOT),
+      'utf8',
+    );
+    for (const alias of ['"embed"', '"embed-query"', '"rerank"']) {
+      expect(data, `docs-data still advertises ${alias}`).not.toContain(alias);
     }
   });
 });

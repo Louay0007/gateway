@@ -25,17 +25,24 @@ export const TIER_ALIASES = ['fast', 'smart', 'frontier', 'fable'] as const;
 export type TierAlias = (typeof TIER_ALIASES)[number];
 
 /**
- * The retrieval aliases. `embed` embeds passages, `embed-query` embeds the
- * text you search with (E5 applies a different prefix), `rerank` rescores.
+ * The retrieval aliases.
+ *
+ * RETIRED IN 0071. `embed`, `embed-query` and `rerank` are no longer served:
+ * they resolved to a local ONNX model that cost ~465 MB resident for 18
+ * lifetime requests. The constant stays EMPTY rather than being deleted so
+ * the `isInferenceAlias` guard below and every caller compile unchanged —
+ * the aliases are filtered out by being absent from this list, not by
+ * rewriting each call site.
  */
-export const INFERENCE_ALIASES = ['embed', 'embed-query', 'rerank'] as const;
-export type InferenceAlias = (typeof INFERENCE_ALIASES)[number];
+export const INFERENCE_ALIASES = [] as const;
+export type InferenceAlias = never;
 
-/** Every alias the gateway serves, chat and inference. */
+/** Every alias the gateway serves. Chat only, as of 0071. */
 export const ALL_ALIASES = [...TIER_ALIASES, ...INFERENCE_ALIASES] as const;
 export type AnyAlias = (typeof ALL_ALIASES)[number];
 
-/** True for `embed` / `embed-query` / `rerank`. Pure; safe on the client. */
+/** True for a retired retrieval alias. Always false now; kept so a caller
+ *  that still asks the question does not need a branch removed. */
 export function isInferenceAlias(value: string | null | undefined): boolean {
   return (INFERENCE_ALIASES as readonly string[]).includes((value ?? '').trim());
 }

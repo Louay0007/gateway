@@ -39,8 +39,8 @@ every path outside the model surface is a 404 and never reaches LiteLLM.
 
 ### The model surface, enumerated
 
-Six paths are public on `api.zaino-ai.com`. Four are chat (three wire formats
-plus discovery), two are retrieval:
+Four paths are public on `api.zaino-ai.com`: three chat wire formats plus
+discovery.
 
 | Path | Wire format | Served by |
 |---|---|---|
@@ -48,14 +48,11 @@ plus discovery), two are retrieval:
 | `POST /v1/messages` (+ `/count_tokens`) | Anthropic | chat upstream |
 | `POST /v1/responses` | OpenAI responses | edge shim → chat |
 | `GET /v1/models`, `/v1/models/{id}` | OpenAI | LiteLLM, metadata added at the edge |
-| `POST /v1/embeddings` | OpenAI embeddings | **engine** (`embed`) |
-| `POST /v1/rerank` | Cohere rerank | **engine** (`rerank`) |
 
-`/v2/rerank` and bare `/rerank` exist in LiteLLM but are deliberately not
-published: one path per operation keeps the surface enumerable. Inference paths
-carry a per-key concurrency cap of 2 at the edge (chat has none — that promise
-was always about chat), because they run on our CPU rather than a remote
-provider.
+`POST /v1/embeddings` and `POST /v1/rerank` were retired in 0071 and are no
+longer on the edge allowlist — a request to either is a 404 at Caddy, never
+reaching the gateway. `/v2/rerank` and bare `/rerank` were never published.
+What remains is one path per operation, so the surface stays enumerable.
 
 The portal's own customer API is a separate surface on the portal host:
 `/api/v1/*` (usage, models, webhook configuration) authenticates with the same

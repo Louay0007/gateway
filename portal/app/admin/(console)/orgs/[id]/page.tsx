@@ -18,6 +18,8 @@ import { adminOrgDetail } from "@/lib/admin/orgs";
 import { listPlansAdmin } from "@/lib/admin/plans";
 import { currentStaffRole, staffAtLeast } from "@/lib/auth/authorize";
 import { dateTime, formatCredit, relativeTime, usd } from "@/lib/dashboard/format";
+import { formatMillimes, formatDateFr, tunisDateIso } from "@/lib/invoices/format";
+import { barcodeTokenFor, invoiceVerifySecret } from "@/lib/invoices/verify";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -65,8 +67,9 @@ export default async function AdminOrgPage({
   ]);
   if (!detail) notFound();
 
-  const { org, members, keys, subscriptions, credits, payments, recentAudit, notes, devices, removal } =
+  const { org, members, keys, subscriptions, credits, payments, invoices, recentAudit, notes, devices, removal } =
     detail;
+  const invoiceSecret = invoiceVerifySecret();
   const canManage = role !== null && staffAtLeast(role, "admin");
   const canOwner = role !== null && staffAtLeast(role, "owner");
   // The row the lifecycle controls act on: the same one the entitlement sync
@@ -413,7 +416,7 @@ export default async function AdminOrgPage({
       <div className="mt-8">
         <AdminSection
           title="Card activations"
-          description="Every subscription activation this account recorded. Amounts and receipts live in the Dodo dashboard — the manual transfer rail and its ledger were removed on 2026-12-13."
+          description="Every subscription activation this account recorded. The matching numbered invoices are listed below; Dodo holds the money side, we hold the documents."
         >
           {payments.length === 0 ? (
             <AdminEmptyState>No activations have been recorded.</AdminEmptyState>
@@ -441,6 +444,92 @@ export default async function AdminOrgPage({
                       </TableCell>
                     </TableRow>
                   ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </AdminSection>
+      </div>
+
+      {/* ── Invoices ───────────────────────────────────────────────── */}
+      <div className="mt-8" id="invoices">
+        <AdminSection
+          title="Invoices"
+          description="The numbered documents issued for this account. Each verify link recomputes the same seal printed on the paper; 'pending' means the PDF is still compiling."
+          action={
+            <Button variant="outline" size="sm" nativeButton={false} render={<Link href="/admin/invoices" />}>
+              All invoices
+            </Button>
+          }
+        >
+          {invoices.length === 0 ? (
+            <AdminEmptyState>No invoice has been issued for this account.</AdminEmptyState>
+          ) : (
+            <div className="overflow-x-auto rounded-xl border border-border bg-card">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="pl-4">Number</TableHead>
+                    <TableHead>Issued</TableHead>
+                    <TableHead className="text-right">Total</TableHead>
+                    <TableHead>PDF</TableHead>
+                    <TableHead className="pr-4 text-right">Verify</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {invoices.map((invoice) => {
+                    const code = invoiceSecret
+                      ? barcodeTokenFor(invoiceSecret, {
+                          id: invoice.id,
+                          number: invoice.number,
+                          totalMillimes: invoice.totalMillimes,
+                          issuedOn: tunisDateIso(invoice.issuedAt),
+                        })
+                      : null;
+                    return (
+                      <TableRow key={invoice.id}>
+                        <TableCell className="pl-4 font-mono text-xs">{invoice.number}</TableCell>
+                        <TableCell className="text-xs text-muted-foreground">
+                          {formatDateFr(invoice.issuedAt)}
+                        </TableCell>
+                        <TableCell className="text-right text-xs tabular-nums">
+                          {formatMillimes(invoice.totalMillimes)}
+                        </TableCell>
+                        <TableCell>
+                          {invoice.hasPdf ? (
+                            <a
+                              href={`/api/admin/invoices/${invoice.id}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-xs font-medium underline underline-offset-4"
+                            >
+                              Open
+                            </a>
+                          ) : (
+                            <Badge variant="outline">pending</Badge>
+                          )}
+                        </TableCell>
+                        <TableCell className="pr-4 text-right">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            nativeButton={false}
+                            render={
+                              <Link
+                                href={
+                                  code
+                                    ? `/admin/invoices/verify?code=${encodeURIComponent(code)}`
+                                    : `/admin/invoices/verify?n=${encodeURIComponent(invoice.number)}`
+                                }
+                              />
+                            }
+                          >
+                            Verify
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
                 </TableBody>
               </Table>
             </div>

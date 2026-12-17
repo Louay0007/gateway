@@ -96,16 +96,19 @@ describe('payments ledger', () => {
   const page = read('app/admin/(console)/payments/page.tsx');
 
   it('only claims one rail in the database', () => {
-    // Dodo is a hosted checkout: no amount and no receipt are stored, so the
-    // type must not admit a second rail it cannot populate honestly.
+    // Dodo is a hosted checkout: no charge amount is stored, so the type must
+    // not admit a second rail it cannot populate honestly. Invoices are a
+    // separate document, not a payment rail.
   });
 
   it('the page says where the money is, rather than inventing an amount', () => {
-    // With the manual rail gone there is no local amount ledger at all, so a
+    // With the manual rail gone there is no local CHARGE ledger at all, so a
     // page called "Payments" must name where the numbers live instead of
-    // computing a figure no payment supports.
-    expect(page).toMatch(/Amounts are not on this page/i);
+    // computing a figure no payment supports. The invoices we issue ARE
+    // local and are linked from this page — that is a document, not a charge.
+    expect(page).toMatch(/Charges are not on this page/i);
     expect(page).toContain('Dodo');
+    expect(page).toContain('/admin/invoices');
   });
 
   it('no longer reads a payment table that was dropped', () => {

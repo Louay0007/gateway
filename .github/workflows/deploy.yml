@@ -284,15 +284,16 @@ jobs:
           # the llm.model resources merged from file + database.
           for i in $(seq 1 12); do
             count=$(docker compose exec -T portal wget -qO- http://agentgateway:15000/api/config/resources/llm.model 2>/dev/null | grep -o '"name"' | wc -l || true)
-            # 11 = four chat tiers + four claude-* picker names + the three
-            # inference aliases (embed, embed-query, rerank).
-            if [ "${count:-0}" -ge 11 ]; then
+            # 8 = four chat tiers + four claude-* picker names. The three
+            # retrieval aliases (embed, embed-query, rerank) were retired in
+            # 0071, so the floor moved from 11 to 8 in the same change.
+            if [ "${count:-0}" -ge 8 ]; then
               echo "gateway loaded $count model groups"
               exit 0
             fi
             sleep 5
           done
-          echo "gateway has fewer than 11 model groups -- config/agentgateway/config.yaml did not load"
+          echo "gateway has fewer than 8 model groups -- config/agentgateway/config.yaml did not load"
           docker compose logs --tail=40 agentgateway
           exit 1
 

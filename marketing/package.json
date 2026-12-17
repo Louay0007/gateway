@@ -1,0 +1,15 @@
+{
+  "name": "zaino-marketing",
+  "private": true,
+  "type": "module",
+  "description": "Two newsletter drafts per run: generate, gate against history, render a card, create listmonk campaigns",
+  "scripts": {
+    "dry": "node run.ts --dry-run",
+    "render": "node run.ts --render",
+    "publish": "node run.ts --publish --confirm",
+    "test": "node --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "playwright": "^1.64.0"
+  }
+}

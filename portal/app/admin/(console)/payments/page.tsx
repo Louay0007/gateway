@@ -6,6 +6,7 @@ import { AdminEmptyState, AdminHeader, AdminPage, AdminStat } from "@/components
 import { PaymentHistoryTable } from "@/components/admin/payment-history-table";
 import { listFailedEvents } from "@/lib/admin/payments";
 import { listCardPaymentHistory } from "@/lib/admin/payments";
+import { adminInvoicesForPayments, listInvoicesForAdmin } from "@/lib/invoices/data";
 
 export const metadata: Metadata = { title: "Payments" };
 export const dynamic = "force-dynamic";
@@ -29,17 +30,19 @@ export const dynamic = "force-dynamic";
  * subscription simply never activated, and the customer was told to try again.
  */
 export default async function AdminPaymentsPage() {
-  const [activations, failed] = await Promise.all([
+  const [activations, failed, invoiceRows] = await Promise.all([
     listCardPaymentHistory({ limit: 50 }),
     // A bounded read: this is a "look at the problem" list, not an export.
     listFailedEvents(5),
+    listInvoicesForAdmin(100),
   ]);
+  const invoices = adminInvoicesForPayments(invoiceRows);
 
   return (
     <AdminPage>
       <AdminHeader
         title="Payments"
-        description="Card activations across all accounts, and the webhooks that never completed. Amounts and receipts live in the Dodo dashboard."
+        description="Card activations across all accounts, the invoice issued for each, and the webhooks that never completed. Charge amounts live in the Dodo dashboard."
       />
 
       <dl className="mt-6 grid gap-4 sm:grid-cols-3">
@@ -91,15 +94,19 @@ export default async function AdminPaymentsPage() {
         {activations.length === 0 ? (
           <AdminEmptyState>No card activations have been recorded yet.</AdminEmptyState>
         ) : (
-          <PaymentHistoryTable rows={activations} />
+          <PaymentHistoryTable rows={activations} invoices={invoices} />
         )}
       </div>
 
       <p className="mt-4 rounded-lg border border-border bg-muted/40 px-4 py-3 text-xs text-muted-foreground">
-        <strong className="font-medium text-foreground">Amounts are not on this page.</strong>{" "}
+        <strong className="font-medium text-foreground">Charges are not on this page.</strong>{" "}
         Dodo is a hosted checkout — we store the subscription and the webhook event, never the
-        amount or the receipt, so those live in the Dodo dashboard. This page shows what was
-        activated and when, and the two are deliberately not summed.
+        charge amount. What we DO hold is the invoice issued for each activation, linked in the
+        table above and listed on the{" "}
+        <Link href="/admin/invoices" className="underline">
+          invoices page
+        </Link>
+        . The two are deliberately not summed because one amount is not in this database.
       </p>
 
       <p className="mt-3 text-xs text-muted-foreground">

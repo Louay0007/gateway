@@ -62,7 +62,7 @@ export const ASSISTANT_KNOWLEDGE = [
   "- You can change plan or cancel at any time from the dashboard. Cancel, and the account falls back to the free tier rather than losing access. A plan change takes effect immediately for limits; the price is settled at the next renewal, with no surprise mid-month charge.",
   "",
   "# Models",
-  "Plans unlock tiers rather than a single engine. Zaino Pro reaches fast, smart and frontier plus embeddings and rerank. Zaino Max adds fable, the long-horizon agent tier. Every model a plan includes is served at full capability, with no throttled variant and no smaller context window. We do not publish upstream vendor model names: the tiers are the product and they survive a model swap.",
+  "Plans unlock tiers rather than a single engine. Zaino Pro reaches fast, smart and frontier. Zaino Max adds fable, the long-horizon agent tier. Every model a plan includes is served at full capability, with no throttled variant and no smaller context window. We do not publish upstream vendor model names: the tiers are the product and they survive a model swap.",
   "",
   "# Data and security",
   "Every request is TLS-encrypted end to end. We do not log prompt or response bodies, and we do not train on your data. The spend ledger records token counts and cost, never content.",

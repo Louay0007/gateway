@@ -21,6 +21,7 @@ import { sql } from 'drizzle-orm';
 import { db } from '@/db';
 import { listNotes, type AdminNote } from '@/lib/admin/notes';
 import { listDevicesForOrg, type AdminDeviceRow } from '@/lib/admin/keys';
+import { listInvoices } from '@/lib/invoices/data';
 
 // ───────────────────────────────────────────────────────────────────────
 //  Roster
@@ -270,6 +271,9 @@ export interface AdminOrgDetail {
   subscriptions: AdminOrgSubscription[];
   credits: AdminOrgCredit[];
   payments: AdminOrgPayment[];
+  /** Issued invoices for this org, newest first — the legal record beside
+   *  the activation events. An activation may still be awaiting its PDF. */
+  invoices: AdminOrgInvoice[];
   recentAudit: AdminAuditRow[];
   /** Operator notes, pinned first (0056). */
   notes: AdminNote[];
@@ -282,6 +286,9 @@ export interface AdminOrgDetail {
    */
   removal: { at: string; by: string; reason: string } | null;
 }
+
+/** The console's view of an invoice — the customer API row, unchanged. */
+export type AdminOrgInvoice = import('@/lib/invoices/data').InvoiceListRow;
 
 export interface AdminOrgMember {
   userId: string;
@@ -329,13 +336,14 @@ export interface AdminOrgSubscription {
  * or "suspended" and "deleted" become indistinguishable to an operator.
  */
 export async function adminOrgDetail(orgId: string): Promise<AdminOrgDetail | null> {
-  const [orgPage, members, keys, subs, credits, payments, audit, notes, devices] = await Promise.all([
+  const [orgPage, members, keys, subs, credits, payments, invoices, audit, notes, devices] = await Promise.all([
     orgById(orgId),
     listOrgMembers(orgId),
     listOrgKeys(orgId),
     listOrgSubscriptions(orgId),
     listOrgCredits(orgId),
     listOrgPayments(orgId),
+    listInvoices(orgId),
     listAudit({ organizationId: orgId, pageSize: 25 }),
     listNotes(orgId),
     listDevicesForOrg(orgId),
@@ -355,6 +363,7 @@ export async function adminOrgDetail(orgId: string): Promise<AdminOrgDetail | nu
     subscriptions: subs,
     credits,
     payments,
+    invoices,
     recentAudit: audit.rows,
     notes,
     devices,

@@ -161,6 +161,9 @@ describe('API access policy', () => {
       // Account deletion from a device. The bearer IS the credential, so the
       // proxy must not demand a session the device cannot have.
       '/api/device/account',
+      // Web search for a device key runs the same server-side search the
+      // web chat does; the bearer resolves to the search's org scope.
+      '/api/device/search',
     ]) {
       expect(isPublicApi(p), `${p} must stay reachable without a session`).toBe(true);
     }
@@ -272,13 +275,17 @@ describe('enforcement points', () => {
     // public-surface authority (asserted above), and agentgateway itself
     // authenticates every LLM request with the strict apiKey policy. What
     // remains to pin here is that the config cannot silently widen: strict
-    // mode, no baseline keys in the file (DB-owned only), and the four
-    // aliases + retrieval models present by name.
+    // mode, no baseline keys in the file (DB-owned only), and the four chat
+    // aliases + their claude-* picker names present. The retrieval aliases
+    // (embed, embed-query, rerank) were retired in 0071.
     const cfg = readFileSync(join(REPO, 'config/agentgateway/config.yaml'), 'utf8');
     expect(cfg).toMatch(/apiKey:[\s\S]{0,200}mode: strict/);
     expect(cfg).not.toMatch(/MGMT_PREFIXES/);
-    for (const name of ['fast', 'smart', 'frontier', 'fable', 'embed', 'embed-query', 'rerank']) {
+    for (const name of ['fast', 'smart', 'frontier', 'fable', 'claude-fast', 'claude-smart', 'claude-frontier', 'claude-fable']) {
       expect(cfg, `${name} must be a configured model`).toContain(`- name: ${name}`);
+    }
+    for (const retired of ['embed', 'embed-query', 'rerank']) {
+      expect(cfg, `${retired} must not be configured after 0071`).not.toContain(`- name: ${retired}`);
     }
   });
 });

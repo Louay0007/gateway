@@ -88,7 +88,7 @@ const entries: ChangelogEntry[] = [
       },
       {
         heading: 'Pro and Max differ by one thing: Fable',
-        body: 'Pro reaches Fast, Smart and Frontier with embeddings and rerank on 500 prompts and five keys. Max adds Fable — the long-horizon agent tier — on 1,000 prompts and ten keys. Neither is a throttled variant and neither has a smaller context window: every model a plan unlocks is served at full capability.',
+        body: 'Pro reaches Fast, Smart and Frontier on 500 prompts and five keys. Max adds Fable — the long-horizon agent tier — on 1,000 prompts and ten keys. Neither is a throttled variant and neither has a smaller context window: every model a plan unlocks is served at full capability.',
       },
       {
         heading: 'Card at checkout, transfer over WhatsApp',

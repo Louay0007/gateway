@@ -29,21 +29,20 @@ fn main() -> anyhow::Result<()> {
         let dir = std::env::var("ENGINE_MODEL_DIR")
             .unwrap_or_else(|_| "/var/lib/zaino-engine/models".into());
         // SAME FLAGS THE RUNTIME READS. Baking a model the box will not load
-        // costs ~1.1 GB of disk and download time for nothing, so the build
-        // fetches only what `ENGINE_*_ENABLED` will actually serve. Absent
-        // means enabled for embed and — matching compose's safe default —
-        // disabled for rerank is applied by the Dockerfile's ARG default, not
-        // here; this function obeys whatever is set.
+        // costs ~465 MB of disk and download time for nothing, so the build
+        // fetches only what `ENGINE_*_ENABLED` will actually serve. Both
+        // default OFF since 0071 (retrieval retired); the Dockerfile's ARG
+        // default matches, and this function obeys whatever is set.
         let flag = |name: &str, default_on: bool| {
             match std::env::var(name) {
-                Ok(v) => !matches!(
+                Ok(v) => matches!(
                     v.trim().to_ascii_lowercase().as_str(),
-                    "0" | "false" | "no" | "off"
+                    "1" | "true" | "yes" | "on"
                 ),
                 Err(_) => default_on,
             }
         };
-        let embed = flag("ENGINE_EMBED_ENABLED", true);
+        let embed = flag("ENGINE_EMBED_ENABLED", false);
         let rerank = flag("ENGINE_RERANK_ENABLED", false);
         if let Err(e) = server::download_models(std::path::Path::new(&dir), embed, rerank) {
             tracing::error!("{e:#}");

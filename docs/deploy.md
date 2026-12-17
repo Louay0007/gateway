@@ -46,10 +46,10 @@ reaches and still report green.
    config edit does not change the image and compose leaves the process alone.
    Skipping this once left production answering `400 Invalid model name` for
    an hour with the correct YAML on disk.
-8. Asserts the gateway loaded ≥ 8 model groups from `/model/info`. The five
-   chat groups plus `embed`, `embed-query` and `rerank`; a missing inference
-   group means `ENGINE_INFERENCE_URL` or `ENGINE_TOKEN` did not reach LiteLLM,
-   which shows up as "no deployments available" on the first embedding call.
+8. Asserts the gateway loaded ≥ 8 model groups from `/model/info`. The four
+   chat tiers plus their four `claude-*` picker names; the retrieval aliases
+   (`embed`, `embed-query`, `rerank`) were retired in 0071, so a missing
+   inference group is no longer part of this check.
 9. `make health` (prints only — it exits 0 on FAIL).
 10. Asserts, with retries: LiteLLM readiness 200 on `127.0.0.1:4000`, portal
     `/api/health` reporting `database:true`, `jobs` running, engine `/health`

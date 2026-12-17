@@ -176,7 +176,9 @@ const priceTable = parsePrices();
 
 describe('agentgateway config+catalog <-> prices/models.yaml', () => {
   it('parses every deployment out of the agentgateway config (the test is not vacuous)', () => {
-    expect(deployments.length).toBeGreaterThanOrEqual(11);
+    // 8 = four chat tiers plus their four claude-* picker names. Was 11 before
+    // 0071 retired embed, embed-query and rerank.
+    expect(deployments.length).toBeGreaterThanOrEqual(8);
     for (const d of deployments) {
       expect(d.model, `deployment "${d.alias}" has no model`).toMatch(/^[a-z0-9._-]+$/);
     }
@@ -379,29 +381,17 @@ describe('agentgateway config+catalog <-> prices/models.yaml', () => {
     expect(stale, 'alias entries for models no deployment serves').toEqual([]);
   });
 
-  it('gives every inference deployment the endpoint AND mode it needs', () => {
-    // Two silent failures this catches:
-    //   - `mode` missing on an embedding row, which makes LiteLLM's
-    //     /v1/embeddings route find no deployment and answer "not found";
-    //   - an inference row declaring chat endpoints, which would let it
-    //     compete with a real chat tier for a chat request.
+  it('serves no retrieval deployment after 0071', () => {
+    // RETIRED. embed, embed-query and rerank used to be the only inference
+    // deployments, and this test pinned their endpoints and modes. They are
+    // gone: nothing in the gateway config may carry a non-chat `mode`, or a
+    // retired alias would be reachable again by accident. Re-enabling
+    // retrieval means adding a deployment AND restoring this test.
     const inference = deployments.filter((d) => d.mode !== 'chat');
     expect(
       inference.map((d) => d.alias).sort(),
-      'every inference alias must be configured',
-    ).toEqual(['embed', 'embed-query', 'rerank']);
-
-    for (const d of inference) {
-      if (d.alias.startsWith('embed')) {
-        expect(d.mode, `${d.alias} must declare mode: embedding`).toBe('embedding');
-        expect(d.endpoints).toContain('/v1/embeddings');
-        expect(d.endpoints).not.toContain('/v1/chat/completions');
-      } else {
-        expect(d.mode, `${d.alias} must declare mode: rerank`).toBe('rerank');
-        expect(d.endpoints).toContain('/v1/rerank');
-        expect(d.endpoints).not.toContain('/v1/chat/completions');
-      }
-    }
+      'a retrieval alias reappeared in the gateway config',
+    ).toEqual([]);
   });
 
   it('bills every alias at the weight its published price implies', () => {

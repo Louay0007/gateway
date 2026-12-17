@@ -66,12 +66,14 @@ impl Config {
             std::env::var("ENGINE_MODEL_DIR").unwrap_or_else(|_| "/var/lib/zaino-engine/models".into()),
         );
 
-        // Absent means enabled; only an explicit falsy value disables. A
-        // missing variable must not silently turn the product off.
+        // Absent means DISABLED (since 0071). The retrieval aliases are
+        // retired, so a missing variable must not pull 465 MB of weights
+        // into a box that will never serve them. Only an explicit truthy
+        // value enables it.
         let flag = |name: &str| {
-            !matches!(
+            matches!(
                 std::env::var(name).unwrap_or_default().trim().to_ascii_lowercase().as_str(),
-                "0" | "false" | "no" | "off"
+                "1" | "true" | "yes" | "on"
             )
         };
 

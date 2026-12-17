@@ -69,7 +69,7 @@ export const POOL_PLANS: {
     promptsLabel: "500 prompts",
     priceUsdCents: 1600,
     priceTndMillimes: 40000,
-    models: ["fast", "smart", "frontier", "embed", "embed-query", "rerank"],
+    models: ["fast", "smart", "frontier"],
     maxKeys: 5,
   },
   {
@@ -79,7 +79,7 @@ export const POOL_PLANS: {
     promptsLabel: "1,000 prompts",
     priceUsdCents: 2900,
     priceTndMillimes: 70000,
-    models: ["fast", "smart", "frontier", "fable", "embed", "embed-query", "rerank"],
+    models: ["fast", "smart", "frontier", "fable"],
     maxKeys: 10,
   },
   {
@@ -89,7 +89,7 @@ export const POOL_PLANS: {
     promptsLabel: "Custom",
     priceUsdCents: 0,
     priceTndMillimes: 0,
-    models: ["fast", "smart", "frontier", "fable", "embed", "embed-query", "rerank"],
+    models: ["fast", "smart", "frontier", "fable"],
     maxKeys: 100,
   },
 ];
@@ -115,7 +115,7 @@ export const TRIAL = {
   prompts: 50,
   /** The token ceiling behind the prompt wall — `{"smart": 30000000}`. */
   tokens: 30_000_000,
-  models: ["smart", "frontier", "fable", "embed", "embed-query"],
+  models: ["smart", "frontier", "fable"],
   maxKeys: 5,
 };
 
@@ -130,70 +130,6 @@ export const TRIAL = {
  * is the one pause left, and the FAQ covers it. */
 export const POOL_NOTE =
   "One prompt is one message you send, whatever client sends it: a tool call, a retried request and a replayed history all count zero. Spend your prompts on any model your plan includes, in any proportion. They meter the API only — when they run out, the API pauses until the next period, while chat stays unlimited on a paid plan.";
-
-/**
- * The inference aliases — `/v1/embeddings` and `/v1/rerank`.
- *
- * NOT part of `TIERS`. A chat model picker reads TIERS and must never offer
- * `embed`; a docs table reads this and must never describe a chat rate. The
- * split is the reason both lists can be accurate instead of one list being
- * qualified everywhere it is used.
- *
- * DIMENSION 384 IS A PUBLISHED CONTRACT. A customer stores these vectors in
- * their own index; changing the width silently would invalidate it. See
- * `EMBED_DIMENSIONS` and the migration/test pins.
- */
-export const EMBED_DIMENSIONS = 384;
-
-export const EMBED_TIERS: {
-  alias: string;
-  endpoint: string;
-  mode: "embedding" | "rerank";
-  inputPerMtok: string;
-  dimensions: number | null;
-  maxInputTokensPerText: number;
-  maxBatch: number;
-  /** Plans that unlock it, human-readable, pinned by docs-truth.test.ts. */
-  plans: string;
-  tagline: string;
-}[] = [
-  {
-    alias: "embed",
-    endpoint: "POST /v1/embeddings",
-    mode: "embedding",
-    inputPerMtok: "$0.10",
-    dimensions: EMBED_DIMENSIONS,
-    maxInputTokensPerText: 512,
-    maxBatch: 64,
-    plans: "Every plan",
-    tagline:
-      "Multilingual text embeddings for retrieval, clustering and deduplication. French, Arabic and English are first-class.",
-  },
-  {
-    alias: "embed-query",
-    endpoint: "POST /v1/embeddings",
-    mode: "embedding",
-    inputPerMtok: "$0.10",
-    dimensions: EMBED_DIMENSIONS,
-    maxInputTokensPerText: 512,
-    maxBatch: 64,
-    plans: "Every plan",
-    tagline:
-      "The same model, spelled for the text you search WITH. E5 applies a different prefix to a query than to a passage; using the wrong one is the most common retrieval regression.",
-  },
-  {
-    alias: "rerank",
-    endpoint: "POST /v1/rerank",
-    mode: "rerank",
-    inputPerMtok: "$0.05",
-    dimensions: null,
-    maxInputTokensPerText: 512,
-    maxBatch: 50,
-    plans: plansFor("rerank"),
-    tagline:
-      "A cross-encoder that rescoring a shortlist does better than cosine similarity alone — the step that decides whether RAG answers are actually relevant.",
-  },
-];
 
 /**
  * Which plan names a tier's row prints.

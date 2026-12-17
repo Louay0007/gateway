@@ -145,6 +145,10 @@ export const PUBLIC_API: readonly PublicRoute[] = [
     path: '/api/device/*',
     why: 'desktop panel: Bearer zn- key hashed against api_keys, org resolved from the key (lib/device/auth)',
   },
+  {
+    path: '/api/device/search',
+    why: 'web search for a device key: the same lib/chat/web-search the web chat runs, resolved to one org+user scope; results carry no tenant data',
+  },
 
   // ── Public API v1, authenticated by a gateway key ──────────────────
   {

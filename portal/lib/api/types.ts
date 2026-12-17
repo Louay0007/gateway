@@ -199,6 +199,31 @@ export interface PaymentHistoryResponse {
   payments: PaymentHistoryItem[];
 }
 
+/**
+ * One issued invoice, as `GET /api/invoices` returns it.
+ *
+ * The PDF is fetched per row from `/api/invoices/[id]` only when it is ready,
+ * so the list stays cheap and a pending invoice reads as pending rather than
+ * as a broken download.
+ */
+export interface InvoiceListRow {
+  id: string;
+  number: string;
+  /** Activation event this document was issued for, when one exists. */
+  activationEventId: string | null;
+  issuedAt: string;
+  /** TND millimes — format with `formatMillimes`, never as USD. */
+  totalMillimes: number;
+  status: string;
+  hasPdf: boolean;
+}
+
+/** The response envelope of `GET /api/invoices`. */
+export interface InvoiceListResponse {
+  object: 'list';
+  data: InvoiceListRow[];
+}
+
 export type { KeyView, UsageRowView };
 
 /** The plan catalog row as `/api/plans` returns it. */

@@ -26,13 +26,17 @@ import { statusCopy } from "@/lib/dashboard/status-copy";
  * EVERY NUMBER COMES FROM `SubscriptionBundle`, so the strip needs no
  * network of its own and renders from a fixture in a test. The one derived
  * figure — days at the current rate — comes from `quota-tone.ts`, the same
- * module the meter's colour reads.
+ * module the meter's colour reads. That rate is measured on PROMPTS: token
+ * spend never pauses the account, so it cannot say when access runs out.
  */
 
 export interface StatusStripProps {
-  /** Plan's shared allowance. Null/0 = unlimited. */
-  poolTokens: number | null | undefined;
-  poolUsedTokens: number;
+  /** THE QUOTA: the plan's prompt allowance. Null/0 = unlimited. */
+  promptLimit: number | null | undefined;
+  promptsUsed: number | null | undefined;
+  /** Token figures are reporting only — they never decide the tone. */
+  poolTokens?: number | null | undefined;
+  poolUsedTokens?: number;
   /** Subscription period start, for the burn-rate average. */
   periodStart?: string | null;
   /** Subscription period end — what "resets" means. */
@@ -80,6 +84,8 @@ function longDate(iso: string | null | undefined): string | null {
 }
 
 export function StatusStrip({
+  promptLimit,
+  promptsUsed,
   poolTokens,
   poolUsedTokens,
   periodStart,
@@ -89,18 +95,24 @@ export function StatusStrip({
   now,
 }: StatusStripProps) {
   const resets = longDate(periodEnd);
+  // The burn rate is measured against the QUOTA (prompts), not token spend.
+  // daysRemainingAtRate works on any positive limit, so pass the prompt
+  // allowance and the prompts used this period.
   const limit =
-    typeof poolTokens === "number" && Number.isFinite(poolTokens) && poolTokens > 0
-      ? poolTokens
+    typeof promptLimit === "number" && Number.isFinite(promptLimit) && promptLimit > 0
+      ? promptLimit
       : null;
+  const used = Math.max(0, promptsUsed ?? 0);
   const daysLeft =
     limit !== null
-      ? daysRemainingAtRate(limit, poolUsedTokens, periodStart, now)
+      ? daysRemainingAtRate(limit, used, periodStart, now)
       : null;
 
   // All wording lives in `status-copy.ts` so every tone is unit-tested
   // without a DOM; this component only decides how it looks.
   const { tone, headline, detail, cta } = statusCopy({
+    promptLimit,
+    promptsUsed,
     poolTokens,
     poolUsedTokens,
     resets,

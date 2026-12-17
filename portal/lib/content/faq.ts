@@ -46,7 +46,7 @@ export const FAQ_ITEMS: FaqItem[] = [
   {
     question: 'Which models are available?',
     answer:
-      'The free tier reaches Fast and Smart. Zaino Pro adds Frontier, with embeddings and rerank. Zaino Max adds Fable — the long-horizon agent model — on the same key. What the plan changes is which models it unlocks and how many API prompts you get; every model you are entitled to is served at full capability, with no throttled variant and no smaller context window.',
+      'The free tier reaches Fast and Smart. Zaino Pro adds Frontier. Zaino Max adds Fable — the long-horizon agent model — on the same key. What the plan changes is which models it unlocks and how many API prompts you get; every model you are entitled to is served at full capability, with no throttled variant and no smaller context window.',
   },
   {
     question: 'Can I switch plans or cancel anytime?',

@@ -135,6 +135,8 @@ export function DashboardOverview() {
           `noPlan` renders the paywall copy in the strip, so a customer
           without a subscription is oriented before they scroll. */}
       <StatusStrip
+        promptLimit={b.promptLimit}
+        promptsUsed={b.promptsUsed}
         poolTokens={b.poolTokens}
         poolUsedTokens={b.poolUsedTokens}
         periodStart={b.period.start ?? b.subscription?.currentPeriodStart ?? null}
