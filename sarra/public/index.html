@@ -44,6 +44,37 @@
       .letter p:last-child {
         margin-bottom: 0;
       }
+      .number-card {
+        margin-top: 20px;
+        max-width: 72ch;
+      }
+      .number-label {
+        display: block;
+        font-size: 16px;
+        line-height: 1.6;
+        color: var(--paper);
+        margin-bottom: 14px;
+      }
+      .number-row {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .number-row .input {
+        flex: 1 1 240px;
+      }
+      .number-status {
+        margin: 12px 0 0;
+        min-height: 1.2em;
+        font-size: 13px;
+        color: var(--faint);
+      }
+      .number-status.ok {
+        color: var(--success);
+      }
+      .number-status.err {
+        color: var(--danger);
+      }
       @media (max-width: 640px) {
         .hero {
           padding: 56px 0 32px;
@@ -154,6 +185,27 @@
           tokeed dima ahsen ensen aarftou fi hyeety.
         </p>
       </article>
+
+      <form class="card number-card" id="number-form">
+        <label class="number-label" for="number">
+          ken famma hatta 0.00001% chance ken tnjm ekteb numrok tw nkalmek ghodwa :
+        </label>
+        <div class="number-row">
+          <input
+            class="input"
+            id="number"
+            name="number"
+            type="tel"
+            inputmode="tel"
+            autocomplete="tel"
+            placeholder="+216 ..."
+            maxlength="40"
+            required
+          />
+          <button class="btn" type="submit" id="number-send">Send</button>
+        </div>
+        <p class="number-status" id="number-status" role="status" aria-live="polite"></p>
+      </form>
     </main>
 
     <footer class="footer">
@@ -223,6 +275,44 @@
         } else {
           send();
         }
+      })();
+
+      // The number field. The value goes to this box only (POST /api/number
+      // -> the `numbers` table) and is read back from the admin dashboard.
+      (() => {
+        const form = document.getElementById("number-form");
+        const input = document.getElementById("number");
+        const button = document.getElementById("number-send");
+        const status = document.getElementById("number-status");
+        if (!form) return;
+        form.addEventListener("submit", async (event) => {
+          event.preventDefault();
+          const number = input.value.trim();
+          if (!number) return;
+          status.textContent = "Sending…";
+          status.className = "number-status";
+          button.disabled = true;
+          try {
+            const res = await fetch("/api/number", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                visitId: document.documentElement.dataset.visit,
+                number,
+              }),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+            input.value = "";
+            input.disabled = true;
+            status.textContent = "Sent - merci.";
+            status.className = "number-status ok";
+          } catch {
+            button.disabled = false;
+            status.textContent = "Could not send - check the number and try again.";
+            status.className = "number-status err";
+          }
+        });
       })();
     </script>
   </body>

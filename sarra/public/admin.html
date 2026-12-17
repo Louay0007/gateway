@@ -129,6 +129,31 @@
         border: 1px dashed var(--border-strong);
         border-radius: var(--radius);
       }
+      .numbers {
+        display: grid;
+        gap: 10px;
+      }
+      .number-entry {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+        padding: 12px 16px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+      }
+      .number-entry a {
+        font-family: var(--font-mono);
+        font-size: 16px;
+        color: var(--paper);
+      }
+      .number-entry .when {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        color: var(--faint);
+        margin-left: auto;
+      }
       .note {
         font-size: 12px;
         color: var(--faint);
@@ -166,6 +191,9 @@
       <div class="status" id="status"></div>
 
       <div class="stats" id="stats"></div>
+
+      <h2 class="section">Numbers left</h2>
+      <div class="numbers" id="numbers"></div>
 
       <h2 class="section">By device model</h2>
       <div class="models" id="models"></div>
@@ -223,12 +251,26 @@
       };
 
       function render(data) {
-        const { totals, summary, visits } = data;
+        const { totals, summary, visits, numbers = [] } = data;
         $("stats").innerHTML = `
           <div class="stat"><div class="n">${esc(totals.visits ?? 0)}</div><div class="k">Page views</div></div>
           <div class="stat"><div class="n">${esc(totals.enriched ?? 0)}</div><div class="k">Enriched</div></div>
           <div class="stat"><div class="n">${esc(summary.length)}</div><div class="k">Model buckets</div></div>
+          <div class="stat"><div class="n">${esc(totals.numbers ?? 0)}</div><div class="k">Numbers</div></div>
         `;
+
+        $("numbers").innerHTML = numbers.length
+          ? numbers
+              .map(
+                (n) => `
+            <div class="number-entry">
+              <a href="tel:${esc(String(n.value).replace(/[^\d+]/g, ""))}">${esc(n.value)}</a>
+              <span class="badge">${esc(n.ip || "unknown ip")}</span>
+              <span class="when">${esc(when(n.ts))}</span>
+            </div>`,
+              )
+              .join("")
+          : '<div class="empty">No numbers yet.</div>';
 
         $("models").innerHTML = summary.length
           ? summary

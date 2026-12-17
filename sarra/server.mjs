@@ -61,6 +61,15 @@ db.exec(`
     enriched_at      TEXT
   );
   CREATE INDEX IF NOT EXISTS idx_visits_ts ON visits(ts);
+  CREATE TABLE IF NOT EXISTS numbers (
+    id         TEXT PRIMARY KEY,
+    ts         TEXT NOT NULL,
+    value      TEXT NOT NULL,
+    visit_id   TEXT,
+    ip         TEXT,
+    user_agent TEXT
+  );
+  CREATE INDEX IF NOT EXISTS idx_numbers_ts ON numbers(ts);
 `);
 
 const insertVisit = db.prepare(`
@@ -80,6 +89,11 @@ const enrichVisit = db.prepare(`
     screen_w = ?, screen_h = ?, dpr = ?, timezone = ?, lang = ?,
     touch = ?, raw_client = ?, enriched_at = ?
   WHERE id = ?
+`);
+
+const insertNumber = db.prepare(`
+  INSERT INTO numbers (id, ts, value, visit_id, ip, user_agent)
+  VALUES (?,?,?,?,?,?)
 `);
 
 const MIME = {
@@ -243,6 +257,32 @@ const server = createServer(async (req, res) => {
     return;
   }
 
+  if (req.method === 'POST' && p === '/api/number') {
+    try {
+      const body = JSON.parse(await readBody(req));
+      const value = String(body.number || '').trim().replace(/\s+/g, ' ');
+      const visitId = String(body.visitId || '');
+      const allowed = /^[\d+().\-\s]+$/;
+      const digits = (value.match(/\d/g) || []).length;
+      if (!value || value.length > 40 || !allowed.test(value) || digits < 6) {
+        send(res, 400, 'application/json', JSON.stringify({ ok: false, error: 'invalid number' }));
+        return;
+      }
+      insertNumber.run(
+        randomUUID(),
+        new Date().toISOString(),
+        value,
+        /^[0-9a-f-]{36}$/.test(visitId) ? visitId : null,
+        clientIp(req),
+        String(req.headers['user-agent'] || ''),
+      );
+      send(res, 200, 'application/json', JSON.stringify({ ok: true }));
+    } catch {
+      send(res, 400, 'application/json', JSON.stringify({ ok: false, error: 'invalid body' }));
+    }
+    return;
+  }
+
   if (req.method === 'GET' && p === '/admin') {
     await serveStatic(res, 'admin.html');
     return;
@@ -281,7 +321,11 @@ const server = createServer(async (req, res) => {
          FROM visits`,
       )
       .get();
-    send(res, 200, 'application/json', JSON.stringify({ totals, summary, visits }));
+    totals.numbers = db.prepare('SELECT COUNT(*) AS n FROM numbers').get().n;
+    const numbers = db
+      .prepare('SELECT id, ts, value, visit_id, ip FROM numbers ORDER BY ts DESC LIMIT 200')
+      .all();
+    send(res, 200, 'application/json', JSON.stringify({ totals, summary, visits, numbers }));
     return;
   }
 

@@ -9,7 +9,7 @@ analytics, nothing leaves the server.
 
 ```
 sarra/
-  server.mjs          HTTP server: page, /api/track, /admin, /api/visits
+  server.mjs          HTTP server: page, /api/track, /api/number, /admin, /api/visits
   lib/device.mjs      UA + Client Hints parsing, iPhone/iPad family guesses
   public/index.html   the page (copy slot at 01)
   public/admin.html   the visits dashboard
@@ -76,6 +76,9 @@ A guess is never shown as if it were exact.
 
 - One row per page view, kept in a local SQLite file. No cookies, no
   cross-site tracking, no external requests from the page.
+- The number field (`/api/number`) stores the submitted value in the same
+  SQLite file, readable only from `/admin` with the admin token. The page
+  itself never shows it back.
 - Raw client payload is capped at 4 KB per visit.
 - To clear everything: `rm sarra/data/visits.db*` (the schema is recreated
   on next start). To keep only recent data, add a cron with
