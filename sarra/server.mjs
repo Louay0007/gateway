@@ -90,6 +90,16 @@ const insertVisit = db.prepare(`
   ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
 `);
 
+// A browser can fetch the same document twice in a row: Critical-CH makes
+// Chromium re-request the page once to attach the Client Hints, and the
+// first response is discarded unseen. Without this lookup every first
+// visit would count twice, one of the rows unenriched forever.
+const recentVisit = db.prepare(`
+  SELECT id FROM visits
+  WHERE ip = ? AND user_agent = ? AND ts > ?
+  ORDER BY ts DESC LIMIT 1
+`);
+
 const enrichVisit = db.prepare(`
   UPDATE visits SET
     model = ?, model_source = ?, platform = ?, platform_version = ?,
@@ -147,6 +157,9 @@ function recordVisit(req, path) {
   // otherwise be most of the table (a new hostname gets scanned within
   // minutes) and bury the one real phone visit the page exists to show.
   if (!ua || BOT_UA.test(ua)) return null;
+  const ip = clientIp(req);
+  const recent = recentVisit.get(ip, ua, new Date(Date.now() - 10_000).toISOString());
+  if (recent) return recent.id;
   const id = randomUUID();
   const parsed = parseUA(ua);
   insertVisit.run(
