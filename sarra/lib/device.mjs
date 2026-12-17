@@ -27,10 +27,12 @@ const IPHONE_SCREENS = [
   [375, 812, 3, 'iPhone X / XS / 11 Pro / 12-13 mini'],
   [390, 844, 3, 'iPhone 12 / 13 / 14'],
   [393, 852, 3, 'iPhone 14 Pro / 15 / 15 Pro / 16'],
+  [402, 874, 3, 'iPhone 16 Pro'],
   [414, 896, 2, 'iPhone XR / 11'],
   [414, 896, 3, 'iPhone XS Max / 11 Pro Max'],
   [428, 926, 3, 'iPhone 12-13 Pro Max / 14 Plus'],
   [430, 932, 3, 'iPhone 14 Pro Max / 15 Plus / 15-16 Pro Max'],
+  [440, 956, 3, 'iPhone 16 Pro Max'],
 ];
 
 const IPAD_SCREENS = [
