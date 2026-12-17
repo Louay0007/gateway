@@ -184,6 +184,9 @@
           autocomplete="current-password"
         />
         <button class="btn" type="submit">Load visits</button>
+        <button class="btn" type="button" id="clear" style="background: transparent; color: var(--warning)">
+          Clear visits
+        </button>
         <button class="btn" type="button" id="forget" style="background: transparent; color: var(--faint)">
           Forget
         </button>
@@ -340,6 +343,27 @@
         localStorage.removeItem(key);
         $("token").value = "";
         $("status").textContent = "Token forgotten.";
+      });
+
+      $("clear").addEventListener("click", async () => {
+        const token = $("token").value.trim();
+        if (!token) {
+          $("status").textContent = "Enter the admin token first.";
+          return;
+        }
+        if (!confirm("Delete every recorded visit?")) return;
+        try {
+          const res = await fetch("/api/clear", {
+            method: "POST",
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+          $("status").textContent = `Cleared ${data.deleted} visits.`;
+          load();
+        } catch (err) {
+          $("status").textContent = `Could not clear: ${err.message}`;
+        }
       });
 
       if ($("token").value) load();

@@ -6,8 +6,10 @@
  *
  *   GET  /            the page (a visit row is inserted per page view)
  *   POST /api/track   the browser's enrichment beacon (screen, hints)
+ *   POST /api/number  the number field
  *   GET  /admin       dashboard shell (asks for the admin token)
  *   GET  /api/visits  aggregated + raw visits (token required)
+ *   POST /api/clear   delete every recorded visit (token required)
  *   GET  /health      liveness
  */
 import { createServer } from 'node:http';
@@ -25,6 +27,12 @@ const HOST = process.env.HOST || '127.0.0.1';
 const DB_PATH = process.env.SARRA_DB || path.join(HERE, 'data', 'visits.db');
 const ADMIN_TOKEN = process.env.SARRA_ADMIN_TOKEN || '';
 const BODY_LIMIT = 8 * 1024;
+
+// User agents that are never a person looking at the page. Deliberately
+// broad: a false positive costs one row, a false negative costs the whole
+// table's usefulness.
+const BOT_UA =
+  /bot|crawl|spider|slurp|preview|externalhit|headless|phantom|scan|python-requests|go-http-client|curl\/|wget|httpclient|scrapy|axios|node-fetch|libwww|okhttp/i;
 
 await mkdir(path.dirname(DB_PATH), { recursive: true });
 
@@ -122,8 +130,12 @@ function clientIp(req) {
 }
 
 function recordVisit(req, path) {
-  const id = randomUUID();
   const ua = String(req.headers['user-agent'] || '');
+  // Crawlers, link-preview bots and scanners are not visitors. They would
+  // otherwise be most of the table (a new hostname gets scanned within
+  // minutes) and bury the one real phone visit the page exists to show.
+  if (!ua || BOT_UA.test(ua)) return null;
+  const id = randomUUID();
   const parsed = parseUA(ua);
   insertVisit.run(
     id,
@@ -201,7 +213,7 @@ const server = createServer(async (req, res) => {
   if (req.method === 'GET' && (p === '/' || p === '/index.html')) {
     const visitId = recordVisit(req, '/');
     const html = (await readFile(path.join(PUBLIC, 'index.html'), 'utf8'))
-      .replaceAll('__VISIT_ID__', visitId);
+      .replaceAll('__VISIT_ID__', visitId || '');
     send(res, 200, MIME['.html'], html, { 'Cache-Control': 'no-store' });
     return;
   }
@@ -326,6 +338,20 @@ const server = createServer(async (req, res) => {
       .prepare('SELECT id, ts, value, visit_id, ip FROM numbers ORDER BY ts DESC LIMIT 200')
       .all();
     send(res, 200, 'application/json', JSON.stringify({ totals, summary, visits, numbers }));
+    return;
+  }
+
+  if (req.method === 'POST' && p === '/api/clear') {
+    if (!ADMIN_TOKEN) {
+      send(res, 503, 'application/json', JSON.stringify({ error: 'SARRA_ADMIN_TOKEN is not set on the server' }));
+      return;
+    }
+    if (!authorized(req)) {
+      send(res, 401, 'application/json', JSON.stringify({ error: 'unauthorized' }));
+      return;
+    }
+    const info = db.prepare('DELETE FROM visits').run();
+    send(res, 200, 'application/json', JSON.stringify({ ok: true, deleted: info.changes }));
     return;
   }
 
