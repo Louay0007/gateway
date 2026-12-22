@@ -1,12 +1,8 @@
 /**
- * F3/F4/F5: three billing-surface defects that typecheck and render tests
- * cannot see. Asserted against source like `dashboard-layout.test.ts`.
- *
- * - F3: "Cancel now" named 429 as the wall's status; the engine returns 403.
- * - F4: the comparison cell called a `"/ MTok"` formatter twice, producing
- *   "$1.00 / MTok / $5.00 / MTok".
- * - F5: the token spend row claimed to be the limit that pauses the account;
- *   prompts are the quota (0061), so it must read as reporting only.
+ * The billing page is a one-job screen: apply an activation code, or see the
+ * plan a code opened and when it ends. The old spend rail, comparison table,
+ * payment history and cancel dialogs were removed on request; these guards
+ * keep them out and keep the new pieces wired.
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
@@ -15,29 +11,38 @@ import { join } from "node:path";
 const PORTAL = new URL("../", import.meta.url).pathname;
 const source = readFileSync(join(PORTAL, "components/dashboard/billing-view.tsx"), "utf8");
 
-describe("billing audit fixes", () => {
-  it("F3: cancel-immediately copy names 403, not 429", () => {
-    expect(source).toContain("the next request returns 403");
-    expect(source).not.toContain("the next request returns 429");
+describe("billing page — simple activation-code screen", () => {
+  it("renders the activation code form when no paid month is running", () => {
+    expect(source).toContain("ActivationCodeForm");
+    expect(source).toContain("onActivated={bundle.reload}");
   });
 
-  it("F4: one rate formatter, with one unit, not two '/ MTok'", () => {
-    expect(source).toContain("function usdRates(input: number, output: number)");
-    expect(source).not.toContain("usdPerMtok(price.input)} / {usdPerMtok(price.output)");
-    // Only the formatter definition remains; a literal "/ MTok /" in the
-    // rendered cell would mean the two-call bug came back.
-    expect(source).not.toContain("{usdRates(price.input)} / {usdRates(price.output)}");
+  it("shows plan timing: start, end, days left and the monthly prompt allowance", () => {
+    expect(source).toContain('label="Started"');
+    expect(source).toContain('label="Ends"');
+    expect(source).toContain('label="Days left"');
+    expect(source).toContain('label="Prompts / month"');
+    expect(source).toContain("formatDateFr");
   });
 
-  it("F5: the token row reads as a spend allowance, not the quota", () => {
-    expect(source).toContain('label: "Token spend allowance (reporting only)"');
-    // The prompt row is the wall; it must still be present.
-    expect(source).toContain('label: "API prompts / period"');
+  it("no longer renders the old detail sections", () => {
+    for (const old of [
+      "PlanComparisonTable",
+      "PaymentHistory",
+      "MetricRail",
+      "QuotaPoolMeter",
+      "Cancel at period end",
+      "Change plan",
+      "Compare plans",
+      "Token spend allowance",
+      "usdRates",
+    ]) {
+      expect(source, old).not.toContain(old);
+    }
   });
 
-  it("F1/F6: no query-param-trusted payment confirmation remains", () => {
-    expect(source).not.toContain('search.get("state")');
-    expect(source).not.toContain("justPaid");
-    expect(source).toContain("isPaidActivePlan(");
+  it("keeps the invoice history and the WhatsApp purchase path", () => {
+    expect(source).toContain("<InvoiceHistory />");
+    expect(source).toContain("whatsappPlanLink");
   });
 });

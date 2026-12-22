@@ -16,7 +16,7 @@ import { Label } from "@/components/ui/label";
  * response names the plan and the end date, and `router.refresh()`
  * reloads the server-rendered page so the active plan shows at once.
  */
-export function ActivationCodeForm() {
+export function ActivationCodeForm({ onActivated }: { onActivated?: () => void } = {}) {
   const router = useRouter();
   const [code, setCode] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
@@ -51,6 +51,7 @@ export function ActivationCodeForm() {
           `${data.message ?? "Code activated."} Your invoice is on its way to your email.` +
             (data.syncOk === false ? " Limits may take a few minutes to reach the gateway." : ""),
         );
+        onActivated?.();
         setTimeout(() => router.refresh(), 1200);
       } else {
         setStatus("error");
