@@ -42,6 +42,7 @@ import { enforceRetention } from '@/lib/chat/service';
 import { deliverWebhooks } from '@/lib/webhooks/deliver';
 import { emitWebhookEvents } from '@/lib/webhooks/emit';
 import { buildPendingInvoices, issueInvoices } from '@/lib/invoices/data';
+import { sendPendingInvoiceEmails } from '@/lib/invoices/email';
 import { log } from '@/lib/log';
 
 /** A lock older than this is assumed to belong to a dead process. */
@@ -155,14 +156,19 @@ const JOBS: readonly Job[] = [
   },
   {
     // Invoices: issue a numbered document for every newly paid payment,
-    // then compile the ones missing their PDF. Both halves are idempotent
-    // (UNIQUE payment id, pdf IS NULL), so a restart costs nothing.
+    // compile the ones missing their PDF, then mail the PDF to the
+    // customer for redeemed activation codes. Every step is idempotent
+    // (UNIQUE activation event, pdf IS NULL, emailed_at IS NULL), so a
+    // restart costs nothing — and a one-minute cadence is what makes the
+    // invoice land in the inbox right after the code is redeemed instead
+    // of up to a quarter of an hour later.
     name: 'invoice_build',
-    everyMs: 15 * 60_000,
+    everyMs: 60_000,
     run: async () => {
       const issued = await issueInvoices(10);
       const built = await buildPendingInvoices(5);
-      return { ...issued, ...built };
+      const emailed = await sendPendingInvoiceEmails(5);
+      return { ...issued, ...built, emailed: emailed.sent, emailFailed: emailed.failed };
     },
   },
   {

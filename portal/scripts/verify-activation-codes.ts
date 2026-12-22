@@ -77,6 +77,10 @@ async function cleanup() {
     .where(like(organizations.slug, `${TAG}%`));
   const orgIds = orgs.map((o) => o.id);
   for (const id of orgIds) {
+    // invoices restrict-deletes organizations; remove the smoke invoices first.
+    await db.execute(sql`DELETE FROM invoices WHERE organization_id = ${id}::uuid`);
+  }
+  for (const id of orgIds) {
     await db.delete(auditLog).where(eq(auditLog.organizationId, id));
   }
   await db.delete(activationCodes).where(sql`created_by IN (SELECT id FROM staff_users WHERE email LIKE ${TAG + '%'})`);
@@ -282,6 +286,104 @@ async function main() {
        AND NOT EXISTS (SELECT 1 FROM invoices i WHERE i.activation_event_id = a.id::text)
   `) as unknown as { id: string; plan_code: string }[];
   check('the invoice activation scan finds the code activation(s)', scan.length >= 2, scan);
+
+  console.log('\n9. invoice issued, PDF compiled, activation-code details, emailed once');
+  // Never send real mail from a smoke test: force the log transport before
+  // importing the sender (lib/email selects its transport at module load).
+  process.env.EMAIL_TRANSPORT = 'log';
+  const { issueInvoices, buildPendingInvoices, invoicePdf } = await import('@/lib/invoices/data');
+  const { sendPendingInvoiceEmails } = await import('@/lib/invoices/email');
+  const { invoiceEmailFor } = await import('@/lib/invoices/email-message');
+  const { formatMillimes } = await import('@/lib/invoices/format');
+
+  // Background invoices first: on a shared database the 15-minute job may
+  // have issued historical rows the moment this script started, so the
+  // counter is global and the limit counts rows. One row at a time keeps
+  // this assertion scoped to org B's activation (paymentId filter).
+  const auditB = await db
+    .select({ id: auditLog.id })
+    .from(auditLog)
+    .where(and(eq(auditLog.organizationId, orgB!.id), eq(auditLog.action, 'subscription.admin_granted')));
+  check('org B has one activation audit row for the reactivated code', auditB.length === 1, auditB);
+  const issuedB = await issueInvoices(1, String(auditB[0]!.id));
+  check('issueInvoices(1, auditId) issues exactly one invoice', issuedB.issued === 1 && issuedB.ids.length === 1 && Boolean(issuedB.numbers[0]?.startsWith('ZA-')), issuedB);
+  const invB = (await pg`
+    SELECT id::text, number, organization_id::text, activation_event_id, plan_code, total_millimes,
+           document, pdf IS NOT NULL AS has_pdf, emailed_at, status
+      FROM invoices WHERE id = ${issuedB.ids[0]!}::uuid
+  `) as unknown as {
+    id: string;
+    number: string;
+    organization_id: string;
+    activation_event_id: string;
+    plan_code: string;
+    total_millimes: number;
+    document: Record<string, any>;
+    has_pdf: boolean;
+    emailed_at: Date | string | null;
+    status: string;
+  }[];
+  const rowB = invB[0];
+  check('invoice row joins the activation event (text) and org B', rowB?.organization_id === orgB!.id && rowB?.activation_event_id === String(auditB[0]!.id) && rowB?.plan_code === 'pro', rowB);
+  check('document payment says activation code, not carte bancaire',
+    rowB?.document.payment?.method === "code d'activation (WhatsApp)" &&
+      rowB?.document.payment?.rail === 'activation_code' &&
+      /^Code ZN-PRO-\*\*\*\*-[A-Z2-9]{4}$/.test(String(rowB?.document.payment?.reference)) &&
+      !JSON.stringify(rowB?.document).includes('carte bancaire'),
+    rowB?.document.payment);
+  check('document line names the plan and the activation code', /^Abonnement Zaino Pro — code d'activation$/.test(rowB?.document.lines?.[0]?.description ?? ''), rowB?.document.lines);
+  check('document reference is the code hint from the stored code row (plaintext never stored)',
+    !JSON.stringify(rowB?.document).includes(plain) &&
+      String(rowB?.document.payment?.reference).endsWith(thirdCode!.code.slice(-4)),
+    { ref: rowB?.document.payment?.reference, hint: thirdCode!.code.slice(-4) });
+  const expectedTotal = Number(pro!.priceTndMillimes ?? Math.round(pro!.priceCents * 3.1));
+  check('document total = plan list price (pro), paid at redemption time',
+    rowB?.total_millimes === expectedTotal && rowB?.document.totalMillimes === expectedTotal,
+    { total: rowB?.total_millimes, expectedTotal });
+  check('issueInvoices is idempotent — the same activation is not issued twice', (await issueInvoices(1, String(auditB[0]!.id))).issued === 0);
+
+  // Compile the PDF for this one invoice (tectonic is in the jobs image; the
+  // script requires it as the job does).
+  const builtB = await buildPendingInvoices(5, issuedB.ids[0]!);
+  check('buildPendingInvoices compiles the PDF', builtB.built === 1 && builtB.failed === 0, builtB);
+  const pdfRow = await invoicePdf(orgB!.id, issuedB.ids[0]!);
+  check('the stored PDF begins with %PDF and is a real document', pdfRow?.pdf != null && pdfRow.pdf.length > 10_000 && pdfRow.pdf.subarray(0, 4).toString('latin1') === '%PDF', { bytes: pdfRow?.pdf?.length });
+  const hashRow = (await pg`SELECT pdf_sha256 FROM invoices WHERE id = ${issuedB.ids[0]!}::uuid`) as unknown as { pdf_sha256: string }[];
+  check('the stored PDF has its sha256 stored', hashRow[0]?.pdf_sha256?.length === 64);
+
+  // The email content is derived from the frozen document.
+  const email = invoiceEmailFor(rowB!.document as never);
+  check('invoice email: subject names the invoice number', email.subject.includes(rowB!.number), email.subject);
+  check('invoice email body carries number, plan, period, total, code method and reference',
+    email.text.includes(rowB!.number) &&
+      email.text.includes('Abonnement Zaino Pro') &&
+      email.text.includes('Période :') &&
+      email.text.includes(formatMillimes(rowB!.total_millimes)) &&
+      email.text.includes("Moyen de paiement : code d'activation (WhatsApp)") &&
+      email.text.includes(String(rowB!.document.payment.reference)) &&
+      !email.text.includes('carte bancaire') &&
+      email.html.includes(rowB!.number) &&
+      email.html.includes('cid:zaino-logo'),
+    email.text);
+  check('the plaintext code is absent from the email text and HTML', !email.text.includes(plain) && !email.html.includes(plain));
+
+  const sentB = await sendPendingInvoiceEmails(5);
+  check('sendPendingInvoiceEmails claims and sends the activation-code invoice', sentB.sent >= 1 && sentB.failed === 0, sentB);
+  const afterSend = (await pg`
+    SELECT emailed_at, email_message_id, email_attempts, email_last_error FROM invoices
+     WHERE id = ${issuedB.ids[0]!}::uuid
+  `) as unknown as { emailed_at: Date | string | null; email_message_id: string | null; email_attempts: number; email_last_error: string | null }[];
+  check('invoice is stamped emailed_at, attempts=1, no error', afterSend[0]?.emailed_at != null && afterSend[0]?.email_attempts === 1 && afterSend[0]?.email_last_error === null, afterSend);
+
+  // A second job pass must not touch a mailed invoice: the row is out of the
+  // queue (`emailed_at IS NULL` is the claim predicate).
+  await sendPendingInvoiceEmails(1);
+  const afterSecond = (await pg`
+    SELECT emailed_at, email_attempts FROM invoices WHERE id = ${issuedB.ids[0]!}::uuid
+  `) as unknown as { emailed_at: Date | string; email_attempts: number }[];
+  check('a mailed invoice is never claimed again: emailed_at unchanged, attempts stays 1',
+    afterSecond[0]?.email_attempts === 1 && new Date(afterSecond[0]!.emailed_at).getTime() === new Date(afterSend[0]!.emailed_at!).getTime(),
+    { first: afterSend[0]?.emailed_at, second: afterSecond[0]?.emailed_at, attempts: afterSecond[0]?.email_attempts });
 
   console.log(`\n${failures === 0 ? 'ALL CHECKS PASSED' : `${failures} CHECK(S) FAILED`}`);
   await cleanup();

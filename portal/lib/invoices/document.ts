@@ -28,6 +28,12 @@ export interface PaidPaymentRow {
   owner_email: string | null;
   plan_code: string;
   plan_name: string;
+  /** `activation_code` for a redeemed single-use code; null for staff grants. */
+  via?: string | null;
+  /** The activation code row id (never the plaintext — only the hash is stored). */
+  code_id?: string | null;
+  /** Last four characters of the code, for the printed reference. */
+  code_hint?: string | null;
 }
 
 function iso(value: Date | string | null | undefined): string | undefined {
@@ -53,6 +59,7 @@ export function invoiceDocumentFor(
   const subtotal = Math.max(0, Math.round(row.amount_millimes));
   const vat = Math.round((subtotal * vatRateBps) / 10_000);
   const fx = row.fx_rate == null ? null : Number(row.fx_rate);
+  const isActivationCode = row.via === 'activation_code';
 
   return {
     number,
@@ -65,7 +72,9 @@ export function invoiceDocumentFor(
     },
     lines: [
       {
-        description: `Abonnement ${row.plan_name}`,
+        description: isActivationCode
+          ? `Abonnement ${row.plan_name} — code d'activation`
+          : `Abonnement ${row.plan_name}`,
         // The payment's period is the one the customer paid for; the
         // subscription's is the same window and exists even when the
         // payment correction did not run.
@@ -82,12 +91,27 @@ export function invoiceDocumentFor(
     totalMillimes: subtotal + vat,
     usdAmountCents: row.usd_amount_cents,
     fxRate: fx !== null && Number.isFinite(fx) ? fx : null,
-    payment: {
-      method: 'carte bancaire',
-      reference: row.authorization_number ?? undefined,
-      status: 'paid',
-      paidAt: iso(row.verified_at),
-    },
+    payment: isActivationCode
+      ? {
+          method: "code d'activation (WhatsApp)",
+          reference: row.code_hint
+            ? `Code ZN-${String(row.plan_code ?? '').toUpperCase().slice(0, 3)}-****-${row.code_hint}`
+            : row.code_id
+              ? `Code d'activation ${row.code_id}`
+              : undefined,
+          rail: 'activation_code',
+          status: 'paid',
+          paidAt: iso(row.verified_at),
+        }
+      : {
+          method: 'carte bancaire',
+          reference: row.authorization_number ?? undefined,
+          status: 'paid',
+          paidAt: iso(row.verified_at),
+        },
+    note: isActivationCode
+      ? "Payé par code d'activation acheté sur WhatsApp. Aucun prélèvement automatique ; l'abonnement ne se renouvelle pas."
+      : undefined,
   };
 }
 

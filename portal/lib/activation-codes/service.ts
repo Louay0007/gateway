@@ -154,6 +154,7 @@ export async function redeemActivationCode(
     | {
         ok: true;
         codeId: string;
+        hint: string;
         planCode: string;
         planName: string;
         periodStart: Date;
@@ -171,7 +172,7 @@ export async function redeemActivationCode(
       //    interleave. A raw FOR UPDATE on the code, then read the code.
       const codeRows = (await tx.execute(sql`
         SELECT id::text, active, used_at, assigned_organization_id::text AS assigned_organization_id,
-               plan_id::text, created_at
+               plan_id::text, created_at, hint
           FROM activation_codes
          WHERE code_hash = ${hash}
          LIMIT 1
@@ -183,6 +184,7 @@ export async function redeemActivationCode(
         assigned_organization_id: string | null;
         plan_id: string;
         created_at: Date | string;
+        hint: string;
       }[];
       const code = codeRows[0];
       if (!code) return { ok: false as const, error: 'invalid_code' as const };
@@ -283,6 +285,7 @@ export async function redeemActivationCode(
       return {
         ok: true as const,
         codeId: code.id,
+        hint: code.hint,
         planCode: plan.code,
         planName: plan.name,
         periodStart: start,
@@ -336,6 +339,7 @@ export async function redeemActivationCode(
       currentPeriodEnd: outcome.periodEnd.toISOString(),
       via: 'activation_code',
       codeId: outcome.codeId,
+      hint: outcome.hint,
       subscriptionId: outcome.subscriptionId,
       syncOk: sync.ok,
       syncError: sync.error ?? null,

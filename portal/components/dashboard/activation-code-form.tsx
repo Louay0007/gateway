@@ -48,9 +48,8 @@ export function ActivationCodeForm() {
       if (res.ok && data?.ok) {
         setStatus("success");
         setMessage(
-          data.syncOk === false
-            ? `${data.message ?? "Code activated."} Limits may take a few minutes to reach the gateway.`
-            : (data.message ?? "Code activated."),
+          `${data.message ?? "Code activated."} Your invoice is on its way to your email.` +
+            (data.syncOk === false ? " Limits may take a few minutes to reach the gateway." : ""),
         );
         setTimeout(() => router.refresh(), 1200);
       } else {

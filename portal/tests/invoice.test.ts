@@ -166,6 +166,46 @@ describe('the document built from a payment', () => {
     expect(invoiceNumber(2026, 1)).toBe('ZA-2026-000001');
     expect(invoiceNumber(2026, 123456)).toBe('ZA-2026-123456');
   });
+
+  it('prints an activation-code redemption as a code payment, never a card', () => {
+    const d = invoiceDocumentFor(
+      { ...row, authorization_number: null, via: 'activation_code', code_id: 'code-uuid', code_hint: '9QXD' },
+      seller,
+      0,
+      'ZA-2026-000004',
+      new Date('2026-12-12T09:00:00Z'),
+    );
+    expect(d.payment).toEqual({
+      method: "code d'activation (WhatsApp)",
+      reference: 'Code ZN-PRO-****-9QXD',
+      rail: 'activation_code',
+      status: 'paid',
+      paidAt: '2026-12-10T14:32:00.000Z',
+    });
+    expect(d.lines[0]!.description).toBe("Abonnement Zaino Pro — code d'activation");
+    expect(d.note).toContain("code d'activation");
+    expect(d.note).not.toContain('carte bancaire');
+    // The full code is never stored, so it can never be printed.
+    expect(JSON.stringify(d)).not.toMatch(/ZN-PRO-[A-Z2-9]{4}-[A-Z2-9]{4}/);
+
+    const tex = renderInvoiceLatex(d, template);
+    expect(tex).toContain("Réglé le 10 décembre 2026 par code d'activation (WhatsApp)");
+    expect(tex).toContain('Référence : Code ZN-PRO-****-9QXD');
+    expect(tex).toContain("Abonnement Zaino Pro — code d'activation");
+    expect(tex).not.toContain('carte bancaire');
+  });
+
+  it('falls back to the code id when no hint was recorded', () => {
+    const d = invoiceDocumentFor(
+      { ...row, via: 'activation_code', code_hint: null, code_id: 'code-uuid' },
+      seller,
+      0,
+      'ZA-2026-000005',
+      new Date('2026-12-12T09:00:00Z'),
+    );
+    expect(d.payment.method).toBe("code d'activation (WhatsApp)");
+    expect(d.payment.reference).toBe("Code d'activation code-uuid");
+  });
 });
 
 describe('the LaTeX template', () => {

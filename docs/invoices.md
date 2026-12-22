@@ -6,17 +6,25 @@ artefact.
 
 ## When one is issued
 
-`invoice_build` (every 15 minutes, `portal/scripts/jobs.ts`) does two things:
+`invoice_build` (every minute, `portal/scripts/jobs.ts`) does three things:
 
-1. **Issue** — for every plan activation recorded in `audit_log`
-   (`subscription.admin_granted` for WhatsApp sales; the retired card rail's
-   `subscription.subscription.activated` rows before 2026-12-17) that has no
-   invoice yet: take the next number, snapshot the document, insert the row.
+1. **Issue** — for every paid plan activation recorded in `audit_log`
+   (`subscription.admin_granted` for WhatsApp sales and redeemed activation
+   codes; the retired card rail's `subscription.subscription.activated` rows
+   before 2026-12-17; trial/free plans are skipped) that has no invoice yet:
+   take the next number, snapshot the document, insert the row.
 2. **Build** — compile the PDF for every issued invoice whose `pdf` is still
    NULL (three attempts, then it gives up with `last_error` stored).
+3. **Email** — send every activation-code invoice that already has its PDF
+   and no `emailed_at`: branded email with the PDF attached, stamped
+   `emailed_at` / `email_message_id` (migration 0074). Claimed before send
+   (`email_attempts` capped at 3), so each invoice is mailed exactly once.
 
-Both halves are idempotent: `invoices.activation_event_id` is UNIQUE and the scan
-is `NOT EXISTS`; the builder only reads `pdf IS NULL`. Re-running is a no-op.
+All three are idempotent: `invoices.activation_event_id` is UNIQUE and the scan
+is `NOT EXISTS`; the builder only reads `pdf IS NULL`; the sender only reads
+`emailed_at IS NULL`. Re-running is a no-op. A code redeemed at
+`/dashboard/redeem` typically has its numbered invoice, PDF and email out
+within one minute.
 
 ## The number
 

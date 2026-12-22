@@ -627,6 +627,11 @@ export const invoices = pgTable('invoices', {
   pdfSha256:        text('pdf_sha256'),
   attempts:         integer('attempts').notNull().default(0),
   lastError:        text('last_error'),
+  /** Invoice email delivery (0074). NULL emailed_at = still owed. */
+  emailedAt:        timestamp('emailed_at', { withTimezone: true }),
+  emailMessageId:   text('email_message_id'),
+  emailAttempts:    integer('email_attempts').notNull().default(0),
+  emailLastError:   text('email_last_error'),
   createdAt:        timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt:        timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => ({

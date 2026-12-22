@@ -48,27 +48,41 @@ import type { InvoiceDocument } from './types';
  * CLI's single-invoice mode keeps its signature. It now means "issue the one
  * pending invoice" when the scan is limited to one row.
  */
-async function activationsWithoutInvoice(limit: number): Promise<PaidPaymentRow[]> {
+async function activationsWithoutInvoice(limit: number, paymentId?: string): Promise<PaidPaymentRow[]> {
   return (await db.execute(sql`
-    SELECT a.id                AS payment_id,
+    SELECT a.id::text           AS payment_id,
            a.organization_id,
-           s.id                AS subscription_id,
-           pl.price_cents      AS usd_amount_cents,
+           s.id                 AS subscription_id,
+           pl.price_cents       AS usd_amount_cents,
            COALESCE(pl.price_tnd_millimes, round(pl.price_cents * 3.1)::int) AS amount_millimes,
-           a.created_at        AS verified_at,
-           s.current_period_start AS period_start,
-           s.current_period_end   AS period_end,
+           a.created_at         AS verified_at,
+           COALESCE(NULLIF(a.after->>'currentPeriodStart', '')::timestamptz, s.current_period_start) AS period_start,
+           COALESCE(NULLIF(a.after->>'currentPeriodEnd', '')::timestamptz, s.current_period_end)   AS period_end,
            s.current_period_start AS subscription_period_start,
            s.current_period_end   AS subscription_period_end,
-           o.name              AS org_name,
-           u.name              AS owner_name,
-           u.email             AS owner_email,
-           pl.code             AS plan_code,
-           pl.name             AS plan_name
+           o.name               AS org_name,
+           u.name               AS owner_name,
+           u.email              AS owner_email,
+           pl.code              AS plan_code,
+           pl.name              AS plan_name,
+           a.after->>'via'      AS via,
+           a.after->>'codeId'   AS code_id,
+           COALESCE(ac.hint, a.after->>'hint') AS code_hint
       FROM audit_log a
       JOIN organizations o   ON o.id = a.organization_id
-      JOIN subscriptions s   ON s.organization_id = a.organization_id
-      JOIN plans pl          ON pl.id = s.plan_id
+      JOIN plans pl          ON pl.code = a.after->>'planCode'
+      LEFT JOIN LATERAL (
+        SELECT s.id, s.current_period_start, s.current_period_end
+          FROM subscriptions s
+         WHERE s.organization_id = a.organization_id
+         ORDER BY (s.id::text = COALESCE(a.after->>'subscriptionId', '')) DESC,
+                  (s.status IN ('trialing','active','past_due','paused')) DESC,
+                  s.updated_at DESC
+         LIMIT 1
+      ) s ON TRUE
+      LEFT JOIN activation_codes ac
+             ON a.after->>'codeId' IS NOT NULL
+            AND ac.id::text = a.after->>'codeId'
       LEFT JOIN LATERAL (
         SELECT m.user_id FROM organization_members m
          WHERE m.organization_id = o.id AND m.role = 'owner'
@@ -77,7 +91,10 @@ async function activationsWithoutInvoice(limit: number): Promise<PaidPaymentRow[
       LEFT JOIN users u      ON u.id = ow.user_id
      WHERE a.action IN ('subscription.subscription.activated', 'subscription.admin_granted')
        AND a.after->>'planCode' IS NOT NULL
+       -- A trial or free grant is not a paid payment and has nothing to invoice.
+       AND pl.code NOT IN ('trial', 'free')
        AND NOT EXISTS (SELECT 1 FROM invoices i WHERE i.activation_event_id = a.id::text)
+       AND (${paymentId ?? null}::text IS NULL OR a.id::text = ${paymentId ?? null}::text)
      ORDER BY a.created_at ASC
      LIMIT ${limit}
   `)) as unknown as PaidPaymentRow[];
@@ -87,6 +104,8 @@ export interface IssueResult {
   issued: number;
   failed: number;
   numbers: string[];
+  /** Ids of the rows just inserted (so the caller can compile them at once). */
+  ids: string[];
 }
 
 /**
@@ -98,12 +117,12 @@ export interface IssueResult {
 export async function issueInvoices(limit = 10, paymentId?: string): Promise<IssueResult> {
   const seller = sellerFromEnv();
   const vatRateBps = vatRateBpsFromEnv();
-  const rows = await activationsWithoutInvoice(limit);
-  const result: IssueResult = { issued: 0, failed: 0, numbers: [] };
+  const rows = await activationsWithoutInvoice(limit, paymentId);
+  const result: IssueResult = { issued: 0, failed: 0, numbers: [], ids: [] };
 
   for (const row of rows) {
     try {
-      const number = await db.transaction(async (tx) => {
+      const issued = await db.transaction(async (tx) => {
         const issuedAt = new Date();
         const year = issuedAt.getUTCFullYear();
         const counter = (await tx.execute(sql`
@@ -118,24 +137,26 @@ export async function issueInvoices(limit = 10, paymentId?: string): Promise<Iss
         const n = invoiceNumber(year, Number(counter[0]!.last_number));
         const doc = invoiceDocumentFor(row, seller, vatRateBps, n, issuedAt);
 
-        await tx.execute(sql`
+        const inserted = (await tx.execute(sql`
           INSERT INTO invoices (
             number, organization_id, activation_event_id, subscription_id, plan_code,
             currency, subtotal_millimes, vat_rate_bps, vat_millimes, total_millimes,
             usd_amount_cents, fx_rate, document, status, issued_at
           ) VALUES (
-            ${n}, ${row.organization_id}::uuid, ${row.payment_id}::uuid,
+            ${n}, ${row.organization_id}::uuid, ${row.payment_id},
             ${row.subscription_id}::uuid, ${row.plan_code},
             ${doc.currency}, ${doc.subtotalMillimes}, ${doc.vatRateBps}, ${doc.vatMillimes},
             ${doc.totalMillimes}, ${doc.usdAmountCents}, ${doc.fxRate},
             ${JSON.stringify(doc)}::jsonb, 'issued', ${issuedAt.toISOString()}::timestamptz
           )
-        `);
-        return n;
+          RETURNING id::text AS id
+        `)) as unknown as { id: string }[];
+        return { number: n, id: inserted[0]!.id };
       });
       result.issued++;
-      result.numbers.push(number);
-      log.info('invoice issued', { organizationId: row.organization_id, number });
+      result.numbers.push(issued.number);
+      result.ids.push(issued.id);
+      log.info('invoice issued', { organizationId: row.organization_id, number: issued.number });
     } catch (e) {
       result.failed++;
       log.error('invoice issue failed', {
@@ -170,13 +191,21 @@ export function invoiceLogoPath(cwd: string = process.cwd()): string {
  * `attempts < 3` is the give-up rule: a template bug would otherwise retry
  * forever, and three failures with the error stored is a bug report, not a
  * silent queue. A later deploy can reset attempts after fixing the cause.
+ *
+ * `invoiceId` limits the pass to ONE invoice — the CLI and `issueInvoices`
+ * use it to compile a just-issued invoice immediately, so the customer's
+ * invoice is ready within one job tick of redeeming the code.
  */
-export async function buildPendingInvoices(limit = 5): Promise<BuildResult> {
+export async function buildPendingInvoices(limit = 5, invoiceId?: string): Promise<BuildResult> {
   const rows = (await db.execute(sql`
     SELECT id, document
       FROM invoices
      WHERE pdf IS NULL AND status = 'issued' AND attempts < 3
-     ORDER BY created_at ASC
+       AND (${invoiceId ?? null}::uuid IS NULL OR id = ${invoiceId ?? null}::uuid)
+     -- Activation-code invoices first: a customer who just redeemed a code
+     -- is waiting for the PDF in their inbox; historical grants are not
+     -- emailed and can wait behind it.
+     ORDER BY (document->'payment'->>'rail' = 'activation_code') DESC, created_at ASC
      LIMIT ${limit}
   `)) as unknown as { id: string; document: InvoiceDocument }[];
 

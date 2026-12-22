@@ -57,8 +57,11 @@ operator's record of what shipped and how to verify it.
 | `portal/components/dashboard/billing-view.tsx` | "Paid on WhatsApp? → Redeem a code" link when no plan |
 | `portal/lib/admin/payments.ts` | `rail` reads `after->>'via'` → `activation_code` |
 | `portal/lib/invoices/data.ts` | invoice scan includes the redemption (and `a.id::text` fix) |
+| `portal/lib/invoices/email.ts` | mails the activation-code invoice PDF once (`emailed_at`, attempts cap 3; migration 0074) |
+| `portal/lib/invoices/email-message.ts` | pure email wording: number, plan, period, total, code method/reference, billing link |
 | `portal/tests/activation-codes.test.ts` | 21 pure + source-guard tests |
-| `portal/scripts/verify-activation-codes.ts` | live-DB proof (48 checks); `make verify-activation-codes` |
+| `portal/tests/invoice-email.test.ts` | email content + pipeline wiring tests |
+| `portal/scripts/verify-activation-codes.ts` | live-DB proof (66 checks); `make verify-activation-codes` |
 | `portal/scripts/fake-agentgateway-admin.mjs` | only used by the proof when no gateway admin API is up |
 | `portal/e2e/api-hardening.spec.ts` | anonymous 401 / bad-body 400 for `/api/activation-codes/redeem` |
 
@@ -68,8 +71,8 @@ operator's record of what shipped and how to verify it.
 cd portal && npm run typecheck && npm test && npm run build
 npx astryx doctor --built .next/standalone     # pass: 24, warn: 3, fail: 0
 make verify-config
-make db-migrate                                 # applies 0073
-make verify-activation-codes                    # 48 checks against Postgres
+make db-migrate                                 # applies 0073, 0074
+make verify-activation-codes                    # 66 checks against Postgres
 ```
 
 ## Deliberately not done

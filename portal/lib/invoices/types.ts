@@ -41,12 +41,17 @@ export interface InvoiceLine {
 }
 
 export interface InvoicePayment {
-  /** `carte bancaire`, … */
+  /** `code d'activation (WhatsApp)`, `carte bancaire`, … */
   method: string;
-  /** Transfer authorization number / provider reference. Never a card PAN. */
+  /** Code hint (plan prefix + last four characters) or transfer reference. Never a card PAN. */
   reference?: string;
   status: string;
   paidAt?: string;
+  /**
+   * How the payment was recorded. `activation_code` marks an invoice from a
+   * single-use code; the email sender uses it to pick which invoices to mail.
+   */
+  rail?: string;
 }
 
 export interface InvoiceDocument {
