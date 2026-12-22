@@ -169,6 +169,34 @@ export function buildSystemPrompt(input: PromptInput): string | null {
   const chatPrompt = input.chatSystemPrompt?.trim();
   if (chatPrompt) parts.push(chatPrompt);
 
+  // ── 4.5 Output format. On for every real turn (the route always passes an
+  // alias), because it is a fact about the wire this model is talking to,
+  // not a preference. This product has no tool-call loop; an upstream model
+  // that emits `<invoke name="write">…` XML lands in the transcript as raw
+  // text and its HTML never becomes a previewable block. One fenced block
+  // is the equivalent of a written file here. Gated on alias/alias-free
+  // empty input so `buildSystemPrompt({})` still returns null — an empty
+  // system message changes provider behaviour.
+  if (input.alias || input.userText?.trim()) {
+    parts.push(
+      [
+        '# Output format',
+        'This chat has no tools, no file system and no shell. Never emit tool-call',
+        'or function-call markup such as <invoke>, <parameter>, <function_calls> or',
+        'any XML that tries to write, read or run a file — nothing will execute it,',
+        'and it is shown to the user as raw text.',
+        'When the answer contains code, a web page, SVG, JSON, CSV, a diagram or a',
+        'document, put the complete thing in ONE fenced code block (three backticks)',
+        'tagged with its language: ```html for a page, ```svg, ```json, ```csv,',
+        '```mermaid, ```markdown, or the programming language for source code.',
+        'For a requested page or file, output the full document inside that single',
+        'block and write any explanation as normal prose around it.',
+        'Keep the answer within the response limit: be concise in prose, do not',
+        'pad code, and finish the document so it is complete rather than cut off.',
+      ].join('\n'),
+    );
+  }
+
   // ── 5. The attachment caveat. This is not decoration: text extracted
   // from a PDF has lost its layout, and a model told nothing will
   // confidently describe columns that were never adjacent. The truncation

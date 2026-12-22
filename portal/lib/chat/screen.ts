@@ -20,6 +20,7 @@ import { getAllowedModels } from '@/lib/entitlements/allowed-models';
 import { isInferenceAlias } from '@/lib/pricing/alias';
 import { tokenPoolFromLimits, tokensUsedInWindow } from '@/lib/entitlements/quota';
 import { webSearchConfigured } from '@/lib/chat/web-search';
+import { normalizeModelOutput } from '@/lib/chat/output';
 
 export interface ChatScreen {
   options: ModelOption[];
@@ -141,7 +142,14 @@ export function toChatMessages(
     out.push({
       id: r.id,
       role: r.role,
-      content: r.content,
+      // Older rows were persisted before the route learned to rewrite a
+      // model-emitted `<invoke>` tool call into a fenced block. Normalise on
+      // read so a reloaded conversation renders the same as a new turn and
+      // the preview panel sees the HTML. Clean rows pass through untouched.
+      content:
+        r.role === 'assistant' && r.content.includes('<')
+          ? normalizeModelOutput(r.content)
+          : r.content,
       // A reopened conversation shows the same deliberation and the same
       // per-turn numbers as the live one. Reading them back is what makes
       // 0027's `reasoning` and the typed token columns worth storing.

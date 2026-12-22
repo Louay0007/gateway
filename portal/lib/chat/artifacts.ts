@@ -223,6 +223,8 @@ export function findPreviewBlocks(text: string): PreviewBlock[] {
   let info = '';
   let body: string[] = [];
   let ordinal = 0;
+  /** Line indices that belong to a fenced region, opener/closer included. */
+  const fenced = new Set<number>();
 
   const flush = (closed: boolean) => {
     const content = body.join('\n');
@@ -248,7 +250,7 @@ export function findPreviewBlocks(text: string): PreviewBlock[] {
     body = [];
   };
 
-  for (const line of lines) {
+  lines.forEach((line, index) => {
     if (!inFence) {
       const open = /^(\s*)(`{3,}|~{3,})(.*)$/.exec(line);
       if (open) {
@@ -257,25 +259,84 @@ export function findPreviewBlocks(text: string): PreviewBlock[] {
         fenceMarker = open[2]!;
         info = open[3] ?? '';
         body = [];
+        fenced.add(index);
       }
-      continue;
+      return;
     }
 
+    fenced.add(index);
     // A closing fence is at least as long as the opener and carries no
     // info string. Indented fences are accepted: a model writing inside a
     // list item produces four-space-indented blocks.
     const close = /^\s*(`{3,}|~{3,})\s*$/.exec(line);
     if (close && close[1]!.length >= fenceMarker.length && close[1]![0] === fenceMarker[0]) {
       flush(true);
-      continue;
+      return;
     }
     body.push(line);
-  }
+  });
 
   // Still open: the stream has not finished this block.
   if (inFence) flush(false);
 
+  // Recovery: raw HTML/SVG a model emitted without a fence at all (an old
+  // persisted turn, a shared conversation, or a model that ignored the
+  // output-format instruction). Only markup that opens a line is considered;
+  // prose that merely mentions `<html>` is not a document.
+  const raw = collectRawMarkup(lines, fenced);
+  for (const { kind, content } of raw) {
+    if (content.length < MIN_PREVIEW_CHARS) continue;
+    blocks.push({
+      id: `${kind}:${ordinal++}`,
+      kind,
+      language: kind,
+      content,
+      closed: true,
+      filename: filenameFor(kind, content, ''),
+    });
+  }
+
   return blocks;
+}
+
+/** A run of raw (unfenced) markup that starts at a line boundary. */
+function collectRawMarkup(
+  lines: string[],
+  fenced: Set<number>,
+): { kind: 'html' | 'svg'; content: string }[] {
+  const out: { kind: 'html' | 'svg'; content: string }[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    if (fenced.has(i)) continue;
+    const head = (lines[i] ?? '').trimStart().toLowerCase();
+    let kind: 'html' | 'svg' | null = null;
+    if (head.startsWith('<!doctype html')) kind = 'html';
+    else if (/^<html[\s>]/.test(head) || head === '<html') kind = 'html';
+    else if (/^<svg[\s>]/.test(head) || head === '<svg') kind = 'svg';
+    if (!kind) continue;
+
+    // Gather until the matching closing tag or the end of the text. An
+    // unfenced document is normally the whole tail of the reply.
+    const collected: string[] = [];
+    const closeRe = kind === 'html' ? /<\/html\s*>/i : /<\/svg\s*>/i;
+    let closed = false;
+    let j = i;
+    for (; j < lines.length; j++) {
+      if (fenced.has(j)) break;
+      const line = lines[j]!;
+      collected.push(line);
+      if (closeRe.test(line)) {
+        closed = true;
+        break;
+      }
+    }
+    const content = collected.join('\n').trim();
+    if (content.length >= MIN_PREVIEW_CHARS) {
+      out.push({ kind, content });
+      // Skip past what was captured; a closed doc ends the run.
+      i = closed ? j : j - 1;
+    }
+  }
+  return out;
 }
 
 /**

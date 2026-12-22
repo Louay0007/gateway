@@ -78,6 +78,7 @@ import { loadInstructions } from '@/lib/chat/instructions';
 import { promptMemories } from '@/lib/chat/memory';
 import { extractMemories } from '@/lib/chat/memory-extract';
 import { buildSystemPrompt, buildUserTurn, buildUserTurnParts } from '@/lib/chat/prompt';
+import { createOutputStreamNormalizer, normalizeModelOutput } from '@/lib/chat/output';
 import { repairIdentityAnswer, isIdentityQuestion } from '@/lib/chat/identity';
 import { imageBlockFor } from '@/lib/chat/vision';
 import { MAX_ATTACHMENTS } from '@/lib/chat/attachments';
@@ -756,8 +757,13 @@ function relayStream(input: {
   const decoder = new TextDecoder();
   const reader = input.upstream.getReader();
 
+  let rawText = '';
   let text = '';
   let reasoning = '';
+  // Identity turns hold the whole answer, so they normalise at the end; every
+  // other turn streams through this so the live delta stream and the stored
+  // row carry the same normalised text.
+  const normalizer = input.identity ? null : createOutputStreamNormalizer();
   let finishReason: string | null = null;
   let inputTokens: number | null = null;
   let outputTokens: number | null = null;
@@ -880,11 +886,19 @@ function relayStream(input: {
               return;
             }
             if (event.delta) {
-              text += event.delta;
+              rawText += event.delta;
               // Identity turns hold the text until the end: see
               // `repairIdentityAnswer`. Every other turn streams as it
-              // always has.
-              if (!input.identity) controller.enqueue(frame({ delta: event.delta }));
+              // always has — through the normaliser, which holds back a
+              // possible `<invoke`/`</parameter` prefix and rewrites a
+              // model-emitted tool call into one fenced block.
+              if (!input.identity) {
+                const shown = normalizer ? normalizer.push(event.delta) : event.delta;
+                if (shown) {
+                  text += shown;
+                  controller.enqueue(frame({ delta: shown }));
+                }
+              }
             }
             if (event.reasoning) {
               reasoning += event.reasoning;
@@ -900,14 +914,25 @@ function relayStream(input: {
           }
         }
 
-        // ── Identity repair, exactly once, before anything is persisted.
+        // ── Output normalisation, then identity repair, exactly once,
+        // before anything is persisted.
         //
         // `text` is what the customer sees AND what goes into the row and
-        // the memory pass, so the replacement has to land here rather than
-        // in the frame alone — otherwise a reload shows the leaked vendor.
+        // the memory pass. A model-emitted `<invoke>` tool call becomes one
+        // fenced block here so the preview panel can render it and the
+        // transcript never shows raw XML; and the identity replacement
+        // lands here rather than in a frame alone so a reload shows the
+        // same corrected answer.
+        if (normalizer) {
+          const tail = normalizer.flush();
+          if (tail) {
+            text += tail;
+            controller.enqueue(frame({ delta: tail }));
+          }
+        }
         if (input.identity) {
           const repaired = repairIdentityAnswer(
-            text,
+            normalizeModelOutput(rawText),
             input.identity.alias,
             true,
           );
@@ -915,6 +940,7 @@ function relayStream(input: {
             text = repaired;
             controller.enqueue(frame({ delta: repaired }));
           } else {
+            text = normalizeModelOutput(rawText);
             controller.enqueue(frame({ delta: text }));
           }
         }

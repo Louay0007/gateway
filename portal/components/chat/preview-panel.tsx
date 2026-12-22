@@ -135,11 +135,31 @@ function CsvView({ raw }: { raw: string }) {
 }
 
 /**
+ * Wrap a block's content in a fence longer than any backtick run inside it.
+ *
+ * A fenced markdown block routinely CONTAINS code fences of its own. Wrapping
+ * it in a fixed ``` broke every embedded block into prose; a fence of n+1
+ * backticks keeps the whole document intact.
+ */
+function fenceAround(lang: string, content: string): string {
+  let longest = 0;
+  for (const m of content.matchAll(/`+/g)) longest = Math.max(longest, m[0].length);
+  const fence = "`".repeat(Math.max(3, longest + 1));
+  return `${fence}${lang}\n${content}\n${fence}`;
+}
+
+/**
  * Everything that is not an iframe.
  *
- * `Markdown` is reused for svg/markdown/mermaid so there is ONE markdown
- * renderer and ONE themed mermaid plugin in the product. A second,
- * differently-configured copy here is how two surfaces drift.
+ * `Markdown` is reused for markdown/mermaid so there is ONE markdown renderer
+ * and ONE themed mermaid plugin in the product. A second, differently-
+ * configured copy here is how two surfaces drift.
+ *
+ * SVG goes through an `<img>` data URI, NOT a markdown fence: the fence
+ * rendered it as highlighted source text, which is not a preview. An SVG
+ * loaded via `<img>` is an inert document — scripts and event handlers never
+ * run and external subresources never load — while its shapes and CSS render
+ * exactly as authored.
  */
 function PreviewBody({ block, streaming }: { block: PreviewBlock; streaming: boolean }) {
   if (block.kind === "json") {
@@ -156,12 +176,23 @@ function PreviewBody({ block, streaming }: { block: PreviewBlock; streaming: boo
       </div>
     );
   }
-  // svg | markdown | mermaid — all through the existing renderer.
-  const fenceLang = block.kind === "markdown" ? "markdown" : block.kind;
+  if (block.kind === "svg") {
+    const src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(block.content)}`;
+    return (
+      <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto p-5">
+        <img
+          src={src}
+          alt={block.filename}
+          className="mx-auto max-h-full max-w-full"
+        />
+      </div>
+    );
+  }
+  // markdown | mermaid — through the existing renderer.
   return (
     <div className="min-h-0 flex-1 overflow-auto p-5">
       <Markdown streaming={streaming}>
-        {"```" + fenceLang + "\n" + block.content + "\n```"}
+        {fenceAround(block.kind === "markdown" ? "markdown" : "mermaid", block.content)}
       </Markdown>
     </div>
   );

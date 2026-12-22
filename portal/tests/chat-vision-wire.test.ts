@@ -210,7 +210,9 @@ describe('the image block reaches the outgoing request body', () => {
 describe('default output caps', () => {
   const textMsgs: WireMessage[] = [{ role: 'user', content: 'hi' }];
 
-  it('bounds a fast chat turn at 2048 + 4000 reasoning headroom', async () => {
+  it('bounds a fast chat turn at 8192 + 4000 reasoning headroom', async () => {
+    // 2026-12-22: raised from 2048 because a single HTML page exceeds it and
+    // was cut mid-tag with finish_reason: length.
     const calls = captureFetch();
     await streamChatCompletion({
       alias: 'fast',
@@ -219,7 +221,7 @@ describe('default output caps', () => {
       signal: new AbortController().signal,
     });
     expect(calls[0]!.url).toContain('/v1/chat/completions');
-    expect((calls[0]!.body as { max_tokens?: number }).max_tokens).toBe(2048 + 4000);
+    expect((calls[0]!.body as { max_tokens?: number }).max_tokens).toBe(8192 + 4000);
   });
 
   it('an explicit caller cap always wins over the default', async () => {
@@ -234,7 +236,7 @@ describe('default output caps', () => {
     expect((calls[0]!.body as { max_tokens?: number }).max_tokens).toBe(100 + 4000);
   });
 
-  it('bounds an anthropic smart turn at 4096 + headroom', async () => {
+  it('bounds an anthropic smart turn at 8192 + headroom', async () => {
     const block = imageBlockFor('a.png', PNG_BYTES)!;
     const messages: WireMessage[] = [
       { role: 'user', content: buildUserTurnParts({ text: 'hi', attachments: [{ filename: 'a.png', kind: 'image', text: '', truncated: false, image: block }] }) },
@@ -247,12 +249,12 @@ describe('default output caps', () => {
       signal: new AbortController().signal,
     });
     expect(calls[0]!.url).toContain('/v1/messages');
-    expect((calls[0]!.body as { max_tokens?: number }).max_tokens).toBe(4096 + 4000);
+    expect((calls[0]!.body as { max_tokens?: number }).max_tokens).toBe(8192 + 4000);
   });
 
   it('names the per-alias defaults and leaves unknown aliases alone', () => {
-    expect(defaultOutputCap('fast')).toBe(2048);
-    expect(defaultOutputCap('smart')).toBe(4096);
+    expect(defaultOutputCap('fast')).toBe(8192);
+    expect(defaultOutputCap('smart')).toBe(8192);
     expect(defaultOutputCap('frontier')).toBe(8192);
     expect(defaultOutputCap('nope')).toBeUndefined();
   });

@@ -164,10 +164,15 @@ function withHeadroom(cap: number | undefined): number | undefined {
  * a user on those tiers is usually asking for length.
  */
 const DEFAULT_OUTPUT_CAPS: Record<string, number> = {
-  fast: 2048,
-  'claude-fast': 2048,
-  smart: 4096,
-  'claude-smart': 4096,
+  // A single self-contained HTML page is 2–8k output tokens on its own. A
+  // 2048 cap (measured 2026-12-22 on a landing-page request) cut the document
+  // mid-tag and reported `finish_reason: length`. 8192 is the floor that lets
+  // a complete page land on every tier; shorter answers still stop when the
+  // model stops.
+  fast: 8192,
+  'claude-fast': 8192,
+  smart: 8192,
+  'claude-smart': 8192,
   frontier: 8192,
   'claude-frontier': 8192,
   fable: 8192,

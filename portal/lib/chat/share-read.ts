@@ -23,6 +23,7 @@ import { sql } from 'drizzle-orm';
 
 import { db } from '@/db';
 import { resolveShare } from '@/lib/chat/share';
+import { normalizeModelOutput } from '@/lib/chat/output';
 
 export interface SharedMessage {
   id: string;
@@ -147,7 +148,12 @@ function mapMessage(r: {
   return {
     id: r.id,
     role: r.role,
-    content: r.content,
+    // Same recovery as the chat page: an older assistant row with a raw
+    // `<invoke>` tool call must render as a fenced block, not XML text.
+    content:
+      r.role === 'assistant' && r.content.includes('<')
+        ? normalizeModelOutput(r.content)
+        : r.content,
     createdAt:
       r.created_at instanceof Date ? r.created_at.toISOString() : new Date(r.created_at).toISOString(),
   };
