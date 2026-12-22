@@ -112,14 +112,14 @@ ALIAS = {
     "fast": "haiku-5.5",
     "smart": "sonnet-5.5",
     "frontier": "opus-5.5",
-    "fable": "gpt-6-astra",
+    "fable": "fable-5-2",
     # Claude Desktop names — same deployments, same rates. Listed because the
     # pricing suite requires a mapping per served alias; leaving one out fails
     # the build, not a runtime check.
     "claude-fast": "haiku-5.5",
     "claude-smart": "sonnet-5.5",
     "claude-frontier": "opus-5.5",
-    "claude-fable": "gpt-6-astra",
+    "claude-fable": "fable-5-2",
     # Retrieval aliases (embed, embed-query, rerank) were retired in 0071 and
     # removed here too: the pricing suite fails if this map names an alias no
     # deployment serves, which is the check that keeps this file honest.

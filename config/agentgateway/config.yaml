@@ -272,7 +272,7 @@ llm:
       params:
         baseUrl: ${UPSTREAM_BASE_URL}
         apiKey: ${UPSTREAM_API_KEY}
-        model: gpt-6-astra
+        model: fable-5-2
       # Coding defaults (built-in, not a user choice): deterministic-ish
       # temperature when the client doesn't set one — coding agents and
       # SDK callers that omit it previously inherited the upstream's own
@@ -454,7 +454,7 @@ llm:
       params:
         baseUrl: ${UPSTREAM_BASE_URL}
         apiKey: ${UPSTREAM_API_KEY}
-        model: gpt-6-astra
+        model: fable-5-2
       # Coding defaults (built-in, not a user choice): deterministic-ish
       # temperature when the client doesn't set one — coding agents and
       # SDK callers that omit it previously inherited the upstream's own

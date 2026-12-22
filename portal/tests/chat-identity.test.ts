@@ -49,7 +49,7 @@ describe('identityFor', () => {
   });
 
   it('does not claim a specific base model for fable', () => {
-    // config/litellm.yaml records gpt-6-astra as unconfirmed against
+    // config/litellm.yaml records fable-5-2 as unconfirmed against
     // opus-5.5; asserting a model number here would invent a fact.
     const fable = identityFor('fable');
     expect(fable?.product).toBe('Zaino AI Fable');

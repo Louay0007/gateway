@@ -89,7 +89,7 @@ export type UsageTokensByModel = Record<string, number>;
  *
  * Derived, not guessed: prices/models.yaml prices a cache read at
  * `input_per_mtok / cache_read_per_mtok` — 10 for haiku, sonnet, opus and
- * gpt-6-astra alike. `tests/cache-accounting.test.ts` asserts that ratio is
+ * fable-5-2 alike. `tests/cache-accounting.test.ts` asserts that ratio is
  * still 10 for every model, so a price-table change fails the suite here
  * instead of quietly making the pool disagree with the bill.
  */
@@ -121,7 +121,7 @@ export const CACHE_WRITE_WEIGHT = 2;
  * Per-model weight, so a frontier token costs the pool what it costs money.
  *
  * The ratios are the price table's own, relative to `smart` ($3.00/Mtok
- * input): haiku 1, sonnet 3, opus 15, gpt-6-astra 15, divided by 3.
+ * input): haiku 1, sonnet 3, opus 15, fable-5-2 15, divided by 3.
  * `usage_records.model` holds the TIER alias (the collector resolves
  * `claude-*` to it), so the CASE covers every row the gateway can write;
  * ELSE 3 keeps an unknown alias counted rather than free.
@@ -460,7 +460,7 @@ export function mapGatewayModelError(
     'haiku-5.5': 'fast',
     'sonnet-5.5': 'smart',
     'opus-5.5': 'frontier',
-    'gpt-6-astra': 'fable',
+    'fable-5-2': 'fable',
   };
   const quoted = messageText.match(/["']([A-Za-z0-9][A-Za-z0-9_.\-]{1,64})["']/g) ?? [];
   const extracted =

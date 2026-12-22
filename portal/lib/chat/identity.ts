@@ -46,7 +46,7 @@ export interface ModelIdentity {
  * Per-alias identity.
  *
  * `fable` is intentionally vaguer than the rest: config/litellm.yaml records
- * that its upstream (`gpt-6-astra`) answers with `"model":"opus-5.5"` and the
+ * that its upstream (`fable-5-2`) answers with `"model":"opus-5.5"` and the
  * two have not been confirmed as distinct engines. Naming a specific base
  * model there would assert something the config itself flags as unknown, so
  * it claims the frontier class without inventing a model number.
@@ -74,7 +74,7 @@ const ENGINE_TO_TIER: Record<string, string> = {
   'haiku-5.5': 'fast',
   'sonnet-5.5': 'smart',
   'opus-5.5': 'frontier',
-  'gpt-6-astra': 'fable',
+  'fable-5-2': 'fable',
 };
 
 /**

@@ -54,7 +54,7 @@ models:
   # Same rates as opus-5.5 on purpose: the provider reports this name's
   # responses as `opus-5.5`, so pricing it differently would bill customers
   # for a distinction the upstream does not make.
-  gpt-6-astra:
+  fable-5-2:
     input_per_mtok:          15.00
     cache_write_5m_per_mtok: 30.00
     cache_write_5m_note:     2.0x input
@@ -73,4 +73,4 @@ aliases:
   haiku-5.5:    fast
   sonnet-5.5:   smart
   opus-5.5:     frontier
-  gpt-6-astra:  fable
+  fable-5-2:    fable
