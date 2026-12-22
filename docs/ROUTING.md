@@ -112,7 +112,7 @@ assumes a session. It is the only intentional repeat in the tree.
 
 ## Staff — `/admin`
 
-`/admin` (access-code gate) → `/admin/{ops,orgs,orgs/[id],d17,usage,credits,audit,plans,staff}`.
+`/admin` (access-code gate) → `/admin/{ops,orgs,orgs/[id],usage,credits,audit,plans,staff}`.
 Gate cookie is pre-auth only; every page and route re-checks a staff row.
 
 ## Handoff — reached by something other than an internal link

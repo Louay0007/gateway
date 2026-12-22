@@ -3,7 +3,7 @@
  *
  * Payment is arranged over WhatsApp: staff activate or renew a plan with
  * `grantPlan` after agreeing the terms in the conversation. The retired card
- * rails (Dodo, then the dev simulator) and the manual dinar rail are gone, so
+ * rail, the dev simulator and the manual dinar rail are gone, so
  * there is no self-serve checkout or provider callback left in the portal.
  *
  * What is provider-neutral and therefore ours to own:

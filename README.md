@@ -305,13 +305,13 @@ conversation:
 
 **The manual dinar rail (La Poste Tunisienne) was deleted on 2026-12-13** —
 every route, page, module, asset and test, plus its two tables
-(`0070_drop_manual_payment_rail.sql`). **Dodo Payments was deleted on
+(`0070_drop_manual_payment_rail.sql`). **The card rail was deleted on
 2026-12-17** — provider module, webhook wiring, reconciliation job,
 verification script, tests, assets and docs; migration 0072 clears its product
 mapping and job row. Billing env vars are no longer read.
 
 Dinar prices are shown beside the dollar price for every plan and neither is
-derived from the other (`0037_dodo_and_seat_prices.sql`).
+derived from the other.
 
 ## Operations console
 

@@ -49,7 +49,7 @@ target/
 
 # ── Operator scratch (never commit) ───────────────────────────────────
 # `_rescue/` holds pg_dump archives of the LIVE portal database plus
-# extracted D17 payment evidence — real authorization numbers, sender
+# extracted payment evidence — real authorization numbers, sender
 # phone numbers, key hashes and the full audit log. The repository is
 # PUBLIC, so a `git add -A` here would publish customer and payment data.
 # Backups belong off-box; this is a local copy, not project content.
@@ -62,8 +62,8 @@ _rescue/
 /*.png
 
 # ── Local data (never commit) ─────────────────────────────────────────
-# D17 proof screenshots: user-uploaded images. Local/dev only until the
-# VPS path is set; they are served read-only to staff, never publicly.
+# Uploaded proof screenshots: user-uploaded images. Local/dev only until
+# the VPS path is set; they are served read-only to staff, never publicly.
 data/
 
 # ── Marketing publisher: runtime output, never commit ────────────────

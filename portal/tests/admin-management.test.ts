@@ -96,7 +96,7 @@ describe('payments ledger', () => {
   const page = read('app/admin/(console)/payments/page.tsx');
 
   it('only claims one rail in the database', () => {
-    // Dodo is a hosted checkout: no charge amount is stored, so the type must
+    // Plans are arranged over WhatsApp: no charge amount is stored, so the type must
     // not admit a second rail it cannot populate honestly. Invoices are a
     // separate document, not a payment rail.
   });

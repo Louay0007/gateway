@@ -2,8 +2,8 @@
  * Payments — every subscription activation the platform recorded.
  *
  * There is no live payment processor or webhook in the portal: paid plans
- * are agreed over WhatsApp and activated by staff with `grantPlan`. The Dodo
- * card rail was deleted on 2026-12-17 and the dev simulator followed it, so
+ * are agreed over WhatsApp and activated by staff with `grantPlan`. The card
+ * rail was deleted on 2026-12-17 and the dev simulator followed it, so
  * the database holds no charge amounts. This module reads the audit trail of
  * recorded activations, plus any historical unprocessed webhook events for
  * legacy reference.
@@ -135,8 +135,8 @@ export async function listFailedEvents(limit = 50): Promise<BillingEventRow[]> {
  *
  * Historical event ids carry a rail prefix, so the prefix is the only
  * provider marker the table stores — there is no provider column, and adding
- * one would mean backfilling rows we cannot classify. Old `dev:`, `d17:` and
- * `dodo:` prefixes can still appear on historical events and are reported as
+ * one would mean backfilling rows we cannot classify. Prefixes from the
+ * retired rails can still appear on historical events and are reported as
  * `unknown`, which is honest history rather than a bug.
  */
 function providerOf(id: string): string {

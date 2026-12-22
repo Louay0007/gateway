@@ -115,23 +115,18 @@ COPY tsconfig.json ./
 # this directory throws ENOENT on the FIRST mail it tries to send — which
 # happens on a code path with no fallback, so the send is lost and the only
 # trace is one log line. This target sends ops alerts (lib/jobs/send-alerts)
-# and both D17 customer notifications (lib/billing/d17-proof), so it needs
+# and customer mail, so it needs
 # the file exactly as much as the portal does.
 #
 # 24 KB, PNG only: the runner uses <img src="cid:…"> and never references
 # any other asset under public/.
 COPY public/logo ./public/logo
 
-# WHY THE RUNNER SHARES THE PORTAL'S UID. `lib/billing/d17-proof.ts`
-# writes proof screenshots into D17_UPLOADS_DIR, and the runner executes
-# that code path (verify-d17, and the D17 customer flows it drives). That
-# directory is a bind mount owned by the PORTAL's uid, so running as the
-# base image's `node` (1000) while the portal runs as `nextjs` (1001)
-# produced EACCES on every proof write from this container:
-#
-#   Error: EACCES: permission denied, open '/app/data/d17-uploads/….png'
-#
-# Found on the production box. `mkdir(recursive)` cannot help — the
+# WHY THE RUNNER SHARES THE PORTAL'S UID. Both images bind-mount host
+# data directories. Running as the base image's `node` (1000) while the
+# portal runs as `nextjs` (1001) produced EACCES on writes to a directory
+# owned by the other uid, found on the production box.
+# `mkdir(recursive)` cannot help — the
 # directory already exists and belongs to someone else. Running both
 # containers as one uid is the durable fix; chmod-ing the host directory
 # only works until the next bind mount or a fresh checkout.

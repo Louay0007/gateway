@@ -3,10 +3,10 @@
 # verify-* harnesses, and nothing else.
 #
 # WHY THIS EXISTS
-# `make verify-d17` says so in its own header: "it leaves its evidence behind
-# (the ledger is the record)". That is fine on a scratch box; on the live
-# database it means every run adds real rows to `users`, `organizations`,
-# `subscriptions` and `payments_d17`. `make verify-metering` additionally
+# The verify-* harnesses leave their fixture rows behind ("the ledger is
+# the record"). That is fine on a scratch box; on the live database it
+# means every run adds real rows to `users`, `organizations` and
+# `subscriptions`. `make verify-metering` additionally
 # leaked a fixture whenever it crashed partway (it used to fail at section 5
 # of 27 on a production box, long after creating its org).
 #
@@ -55,18 +55,12 @@ hr; printf '  VERIFY FIXTURES — %s\n' "$([ -n "$APPLY" ] && echo APPLY || echo
 psqlq -tAc "
   SELECT 'users              ' || count(*) FROM users              WHERE email LIKE '%@verify.invalid'
   UNION ALL SELECT 'organizations      ' || count(*) FROM organizations      WHERE slug LIKE 'metering-proof%'
-                                                       OR slug LIKE 'd17-buyer-%'
                                                        OR slug LIKE 'session-user-%'
                                                        OR slug LIKE 'verify-%'
   UNION ALL SELECT 'subscriptions      ' || count(*) FROM subscriptions      WHERE organization_id IN (
                                                         SELECT id FROM organizations WHERE slug LIKE 'metering-proof%'
-                                                          OR slug LIKE 'd17-buyer-%' OR slug LIKE 'session-user-%' OR slug LIKE 'verify-%')
-  UNION ALL SELECT 'payments_d17       ' || count(*) FROM payments_d17        WHERE organization_id IN (
-                                                        SELECT id FROM organizations WHERE slug LIKE 'metering-proof%'
-                                                          OR slug LIKE 'd17-buyer-%' OR slug LIKE 'session-user-%' OR slug LIKE 'verify-%')
   UNION ALL SELECT 'api_keys           ' || count(*) FROM api_keys            WHERE organization_id IN (
                                                         SELECT id FROM organizations WHERE slug LIKE 'metering-proof%'
-                                                          OR slug LIKE 'd17-buyer-%' OR slug LIKE 'session-user-%' OR slug LIKE 'verify-%')
 " 2>&1
 
 if [ -z "$APPLY" ]; then
@@ -86,7 +80,6 @@ BEGIN;
 CREATE TEMP TABLE _fx_org ON COMMIT DROP AS
   SELECT id FROM organizations
    WHERE slug LIKE 'metering-proof%'
-      OR slug LIKE 'd17-buyer-%'
       OR slug LIKE 'session-user-%'
       OR slug LIKE 'verify-%';
 
@@ -99,7 +92,6 @@ DELETE FROM entitlements         WHERE organization_id IN (SELECT id FROM _fx_or
 DELETE FROM usage_periods        WHERE organization_id IN (SELECT id FROM _fx_org);
 DELETE FROM usage_records        WHERE organization_id IN (SELECT id FROM _fx_org);
 DELETE FROM api_keys             WHERE organization_id IN (SELECT id FROM _fx_org);
-DELETE FROM payments_d17         WHERE organization_id IN (SELECT id FROM _fx_org);
 DELETE FROM subscriptions        WHERE organization_id IN (SELECT id FROM _fx_org);
 DELETE FROM organization_members WHERE organization_id IN (SELECT id FROM _fx_org);
 DELETE FROM organizations        WHERE id IN (SELECT id FROM _fx_org);
@@ -118,7 +110,6 @@ hr; echo "  after:"; psqlq -tAc "
       || ' organizations=' || (SELECT count(*) FROM organizations)
       || ' subscriptions=' || (SELECT count(*) FROM subscriptions)
       || ' usage_records=' || (SELECT count(*) FROM usage_records)
-      || ' payments_d17=' || (SELECT count(*) FROM payments_d17)
       || ' api_keys=' || (SELECT count(*) FROM api_keys)
       || ' migrations=' || (SELECT count(*) FROM schema_migrations);" 2>&1
 hr

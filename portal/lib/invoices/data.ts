@@ -36,14 +36,13 @@ import type { InvoiceDocument } from './types';
 /**
  * Activations that have no invoice yet.
  *
- * THE LEDGER IS GONE. Until 2026-12-13 this scanned the manual payment table
- * for paid transfer rows. That rail and its table were deleted (0070), and the card
- * rail keeps no amount locally — the payment processor holds the money side.
- * So an invoice is now built from the ACTIVATION the audit trail
- * recorded, and its amounts come from the plan the customer was activated on
- * rather than from a stored transfer figure. `fx_rate` is null: nobody quoted
- * a dinar figure for this sale, and inventing one would put a number on a
- * legal document that no payment supports.
+ * Activations are the only sales record left: paid plans are agreed over
+ * WhatsApp and activated by staff (`subscription.admin_granted`), and the
+ * retired card rail's rows (`subscription.subscription.activated`, before
+ * 2026-12-17) are the same shape. So an invoice is built from the
+ * ACTIVATION the audit trail recorded, at the plan's list prices — no
+ * charged amount is stored anywhere. `fx_rate` is null: inventing a quoted
+ * dinar figure would put a number on a legal document no payment supports.
  *
  * The `payment_id` parameter is retained (nullable, unused by the scan) so the
  * CLI's single-invoice mode keeps its signature. It now means "issue the one
@@ -76,7 +75,7 @@ async function activationsWithoutInvoice(limit: number): Promise<PaidPaymentRow[
          LIMIT 1
       ) ow ON TRUE
       LEFT JOIN users u      ON u.id = ow.user_id
-     WHERE a.action = 'subscription.subscription.activated'
+     WHERE a.action IN ('subscription.subscription.activated', 'subscription.admin_granted')
        AND a.after->>'planCode' IS NOT NULL
        AND NOT EXISTS (SELECT 1 FROM invoices i WHERE i.activation_event_id = a.id)
      ORDER BY a.created_at ASC

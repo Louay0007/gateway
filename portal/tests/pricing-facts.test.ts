@@ -225,55 +225,6 @@ describe('the comparison table', () => {
   });
 });
 
-/**
- * 0063 — every "Card: Yes" plan must actually have a product.
- *
- * The outage this guards: 0061 rebuilt the ladder and re-created `max`
- * without a `provider_price_id`, so the comparison table advertised a card on
- * a plan whose checkout answered 500. The sibling defect was worse and
- * quieter — `pro` kept 0040's $30 product after being repriced to $16, so a
- * card customer was charged nearly double the printed price.
- *
- * Reading the migration rather than the database is deliberate: this has to
- * fail in CI, before a deploy, which is where both defects shipped from.
- */
-describe('0063 card products', () => {
-  const sql = readFileSync(
-    new URL('portal/db/migrations/0063_card_rail_products.sql', REPO),
-    'utf8',
-  );
-
-  it('maps both priced plans to their own product', () => {
-    expect(sql).toMatch(/pdt_0NtiHstqK2n0cFBfg5b8c[\s\S]{0,80}'pro'/);
-    expect(sql).toMatch(/pdt_0NtiHszBxvKjBZHOeTu3H[\s\S]{0,80}'max'/);
-  });
-
-  it('leaves Enterprise and the trial unbuyable', () => {
-    // A product on Enterprise would let a quoted plan be bought at whatever
-    // that product carries; a product on the trial would make it purchasable.
-    expect(sql).toMatch(/provider_price_id = NULL[\s\S]{0,120}'enterprise'/);
-    expect(sql).toMatch(/provider_price_id = NULL[\s\S]{0,120}'trial'/);
-  });
-
-  it('refuses a paid public plan with no product, and a shared one', () => {
-    // A missing id is a 500 for every card customer; a shared id charges one
-    // plan the other's price.
-    expect(sql).toMatch(/paid public plans with no Dodo product id/);
-    expect(sql).toMatch(/one product mapped to more than one plan/);
-    expect(sql).toMatch(/RAISE EXCEPTION/);
-  });
-
-  it('is the mapping the catalogue prices', () => {
-    // The product prices were created from PLAN_FACTS: 1600 and 2900 cents.
-    // If a plan is repriced, this migration is stale and the card rail is
-    // charging the old number — which is exactly what went unnoticed before.
-    expect(plan('pro').priceUsdCents).toBe(1600);
-    expect(plan('max').priceUsdCents).toBe(2900);
-    expect(sql).toContain('1600 USD, recurring monthly');
-    expect(sql).toContain('2900 USD, recurring monthly');
-  });
-});
-
 describe('the rates table', () => {
   it('publishes input, output and cache-read for all four aliases', () => {
     expect(RATES.map((r) => r.alias)).toEqual(['fast', 'smart', 'frontier', 'fable']);

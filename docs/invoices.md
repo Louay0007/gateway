@@ -8,13 +8,14 @@ artefact.
 
 `invoice_build` (every 15 minutes, `portal/scripts/jobs.ts`) does two things:
 
-1. **Issue** — for every `payments_d17` row with `status = 'paid'` and
-   `verified_at` set that has no invoice yet: take the next number, snapshot
-   the document, insert the row.
+1. **Issue** — for every plan activation recorded in `audit_log`
+   (`subscription.admin_granted` for WhatsApp sales; the retired card rail's
+   `subscription.subscription.activated` rows before 2026-12-17) that has no
+   invoice yet: take the next number, snapshot the document, insert the row.
 2. **Build** — compile the PDF for every issued invoice whose `pdf` is still
    NULL (three attempts, then it gives up with `last_error` stored).
 
-Both halves are idempotent: `invoices.payment_d17_id` is UNIQUE and the scan
+Both halves are idempotent: `invoices.activation_event_id` is UNIQUE and the scan
 is `NOT EXISTS`; the builder only reads `pdf IS NULL`. Re-running is a no-op.
 
 ## The number
@@ -32,12 +33,12 @@ counter back, so the series has no gaps. One series per calendar year.
 | Customer name | `organizations.name` |
 | Customer e-mail | owner `users.email` |
 | Line description | `Abonnement <plans.name>` |
-| Period | `payments_d17.period_start` / `period_end` |
-| Amount HT | `payments_d17.amount_millimes` (TND × 1000) |
+| Period | the subscription period the activation opened (`current_period_start` / `current_period_end`) |
+| Amount HT | `plans.price_tnd_millimes` (fallback: USD cents × 3.1, rounded) |
 | TVA | `INVOICE_VAT_BPS` (default 0) applied to the HT, rounded to the millime |
-| USD equivalent / rate | `payments_d17.usd_amount_cents`, `fx_rate` |
-| Payment reference | `payments_d17.authorization_number` |
-| Paid on | `payments_d17.verified_at` |
+| USD equivalent / rate | `plans.price_cents`; `fx_rate` is null (no quoted rate is stored) |
+| Payment reference | the activation audit event (`invoices.activation_event_id`) |
+| Paid on | the activation's `audit_log.created_at` |
 
 The snapshot is stored in `invoices.document` (JSON) at issue time. The PDF is
 always rendered from that snapshot, never from the live tables, so a later
@@ -125,7 +126,7 @@ signed with a default.
 cd portal
 npm run invoice -- --preview tmp/invoice.pdf        # sample, local engine
 npm run invoice -- --preview tmp/invoice.pdf --http # sample, HTTP backend
-npm run invoice -- --payment <payments_d17 id>      # issue one, by hand
+npm run invoice -- --payment <activation id>       # issue the next pending invoice
 npm run invoice -- --build 5                        # build 5 pending PDFs
 ```
 
@@ -134,10 +135,9 @@ Customer download: `GET /api/invoices` (list) and
 
 ## What is deliberately not here
 
-- **Card invoices.** Dodo payments are not stored with an amount anywhere the
-  portal can read (`billing_events` keeps the event id and processing state,
-  not the payload). A card invoice needs the provider's amount retained
-  first.
+- **Charged amounts.** Invoices are built from plan list prices, not from the
+  figure agreed in the WhatsApp conversation — no charged amount is stored
+  anywhere in the portal.
 - **Credit notes.** `credit_notes` records refunds but has no PDF or number.
 - **VAT before registration.** The invoice prints “TVA non applicable” at 0;
   it becomes a real VAT line when `INVOICE_VAT_BPS` and the matricule fiscal

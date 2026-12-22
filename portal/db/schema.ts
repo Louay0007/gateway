@@ -259,9 +259,9 @@ export const subscriptions = pgTable('subscriptions', {
   organizationId:       uuid('organization_id').notNull().references(() => organizations.id, { onDelete: 'cascade' }),
   planId:               uuid('plan_id').notNull().references(() => plans.id),
   status:               subStatus('status').notNull(),
-  /** Which rail sold this row: 'dev' | NULL (legacy). 'd17' and 'dodo' survive
-   *  only on rows sold before those rails were deleted (2026-12-13 and
-   *  2026-12-17). 0037. */
+  /** Legacy origin of this row. Current rows are staff grants (NULL);
+   *  values from the retired payment rails survive only on rows sold
+   *  before those rails were deleted (2026-12-13 and 2026-12-17). 0037. */
   provider:             text('provider'),
   providerCustomerId:   text('provider_customer_id'),
   providerSubscriptionId: text('provider_subscription_id').unique(),
@@ -442,11 +442,10 @@ export const creditNotes = pgTable('credit_notes', {
   createdIdx: index('credit_notes_created_idx').on(t.createdAt),
 }));
 
-// The manual D17 payment rail (La Poste Tunisienne) was deleted on
-// 2026-12-13. `d17_payment_status`, `d17_verify_verdict`, `payments_d17` and
-// `payments_d17_verifications` were dropped in migration 0070. Audit rows with
-// `d17.*` action names are kept: they are the record of approvals a human
-// made, and history is not deleted to tidy a retired feature.
+// The manual dinar payment rail was deleted on 2026-12-13 and the card
+// rail on 2026-12-17; their tables were dropped in migrations 0070/0072.
+// Audit rows from those rails are kept: they are the record of approvals a
+// human made, and history is not deleted to tidy a retired feature.
 
 // Append-only ledger. Every dashboard number must be derivable from here.
 export const usageRecords = pgTable('usage_records', {
