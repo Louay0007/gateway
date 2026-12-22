@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { AlertCircle, CheckCircle2 } from "lucide-react";
+import { AlertCircle, CheckCircle2, KeyRound } from "lucide-react";
 
 import { auth } from "@/auth";
 import { requireActiveOrg } from "@/lib/auth/authorize";
 import { RedeemForm } from "@/components/trial/redeem-form";
+import { ActivationCodeForm } from "@/components/dashboard/activation-code-form";
 import { getTrialStatus, hasRedeemableTrialCode } from "@/lib/trial/service";
+import { livePaidMonthEnd } from "@/lib/activation-codes/service";
 import { compact } from "@/lib/dashboard/format";
 import { whatsappPlanLink } from "@/lib/whatsapp";
 import { Button } from "@/components/ui/button";
@@ -19,21 +21,22 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 
-export const metadata: Metadata = { title: "Redeem Trial Code" };
+export const metadata: Metadata = { title: "Redeem a Code" };
 
 /**
- * /dashboard/redeem — a one-time onboarding action.
+ * /dashboard/redeem — apply a code.
  *
- * The page used to be a centred `max-w-lg` column with its own `h1`, which
- * put a second masthead under the shell header and left the console's
- * left-aligned grid for a marketing-style centred block. It now uses the
- * same `PageHeader` + card rhythm as every other console page.
+ * TWO KINDS OF CODE, TWO CARDS:
  *
- * The duplicated utility classes are gone too (`bg-warning/10
- * bg-warning/10`, `text-success text-success`, `hover:bg-muted
- * hover:bg-primary/80`) — they were the visible symptom of this page
- * having been edited by copy-paste, and the last one made the primary CTA
- * flash grey on hover.
+ *   1. Activation code (0073) — a Zaino Pro or Zaino Max paid MONTH bought
+ *      over WhatsApp. Staff sends the single-use `ZN-PRO-…` code after
+ *      payment; applying it starts one month at that moment.
+ *   2. Trial code (0017) — a promotional free trial on the hidden `trial`
+ *      plan. Unchanged behaviour.
+ *
+ * The activation card is hidden while a paid month is still running: a code
+ * applied then is refused (409) and kept for the next month, so the card
+ * says so instead of offering a form that cannot succeed.
  */
 export default async function RedeemPage() {
   const session = await auth();
@@ -47,23 +50,71 @@ export default async function RedeemPage() {
     redirect("/sign-up");
   }
 
-  const [trial, campaignEndedRaw] = await Promise.all([
+  const [trial, campaignEndedRaw, paidMonth] = await Promise.all([
     getTrialStatus(orgId),
     hasRedeemableTrialCode(),
+    livePaidMonthEnd(orgId),
   ]);
   const campaignEnded = !campaignEndedRaw;
+  const paidEndLabel = paidMonth
+    ? new Date(paidMonth.endsAt).toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        timeZone: "UTC",
+      })
+    : null;
 
   return (
     <div className="mx-auto grid w-full max-w-2xl gap-6">
       <PageHeader
         size="console"
         lede={
-          campaignEnded
-            ? "The free trial campaign has ended. A paid plan is the way in now."
-            : "A promo code unlocks temporary access to every paid tier — smart, frontier and fable."
+          paidMonth
+            ? "Your plan is active. Keep an activation code for your next month; a trial code still works below."
+            : "Have a code? An activation code from your WhatsApp purchase starts one month of Zaino Pro or Zaino Max. A trial code unlocks a free trial."
         }
       />
 
+      {/* ── Paid activation code ─────────────────────────────────────── */}
+      {paidMonth ? (
+        <Card className="border-success/30 bg-success/5">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base text-success">
+              <CheckCircle2 className="size-4" aria-hidden />
+              {paidMonth.planName ?? "Plan"} is active
+            </CardTitle>
+            <CardDescription>
+              Active until {paidEndLabel}. A new activation code can be applied after that date —
+              one applied earlier would be refused and kept for your next month.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button size="sm" nativeButton={false} render={<Link href="/dashboard/keys" />}>
+              Go to API keys
+            </Button>
+          </CardContent>
+        </Card>
+      ) : (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <KeyRound className="size-4" aria-hidden />
+              Activate your plan
+            </CardTitle>
+            <CardDescription>
+              Paste the activation code you received on WhatsApp. It works once, starts your month
+              now, and lasts one month from today. Only the account owner can apply it, and your
+              email must be confirmed.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ActivationCodeForm />
+          </CardContent>
+        </Card>
+      )}
+
+      {/* ── Trial code (existing) ────────────────────────────────────── */}
       {trial?.active ? (
         <Card className="border-success/30 bg-success/5">
           <CardHeader>
@@ -111,7 +162,7 @@ export default async function RedeemPage() {
         <>
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Enter your code</CardTitle>
+              <CardTitle className="text-base">Enter a trial code</CardTitle>
               <CardDescription>
                 Paste the trial code you received and redeem it.
               </CardDescription>
@@ -121,35 +172,31 @@ export default async function RedeemPage() {
             </CardContent>
           </Card>
 
-          <Card className="border-warning/30 bg-warning/5">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base text-warning">
-                <AlertCircle className="size-4" aria-hidden />
-                After the trial
-              </CardTitle>
-              <CardDescription>
-                When the trial expires, API access pauses automatically. Your
-                keys and usage history are preserved — a paid plan restores
-                service immediately.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Button
-                size="sm"
-                variant="outline"
-                nativeButton={false}
-                render={
-                  <a
-                    href={whatsappPlanLink()}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  />
-                }
-              >
-                Buy a plan on WhatsApp
-              </Button>
-            </CardContent>
-          </Card>
+          {campaignEnded ? (
+            <Card className="border-warning/30 bg-warning/5">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-base text-warning">
+                  <AlertCircle className="size-4" aria-hidden />
+                  No trial campaign running
+                </CardTitle>
+                <CardDescription>
+                  The free trial campaign has ended. A paid plan is the way in now.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  nativeButton={false}
+                  render={
+                    <a href={whatsappPlanLink()} target="_blank" rel="noopener noreferrer" />
+                  }
+                >
+                  Buy a plan on WhatsApp
+                </Button>
+              </CardContent>
+            </Card>
+          ) : null}
         </>
       )}
     </div>

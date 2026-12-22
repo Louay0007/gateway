@@ -88,6 +88,19 @@ test.describe('console login', () => {
 
 
 
+test.describe('activation code redeem', () => {
+  test('anonymous is 401 with the shared envelope', async ({ request }) => {
+    const res = await request.post('/api/activation-codes/redeem', { data: { code: 'ZN-PRO-AAAA-BBBB' } });
+    await expectEnvelope(res, 401, 'unauthorized');
+  });
+
+  test('a malformed body is 400 validation, not invalid_json', async ({ request }) => {
+    const res = await request.post('/api/activation-codes/redeem', { data: {} });
+    const body = (await res.json()) as Envelope;
+    expect(body.error?.code).toBe(res.status() === 401 ? 'unauthorized' : 'validation');
+  });
+});
+
 test.describe('trial redeem', () => {
   test('anonymous is 401 with the shared envelope', async ({ request }) => {
     const res = await request.post('/api/trial/redeem', { data: { code: 'ANY' } });

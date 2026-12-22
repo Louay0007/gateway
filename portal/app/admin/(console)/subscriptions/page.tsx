@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { AdminEmptyState, AdminHeader, AdminPage, AdminStat } from "@/components/admin/stat-card";
+import { AdminEmptyState, AdminHeader, AdminPage, AdminSection, AdminStat } from "@/components/admin/stat-card";
 import { subStatusTone } from "@/components/admin/badge-tones";
 import { SubscriptionLifecycle } from "@/components/admin/subscription-lifecycle";
+import { ActivationCodeManager } from "@/components/admin/activation-code-manager";
+import { listActivationCodes, activationCodePlans, activationCodeOrgOptions } from "@/lib/activation-codes/service";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -46,12 +48,15 @@ export default async function AdminSubscriptionsPage({
   const status = one("status") ?? "";
   const pageSize = 50;
 
-  const [rows, role] = await Promise.all([
+  const [rows, role, codes, codePlans, orgOptions] = await Promise.all([
     listSubscriptionLifecycle({
       status: status || undefined,
       pageSize,
     }),
     currentStaffRole(),
+    listActivationCodes(),
+    activationCodePlans(),
+    activationCodeOrgOptions(),
   ]);
 
   const canAdmin = role !== null && staffAtLeast(role, "admin");
@@ -181,6 +186,20 @@ export default async function AdminSubscriptionsPage({
           subscription requires the owner role.
         </p>
       ) : null}
+
+      <div className="mt-10">
+        <AdminSection
+          title="Activation codes"
+          description="Single-use codes for one month of Zaino Pro or Zaino Max. Sold over WhatsApp; the customer applies the code at Redeem a code. Creating and voiding requires the owner role."
+        >
+          <ActivationCodeManager
+            codes={codes}
+            plans={codePlans}
+            organizations={orgOptions}
+            canManage={canOwner}
+          />
+        </AdminSection>
+      </div>
     </AdminPage>
   );
 }

@@ -77,7 +77,7 @@ async function activationsWithoutInvoice(limit: number): Promise<PaidPaymentRow[
       LEFT JOIN users u      ON u.id = ow.user_id
      WHERE a.action IN ('subscription.subscription.activated', 'subscription.admin_granted')
        AND a.after->>'planCode' IS NOT NULL
-       AND NOT EXISTS (SELECT 1 FROM invoices i WHERE i.activation_event_id = a.id)
+       AND NOT EXISTS (SELECT 1 FROM invoices i WHERE i.activation_event_id = a.id::text)
      ORDER BY a.created_at ASC
      LIMIT ${limit}
   `)) as unknown as PaidPaymentRow[];

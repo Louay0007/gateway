@@ -14,7 +14,7 @@ LOCAL := http://127.0.0.1:4000
         report reconcile smoke latency backup restore pull deploy verify-config \
         check-format verify-caddy db-init db-migrate jobs jobs-once accounts \
         staff-username health-local test-local e2e plan pro-accounts \
-        verify-metering verify-grant verify-oauth backup-drill verify-engine \
+        verify-metering verify-grant verify-activation-codes verify-oauth backup-drill verify-engine \
         verify-edge verify-guardrails
 
 help: ## Show this help
@@ -497,6 +497,11 @@ verify-grant: ## Prove the manual plan grant (one row, one-live-row, idempotent 
 	@$(COMPOSE) build jobs
 	@$(COMPOSE) run --rm --no-deps jobs node --experimental-transform-types \
 	  --import ./scripts/register-ts-resolve.mjs scripts/verify-grant.ts
+
+verify-activation-codes: ## Prove the activation codes (hash only, single-use, month from redeem, audit, rail)
+	@$(COMPOSE) build jobs
+	@$(COMPOSE) run --rm --no-deps jobs node --experimental-transform-types \
+	  --import ./scripts/register-ts-resolve.mjs scripts/verify-activation-codes.ts
 
 verify-oauth: ## Check Google/GitHub/Apple sign-in wiring (offline; no provider contacted)
 	@$(COMPOSE) build jobs

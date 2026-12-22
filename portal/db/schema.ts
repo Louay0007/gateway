@@ -831,6 +831,33 @@ export const trialRedemptions = pgTable('trial_redemptions', {
 }));
 
 // ───────────────────────────────────────────────────────────────────────
+//  Activation codes (0073) — single-use codes that start one paid month.
+//
+//  Sold over WhatsApp by staff and applied by the customer at
+//  /dashboard/redeem. Only the SHA-256 of the normalised plaintext is
+//  stored; `used_at` is the single-use guard (atomic UPDATE at redemption).
+// ───────────────────────────────────────────────────────────────────────
+export const activationCodes = pgTable('activation_codes', {
+  id:                     uuid('id').primaryKey().defaultRandom(),
+  planId:                 uuid('plan_id').notNull().references(() => plans.id),
+  codeHash:               text('code_hash').notNull().unique(),
+  hint:                   text('hint').notNull(),
+  createdBy:              uuid('created_by').notNull().references(() => staffUsers.id),
+  createdAt:              timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  assignedOrganizationId: uuid('assigned_organization_id').references(() => organizations.id, { onDelete: 'set null' }),
+  active:                 boolean('active').notNull().default(true),
+  usedAt:                 timestamp('used_at', { withTimezone: true }),
+  usedByOrganizationId:   uuid('used_by_organization_id').references(() => organizations.id, { onDelete: 'set null' }),
+  usedByUserId:           uuid('used_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+  periodStart:            timestamp('period_start', { withTimezone: true }),
+  periodEnd:              timestamp('period_end', { withTimezone: true }),
+}, (t) => ({
+  planIdx:   index('activation_codes_plan_idx').on(t.planId),
+  orgIdx:    index('activation_codes_org_idx').on(t.usedByOrganizationId),
+  unusedIdx: index('activation_codes_unused_idx').on(t.active, t.createdAt),
+}));
+
+// ───────────────────────────────────────────────────────────────────────
 //  Chat (0026) — the conversational product.
 //
 //  Scoped by BOTH organization and user on purpose: the org is the billing
@@ -1153,6 +1180,7 @@ export type Subscription     = typeof subscriptions.$inferSelect;
 export type Entitlement      = typeof entitlements.$inferSelect;
 export type ApiKey           = typeof apiKeys.$inferSelect;
 export type DeviceCode       = typeof deviceCodes.$inferSelect;
+export type ActivationCode  = typeof activationCodes.$inferSelect;
 export type TrialCode        = typeof trialCodes.$inferSelect;
 export type TrialRedemption  = typeof trialRedemptions.$inferSelect;
 export type AuthUser         = typeof authUsers.$inferSelect;

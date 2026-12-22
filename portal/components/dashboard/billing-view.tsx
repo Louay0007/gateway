@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import {
   ArrowLeftRight,
   BadgeCheck,
@@ -289,7 +290,20 @@ export function BillingView() {
       ) : null}
 
       {!hasPlan ? (
-        <PaywallState plans={plans} lang="en" disabled={busy !== null} />
+        <>
+          <Card>
+            <CardContent className="flex flex-wrap items-center justify-between gap-3 py-4">
+              <p className="text-sm">
+                <span className="font-medium">Paid on WhatsApp?</span> Your activation code
+                starts your month.
+              </p>
+              <Button size="sm" variant="outline" nativeButton={false} render={<Link href="/dashboard/redeem" />}>
+                Redeem a code
+              </Button>
+            </CardContent>
+          </Card>
+          <PaywallState plans={plans} lang="en" disabled={busy !== null} />
+        </>
       ) : null}
 
       {/* ONE confirmation, derived from the ledger — not from a query param.

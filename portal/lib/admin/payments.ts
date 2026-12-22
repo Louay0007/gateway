@@ -35,6 +35,11 @@ export interface CardPaymentRow {
  * `subscription.admin_granted` row, and older activations are recorded as
  * `subscription.subscription.activated`. This is the durable per-org record;
  * the money itself was agreed in the WhatsApp conversation.
+ *
+ * A redeemed activation code (0073) writes `subscription.admin_granted`
+ * with `after.via = 'activation_code'`; the COALESCE below reports it as
+ * its own rail instead of hiding it behind 'manual', without inventing an
+ * amount (there is none stored anywhere).
  */
 export async function listCardPaymentHistory(
   options: { limit?: number; organizationId?: string } = {},
@@ -47,7 +52,7 @@ export async function listCardPaymentHistory(
            o.name                                       AS organization_name,
            a.after->>'planCode'                         AS plan_code,
            'active'                                     AS status,
-           COALESCE(a.after->>'provider', 'manual')     AS rail,
+           COALESCE(a.after->>'via', a.after->>'provider', 'manual') AS rail,
            a.created_at                                 AS activated_at
       FROM audit_log a
       LEFT JOIN organizations o ON o.id = a.organization_id

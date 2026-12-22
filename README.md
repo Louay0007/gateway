@@ -300,6 +300,13 @@ conversation:
 - **Bank transfer** — agreed over WhatsApp, activated by staff with
   `POST /api/admin/orgs/[id]/grant-plan`. The customer never starts a payment
   we then have to chase.
+- **Activation code (Zaino Pro / Zaino Max, monthly)** — staff creates a
+  single-use code in `/admin/subscriptions` → *Activation codes* and sends it
+  in the WhatsApp chat; the customer applies it at `/dashboard/redeem`
+  ("Redeem a code"). The month starts when the code is applied and lasts one
+  month clamped to the month end. A code row stores only a SHA-256 hash plus
+  a 4-character hint; the plaintext is shown once at creation
+  (`0073_activation_codes.sql`, `docs/activation-codes.md`).
 - **Card checkout** — paused while the replacement debit-card processor is
   chosen.
 
@@ -331,7 +338,7 @@ no impersonation.
 | `/admin/customers/[id]` | One human: orgs, verification, login state, unlock / re-send |
 | `/admin/orgs` | Account roster: retry sync, grant plan, record credit, suspend, reactivate |
 | `/admin/orgs/[id]` | One account: actions, subscription lifecycle, keys (revoke), devices, notes, members, card activations, history |
-| `/admin/subscriptions` | What expires next: cancel, resume, remove, extend |
+| `/admin/subscriptions` | What expires next: cancel, resume, remove, extend; plus **activation codes** (create, void, who redeemed) |
 | `/admin/payments` | Cross-org card activations + the webhooks that never completed |
 | `/admin/payments/[id]` | One payment: transfer, decision, automatic-verifier readings |
 | `/admin/usage` | Per-account revenue, upstream cost, margin |
