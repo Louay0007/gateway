@@ -196,7 +196,7 @@ export const plans = pgTable('plans', {
   public:                boolean('public').notNull().default(true),
   sortOrder:             integer('sort_order').notNull().default(0),
   providerPriceId:      text('provider_price_id').unique(),
-  /** USD list price, charged by Dodo. Migration 0037. */
+  /** USD list price for the card rail. Migration 0037. */
   priceCents:            integer('price_cents').notNull().default(0),
   /** Exact dinar ask, quoted in TND (0037). NULL = derive from priceCents. */
   priceTndMillimes:      integer('price_tnd_millimes'),
@@ -259,8 +259,9 @@ export const subscriptions = pgTable('subscriptions', {
   organizationId:       uuid('organization_id').notNull().references(() => organizations.id, { onDelete: 'cascade' }),
   planId:               uuid('plan_id').notNull().references(() => plans.id),
   status:               subStatus('status').notNull(),
-  /** Which rail sold this row: 'dodo' | NULL (legacy). 'd17' survives only on
-   *  rows sold before the rail was deleted (2026-12-13). 0037. */
+  /** Which rail sold this row: 'dev' | NULL (legacy). 'd17' and 'dodo' survive
+   *  only on rows sold before those rails were deleted (2026-12-13 and
+   *  2026-12-17). 0037. */
   provider:             text('provider'),
   providerCustomerId:   text('provider_customer_id'),
   providerSubscriptionId: text('provider_subscription_id').unique(),

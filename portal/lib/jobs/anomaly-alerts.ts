@@ -10,7 +10,7 @@
  * orgs, and a burst of rejected payment proofs — read the manual payment
  * table. That rail and its table were deleted on 2026-12-13 (migration 0070), so those
  * two are retired rather than approximated: the card rail's payer identity
- * lives at Dodo, and a local heuristic over what is left would flag nothing
+ * lives at the payment processor, and a local heuristic over what is left would flag nothing
  * while claiming coverage.
  *
  *   3. HARD-CAP BREACH — an org whose customer cost for the current
@@ -69,7 +69,7 @@ async function collectFindings(): Promise<Finding[]> {
   // to stop guessing rather than to invent a proxy: a "suspicious phone"
   // heuristic over audit rows would flag nothing and claim it was watching.
   //
-  // The card rail's equivalents are provider-side (Dodo owns the payer), and
+  // The card rail's equivalents are provider-side (the processor owns the payer), and
   // the local signals that remain are below.
 
   // ── 3. Hard-cap breach (the limiter did not hold) ────────────────────

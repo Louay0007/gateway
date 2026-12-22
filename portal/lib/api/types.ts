@@ -165,31 +165,27 @@ export interface PublicPlan extends PlanSummary {
 }
 
 /**
- * One row of `GET /api/billing/payments`.
+ * One row of `GET /api/billing/payments`: a recorded plan activation.
  *
- * Two lanes, deliberately kept distinguishable rather than flattened: a
- * transfer row is a claim with an amount, a deadline and a verification
- * state, while a card row is a completed charge whose invoice lives at the
- * processor. Presenting them as one shape would force an invented amount
- * and degrade both.
+ * Payment is arranged over WhatsApp, so no self-serve charge amount is stored.
  */
 export interface PaymentHistoryItem {
   id: string;
-  /** 'transfer' — a manual payment we verified; 'card' — charged at Dodo. */
-  rail: 'transfer' | 'card';
+  /** How the activation was recorded ('manual' for WhatsApp/staff, historical rows may say 'card'). */
+  rail: string;
   planCode: string | null;
   planName: string;
-  /** TND millimes — what the customer actually transferred. Null on card. */
+  /** TND millimes when recorded; null for manual WhatsApp activations. */
   amountMillimes: number | null;
-  /** Same figure, formatted ("58.900"). Null on card. */
+  /** Same figure, formatted ("58.900"). Null when no amount was stored. */
   amount: string | null;
-  /** USD cents the transfer was priced from. Null on card. */
+  /** USD cents the plan was priced from, when recorded. */
   usdAmountCents: number | null;
   status: string;
   submittedAt: string | null;
   verifiedAt: string | null;
   createdAt: string;
-  /** Transfer deadline; null on card, which has no window. */
+  /** Legacy deadline field; null for WhatsApp activations. */
   expiresAt: string | null;
   rejectReason: string | null;
   flaggedReview: boolean;

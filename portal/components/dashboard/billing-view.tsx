@@ -1,14 +1,10 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import Image from "next/image";
 import {
   ArrowLeftRight,
   BadgeCheck,
   Check,
-  CreditCard,
   Landmark,
   Receipt,
   RefreshCw,
@@ -38,10 +34,8 @@ import {
 } from "@/components/ui/dialog";
 import { ErrorState, PanelSkeleton, RefreshingBar } from "@/components/dashboard/states";
 import { PaywallState } from "@/components/dashboard/paywall-state";
-import { PaymentMethodDialog, whatsappHref } from "@/components/dashboard/payment-method-dialog";
-import { whatsappLink } from "@/lib/whatsapp";
+import { whatsappHref, whatsappLink, whatsappPlanLink } from "@/lib/whatsapp";
 import { WhatsAppIcon } from "@/assets/icons/whatsapp";
-import type { PlanSummary } from "@/lib/billing/state";
 import { QuotaPoolMeter, QuotaExhaustedBanner } from "@/components/dashboard/quota-meter";
 import { MetricRail } from "@/components/dashboard/metric-rail";
 import { apiSend, useApi } from "@/lib/api/use-api";
@@ -108,11 +102,9 @@ function usdRates(input: number, output: number): string {
  * BillingView — plan, spend and the exits, live.
  *
  * Plan, usage, payment history and the comparison table in one screen; every
- * checkout trigger funnels through the payment dialog.
+ * purchase or renewal trigger opens the WhatsApp conversation.
  */
 export function BillingView() {
-  const router = useRouter();
-
   const bundle = useApi<SubscriptionBundle>("/api/subscription");
   const catalog = useApi<PlanListResponse>("/api/plans");
   // F1/F6: the payment confirmation is DERIVED, never taken from a query
@@ -124,11 +116,6 @@ export function BillingView() {
   const [changeOpen, setChangeOpen] = React.useState(false);
   const [cancelMode, setCancelMode] = React.useState<"period" | "now" | null>(null);
   const [busy, setBusy] = React.useState<string | null>(null);
-  /** The plan the payment dialog is open for; null = closed. Every checkout
-   *  trigger (hero, paywall, comparison table) funnels through here — the
-   *  dialog is where card vs conversation gets chosen, BEFORE anything
-   *  ships. */
-  const [checkoutPlan, setCheckoutPlan] = React.useState<PlanSummary | null>(null);
 
   const b = bundle.data;
   const plan = b?.plan ?? null;
@@ -216,39 +203,9 @@ export function BillingView() {
     catalog.reload();
   }
 
-  /**
-   * Open the payment-method dialog for a plan. No direct-to-provider
-   * navigation happens here: the DODO rail must never ambush a customer
-   * who expected to transfer dinars, and the reverse.
-   */
-  function openCheckout(planCode: string) {
-    const target = plans.find((p) => p.code === planCode) ?? null;
-    if (!target) return;
-    setCheckoutPlan(target);
-  }
-
-  async function changePlan(planCode: string) {
-    setBusy("change");
-    const result = await apiSend<{ plan: unknown }>(
-      "/api/subscription/change-plan",
-      { body: { planCode } },
-    );
-    setBusy(null);
-    setChangeOpen(false);
-
-    if ("error" in result) {
-      toast.error(result.error.message);
-      return;
-    }
-    refresh();
-    toast.success(
-      "Plan changed. Your gateway limits are already live; the new price applies at renewal.",
-    );
-  }
-
   async function cancel(mode: "period" | "now") {
     setBusy("cancel");
-    const result = await apiSend<{ state: string; providerError?: string }>(
+    const result = await apiSend<{ state: string }>(
       "/api/subscription/cancel",
       { body: { atPeriodEnd: mode === "period" } },
     );
@@ -260,12 +217,6 @@ export function BillingView() {
       return;
     }
     refresh();
-    if (result.data.providerError) {
-      toast.error(
-        "Access was cut, but the payment provider rejected the cancellation. Our team has to finish it by hand.",
-      );
-      return;
-    }
     toast.success(
       mode === "period"
         ? "Subscription will cancel at the end of the period. Access continues until then."
@@ -331,19 +282,14 @@ export function BillingView() {
                   copy said "Ends 1 Nov" forever, including after it ended
                   and on any future campaign with a different window. */}
               Ends {promoEndsLabel(promo.endsAt)}. The discount is applied
-              automatically on your first month by card.
+              applied when you arrange your plan on WhatsApp.
             </p>
           </CardContent>
         </Card>
       ) : null}
 
       {!hasPlan ? (
-        <PaywallState
-          plans={plans}
-          lang="en"
-          onCheckout={(planCode) => openCheckout(planCode)}
-          disabled={busy !== null}
-        />
+        <PaywallState plans={plans} lang="en" disabled={busy !== null} />
       ) : null}
 
       {/* ONE confirmation, derived from the ledger — not from a query param.
@@ -429,45 +375,30 @@ export function BillingView() {
             ]}
           />
 
-          {/* How you pay — card by default, a conversation for everything else */}
+          {/* How you pay — arranged in a WhatsApp conversation. */}
           <Card className="overflow-hidden border-success/30 bg-gradient-to-br from-success/10 via-white to-muted dark:via-background dark:to-background">
             <CardContent className="p-0">
               <div className="grid gap-6 p-6 md:grid-cols-[auto_1fr] md:items-center md:gap-8">
-                {/* Card mark */}
-                <div className="flex justify-center md:justify-start">
-                  <div className="relative size-24 overflow-hidden rounded-xl border-2 border-success/30 bg-card shadow-sm md:size-28">
-                    <Image
-                      src="/images/dodo-logo.svg"
-                      alt="Dodo Payments"
-                      fill
-                      className="object-contain p-4"
-                      priority
-                    />
-                  </div>
-                </div>
-
                 {/* Payment info */}
                 <div className="text-center md:text-left">
                   <div className="flex flex-wrap items-center justify-center gap-2 md:justify-start">
-                    <h3 className="text-lg font-semibold text-foreground">Pay by card or transfer</h3>
+                    <h3 className="text-lg font-semibold text-foreground">Arrange payment on WhatsApp</h3>
                     <Badge className="bg-success text-white hover:bg-success/90">
-                      Card or transfer
+                      WhatsApp
                     </Badge>
                   </div>
                   <p className="mt-2 text-sm text-muted-foreground">
-                    Pay by card at checkout through Dodo, in dollars — the plan
-                    starts as soon as the card clears. No card that works
-                    abroad, or you need an invoice? Message us on WhatsApp and
-                    we will take a transfer and activate the plan by hand.
+                    Message us on WhatsApp to agree the plan and arrange payment.
+                    We activate your plan by hand once it is confirmed.
                   </p>
                   <div className="mt-4 flex flex-wrap items-center justify-center gap-4 text-xs text-muted-foreground md:justify-start">
                     <span className="flex items-center gap-1.5">
                       <ShieldCheck className="size-3.5 text-success" />
-                      Card details never touch our servers
+                      No card details on file
                     </span>
                     <span className="flex items-center gap-1.5">
                       <Clock className="size-3.5 text-success" />
-                      Transfers confirmed within hours
+                      Confirmed and activated by hand
                     </span>
                     <span className="flex items-center gap-1.5">
                       <BadgeCheck className="size-3.5 text-success" />
@@ -491,40 +422,37 @@ export function BillingView() {
                         : "your trial end date"}
                       {" "}— renewal opens when the trial ends.
                     </span>
-                  ) : (
-                    <>
+                  ) : isRenewableNow ? (
                       <Button
                         className="w-full bg-success text-white hover:bg-success/90 md:w-auto md:px-8"
                         size="lg"
-                        disabled={busy !== null || !isRenewableNow}
-                        title={
-                          !isRenewableNow
-                            ? `Renewal opens ${renewalOpensLabel} — 2 days before your period ends.`
-                            : undefined
+                        nativeButton={false}
+                        render={
+                          <a
+                            href={whatsappPlanLink(plan.name)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          />
                         }
-                        onClick={() => openCheckout(plan.code)}
                       >
-                        <CreditCard className="mr-2 size-4" />
-                        {busy
-                          ? "Opening checkout…"
-                          : hasPlan
-                            ? isRenewableNow
-                              ? "Renew plan"
-                              : `Renews ${renews ?? "next period"}`
-                            : "Choose payment"}
+                        <WhatsAppIcon className="mr-2 size-4" />
+                        {hasPlan ? "Renew on WhatsApp" : "Buy on WhatsApp"}
                       </Button>
-                    </>
-                  )}
+                    ) : (
+                      <Button
+                        className="w-full md:w-auto md:px-8"
+                        size="lg"
+                        disabled
+                        title={`Renewal opens ${renewalOpensLabel} — 2 days before your period ends.`}
+                      >
+                        <WhatsAppIcon className="mr-2 size-4" />
+                        {`Renews ${renews ?? "next period"}`}
+                      </Button>
+                    )}
                 </div>
               </div>
 
-              {/* The three-step strip that used to sit here is gone. It
-                  restated what the two rail tiles above already say
-                  ("Card worldwide, or a transfer") in three numbered
-                  circles, and it pushed the actual action — the renew
-                  button — above a fold of explanation. The rail chooser
-                  dialog spells out the same steps at the moment they
-                  matter, which is the only place they are needed. */}
+              {/* The action above is the only step: it opens WhatsApp. */}
             </CardContent>
           </Card>
 
@@ -670,19 +598,13 @@ export function BillingView() {
                 </CardContent>
               </Card>
               <PaymentHistory />
-              {/* The money side lives at Dodo; the documents we issued
-                  live here. One card payment = one numbered invoice. */}
+              {/* The invoice documents issued for this account live here. */}
               <InvoiceHistory />
             </div>
           </div>
 
           {/* Plan Comparison Table */}
-          <PlanComparisonTable
-            plans={plans}
-            currentPlanCode={plan.code}
-            onSelectPlan={(code) => openCheckout(code)}
-            disabled={busy !== null}
-          />
+          <PlanComparisonTable plans={plans} currentPlanCode={plan.code} />
         </>
       ) : null}
 
@@ -703,8 +625,15 @@ export function BillingView() {
                 key={p.code}
                 type="button"
                 variant="outline"
-                disabled={busy !== null}
-                onClick={() => void changePlan(p.code)}
+                nativeButton={false}
+                disabled={p.code === plan?.code}
+                render={
+                  <a
+                    href={whatsappPlanLink(p.name)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  />
+                }
                 className={`grid h-auto justify-stretch gap-3 p-4 text-left ${
                   p.code === plan?.code
                     ? "border-success/50 ring-1 ring-success/30"
@@ -713,7 +642,7 @@ export function BillingView() {
               >
                 <div className="flex items-center justify-between">
                   <span className="font-semibold">{p.name}</span>
-                  {p.code === plan?.code ? <Badge className="bg-success text-white">Current</Badge> : null}
+                  {p.code === plan?.code ? <Badge className="bg-success text-white">Current</Badge> : <Badge variant="secondary">Message us</Badge>}
                 </div>
                 <p className="flex flex-wrap items-baseline gap-2">
                   <span className="text-2xl font-semibold tabular-nums text-foreground">
@@ -787,9 +716,6 @@ export function BillingView() {
         </DialogContent>
       </Dialog>
 
-      {/* The rail chooser: opened by every buy/renew/compare trigger
-          above, the one place a payment method is decided. */}
-      <PaymentMethodDialog plan={checkoutPlan} onDismiss={() => setCheckoutPlan(null)} />
     </>
   );
 }
@@ -800,13 +726,9 @@ export function BillingView() {
 function PlanComparisonTable({
   plans,
   currentPlanCode,
-  onSelectPlan,
-  disabled,
 }: {
   plans: PlanListResponse["plans"];
   currentPlanCode: string;
-  onSelectPlan: (code: string) => void;
-  disabled: boolean;
 }) {
   if (plans.length === 0) return null;
 
@@ -954,14 +876,11 @@ function PlanComparisonTable({
                       <Button variant="outline" size="sm" disabled className="w-full">
                         Current plan
                       </Button>
-                    ) : p.priceCents <= 0 && !p.priceTndMillimes ? (
-                      // A quoted plan: no price, no product, so "Choose" could
-                      // only 500 (no card product) or ask for 0.000 DT (the
-                      // manual row). The same cell offers the conversation.
+                    ) : (
                       <Button
                         size="sm"
-                        variant="outline"
-                        className="w-full"
+                        className={p.code === featured ? "bg-success text-white hover:bg-success/90 w-full" : "w-full"}
+                        variant={p.code === featured ? "default" : "outline"}
                         nativeButton={false}
                         render={
                           <a
@@ -971,17 +890,9 @@ function PlanComparisonTable({
                           />
                         }
                       >
-                        Talk to us
-                      </Button>
-                    ) : (
-                      <Button
-                        size="sm"
-                        className={p.code === featured ? "bg-success text-white hover:bg-success/90 w-full" : "w-full"}
-                        variant={p.code === featured ? "default" : "outline"}
-                        disabled={disabled}
-                        onClick={() => onSelectPlan(p.code)}
-                      >
-                        Choose {p.name}
+                        {p.priceCents <= 0 && !p.priceTndMillimes
+                          ? "Talk to us"
+                          : `Buy ${p.name} on WhatsApp`}
                       </Button>
                     )}
                   </td>
@@ -1064,7 +975,7 @@ export function PaymentHistory() {
               Payment history
             </CardTitle>
             <CardDescription>
-              Every charge and transfer on this account, newest first.
+              Every plan activation recorded for this account, newest first.
             </CardDescription>
           </div>
           <Button
@@ -1090,8 +1001,8 @@ export function PaymentHistory() {
           </p>
         ) : payments.length === 0 ? (
           <p className="text-xs text-muted-foreground">
-            No payments yet. A card charge or a transfer appears here as soon as
-            it is recorded.
+            No payments yet. A plan activation arranged on WhatsApp appears here
+            as soon as it is recorded.
           </p>
         ) : (
           payments.map((p) => (
@@ -1103,7 +1014,7 @@ export function PaymentHistory() {
                 <span className="font-medium">{p.planName}</span>
                 <span className="flex items-center gap-2">
                   <span className="tabular-nums text-muted-foreground">
-                    {p.amount ? `${p.amount} DT` : "Card"}
+                    {p.amount ? `${p.amount} DT` : "WhatsApp"}
                   </span>
                   <Badge variant={paymentStatusVariant(p.status)}>
                     {paymentStatusLabel(p.status)}
@@ -1158,26 +1069,9 @@ function paymentStatusLabel(status: string): string {
 function paymentStatusSentence(p: PaymentHistoryItem): string {
   const when = (iso: string | null) =>
     iso ? new Date(iso).toLocaleDateString("en-US", { dateStyle: "medium", timeZone: "UTC" }) : null;
-
-  // The card lane is a completed charge with no amount here on purpose —
-  // see the route. Saying so is better than a blank row.
-  if (p.rail === "card") {
-    return `Paid by card on ${when(p.verifiedAt) ?? "—"}. The receipt is in your Dodo confirmation email.`;
-  }
-
-  switch (p.status) {
-    case "paid":
-      return `Verified on ${when(p.verifiedAt) ?? "—"}.`;
-    case "proof_submitted":
-      return `Submitted ${when(p.submittedAt) ?? "—"}. We are checking the transfer — usually within hours.`;
-    case "rejected":
-      return `Rejected ${when(p.verifiedAt) ?? "—"}. Message us if you want to send it again.`;
-    case "expired":
-      return `The payment window closed on ${when(p.expiresAt) ?? "—"} without a completed transfer. Start checkout again.`;
-    default:
-      return `Opened ${when(p.createdAt) ?? "—"} — transfer ${p.amount ?? ""} DT by ${when(p.expiresAt) ?? "the deadline"}.`;
-  }
+  return `Activated on ${when(p.verifiedAt) ?? "—"}.`;
 }
+
 
 function statusLabel(state: SubscriptionBundle["state"]): string {
   switch (state) {

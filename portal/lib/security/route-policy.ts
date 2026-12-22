@@ -59,12 +59,6 @@ export const PUBLIC_API: readonly PublicRoute[] = [
     why: 'approves a device from a signed-in browser — requireActiveOrg() inside the handler is the auth',
   },
 
-  // ── Money, arriving from a provider ────────────────────────────────
-  {
-    path: '/api/billing/callback',
-    why: 'payment webhook: HMAC signature over raw bytes is verified before any state change (lib/billing)',
-  },
-
   // ── Liveness ───────────────────────────────────────────────────────
   {
     path: '/api/health',
@@ -264,8 +258,6 @@ export const PUBLIC_PAGES: readonly string[] = [
   '/verify-email',
   '/device',
   '/share',
-  '/billing',
-  '/checkout',
   // The account-deletion page. Public AT THIS LAYER because both app stores
   // require a web deletion path that a reviewer (and a person who has
   // already lost their device) can reach without signing in first. The page

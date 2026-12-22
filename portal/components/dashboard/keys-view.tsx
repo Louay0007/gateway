@@ -44,6 +44,7 @@ import {
 import { apiSend, useApi } from "@/lib/api/use-api";
 import type { KeyView, SubscriptionBundle } from "@/lib/api/types";
 import { ErrorState, FirstUseState, PaywallState, RefreshingBar, PanelSkeleton } from "@/components/dashboard/states";
+import { whatsappPlanLink } from "@/lib/whatsapp";
 import { relativeTime } from "@/lib/dashboard/format";
 import { keyHealth } from "@/lib/dashboard/key-health";
 import { toast } from "sonner";
@@ -171,8 +172,13 @@ export function KeysView() {
         </p>
         <PaywallState
           cta={
-            <Button variant="outline" size="sm" nativeButton={false} render={<a href="/dashboard/billing" />}>
-              Choose a plan
+            <Button
+              variant="outline"
+              size="sm"
+              nativeButton={false}
+              render={<a href={whatsappPlanLink()} target="_blank" rel="noopener noreferrer" />}
+            >
+              Message us on WhatsApp
             </Button>
           }
         />

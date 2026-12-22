@@ -7,8 +7,8 @@
  * case this module exists for, which is the opposite of a live one: a
  * comped account with no subscription row at all, an `incomplete`
  * claim that has to be given service now, or a lapsed org an operator has
- * decided to make whole. `applyCallback()` is the other write path and it
- * needs a provider event id that a manual grant does not have.
+ * decided to make whole. There is no self-serve checkout write path left;
+ * a grant is the way service begins or changes hands.
  *
  * So a grant is its own write path — but it ends in exactly the call
  * every other transition ends in, `syncOrganizationEntitlements`. That is
@@ -30,9 +30,9 @@
  *   THE WINDOW IS SET, NOT EXTENDED. A grant is idempotent: the same
  *   action twice leaves one interval, not two. See `periodFor`.
  *
- *   PROVIDER COLUMNS ARE LEFT ALONE. `provider_subscription_id` and
- *   `last_provider_event_id` stay as they are, so renewal lookups and
- *   payment history keep resolving after a comped period.
+ *   PROVIDER COLUMNS ARE LEFT ALONE. Historical rows keep whatever old
+ *   provider references they already had, so payment history keeps
+ *   resolving after a comped period.
  *
  *   SYNC FAILURE IS NOT A WRITE FAILURE. The row is committed, the result
  *   says `syncOk: false`, and the caller reports it — the same contract as

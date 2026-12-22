@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { whatsappPlanLink } from "@/lib/whatsapp";
 import Link from "next/link";
 
 import type { ModelOption } from "@/components/chat/model-picker";
@@ -293,12 +294,23 @@ export function QuotaHint({
               : "The period total includes cached reads and writes, so it runs higher than the count above."}
         </p>
 
-        <Link
-          href={isFree ? "/pricing" : "/dashboard/billing"}
-          className="text-[13px] text-foreground/80 underline underline-offset-3 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-        >
-          {isFree ? "Compare plans" : "Plan and full usage"}
-        </Link>
+        {isFree ? (
+          <a
+            href={whatsappPlanLink()}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[13px] text-foreground/80 underline underline-offset-3 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          >
+            Get a plan on WhatsApp
+          </a>
+        ) : (
+          <Link
+            href="/dashboard/billing"
+            className="text-[13px] text-foreground/80 underline underline-offset-3 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          >
+            Plan and full usage
+          </Link>
+        )}
       </DialogContent>
     </Dialog>
   );

@@ -11,7 +11,7 @@
  */
 
 import { PlanCard } from './plan-card';
-import { whatsappHref } from './payment-method-dialog';
+import { whatsappHref } from '@/lib/whatsapp';
 import type { PlanSummary } from '@/lib/billing/state';
 import { useT } from '@/lib/i18n/client';
 import type { Locale } from '@/lib/i18n/config';
@@ -21,7 +21,6 @@ interface PaywallStateProps {
   plans: PlanSummary[];
   /** Kept for callers that still pass it; the translator reads the provider. */
   lang?: Locale;
-  onCheckout: (planCode: string) => void;
   disabled?: boolean;
 }
 
@@ -101,7 +100,6 @@ function planFeatureValues(plan: PlanSummary): Record<string, string> {
 
 export function PaywallState({
   plans,
-  onCheckout,
   disabled = false,
 }: PaywallStateProps) {
   const t = useT();
@@ -143,8 +141,6 @@ export function PaywallState({
           // A quoted plan has no price and no product, so a checkout button
           // can only fail. Same card, same place, but the CTA opens the
           // conversation that actually sells it.
-          const isQuoted = plan.priceCents <= 0 && !plan.priceTndMillimes;
-
           return (
             <PlanCard
               key={plan.code}
@@ -164,11 +160,10 @@ export function PaywallState({
               recommendedLabel={t('billing.plan.recommended')}
               features={features}
               isRecommended={isPro}
-              ctaLabel={isQuoted ? t('billing.plan.talkToUs') : t('billing.plan.choose')}
-              onChoose={() => onCheckout(plan.code)}
-              {...(isQuoted
-                ? { ctaHref: whatsappHref(plan), ctaExternal: true }
-                : {})}
+              ctaLabel={t('billing.plan.talkToUs')}
+              ctaHref={whatsappHref(plan)}
+              ctaExternal
+              onChoose={() => {}}
               disabled={disabled}
             />
           );

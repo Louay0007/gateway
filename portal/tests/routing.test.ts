@@ -212,9 +212,9 @@ describe('chat navigation', () => {
 });
 
 describe('handoff routes have no internal link, by design', () => {
-  it('exists for /device, /share, /billing/confirm, /checkout', () => {
+  it('exists for /device, /share', () => {
     // Documented so a future "dead route" audit does not delete them.
-    for (const r of ['/device', '/share/[token]', '/billing/confirm']) {
+    for (const r of ['/device', '/share/[token]']) {
       expect(ROUTES, `${r} must exist`).toContain(r);
     }
   });

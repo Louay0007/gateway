@@ -21,7 +21,7 @@ export const FAQ_ITEMS: FaqItem[] = [
   {
     question: 'What is Zaino AI?',
     answer:
-      'Zaino AI is an LLM gateway for developers and teams in Tunisia and beyond. You can chat free with the product, or take an API key with a monthly prompt allowance, speaking the OpenAI and Anthropic wire formats natively so your existing tools work unchanged. Pricing is predictable, in dinars with a dollar reference, and you can pay by card or arrange a transfer.',
+      'Zaino AI is an LLM gateway for developers and teams in Tunisia and beyond. You can chat free with the product, or take an API key with a monthly prompt allowance, speaking the OpenAI and Anthropic wire formats natively so your existing tools work unchanged. Pricing is predictable, in dinars with a dollar reference, and every paid plan is arranged over WhatsApp.',
   },
   {
     question: 'Is there a free plan?',

@@ -5,9 +5,9 @@ import SiteNav from "@/components/marketing/site-nav";
 import { breadcrumbJsonLd, jsonLdScript } from "@/lib/seo/json-ld";
 import ZainoFooter from "@/components/marketing/zaino-footer";
 import { PricingPlans } from "@/components/marketing/pricing-plans";
+import { whatsappPlanLink } from "@/lib/whatsapp";
 import { PricingFaq } from "@/components/marketing/pricing-faq";
 import { PricingProof } from "@/components/marketing/pricing-proof";
-import { currentUser } from "@/lib/auth/authorize";
 import { PLAN_FACTS, TRIAL_LABEL, planPromo, CHAT_DAILY_FREE } from "@/lib/pricing/facts";
 import { tndPrice } from "@/lib/dashboard/format";
 
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   // and denying it in the body is the kind of drift this page's neighbours
   // exist to prevent.
   description:
-    "A free tier plus three paid plans priced in Tunisian dinars. Free chats 30 messages a day, no card; paid plans add unlimited chat and API prompts. 3-day trial, no card.",
+    "A free tier plus three paid plans priced in Tunisian dinars. Free chats 30 messages a day, no card; paid plans add unlimited chat and API prompts. 3-day trial, no card, paid plans arranged on WhatsApp.",
   alternates: { canonical: "/pricing" },
 };
 
@@ -64,8 +64,6 @@ export const dynamic = "force-dynamic";
 const SHELL = "mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8";
 
 export default async function PricingPage() {
-  const user = await currentUser();
-
   // The three figures the hero shows. Derived from the catalog so the anchor
   // cannot disagree with the cards below it — the failure this repo has
   // shipped before (five prices on one page, two of them stale).
@@ -116,8 +114,8 @@ export default async function PricingPage() {
               <p className="mt-5 max-w-[58ch] text-[15px] leading-relaxed text-muted-foreground">
                 Chat free for {CHAT_DAILY_FREE} messages a day, no card. Paid
                 plans add unlimited chat and a monthly API allowance — you buy
-                prompts for the API, not tokens. Pay by card and your key is
-                issued within a minute.
+                prompts for the API, not tokens. Message us on WhatsApp and we
+                activate your plan by hand.
               </p>
 
               {/*
@@ -159,6 +157,14 @@ export default async function PricingPage() {
                 >
                   Start the {TRIAL_LABEL.replace(", no card", "")}
                 </Link>
+                <a
+                  href={whatsappPlanLink()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-11 items-center rounded-full border border-border bg-background px-5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+                >
+                  Buy a plan on WhatsApp
+                </a>
                 <Link
                   href="/playground"
                   className="group inline-flex items-center gap-1.5 text-sm font-medium text-foreground"
@@ -180,7 +186,7 @@ export default async function PricingPage() {
             the decision itself. */}
         <section className="py-16 sm:py-20">
           <div className={SHELL}>
-            <PricingPlans signedIn={Boolean(user)} />
+            <PricingPlans />
           </div>
         </section>
 
@@ -218,6 +224,14 @@ export default async function PricingPage() {
                 >
                   Ask a question
                 </Link>
+                <a
+                  href={whatsappPlanLink()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-10 items-center rounded-full bg-foreground px-5 font-medium text-background transition-opacity hover:opacity-90"
+                >
+                  Message us on WhatsApp
+                </a>
               </div>
             </div>
           </div>

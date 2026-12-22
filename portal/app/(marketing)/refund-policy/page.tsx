@@ -19,9 +19,9 @@ export const metadata: Metadata = {
  * and "do I get my money back". Both are answered here, in the order they are
  * asked, and every statement matches what the code actually does —
  * `POST /api/subscription/cancel` (at-period-end vs immediate), the
- * `expire_subscriptions` job, and the two ways money arrives (a card charge at
- * Dodo, a transfer agreed with a person). A policy the billing code
- * contradicts is worse than none.
+ * `expire_subscriptions` job, and the two ways money arrives (a card charge
+ * through the payment processor, or a transfer agreed with a person). A policy
+ * the billing code contradicts is worse than none.
  */
 export default function RefundPolicyPage() {
   return (
@@ -84,7 +84,7 @@ export default function RefundPolicyPage() {
               <ul className="list-disc space-y-2 pl-5">
                 <li>
                   <strong>A duplicate charge.</strong> If you were billed more than once for the
-                  same period — a double submit, a retried card, or a second subscription created in
+                  same period — a double submit, a retried payment, or a second subscription created in
                   error — the duplicate is refunded in full.
                 </li>
                 <li>
@@ -107,16 +107,10 @@ export default function RefundPolicyPage() {
 
             <Section title="5. How refunds are processed, by rail">
               <p>
-                <strong>Card payments (Dodo).</strong> Dodo is the merchant of record for card
-                payments. An approved refund is returned to the original card, typically within 5–10
-                business days depending on your bank. Taxes collected on the original charge are
-                refunded with it.
-              </p>
-              <p>
-                <strong>Bank transfers (Tunisia).</strong> A transfer is not a card
-                charge and has no processor handling it. An approved refund is sent back to the
-                account the payment came from; because a person moves it, allow up to 14 days for it
-                to land.
+                <strong>Payments arranged over WhatsApp.</strong> A plan is agreed and paid
+                in the conversation, and activated by hand. An approved refund is sent back to
+                the account the payment came from; because a person moves it, allow up to 14 days
+                for it to land.
               </p>
             </Section>
 

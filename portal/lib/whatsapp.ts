@@ -1,7 +1,7 @@
 /**
  * The WhatsApp number a customer reaches — one place, because it appears on
- * the footer, /contact, the payment dialog and the paywall, and four copies
- * of a phone number is four chances to have one of them wrong.
+ * the footer, /contact, every plan CTA and the paywall, and several copies of
+ * a phone number is several chances to have one of them wrong.
  *
  * Pure: no db, no env, no clock. Callable from a server component and a
  * client component alike, which is why it is not inside either tree.
@@ -27,4 +27,20 @@ export function whatsappLink(message?: string): string {
   const base = `https://wa.me/${WHATSAPP_NUMBER}`;
   if (!message) return base;
   return `${base}?text=${encodeURIComponent(message)}`;
+}
+
+/**
+ * The conversation for a plan, already naming the plan.
+ *
+ * Every buy button on the site opens this chat, so a visitor never has to
+ * find a checkout that can complete the purchase.
+ */
+export function whatsappPlanLink(planName?: string | null): string {
+  const name = planName?.trim() || 'a plan';
+  return whatsappLink(`Hello Zaino, I would like to buy ${name}.`);
+}
+
+/** Plan-list compatible alias for callers that hold a PlanSummary. */
+export function whatsappHref(plan: { name?: string | null } | null): string {
+  return whatsappPlanLink(plan?.name);
 }

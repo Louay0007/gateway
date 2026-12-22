@@ -621,7 +621,7 @@ describe('0039 shared pool totals', () => {
  * products existed in Dodo; only the mapping was missing. A missing id is
  * invisible until someone tries to pay by card.
  */
-describe('0040 Dodo product mapping', () => {
+describe('0040 Dodo product mapping (historical migration)', () => {
   const sql = readFileSync(
     new URL('portal/db/migrations/0040_dodo_product_ids.sql', REPO_ROOT),
     'utf8',

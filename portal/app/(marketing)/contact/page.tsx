@@ -104,10 +104,10 @@ export default function ContactPage() {
               <ul className="mt-3 grid gap-2 text-sm leading-relaxed text-muted-foreground">
                 <li>
                   <strong className="font-medium text-foreground">
-                    Payment is card or transfer.
+                    Payment is arranged over WhatsApp.
                   </strong>{" "}
-                  Card checkout is instant. A transfer is agreed here and
-                  activated by hand, usually within hours.
+                  Message us and we agree the plan, take the payment and
+                  activate it by hand, usually within hours.
                 </li>
                 <li>
                   <strong className="font-medium text-foreground">

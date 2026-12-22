@@ -30,7 +30,7 @@ interface PlanCardProps {
   ctaLabel: string;
   /** Label for the recommended badge, resolved by the caller's i18n. */
   recommendedLabel?: string;
-  onChoose: () => void;
+  onChoose?: () => void;
   /**
    * The CTA is a LINK rather than a checkout action, and this is its target.
    *
@@ -135,7 +135,7 @@ export function PlanCard({
             <Button
               variant={isRecommended ? 'default' : 'outline'}
               className="w-full"
-              onClick={onChoose}
+              onClick={onChoose ?? (() => {})}
               disabled={disabled}
             >
               {ctaLabel}

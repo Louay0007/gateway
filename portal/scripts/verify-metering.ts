@@ -12,10 +12,9 @@
  *   2. ensurePersonalOrg()        — org + LiteLLM team, NO subscription
  *                                    (the paywall state)
  *   3. The paywall: createKey()   — must be REFUSED before subscribing
- *   4. beginCheckout()            — the billing service (dev provider)
- *   5. /api/billing/callback      — the REAL route, signature-verified,
- *                                    activating the subscription
- *   6. Callback replay            — same event id → no double-apply
+ *   4. grantPlan()                — the staff activation used for WhatsApp sales
+ *   5. plan state                 — the subscription is active after the grant
+ *   6. grant replay               — same plan twice leaves one idempotent window
  *   7. createKey()                — the key service, now unblocked
  *   8. Real requests              — through the gateway until the plan's
  *                                    budget ceiling rejects one
@@ -93,7 +92,6 @@ import { syncOrganizationEntitlements } from '@/lib/entitlements/sync';
 import { collectUsage, rollupUsage } from '@/lib/jobs/collect-usage';
 import { loadPriceTable, priceUsage, resolvePrice } from '@/lib/pricing';
 import {
-  beginCheckout,
   cancelSubscription,
   changePlan,
   planStateFor,
@@ -101,7 +99,7 @@ import {
   usageHistory,
   usageHistorySeries,
 } from '@/lib/billing';
-import { devSignBody } from '@/lib/billing/dev';
+import { grantPlan } from '@/lib/admin/subscriptions';
 import {
   listAdminOrgs,
   listCreditNotes,
@@ -311,65 +309,13 @@ async function main(): Promise<void> {
   }
   process.stdout.write(`  note  refusal message: "${refused}"\n`);
 
-  // ── 4. Checkout — the real billing service ───────────────────────────
-  section('4. checkout (lib/billing — dev provider, real lifecycle)');
-  const started = await beginCheckout(org.id, 'starter', domainUserId);
-  const pendingState = await planStateFor(org.id);
+  // ── 4. Activation — staff grant (the WhatsApp sales path) ─────────────
+  section('4. activation (grantPlan — WhatsApp sales path)');
+  const firstGrant = await grantPlan('verify-staff', org.id, 'starter');
   check(
-    'checkout leaves the subscription pending',
-    pendingState.state === 'pending',
-    pendingState.state,
-  );
-  check(
-    'checkout returns a provider payment url',
-    started.intent.checkoutUrl.length > 0 && started.intent.providerReference.length > 0,
-  );
-
-  // The post-payment destination travels with the checkout. It used to be
-  // hardcoded to /dashboard/billing, which dropped a customer who paid from
-  // `/settings?tab=plan` into the other shell. Asserted here because the
-  // value is only observable end-to-end: the provider puts it in its own
-  // return URL, and no unit test sees the assembled string.
-  //
-  // The bypass cases (absolute URL, protocol-relative, the backslash form)
-  // are pinned in tests/return-path.test.ts instead of here: exercising
-  // them through beginCheckout would open a second payment row in the
-  // middle of this flow.
-  check(
-    'checkout carries the requested return path',
-    new URL(started.intent.checkoutUrl).searchParams.get('return') === '/settings?tab=plan',
-    started.intent.checkoutUrl,
-  );
-
-  // ── 5. The callback — the REAL HTTP route, signature verified ────────
-  section('5. activation (POST /api/billing/callback — the real route)');
-  const eventId = `evt_${runTag}_activated`;
-  const callbackBody = JSON.stringify({
-    event_id: eventId,
-    kind: 'subscription.activated',
-    organization_id: org.id,
-    subscription_id: started.intent.subscriptionId,
-    plan_code: 'starter',
-    period_end: new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString(),
-  });
-
-  async function postCallback(body: string): Promise<Response> {
-    return fetch(`${PORTAL_URL}/api/billing/callback`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-billing-signature': devSignBody(body),
-      },
-      body,
-    });
-  }
-
-  const activated = await postCallback(callbackBody);
-  const activatedBody = await activated.json().catch(() => null);
-  check(
-    'signed callback activates the subscription (200, applied)',
-    activated.status === 200 && activatedBody?.applied === true,
-    `status ${activated.status} body ${JSON.stringify(activatedBody)}`,
+    'staff grant activates the subscription',
+    firstGrant.ok && firstGrant.planCode === 'starter',
+    firstGrant.ok ? firstGrant.planCode : firstGrant.error,
   );
 
   const activeState = await planStateFor(org.id);
@@ -379,15 +325,23 @@ async function main(): Promise<void> {
     `${activeState.state}/${activeState.plan?.code}`,
   );
 
-  // ── 6. Replay — the same event must not apply twice ──────────────────
-  section('6. callback replay (idempotency)');
-  const replay = await postCallback(callbackBody);
-  const replayBody = await replay.json().catch(() => null);
+  // ── 5. Idempotent replay — the same grant must not extend twice ───────
+  section('5. grant replay (idempotency)');
+  const secondGrant = await grantPlan('verify-staff', org.id, 'starter');
   check(
-    'replayed callback is a no-op duplicate',
-    replay.status === 200 && replayBody?.duplicate === true,
-    `status ${replay.status} body ${JSON.stringify(replayBody)}`,
+    'repeated grant keeps the same period end',
+    secondGrant.ok && firstGrant.ok && secondGrant.periodEnd === firstGrant.periodEnd,
+    secondGrant.ok && firstGrant.ok ? `${secondGrant.periodEnd} vs ${firstGrant.periodEnd}` : 'grant error',
   );
+
+  // ── 6. Audit trail records the activation ─────────────────────────────
+  section('6. activation audit row');
+  const [grantAudit] = await db
+    .select()
+    .from(auditLog)
+    .where(and(eq(auditLog.organizationId, org.id), eq(auditLog.action, 'subscription.admin_granted')))
+    .limit(1);
+  check('grant wrote an audit row', Boolean(grantAudit?.id));
 
   // Entitlement sync must have run with the activation; verify it landed.
   const sync = await syncOrganizationEntitlements(org.id, 'verify-metering:post-activation');
@@ -915,22 +869,16 @@ async function main(): Promise<void> {
 
   // ── 18. Re-subscribe — the same row reactivates ──────────────────────
   section('18. re-subscribe (a canceled account comes back)');
-  const restarted = await beginCheckout(org.id, 'starter', domainUserId);
-  const reactivated = await postCallback(
-    JSON.stringify({
-      event_id: `evt_${runTag}_reactivated`,
-      kind: 'subscription.activated',
-      organization_id: org.id,
-      subscription_id: restarted.intent.subscriptionId,
-      plan_code: 'starter',
-      period_end: new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString(),
-    }),
-  );
+  const restarted = await grantPlan('verify-staff', org.id, 'starter');
   check(
-    're-activation through the callback route',
-    reactivated.status === 200,
-    `status ${reactivated.status}`,
+    're-activation through the staff grant',
+    restarted.ok,
+    restarted.ok ? restarted.planCode : restarted.error,
   );
+  const [restartedSub] = await db
+    .select({ id: subscriptions.id })
+    .from(subscriptions)
+    .where(eq(subscriptions.organizationId, org.id));
   const restoredState = await planStateFor(org.id);
   check(
     'the account is on starter again',
@@ -967,63 +915,6 @@ async function main(): Promise<void> {
       );
     }
   }
-
-  // ── 18b. Renewal gates — the 409 that must stand, and the one that must not
-  section('18b. renewal checkout gates (same plan, live subscription)');
-  // Outside the window (period 30d out): same-plan checkout must 409.
-  // This conflict is load-bearing — without it, "already subscribed" has
-  // no meaning and the dashboard's Renew button cannot trust the server.
-  let earlyRenewalBlocked = false;
-  try {
-    await beginCheckout(org.id, 'starter', domainUserId);
-  } catch (e) {
-    // beginCheckout throws BillingError('conflict', ...). Accept either the
-    // typed code or the message, so a refactor of the class cannot make
-    // this guard silently pass.
-    earlyRenewalBlocked =
-      (e as { code?: string }).code === 'conflict' ||
-      (e instanceof Error && /already subscribed/i.test(e.message));
-  }
-  check(
-    'same-plan checkout outside the window is still 409',
-    earlyRenewalBlocked,
-    'expected conflict',
-  );
-
-  // Move the period end into the 7-day window and retry: renewal must open.
-  await db
-    .update(subscriptions)
-    .set({ currentPeriodEnd: new Date(Date.now() + 3 * 24 * 3600 * 1000), updatedAt: new Date() })
-    .where(eq(subscriptions.id, restarted.intent.subscriptionId));
-  let renewalOpened = false;
-  let renewalIntent: { checkoutUrl: string } | null = null;
-  try {
-    const r = await beginCheckout(org.id, 'starter', domainUserId);
-    renewalOpened = true;
-    renewalIntent = r.intent;
-  } catch {
-    renewalOpened = false;
-  }
-  check(
-    'same-plan checkout inside the 7-day window opens (renewal)',
-    renewalOpened && Boolean(renewalIntent?.checkoutUrl),
-    renewalOpened ? 'opened' : 'still 409 inside window',
-  );
-  // Subscription must still be active with its period intact — renewal
-  // checkout must NOT flip a live row to incomplete (that would cut access
-  // before the new payment clears).
-  const stillLive = await planStateFor(org.id);
-  check(
-    'renewal checkout leaves the live subscription untouched',
-    stillLive.state === 'active',
-    stillLive.state,
-  );
-  // Restore the period for the steps that follow (immediate cancel does
-  // not depend on it, but leave no manipulated dates behind).
-  await db
-    .update(subscriptions)
-    .set({ currentPeriodEnd: new Date(Date.now() + 30 * 24 * 3600 * 1000), updatedAt: new Date() })
-    .where(eq(subscriptions.id, restarted.intent.subscriptionId));
 
   // ── 18c. Usage series — the chart's data is a REAL, dense series ─────
   section('18c. usage series (server-bucketed, densely zero-filled)');
@@ -1137,24 +1028,12 @@ async function main(): Promise<void> {
     .from(organizations)
     .where(eq(organizations.id, delOrg.organizationId));
 
-  const delCheckout = await beginCheckout(delOrg.organizationId, 'starter', delUserId);
-  const delBody = JSON.stringify({
-    event_id: `evt_${delTag}_activated`,
-    kind: 'subscription.activated',
-    organization_id: delOrg.organizationId,
-    subscription_id: delCheckout.intent.subscriptionId,
-    plan_code: 'starter',
-    period_end: new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString(),
-  });
-  const delActivated = await fetch(`${PORTAL_URL}/api/billing/callback`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-billing-signature': devSignBody(delBody),
-    },
-    body: delBody,
-  });
-  check('the throwaway account activates', delActivated.status === 200, `${delActivated.status}`);
+  const delGrant = await grantPlan('verify-staff', delOrg.organizationId, 'starter');
+  check('the throwaway account activates', delGrant.ok, delGrant.ok ? delGrant.planCode : delGrant.error);
+  const [delSubRow] = await db
+    .select({ id: subscriptions.id })
+    .from(subscriptions)
+    .where(eq(subscriptions.organizationId, delOrg.organizationId));
 
   const { key: delKey, plaintext: delPlaintext } = await createKey({
     organizationId: delOrg.organizationId,
@@ -1182,7 +1061,7 @@ async function main(): Promise<void> {
   const [delSub] = await db
     .select()
     .from(subscriptions)
-    .where(eq(subscriptions.id, delCheckout.intent.subscriptionId));
+    .where(eq(subscriptions.id, delSubRow!.id));
   check('the subscription is cancelled', delSub?.status === 'canceled', delSub?.status);
 
   const [delKeyRow] = await db.select().from(apiKeys).where(eq(apiKeys.id, delKey.id));
@@ -1238,14 +1117,6 @@ async function main(): Promise<void> {
     suspended.ok && suspended.syncOk === true && suspended.effect === 'cut',
     JSON.stringify(suspended),
   );
-
-  let suspendedCheckoutRefused = false;
-  try {
-    await beginCheckout(org.id, 'starter', domainUserId);
-  } catch (e) {
-    suspendedCheckoutRefused = (e as { code?: string }).code === 'forbidden';
-  }
-  check('a suspended org is refused the money path (403 forbidden)', suspendedCheckoutRefused);
 
   const suspendedAgain = await setOrganizationStatus(STAFF, org.id, 'suspended');
   check(

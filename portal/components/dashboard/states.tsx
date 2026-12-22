@@ -141,11 +141,11 @@ export function PaywallState({ cta }: { cta?: React.ReactNode }) {
       <Wallet className="mx-auto size-5 text-primary" aria-hidden />
       <div>
         <p className="text-sm font-medium text-foreground">
-          Choose a plan to unlock your keys
+          Choose a plan on WhatsApp to unlock your keys
         </p>
         <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
-          This account has no active subscription, so the gateway refuses key
-          creation with <code className="rounded bg-muted px-1 font-mono text-xs">payment_required</code>.
+          This account has no active subscription. Message us on WhatsApp to arrange
+          a plan and unlock API keys.
         </p>
       </div>
       {cta ? <div className="flex justify-center pt-1">{cta}</div> : null}

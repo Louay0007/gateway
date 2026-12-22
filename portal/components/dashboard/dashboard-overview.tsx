@@ -31,6 +31,7 @@ import type {
 } from "@/lib/api/types";
 import { compact, rangeLabel, relativeTime, usd } from "@/lib/dashboard/format";
 import { daysRemainingAtRate, quotaTone } from "@/lib/dashboard/quota-tone";
+import { whatsappPlanLink } from "@/lib/whatsapp";
 
 /**
  * /dashboard — the overview, live.
@@ -206,9 +207,15 @@ export function DashboardOverview() {
               <Button
                 size="sm"
                 nativeButton={false}
-                render={<Link href="/dashboard/billing" />}
+                render={
+                  <a
+                    href={whatsappPlanLink()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  />
+                }
               >
-                Choose a plan
+                Message us on WhatsApp
               </Button>
             }
           />

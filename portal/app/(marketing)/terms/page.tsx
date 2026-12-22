@@ -6,7 +6,7 @@ import ZainoFooter from "@/components/marketing/zaino-footer";
 export const metadata: Metadata = {
   title: "Terms of Service",
   description:
-    "The agreement between you and Zaino AI covering API access, prompt allowances, acceptable use, and card payments.",
+    "The agreement between you and Zaino AI covering API access, prompt allowances, acceptable use, and payments arranged over WhatsApp.",
   alternates: { canonical: "/terms" },
 };
 
@@ -48,8 +48,7 @@ export default function TermsPage() {
                 the gateway. The pool has no per-model ceiling: it may be spent on any model the plan
                 unlocks, in any proportion. When the pool is spent, further inference calls on every
                 model in that plan return a limit-reached error until the next billing period or until
-                you upgrade. Usage is billed monthly in US dollars, charged to your card by the processor,
-                with the equivalent dinar price quoted at the published rate. Usage is non-refundable once consumed.
+                you upgrade. Usage is billed monthly in US dollars, with payment agreed over WhatsApp and the equivalent dinar price quoted at the published rate. Usage is non-refundable once consumed.
                 Cancellation and refunds are governed by our <a href="/refund-policy"
                 className="text-foreground underline-offset-4 hover:underline">Refund &amp; Cancellation Policy</a>.
               </p>

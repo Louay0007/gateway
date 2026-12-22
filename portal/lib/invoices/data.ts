@@ -38,8 +38,8 @@ import type { InvoiceDocument } from './types';
  *
  * THE LEDGER IS GONE. Until 2026-12-13 this scanned the manual payment table
  * for paid transfer rows. That rail and its table were deleted (0070), and the card
- * rail keeps no amount locally — Dodo is a merchant of record and holds the
- * money side. So an invoice is now built from the ACTIVATION the audit trail
+ * rail keeps no amount locally — the payment processor holds the money side.
+ * So an invoice is now built from the ACTIVATION the audit trail
  * recorded, and its amounts come from the plan the customer was activated on
  * rather than from a stored transfer figure. `fx_rate` is null: nobody quoted
  * a dinar figure for this sale, and inventing one would put a number on a

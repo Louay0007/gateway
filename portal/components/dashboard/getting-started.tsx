@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Check, Circle } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { whatsappPlanLink } from "@/lib/whatsapp";
 
 /**
  * GettingStarted — the onboarding checklist on /dashboard.
@@ -56,8 +57,8 @@ export function GettingStarted({
         : "Choose a plan",
       done: hasPlan,
       hint: hasPlan ? null : "Any plan opens the gateway. 3-day trial, no card.",
-      href: hasPlan ? null : "/pricing",
-      cta: hasPlan ? null : "See plans",
+      href: hasPlan ? null : whatsappPlanLink(),
+      cta: hasPlan ? null : "Message us on WhatsApp",
     },
     {
       label: "Create an API key",
@@ -131,12 +132,23 @@ export function GettingStarted({
               ) : null}
             </span>
             {s.href && s.cta ? (
-              <Link
-                href={s.href}
-                className="shrink-0 rounded-lg border border-border px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted"
-              >
-                {s.cta}
-              </Link>
+              s.href.startsWith("http") ? (
+                <a
+                  href={s.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="shrink-0 rounded-lg border border-border px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                >
+                  {s.cta}
+                </a>
+              ) : (
+                <Link
+                  href={s.href}
+                  className="shrink-0 rounded-lg border border-border px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                >
+                  {s.cta}
+                </Link>
+              )
             ) : null}
           </li>
         ))}

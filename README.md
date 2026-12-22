@@ -236,7 +236,6 @@ npm run build        # next build (standalone)
 | `make verify-edge` | The edge: identity, reasoning headroom, and the real proxy against a mock upstream |
 | `make verify-engine` | Rust extraction and search, no Docker needed |
 | `make verify-metering` | Metering end to end: ledger, cost, dedupe, revoke |
-| `make verify-dodo` | The card path: checkout, signed webhook, replay, grace, cancel |
 | `make verify-grant` | Manual plan grant: one row, idempotent window, audit, cut |
 | `make smoke KEY=…` | The acceptance suite (A-1…A-16) against a live tenant key |
 | `make backup-drill` | Dump → scratch DB → sanity checks → drop |
@@ -283,7 +282,6 @@ copies `.env`.
 | [`docs/claude-desktop.md`](docs/claude-desktop.md) | Claude Desktop against the gateway |
 | [`docs/opencode-desktop.md`](docs/opencode-desktop.md) | OpenCode Desktop client setup |
 | [`docs/device-code-flow.md`](docs/device-code-flow.md) | Desktop sign-in without pasting a key |
-| [`docs/dodo-payments.md`](docs/dodo-payments.md) | Dodo Payments — the card rail (the only one) |
 | [`docs/usage-tracking-gaps.md`](docs/usage-tracking-gaps.md) | The portal ↔ desktop usage contract, and every gap in it |
 | [`docs/ux-world-class-plan.md`](docs/ux-world-class-plan.md) | The UX, IA and design plan |
 | [`portal/docs/dashboard-architecture.md`](portal/docs/dashboard-architecture.md) | Dashboard architecture |
@@ -296,23 +294,21 @@ non-obvious module explains *why* it exists, not what it does.
 
 ## Payments
 
-One self-serve rail, one conversation:
+No self-serve card rail is registered right now, so a plan is activated by
+conversation:
 
-- **Dodo Payments** — card, USD, priced in `plans.price_cents`, mapped per
-  plan in `0063_card_rail_products.sql`. The product's own price is what
-  charges, so a repriced plan needs a matching product — the migration's
-  guards refuse a paid public plan without one. Seasonal sales ride on a Dodo
-  discount code (`promo.ts` → `discount_code`), which is what makes the
-  printed price true on a card.
 - **Bank transfer** — agreed over WhatsApp, activated by staff with
-  `POST /api/admin/orgs/[id]/grant-plan`. There is no self-serve transfer
-  checkout: the customer never starts a payment we then have to chase.
+  `POST /api/admin/orgs/[id]/grant-plan`. The customer never starts a payment
+  we then have to chase.
+- **Card checkout** — paused while the replacement debit-card processor is
+  chosen.
 
 **The manual dinar rail (La Poste Tunisienne) was deleted on 2026-12-13** —
 every route, page, module, asset and test, plus its two tables
-(`0070_drop_manual_payment_rail.sql`). `BILLING_PROVIDER=d17` now refuses to
-boot rather than taking no money quietly. There is one rail: the card
-merchant of record.
+(`0070_drop_manual_payment_rail.sql`). **Dodo Payments was deleted on
+2026-12-17** — provider module, webhook wiring, reconciliation job,
+verification script, tests, assets and docs; migration 0072 clears its product
+mapping and job row. Billing env vars are no longer read.
 
 Dinar prices are shown beside the dollar price for every plan and neither is
 derived from the other (`0037_dodo_and_seat_prices.sql`).

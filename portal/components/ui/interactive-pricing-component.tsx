@@ -2,10 +2,10 @@
 
 import React, { useState, useCallback } from 'react';
 import { Ambient } from "@/components/marketing/ambient";
-import { useRouter } from 'next/navigation';
 import { useApi } from '@/lib/api/use-api';
 import type { PlanListResponse, ProfileView } from '@/lib/api/types';
 import { compact, tndPrice, usdPrice } from '@/lib/dashboard/format';
+import { whatsappPlanLink } from '@/lib/whatsapp';
 import { COMPARISON, PLAN_CODES } from '@/lib/pricing/facts';
 import { Button } from '@/components/ui/button';
 import { Check, X } from 'lucide-react';
@@ -75,7 +75,7 @@ const zainoPlans: PricingPlan[] = [
       { name: 'Priority support', included: true },
     ],
     popular: true,
-    buttonText: 'Get Started',
+    buttonText: 'Message on WhatsApp',
   },
   {
     id: 'max',
@@ -93,7 +93,7 @@ const zainoPlans: PricingPlan[] = [
       { name: '10 API keys', included: true },
       { name: 'Priority support', included: true },
     ],
-    buttonText: 'Get Started',
+    buttonText: 'Message on WhatsApp',
   },
   {
     id: 'enterprise',
@@ -107,7 +107,7 @@ const zainoPlans: PricingPlan[] = [
       { name: 'SSO and audit API', included: true },
       { name: 'Priority support', included: true },
     ],
-    buttonText: 'Talk to us',
+    buttonText: 'Talk on WhatsApp',
   },
 ];
 
@@ -172,7 +172,7 @@ function fromCatalogPlan(p: PlanListResponse['plans'][number]): PricingPlan {
     promoNote: p.promo ? `−${p.promo.percentOff}% until 31 December` : null,
     features: template?.features ?? generatedFeatures,
     popular: p.code === 'pro',
-    buttonText: quoted ? 'Talk to us' : template?.buttonText ?? 'Get Started',
+    buttonText: quoted ? 'Talk on WhatsApp' : template?.buttonText ?? 'Message on WhatsApp',
     customPrice: quoted ? "Let's talk" : undefined,
   };
 }
@@ -183,7 +183,6 @@ export default function PricingComponent({
   className = '',
   showComparison = true,
 }: PricingComponentProps) {
-  const router = useRouter();
   // Auth-aware CTA without next-auth's SessionProvider: the provider is
   // not mounted in the marketing tree (see app/layout.tsx), so useSession()
   // returns undefined and crashes prerender. /api/profile answers 401 when
@@ -210,14 +209,10 @@ export default function PricingComponent({
         onPlanSelect(planId);
         return;
       }
-      // Auth-aware redirect: authenticated → billing, unauthenticated → sign-up
-      if (session?.user) {
-        router.push('/dashboard/billing');
-      } else {
-        router.push('/sign-up');
-      }
+      const chosen = plans.find((p) => p.id === planId);
+      window.open(whatsappPlanLink(chosen?.name), '_blank', 'noopener,noreferrer');
     },
-    [onPlanSelect, session, router]
+    [onPlanSelect, plans]
   );
 
   const formatPrice = useCallback(
@@ -260,9 +255,8 @@ export default function PricingComponent({
             Choose Your Plan
           </h2>
           <p className="text-lg text-mkt-muted max-w-2xl mx-auto mb-8">
-            One message you send is one prompt. Pay by card at checkout
-            and the key is issued within a minute; no card that works abroad,
-            message us and we will take a transfer.
+            One message you send is one prompt. Every paid plan is arranged
+            over WhatsApp — message us and we activate it by hand.
           </p>
 
           {/* Tab Navigation */}
@@ -504,7 +498,7 @@ export default function PricingComponent({
         {/* Footer */}
         <div className="text-center mt-12 pt-8 border-t border-mkt-line">
           <p className="text-sm text-mkt-faint">
-            Pay by card, or message us to arrange a transfer. Cancel anytime.
+            Buy any plan over WhatsApp. Cancel anytime from your dashboard.
           </p>
         </div>
       </div>

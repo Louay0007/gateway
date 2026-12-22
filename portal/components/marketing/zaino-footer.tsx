@@ -109,7 +109,7 @@ export default function ZainoFooter({ onDark = true }: { onDark?: boolean }) {
               <Logo tone="auto" />
             </div>
             <p className="mt-4 max-w-xs text-sm text-mkt-muted">
-              One key, a monthly prompt allowance per plan, and a meter you can audit. Built for developers in Tunisia and the Maghreb, payable by card, or by transfer arranged over WhatsApp.
+              One key, a monthly prompt allowance per plan, and a meter you can audit. Built for developers in Tunisia and the Maghreb, with paid plans arranged over WhatsApp.
             </p>
             <div className="mt-6 flex max-w-xs gap-2">
               <input

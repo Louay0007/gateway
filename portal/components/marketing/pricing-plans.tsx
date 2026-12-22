@@ -1,13 +1,14 @@
 "use client";
 
-import * as React from "react";
 import Link from "next/link";
+import * as React from "react";
 import { ArrowRight, Check, Minus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { tndPrice, usdPrice } from "@/lib/dashboard/format";
 import { planPromo } from "@/lib/pricing/facts";
+import { whatsappPlanLink } from "@/lib/whatsapp";
 import {
   COMPARISON,
   FEATURED_PLAN,
@@ -100,15 +101,15 @@ function SaleBanner() {
       <p className="text-sm text-foreground">
         <strong className="font-semibold">{live.percentOff}% off every plan</strong>{" "}
         <span className="text-muted-foreground">
-          — through 31 December, on new subscriptions. Pay by card and
-          the first month is discounted automatically; message us for a transfer.
+          — through 31 December, on new subscriptions. Message us on
+          WhatsApp to arrange the plan and the discount is applied to your first month.
         </span>
       </p>
     </div>
   );
 }
 
-export function PricingPlans({ signedIn }: { signedIn: boolean }) {
+export function PricingPlans() {
   return (
     // One band now, not two: the old 64/80px gutter was sized for two
     // stacked audiences and reads as a hole when there is only one.
@@ -116,7 +117,7 @@ export function PricingPlans({ signedIn }: { signedIn: boolean }) {
       <SaleBanner />
       <FreeStrip />
       {BANDS.map((band) => (
-        <Band key={band.id} band={band} signedIn={signedIn} />
+        <Band key={band.id} band={band} />
       ))}
 
       <Comparison />
@@ -174,10 +175,8 @@ function FreeStrip() {
 
 function Band({
   band,
-  signedIn,
 }: {
   band: (typeof BANDS)[number];
-  signedIn: boolean;
 }) {
   // Every band fills the row. The page no longer caps at 6xl, so a fixed
   // three-up would leave the cards in a narrow strip with a dead gutter to
@@ -210,7 +209,7 @@ function Band({
 
       <div className={cn("mt-8 grid min-w-0 gap-5", cols)}>
         {band.codes.map((code) => (
-          <PlanCard key={code} plan={planFor(code)} signedIn={signedIn} />
+          <PlanCard key={code} plan={planFor(code)} />
         ))}
         {/* A one-card band reserves its trailing column so the card keeps the
             two-thirds measure the grid asked for. */}
@@ -220,7 +219,7 @@ function Band({
   );
 }
 
-function PlanCard({ plan, signedIn }: { plan: PlanFacts; signedIn: boolean }) {
+function PlanCard({ plan }: { plan: PlanFacts }) {
   const featured = plan.code === FEATURED_PLAN;
   // Null outside the sale window, so the card renders the list price and no
   // strikethrough — one branch, no date check scattered through the markup.
@@ -339,14 +338,10 @@ function PlanCard({ plan, signedIn }: { plan: PlanFacts; signedIn: boolean }) {
           size="lg"
           nativeButton={false}
           render={
-            <Link
-              href={
-                plan.prompts === null
-                  ? "/contact"
-                  : signedIn
-                    ? "/dashboard/billing"
-                    : "/sign-up"
-              }
+            <a
+              href={whatsappPlanLink(plan.name)}
+              target="_blank"
+              rel="noopener noreferrer"
             />
           }
           className={cn(
@@ -356,10 +351,8 @@ function PlanCard({ plan, signedIn }: { plan: PlanFacts; signedIn: boolean }) {
           variant={featured ? "default" : "outline"}
         >
           {plan.prompts === null
-            ? "Talk to us"
-            : signedIn
-              ? `Switch to ${plan.name}`
-              : `Start with ${plan.name}`}
+            ? `Talk to us about ${plan.name}`
+            : `Buy ${plan.name} on WhatsApp`}
           <ArrowRight />
         </Button>
         <p className="mt-2.5 text-center text-[11px] text-muted-foreground">

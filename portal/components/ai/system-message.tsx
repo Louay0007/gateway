@@ -139,9 +139,19 @@ function ActionButton({
     | { kind: "button"; onClick: () => void; label: string };
 }) {
   return action.kind === "link" ? (
-    <Button size="sm" nativeButton={false} render={<Link href={action.href} />}>
-      {action.label}
-    </Button>
+    action.href.startsWith("http") ? (
+      <Button
+        size="sm"
+        nativeButton={false}
+        render={<a href={action.href} target="_blank" rel="noopener noreferrer" />}
+      >
+        {action.label}
+      </Button>
+    ) : (
+      <Button size="sm" nativeButton={false} render={<Link href={action.href} />}>
+        {action.label}
+      </Button>
+    )
   ) : (
     <Button size="sm" onClick={action.onClick}>
       {action.label}

@@ -51,6 +51,7 @@ export const ASSISTANT_KNOWLEDGE = [
   `- Every new account starts with a ${TRIAL_DAYS}-day trial with no card required.`,
   "",
   "# How billing works",
+  "- Every paid plan is arranged over WhatsApp with the team and activated by hand; there is no online checkout button.",
   "- You buy prompts for the API, not tokens — and paid chat is UNLIMITED.",
   "- The monthly prompt allowance counts API usage only: messages you send with an API key (Claude Code, VS Code, the SDKs). Chat messages never count against it, so a heavy chat user cannot spend their API prompts.",
   "- On the free tier, chat is capped at 30 messages a day; paid plans lift that cap entirely.",

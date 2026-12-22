@@ -415,8 +415,8 @@ export default async function AdminOrgPage({
       {/* ── Payments ────────────────────────────────────────────────── */}
       <div className="mt-8">
         <AdminSection
-          title="Card activations"
-          description="Every subscription activation this account recorded. The matching numbered invoices are listed below; Dodo holds the money side, we hold the documents."
+          title="Plan activations"
+          description="Every subscription activation this account recorded. The matching numbered invoices are listed below; plans are arranged over WhatsApp and activated by hand."
         >
           {payments.length === 0 ? (
             <AdminEmptyState>No activations have been recorded.</AdminEmptyState>

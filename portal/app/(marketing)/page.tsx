@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   // otherwise append "| Zaino AI" to a title that already ends with it.
   title: { absolute: 'Zaino AI — One API for Every Model' },
   description:
-    'OpenAI- and Anthropic-compatible endpoints, one monthly prompt allowance, instant keys, and card or transfer payment.',
+    'OpenAI- and Anthropic-compatible endpoints, one monthly prompt allowance, instant keys, and paid plans arranged over WhatsApp.',
   alternates: { canonical: "/" },
 };
 

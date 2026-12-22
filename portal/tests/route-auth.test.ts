@@ -123,7 +123,6 @@ describe('API access policy', () => {
       '/api/orgs',
       '/api/subscription',
       '/api/billing/payments',
-      '/api/checkout',
       '/api/profile/password',
     ]) {
       expect(isPublicApi(p), `${p} must require a session`).toBe(false);
@@ -135,7 +134,6 @@ describe('API access policy', () => {
       '/api/auth/callback/credentials',
       '/api/auth/device',
       '/api/oauth/google/callback',
-      '/api/billing/callback',
       '/api/health',
       '/api/plans',
       '/api/share/abc',
@@ -199,7 +197,6 @@ describe('page access policy', () => {
       '/reset-password/abc',
       '/device',
       '/share/abc',
-      '/billing/confirm',
       // Both stores link to this URL from the store listing. A reviewer
       // opens it with no session; a redirect to sign-in would read as the
       // requirement being unmet.

@@ -19,8 +19,8 @@ import { formatMillimes } from "@/lib/invoices/format";
  * InvoiceHistory — the customer's own numbered invoices.
  *
  * Every row is a legal document issued when a payment activated the
- * subscription, with a frozen snapshot of the plan and period. Dodo holds
- * the money side; this is the record WE issued, so a customer asking for a
+ * subscription, with a frozen snapshot of the plan and period. The payment
+ * processor holds the money side; this is the record WE issued, so a customer asking for a
  * receipt has an answer inside the product instead of an email to support.
  *
  * A row whose PDF is not ready renders as pending, not as a dead link. The
@@ -67,7 +67,7 @@ export function InvoiceHistory() {
           </p>
         ) : invoices.length === 0 ? (
           <p className="text-xs text-muted-foreground">
-            No invoices yet. The first card payment issues one automatically.
+            No invoices yet. Invoices are issued after a plan activation recorded by staff.
           </p>
         ) : (
           invoices.map((invoice) => (

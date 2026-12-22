@@ -42,7 +42,7 @@ export default function PrivacyPage() {
               <ul className="list-disc space-y-2 pl-5">
                 <li>Authenticate you and scope keys to your organisation.</li>
                 <li>Enforce your monthly prompt allowance at the gateway before requests reach the upstream.</li>
-                <li>Generate usage reports and invoices for card and transfer payments.</li>
+                <li>Generate usage reports and invoices for plan activations arranged over WhatsApp.</li>
                 <li>Send transactional email (verification, password reset, payment receipt).</li>
               </ul>
             </Section>

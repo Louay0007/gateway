@@ -174,16 +174,6 @@ services:
       # two consumers — a divergence here is a silent margin bug.
       PRICE_FILE: /app/prices/models.yaml
 
-      # Billing. `dev` runs the simulated payment (BILLING_DEV_SECRET
-      # mirrors the jobs service so the callback signature verifies
-      # identically from either side); `dodo` is the card merchant of
-      # record. The manual dinar rail was deleted on 2026-12-13 and its
-      # name now refuses to boot. See lib/billing/index.ts.
-      BILLING_PROVIDER: ${BILLING_PROVIDER:-dev}
-      BILLING_DEV_SECRET: ${BILLING_DEV_SECRET:?set in .env}
-      DODO_PAYMENTS_API_KEY: ${DODO_PAYMENTS_API_KEY:-}
-      DODO_PAYMENTS_WEBHOOK_KEY: ${DODO_PAYMENTS_WEBHOOK_KEY:-}
-      DODO_PAYMENTS_ENVIRONMENT: ${DODO_PAYMENTS_ENVIRONMENT:-test_mode}
 
       # Email. Password reset lives here (lib/auth/reset.ts); receipts
       # for the real payment provider reuse the same transport. Delivery
@@ -244,26 +234,6 @@ services:
       # first boot must never hold the portal's own start.
       searxng: { condition: service_started }
 
-  # ── sarra.zaino-ai.com: one page + its visit tracker ────────────────
-  # Zero-dependency Node service (sarra/). Loopback only - Caddy is the
-  # front door. The SQLite file is on the host so visits survive a
-  # rebuild.
-  sarra:
-    build: ./sarra
-    restart: unless-stopped
-    environment:
-      # Unset disables the dashboard (503) instead of opening it.
-      SARRA_ADMIN_TOKEN: ${SARRA_ADMIN_TOKEN:-}
-    volumes:
-      - ./sarra/data:/app/data
-    ports:
-      - "127.0.0.1:4300:4300"
-    healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "-", "http://127.0.0.1:4300/health"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-
   jobs:
     # The background runner: usage collection,
     # rollups, entitlement reconcile. A separate image target because the
@@ -281,13 +251,6 @@ services:
       # the one-time seed-agentgateway.ts migration; harmless otherwise.
       CHAT_KEY_SECRET: ${CHAT_KEY_SECRET:?set in .env}
       PRICE_FILE: /app/prices/models.yaml
-      # Billing (provider-agnostic; the dev provider needs the portal's
-      # origin for its simulator URL and the callback it drives).
-      BILLING_PROVIDER: ${BILLING_PROVIDER:-dev}
-      BILLING_DEV_SECRET: ${BILLING_DEV_SECRET:?set in .env}
-      DODO_PAYMENTS_API_KEY: ${DODO_PAYMENTS_API_KEY:-}
-      DODO_PAYMENTS_WEBHOOK_KEY: ${DODO_PAYMENTS_WEBHOOK_KEY:-}
-      DODO_PAYMENTS_ENVIRONMENT: ${DODO_PAYMENTS_ENVIRONMENT:-test_mode}
       APP_URL: http://127.0.0.1:3000
       # Reach the portal over the compose network (not the host's
       # loopback, which inside a container is the container itself).

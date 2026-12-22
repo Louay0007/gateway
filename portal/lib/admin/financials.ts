@@ -17,7 +17,7 @@
  *                   deleted (2026-12-13) nothing in this database records an
  *                   arrival, so this figure is now expressed from the card
  *                   rail's ACTIVATIONS and says so in its own name; the
- *                   amounts themselves live at Dodo.
+ *                   amounts themselves live at the payment processor.
  *   recognised    — subscriptions that are live right now (plan price).
  *   usage revenue — metered customer spend in the window.
  *   upstream cost — what the published list-rate table says those tokens
@@ -41,7 +41,7 @@ export interface FinancialSummary {
   /**
    * Subscription activations in the window, valued at plan list price.
    *
-   * NOT a bank figure. The card rail's money lives at Dodo; this is the
+   * NOT a bank figure. The card rail's money lives at the processor; this is the
    * price of what was activated, which is the best local proxy and is
    * labelled as a proxy rather than dressed up as cash received.
    */

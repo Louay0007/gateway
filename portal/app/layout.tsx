@@ -64,14 +64,14 @@ export const metadata: Metadata = {
     template: '%s | Zaino AI',
   },
   description:
-    'A single OpenAI- and Anthropic-compatible API for every model, with usage-based limits, instant keys, and card or transfer payment.',
+    'A single OpenAI- and Anthropic-compatible API for every model, with usage-based limits, instant keys, and paid plans arranged over WhatsApp.',
   keywords: [
     'LLM gateway',
     'OpenAI compatible API',
     'Anthropic compatible API',
     'API for every model',
     'AI API Tunisia',
-    'Card or transfer payment',
+    'WhatsApp plan activation',
     'LLM API access',
     'token-based pricing',
     'zaino ai',
@@ -92,7 +92,7 @@ export const metadata: Metadata = {
     url: 'https://zaino-ai.com',
     title: 'Zaino AI — One API for Every Model',
     description:
-      'A single OpenAI- and Anthropic-compatible API for every model, with usage-based limits, instant keys, and card or transfer payment.',
+      'A single OpenAI- and Anthropic-compatible API for every model, with usage-based limits, instant keys, and paid plans arranged over WhatsApp.',
   },
   twitter: {
     card: 'summary_large_image',
@@ -100,7 +100,7 @@ export const metadata: Metadata = {
     creator: '@zainoai',
     title: 'Zaino AI — One API for Every Model',
     description:
-      'One OpenAI- and Anthropic-compatible API for every model. Usage-based limits, instant keys, card or transfer payment.',
+      'One OpenAI- and Anthropic-compatible API for every model. Usage-based limits, instant keys, paid plans arranged over WhatsApp.',
   },
   robots: {
     index: true,

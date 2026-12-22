@@ -527,18 +527,17 @@ async function listOrgCredits(orgId: string): Promise<AdminOrgCredit[]> {
 }
 
 async function listOrgPayments(orgId: string): Promise<AdminOrgPayment[]> {
-  // The manual rail's payment rows were dropped with it (0070). What an
-  // account still has is its card activations, recorded in the audit trail by
-  // applyCallback(). No amount: Dodo holds that side.
+  // Payment is arranged over WhatsApp and activated by staff; the audit trail
+  // is the durable record. No amount is stored here.
   const rows = (await db.execute(sql`
     SELECT a.id::text                              AS id,
            'active'                                AS status,
            a.after->>'planCode'                    AS plan_code,
-           COALESCE(a.after->>'provider', 'card')  AS rail,
+           COALESCE(a.after->>'provider', 'manual') AS rail,
            a.created_at                            AS activated_at
       FROM audit_log a
      WHERE a.organization_id = ${orgId}::uuid
-       AND a.action = 'subscription.subscription.activated'
+       AND a.action IN ('subscription.subscription.activated', 'subscription.admin_granted')
        AND a.after->>'planCode' IS NOT NULL
      ORDER BY a.created_at DESC
      LIMIT 200
@@ -576,7 +575,7 @@ export interface AdminOrgPayment {
   id: string;
   status: string;
   planCode: string | null;
-  /** The rail that produced the row. Only 'card' can be written today. */
+  /** How the activation came about. New staff grants record 'manual'. */
   rail: string;
   /** When the activation was recorded, from the audit trail. */
   activatedAt: string;

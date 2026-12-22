@@ -19,11 +19,10 @@ import type { InvoiceListRow } from "@/lib/invoices/data";
 /**
  * The activation list on /admin/payments.
  *
- * Deliberately amount-light: the rail stores no amount, so this table shows
- * WHICH account, WHICH plan, WHEN — and the invoice issued for that exact
- * activation, joined on `activation_event_id` rather than guessed from a
- * date. A support conversation needs "was this charged, and where is the
- * document"; the two rows now sit side by side.
+ * Amount-light by design: plans are arranged over WhatsApp, so this table
+ * shows WHICH account, WHICH plan, WHEN — and the invoice issued for that
+ * exact activation, joined on `activation_event_id` rather than guessed from
+ * a date.
  */
 export function PaymentHistoryTable({
   rows,

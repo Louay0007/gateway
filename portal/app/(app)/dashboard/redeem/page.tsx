@@ -8,6 +8,7 @@ import { requireActiveOrg } from "@/lib/auth/authorize";
 import { RedeemForm } from "@/components/trial/redeem-form";
 import { getTrialStatus, hasRedeemableTrialCode } from "@/lib/trial/service";
 import { compact } from "@/lib/dashboard/format";
+import { whatsappPlanLink } from "@/lib/whatsapp";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import {
@@ -137,9 +138,15 @@ export default async function RedeemPage() {
                 size="sm"
                 variant="outline"
                 nativeButton={false}
-                render={<Link href="/pricing" />}
+                render={
+                  <a
+                    href={whatsappPlanLink()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  />
+                }
               >
-                View plans
+                Buy a plan on WhatsApp
               </Button>
             </CardContent>
           </Card>

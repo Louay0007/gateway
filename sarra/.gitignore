@@ -1,4 +1,0 @@
-# Runtime data - the visit database is local state, not source.
-data/*
-!data/.gitkeep
-node_modules/

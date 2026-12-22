@@ -73,8 +73,8 @@ const CARDS = [
   {
     Icon: Wallet,
     eyebrow: "The payment",
-    title: proof("Your card is charged by the processor").title,
-    body: proof("Your card is charged by the processor").body,
+    title: proof("You arrange payment over WhatsApp").title,
+    body: proof("You arrange payment over WhatsApp").body,
     href: "/pricing",
     cta: "See how to pay",
   },

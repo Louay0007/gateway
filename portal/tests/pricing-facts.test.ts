@@ -194,18 +194,12 @@ describe('the comparison table', () => {
     }
   });
 
-  it('does not promise a card on a plan that has no card product', () => {
-    // A plan with no `provider_price_id` has no Dodo product, so a "Yes" here
-    // is a checkout button that 500s — worse than an honest dash until the
-    // products exist. Zaino Pro and Max are the two paid tiers meant to carry
-    // a card; Enterprise is invoiced.
+  it('states payment is arranged over WhatsApp', () => {
     const payment = COMPARISON.find((g) => g.group === 'Payment')!;
-    const card = payment.rows.find((r) => r.label === 'Card')!;
-    expect(card.values.pro).toBe('Yes');
-    expect(card.values.max).toBe('Yes');
-    // Invoiced, not "—": a dash reads as "no way to pay" beside a column
-    // that already offers a transfer.
-    expect(card.values.enterprise).toBe('Invoiced');
+    const row = payment.rows.find((r) => r.label === 'Payment')!;
+    expect(row.values.pro).toBe('WhatsApp');
+    expect(row.values.max).toBe('WhatsApp');
+    expect(row.values.enterprise).toBe('Invoiced');
   });
 
   it('states the key counts the plan cards state', () => {

@@ -8,28 +8,21 @@
  *
  * The machine:
  *
- *   no_subscription ──beginCheckout──▶ incomplete ──callback(activated)──▶ active
- *                                          │                              │
- *                                          │                    payment_failed│
- *                                          │                              ▼
- *                                          │                           past_due ─┐
- *                                          │                              │      │ activated
- *                                    (expired: stays incomplete,          │      │
- *                                     a new checkout reuses the row)     │      │
- *                                          │                    canceled ◀┘──────┘
- *                                          ▼
- *                                    changePlan (live subs only) ──▶ sync
+ *   no_subscription ──staff grant──▶ active ──cancel──▶ canceled
+ *                                       │                 │
+ *                                       │                 └─ resume (before end) ──▶ active
+ *                                       ├─ payment_failed ──▶ past_due
+ *                                       └─ changePlan ─────▶ sync
  *
- * Two rules the implementation refuses to break:
+ * Payment is agreed over WhatsApp and a staff member activates or extends the
+ * plan with `grantPlan`. There is no self-serve checkout or webhook callback
+ * in the portal anymore.
  *
- *   1. EVERY transition calls syncOrganizationEntitlements(). The
- *      gateway is the enforcement point; local rows are the cache. A
- *      transition that does not push is a customer who paid (or
- *      cancelled) with no matching access change.
+ * The rule the implementation refuses to break:
  *
- *   2. Callbacks are idempotent. `billing_events` dedupes on the
- *  provider's event id BEFORE any state change,
- *      so a replayed callback is a no-op, not a double-activation.
+ *   EVERY transition calls syncOrganizationEntitlements(). The gateway is the
+ *   enforcement point; local rows are the cache. A transition that does not
+ *   push is a customer who paid (or cancelled) with no matching access change.
  *
  * `past_due` deliberately keeps access: grace period, cut on `unpaid`.
  * The status→effect map already encodes that in lib/entitlements/policy.
@@ -40,8 +33,6 @@ import { db } from '@/db';
 import { BILLABLE_TOKEN_COLUMNS, tunisDayWindow } from '@/lib/entitlements/quota';
 import {
   apiKeys,
-  auditLog,
-  billingEvents,
   entitlements,
   organizations,
   plans,
@@ -63,9 +54,7 @@ import {
   tokenPoolFromLimits,
   tokensUsedInWindow,
 } from '@/lib/entitlements/quota';
-import { billingProvider, resolveBillingProvider } from './index';
 import { log } from '@/lib/log';
-import type { ProviderEvent } from './types';
 
 // ───────────────────────────────────────────────────────────────────────
 //  Reading state
@@ -98,13 +87,10 @@ export async function planStateFor(organizationId: string): Promise<{
 
   let state = planStateFromStatus(sub.status);
 
-  // `incomplete` alone means NOTHING happened: the customer opened a card
-  // checkout and closed it without paying. Showing "payment pending" for
-  // that turns an abandoned checkout into a stuck-looking plan, so it stays
-  // `no_subscription` — the paywall. The card rail keeps no local payment
-  // row before its webhook, so an unpaid checkout never lights up anything
-  // here. (This used to consult the retired manual rail's proof table; that
-  // rail and its table are gone — see 0070.)
+  // `incomplete` alone means NOTHING happened: an old abandoned checkout row
+  // must not light up anything here. It stays `no_subscription` — the paywall.
+  // The retired rails no longer write such rows, and historical ones stay
+  // invisible until a staff grant replaces them.
   if (sub.status === 'incomplete' && state === 'pending') {
     state = 'no_subscription';
   }
@@ -500,311 +486,6 @@ async function planByCode(planCode: string) {
 }
 
 /**
- * Start checkout. Creates (or reuses) the org's single subscription row
- * in `incomplete` and asks the provider where to pay.
- *
- * `providerName` is the customer's payment-method choice. Absent → the
- * configured provider; the only customer-startable rail is the card one. Reuse rather than insert:
- * the org has exactly one subscription row across its lifetime. A second
- * live row would violate `subscriptions_one_live_idx`, and a row per
- * attempt would leave canceled debris for the admin tooling to sweep.
- *
- * RENEWALS (0007): a live subscription on the SAME plan may start checkout
- * again when its period ends within RENEWAL_WINDOW_DAYS or has already
- * lapsed. Outside the window the 409 stands — an "already subscribed"
- * customer clicking checkout mid-period has a stale page, not a renewal.
- * A live subscription on a DIFFERENT plan still 409s: that path is
- * `changePlan`, not checkout. The one-row-per-org invariant is preserved:
- * renewal reuses the same row, rolling its period forward on activation.
- */
-export async function beginCheckout(
-  organizationId: string,
-  planCode: string,
-  actorUserId: string,
-  providerName?: string | null,
-  /**
-   * Where the customer lands after paying, as asked by the screen that
-   * started the checkout. Validated by `safeReturnPath`, so a caller cannot
-   * turn this into an open redirect, and `null`/garbage collapses to the
-   * default rather than failing a payment over a bad query string.
-   */
-  returnPath?: string | null,
-): Promise<{ intent: Awaited<ReturnType<typeof billingProvider.begin>>; changed: boolean }> {
-  const provider = resolveBillingProvider(providerName);
-  const plan = await planByCode(planCode);
-
-  // A suspended account must not be able to re-enter the money path. The
-  // entitlement sync already cuts a suspended org's keys; this stops the
-  // checkout button from creating new payment claims on top of a frozen
-  // account (0009 admin console).
-  const org = await db.query.organizations.findFirst({
-    where: eq(organizations.id, organizationId),
-  });
-  if (org && org.status !== 'active') {
-    throw new BillingError(
-      'forbidden',
-      'This account is suspended. Contact support before subscribing.',
-    );
-  }
-
-  const existing = await loadSubscription(organizationId);
-
-  if (existing) {
-    // trialing is live: a redeemed trial grants full access for its window
-    // (lib/trial/service.ts, migration 0017). Omitting it here would let
-    // beginCheckout clobber an active trial by resetting status to
-    // incomplete — the same class of bug that once destroyed activated
-    // subscriptions when a second checkout ran after approval.
-    const live = ['active', 'past_due', 'paused', 'trialing'].includes(existing.status);
-    if (live) {
-      if (existing.planId !== plan.id) {
-        throw new BillingError(
-          'conflict',
-          'You already have an active subscription — change your plan instead of checking out again.',
-        );
-      }
-      // Same plan, live: only a renewal in window may proceed.
-      if (!isRenewable(existing)) {
-        throw new BillingError('conflict', 'You are already subscribed to this plan.');
-      }
-      // In window: fall through to provider.begin, which starts the next
-      // period's payment with the card rail.
-    }
-  }
-
-  const now = new Date();
-  const isRenewal = Boolean(
-    existing &&
-      ['active', 'past_due', 'paused', 'trialing'].includes(existing.status) &&
-      existing.planId === plan.id,
-  );
-
-  const sub = !existing
-    ? (
-        await db
-          .insert(subscriptions)
-          .values({
-            organizationId,
-            planId: plan.id,
-            status: 'incomplete',
-            // Recorded on the row, not inferred from the deployment
-            // default: with two rails live, the *configured* provider is
-            // not necessarily the one that sold this subscription, and
-            // the audit log used to record exactly that wrong value.
-            provider: provider.name,
-            updatedAt: now,
-          })
-          .returning()
-      )[0]
-    : isRenewal
-      ? existing
-      : (
-          await db
-            .update(subscriptions)
-            .set({
-              planId: plan.id,
-              status: 'incomplete',
-              provider: provider.name,
-              providerCustomerId: existing.providerCustomerId,
-              providerSubscriptionId: null,
-              currentPeriodStart: null,
-              currentPeriodEnd: null,
-              cancelAtPeriodEnd: false,
-              updatedAt: now,
-            })
-            .where(eq(subscriptions.id, existing.id))
-            .returning()
-        )[0];
-
-  if (!sub) throw new BillingError('internal', 'Could not start checkout.');
-
-  const intent = await provider.begin({
-    organizationId,
-    planCode,
-    subscriptionId: sub.id,
-    // Not hardcoded to /dashboard/billing any more: a customer who pays
-    // from `/settings?tab=plan` used to be dropped into the other shell,
-    // which reads as "where did my account go" right after handing over
-    // money. Validated here so the rule has one home.
-    returnUrl: safeReturnPath(returnPath),
-  });
-
-  await db
-    .update(subscriptions)
-    .set({ providerSubscriptionId: intent.providerReference, updatedAt: new Date() })
-    .where(eq(subscriptions.id, sub.id));
-
-  await appendAudit({
-    actorType: 'user',
-    actorId: actorUserId,
-    organizationId,
-    action: 'subscription.checkout_started',
-    targetType: 'subscription',
-    targetId: sub.id,
-    after: { planCode, provider: provider.name },
-  });
-
-  return { intent, changed: true };
-}
-
-/**
- * Apply a verified provider callback. Idempotent by event id.
- *
- * The insert into `billing_events` IS the idempotency: if the event was
- * seen before the function returns early, before touching the
- * subscription. A callback we cannot apply (unknown org, plan mismatch)
- * is recorded with its error and rethrown, so the provider retries.
- */
-export async function applyCallback(event: ProviderEvent): Promise<{
-  applied: boolean;
-  duplicate: boolean;
-  state: PlanState;
-}> {
-  const claimed = await db
-    .insert(billingEvents)
-    .values({ id: event.id, type: event.kind })
-    .onConflictDoNothing()
-    .returning({ id: billingEvents.id });
-
-  if (claimed.length === 0) {
-    return { applied: false, duplicate: true, state: 'active' };
-  }
-
-  try {
-    const sub = await loadSubscription(event.organizationId);
-    if (!sub) {
-      throw new BillingError('not_found', 'No subscription matches this payment.');
-    }
-
-    const plan = await loadPlan(sub.planId);
-    if (!plan) throw new BillingError('not_found', 'Plan for this subscription is missing.');
-
-    if (event.planCode && event.planCode !== plan.code) {
-      throw new BillingError('conflict', 'Payment plan does not match the subscription.');
-    }
-
-    const before = { status: sub.status, planCode: plan.code };
-
-    if (event.kind === 'subscription.activated') {
-      // Period roll-forward, not "now + 1mo" blindly. A renewal approved
-      // before the old period ends must start at the OLD end (early renewal
-      // keeps its overlap days); a lapsed renewal starts now. Using now in
-      // both cases would silently steal up to RENEWAL_WINDOW_DAYS from
-      // every customer who pays early — the exact customers who pay on time.
-      // An explicit event.periodEnd (dev provider, tests) wins when present.
-      const now = new Date();
-      let start: Date;
-      let end: Date;
-      if (event.periodEnd) {
-        end = new Date(event.periodEnd);
-        start = sub.currentPeriodStart ?? now;
-        // If the event carries only an end (dev flow), derive start as
-        // end minus one month rather than now, so early/late both read
-        // correctly.
-        if (!sub.currentPeriodStart || sub.status === 'incomplete') {
-          start = new Date(end.getTime());
-          start.setUTCMonth(start.getUTCMonth() - 1);
-        }
-      } else if (
-        sub.currentPeriodEnd &&
-        sub.currentPeriodEnd > now &&
-        ['active', 'past_due', 'paused'].includes(sub.status)
-      ) {
-        start = sub.currentPeriodEnd;
-        end = new Date(start.getTime());
-        end.setUTCMonth(end.getUTCMonth() + 1);
-      } else {
-        start = now;
-        end = periodEndFromNow();
-      }
-      await db
-        .update(subscriptions)
-        .set({
-          status: 'active',
-          currentPeriodStart: start,
-          currentPeriodEnd: end,
-          cancelAtPeriodEnd: false,
-          // 0038: budgets are monthly, so a (re)activation must keep the row
-          // on the PERIOD window. 0025 wrote TRUE here to move rows onto the
-          // daily quota; leaving that would re-break every renewal back to a
-          // 50M-per-DAY allowance, which is 30x what the plan sells.
-          dailyQuota: false,
-          // 0060: the new period starts on the CURRENT plan, so the pinned
-          // terms of the old one are retired here. This is the switch: the
-          // customer saw old terms until this instant and new ones after it.
-          // Clearing on renewal (not on a timer) means a late renewal keeps
-          // what it paid for instead of expiring early.
-          grandfatheredTerms: null,
-          lastProviderEventId: event.id,
-          lastProviderEventAt: new Date(),
-          updatedAt: new Date(),
-        })
-        .where(eq(subscriptions.id, sub.id));
-    } else if (event.kind === 'subscription.payment_failed') {
-      // Grace period. Access stays; the banner is the nudge.
-      await db
-        .update(subscriptions)
-        .set({
-          status: sub.status === 'active' ? 'past_due' : sub.status,
-          lastProviderEventId: event.id,
-          lastProviderEventAt: new Date(),
-          updatedAt: new Date(),
-        })
-        .where(eq(subscriptions.id, sub.id));
-    } else if (event.kind === 'subscription.canceled') {
-      await db
-        .update(subscriptions)
-        .set({
-          status: 'canceled',
-          cancelAtPeriodEnd: true,
-          lastProviderEventId: event.id,
-          lastProviderEventAt: new Date(),
-          updatedAt: new Date(),
-        })
-        .where(eq(subscriptions.id, sub.id));
-    }
-
-    // THE rule: every transition pushes to the gateway.
-    const sync = await syncOrganizationEntitlements(event.organizationId, `billing:${event.kind}`);
-    if (!sync.ok) {
-      throw new BillingError('upstream', `Entitlement sync failed: ${sync.error ?? 'unknown'}`);
-    }
-
-    const after = { status: event.kind, planCode: plan.code };
-    await appendAudit({
-      actorType: 'provider',
-      actorId: event.id,
-      organizationId: event.organizationId,
-      action: `subscription.${event.kind}`,
-      targetType: 'subscription',
-      targetId: sub.id,
-      before,
-      // The row's own rail, NOT the configured one: a subscription sold by
-      // one rail and reconciled after a config change must not be stamped
-      // with the wrong provider.
-      after: { ...after, provider: sub.provider ?? billingProvider.name },
-    });
-
-    await db
-      .update(billingEvents)
-      .set({ processedAt: new Date() })
-      .where(eq(billingEvents.id, event.id));
-
-    const { state } = await planStateFor(event.organizationId);
-    return { applied: true, duplicate: false, state };
-  } catch (e) {
-    await db
-      .update(billingEvents)
-      .set({
-        attempts: sql`${billingEvents.attempts} + 1`,
-        lastError: e instanceof Error ? e.message : String(e),
-      })
-      .where(eq(billingEvents.id, event.id));
-    throw e;
-  }
-}
-
-/**
  * Switch plans on a live subscription.
  *
  * The local row and the gateway limits change immediately; the
@@ -853,7 +534,7 @@ export async function changePlan(
     targetType: 'subscription',
     targetId: sub.id,
     before,
-    after: { planCode, provider: billingProvider.name },
+    after: { planCode },
   });
 
   return { plan: summarizePlan(plan) };
@@ -862,12 +543,7 @@ export async function changePlan(
 /**
  * Cancel. Two modes:
  *
- *   immediate (default) — provider first, then local, then sync. Access
- *     is cut now. If the provider refuses, the local cut still happens:
- *     a customer who asked to stop must stop being able to spend, even
- *     if the provider's cancellation call fails — the failure is
- *     surfaced so billing can be refunded/handled manually, and the
- *     audit row records both halves.
+ *   immediate (default) — local first, then sync. Access is cut now.
  *
  *   atPeriodEnd — the kind cancel. `cancel_at_period_end` is set and
  *     NOTHING else changes: the customer keeps full access until
@@ -879,7 +555,7 @@ export async function cancelSubscription(
   organizationId: string,
   actorUserId: string,
   options: { atPeriodEnd?: boolean } = {},
-): Promise<{ providerError?: string; atPeriodEnd?: boolean }> {
+): Promise<{ atPeriodEnd?: boolean }> {
   const sub = await loadSubscription(organizationId);
   if (!sub || !['active', 'past_due', 'paused', 'incomplete'].includes(sub.status)) {
     throw new BillingError('conflict', 'There is no active subscription to cancel.');
@@ -906,27 +582,13 @@ export async function cancelSubscription(
       targetType: 'subscription',
       targetId: sub.id,
       after: {
-        provider: sub.provider ?? billingProvider.name,
+        provider: sub.provider ?? null,
         currentPeriodEnd: sub.currentPeriodEnd?.toISOString() ?? null,
       },
     });
 
     // No sync: access is unchanged until the period ends.
     return { atPeriodEnd: true };
-  }
-
-  let providerError: string | undefined;
-  try {
-    // Cancel on the rail that SOLD this subscription. The configured
-    // default may be the other one, and cancelling there would leave the
-    // real mandate alive — the customer keeps getting charged.
-    await resolveBillingProvider(sub.provider).cancel({
-      organizationId,
-      providerSubscriptionId: sub.providerSubscriptionId,
-    });
-  } catch (e) {
-    providerError = e instanceof Error ? e.message : String(e);
-    log.error('billing: provider cancel failed', { organizationId, error: providerError });
   }
 
   await db
@@ -946,10 +608,10 @@ export async function cancelSubscription(
     action: 'subscription.canceled',
     targetType: 'subscription',
     targetId: sub.id,
-    after: { provider: sub.provider ?? billingProvider.name, providerError: providerError ?? null },
+    after: { provider: sub.provider ?? null },
   });
 
-  return providerError ? { providerError } : {};
+  return {};
 }
 
 /**
@@ -963,7 +625,7 @@ export async function cancelSubscription(
  * Guarded so it can only ever UNDO a pending cancellation:
  *   - the row must still be `active` — once the period has ended,
  *     `expire_subscriptions` has canceled it and the only route back is a
- *     new checkout (which reuses this same row);
+ *     staff grant (which reuses this same row);
  *   - `cancelAtPeriodEnd` must be true, otherwise there is nothing to undo
  *     and the caller's model of the account is stale.
  *
@@ -996,7 +658,7 @@ export async function resumeSubscription(
     targetType: 'subscription',
     targetId: sub.id,
     after: {
-      provider: sub.provider ?? billingProvider.name,
+      provider: sub.provider ?? null,
       currentPeriodEnd: sub.currentPeriodEnd?.toISOString() ?? null,
     },
   });

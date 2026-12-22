@@ -9,7 +9,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { whatsappHref } from '@/components/dashboard/payment-method-dialog';
+import { whatsappHref } from '@/lib/whatsapp';
 import { WHATSAPP_DISPLAY, WHATSAPP_NUMBER, whatsappLink } from '@/lib/whatsapp';
 import type { PlanSummary } from '@/lib/billing/state';
 

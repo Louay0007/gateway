@@ -102,12 +102,9 @@ describe('payments ledger', () => {
   });
 
   it('the page says where the money is, rather than inventing an amount', () => {
-    // With the manual rail gone there is no local CHARGE ledger at all, so a
-    // page called "Payments" must name where the numbers live instead of
-    // computing a figure no payment supports. The invoices we issue ARE
-    // local and are linked from this page — that is a document, not a charge.
-    expect(page).toMatch(/Charges are not on this page/i);
-    expect(page).toContain('Dodo');
+    // Payment is arranged over WhatsApp, so this page names that rather than
+    // inventing card charge figures. Invoices are local and linked here.
+    expect(page).toMatch(/Payment is arranged over WhatsApp/i);
     expect(page).toContain('/admin/invoices');
   });
 

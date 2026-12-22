@@ -14,7 +14,7 @@ LOCAL := http://127.0.0.1:4000
         report reconcile smoke latency backup restore pull deploy verify-config \
         check-format verify-caddy db-init db-migrate jobs jobs-once accounts \
         staff-username health-local test-local e2e plan pro-accounts \
-        verify-metering verify-dodo verify-grant verify-oauth backup-drill verify-engine \
+        verify-metering verify-grant verify-oauth backup-drill verify-engine \
         verify-edge verify-guardrails
 
 help: ## Show this help
@@ -34,8 +34,7 @@ init: ## Create .env from template with generated secrets
 	@cp .env.example .env
 	@sed -e "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$$(openssl rand -hex 24)|" \
 	     -e "s|^AUTH_SECRET=.*|AUTH_SECRET=$$(openssl rand -base64 32)|" \
-	     -e "s|^BILLING_DEV_SECRET=.*|BILLING_DEV_SECRET=$$(openssl rand -hex 24)|" \
-	     .env > .env.tmp && mv .env.tmp .env
+	     	     .env > .env.tmp && mv .env.tmp .env
 	@chmod 600 .env
 	@echo ""
 	@echo "  .env created with generated secrets (0600)."
@@ -494,11 +493,6 @@ real-upstream: ## Restart agentgateway against the real UPSTREAM_BASE_URL from .
 # (`make verify-metering` as often as you like), then restores agentgateway
 # to the upstream in .env when it finishes.
 
-verify-dodo: ## Prove the Dodo payment path (checkout, signed webhook, replay, grace, cancel)
-	@$(COMPOSE) build jobs
-	@$(COMPOSE) run --rm --no-deps jobs node --experimental-transform-types \
-	  --import ./scripts/register-ts-resolve.mjs scripts/verify-dodo.ts
-
 verify-grant: ## Prove the manual plan grant (one row, one-live-row, idempotent window, audit, cut)
 	@$(COMPOSE) build jobs
 	@$(COMPOSE) run --rm --no-deps jobs node --experimental-transform-types \
@@ -510,44 +504,6 @@ verify-oauth: ## Check Google/GitHub/Apple sign-in wiring (offline; no provider 
 	  --import ./scripts/register-ts-resolve.mjs scripts/verify-oauth.ts
 
 verify-metering: ## Prove metering end-to-end (usage_records, cost, dedupe, revoke)
-	@# Preflight, and it must be a hard STOP.
-	@#
-	@# This proof drives the REAL POST /api/billing/callback and signs with
-	@# the dev scheme (devSignBody). The PORTAL verifies with whatever
-	@# BILLING_PROVIDER it was started with — baked into the container, so a
-	@# shell override here cannot reach it. On a production box every
-	@# callback came back 400 "Invalid callback signature".
-	@#
-	@# That failure used to surface at section 5 of 27, by which point the
-	@# run had already INSERTed an org, a user, a subscription and an
-	@# entitlement — so a wrong-environment run left fixtures in the real
-	@# customer database instead of refusing to start. Refusing up front is
-	@# the fix; leaking is not a "skip".
-	@#
-	@# exit 1 (not 0): `exit` only ends this ONE recipe line's shell, so a
-	@# zero here would let make carry on into the next line exactly as
-	@# before. Non-zero is what actually stops the target.
-	@running=$$(docker exec gateway-portal-1 sh -lc 'printenv BILLING_PROVIDER' 2>/dev/null \
-	  || sudo docker exec gateway-portal-1 sh -lc 'printenv BILLING_PROVIDER' 2>/dev/null || true); \
-	if [ "$$running" != "dev" ]; then \
-	  echo ""; \
-	  echo "  STOP: verify-metering needs the PORTAL on BILLING_PROVIDER=dev."; \
-	  echo "        It is currently running BILLING_PROVIDER=$${running:-<unset>}."; \
-	  echo ""; \
-	  echo "  This proof signs callbacks with the dev scheme and posts them to"; \
-	  echo "  the live /api/billing/callback, so the portal must verify with the"; \
-	  echo "  same scheme. It is refused here rather than half-run, because a"; \
-	  echo "  mid-run failure leaves an org+subscription fixture in the real DB."; \
-	  echo ""; \
-	  echo "  To run it: set BILLING_PROVIDER=dev in .env, then"; \
-	  echo "    docker compose up -d portal && make verify-metering"; \
-	  echo "  and put it back afterwards. Everything else on this box"; \
-	  echo "  (health, smoke, verify-grant, backup-drill) runs"; \
-	  echo "  as-is."; \
-	  echo ""; \
-	  exit 1; \
-	fi; \
-	echo "  preflight ok — portal is running BILLING_PROVIDER=dev"
 	@$(MAKE) --no-print-directory mock-upstream
 	@echo "  pointing agentgateway at the local mock (deterministic, zero spend)"
 	@$(COMPOSE_MOCK) up -d agentgateway

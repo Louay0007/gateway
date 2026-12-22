@@ -383,18 +383,12 @@ export const COMPARISON: {
     group: "Payment",
     rows: [
       {
-        // Honest, not aspirational: only plans with a `provider_price_id`
-        // have a product in the processor, and a "Yes" without one is a
-        // checkout button that 500s. Both paid plans carry one (0063);
-        // Enterprise is quoted, so it is invoiced rather than charged.
-        //
-        // Enterprise's cell says so in words. It used to be "—", which the
-        // table renders as an empty cell in this group's context and read as
-        // "no way to pay" rather than "invoiced".
-        label: "Card",
+        // Every paid plan is arranged over WhatsApp after the deletion of the
+        // card and manual rails.
+        label: "Payment",
         values: {
-          pro: "Yes",
-          max: "Yes",
+          pro: "WhatsApp",
+          max: "WhatsApp",
           enterprise: "Invoiced"
         },
       },
@@ -466,11 +460,11 @@ export const PRICING_FAQ: { q: string; a: string }[] = [
   },
   {
     q: "How do I pay from Tunisia?",
-    a: "By card at checkout, in dollars, through Dodo. Prices in dinars are shown alongside the dollar price, and neither is derived from a floating rate. If your card will not clear a foreign charge — common enough in Tunisia that it should not be a hidden problem — write to us on WhatsApp and we will take a transfer and activate the plan by hand.",
+    a: "Write to us on WhatsApp and we will agree the plan and take the payment, then activate it by hand. Prices in dinars are shown alongside the dollar price, and neither is derived from a floating rate.",
   },
   {
-    q: "Can I pay by card on every plan?",
-    a: "Yes, on Zaino Pro and Zaino Max. Enterprise is invoiced, not charged: a contract sets its price, so there is no button to press. If you need an invoice or a transfer instead of a card, that is a conversation rather than a form.",
+    q: "How do I pay for a plan?",
+    a: "Message us on WhatsApp and we will agree the plan, take the payment and activate it by hand. Enterprise is invoiced on a contract.",
   },
   {
     q: "Do you offer annual billing or a company invoice?",

@@ -21,9 +21,8 @@ import { PLAN_FACTS } from "@/lib/pricing/facts";
  *     input to the wall, so a failed call has no row to count.
  *   - "the pool is shared, not per-model"  → tokenPoolFromLimits() SUMS the
  *     map; migration 0039 states the total once.
- *   - "your card is charged by the processor" → lib/billing/dodo.ts creates
- *     a hosted checkout session; the card number is typed at Dodo and never
- *     reaches our servers.
+ *   - "you arrange payment over WhatsApp" → a plan is agreed in a human
+ *     conversation and activated by hand; no card details are stored.
  *   - "your prompt is not stored"          → store_prompts_in_spend_logs off.
  *
  * Deliberately NOT here: uptime percentages, customer counts, and any number
@@ -40,8 +39,8 @@ export const METERING_PROOF: { title: string; body: string }[] = [
     body: "The allowance is a single total. Spend it all on one model without locking the others.",
   },
   {
-    title: "Your card is charged by the processor",
-    body: "Card details go to Dodo, never to us — we hold a subscription, not a card number.",
+    title: "You arrange payment over WhatsApp",
+    body: "A plan is agreed in a WhatsApp conversation and activated by hand — no card details on our servers.",
   },
   {
     title: "Your prompts are not stored",

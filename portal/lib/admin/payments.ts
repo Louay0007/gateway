@@ -1,23 +1,12 @@
 /**
- * Payments — card activations, and the webhook backlog.
+ * Payments — every subscription activation the platform recorded.
  *
- * ONE RAIL SINCE 2026-12-13. The manual dinar rail (La Poste's D17 wallet)
- * wrote a row in `payments_d17` that we owned: amount, sender, authorization
- * number, a screenshot. That rail and its tables were deleted (migration 0070),
- * so there is no amount ledger left in this database to read.
- *
- * WHAT REPLACED IT. Dodo is a hosted checkout: we store the subscription and
- * one `billing_events` row per webhook, but **no amount and no receipt** —
- * those live at Dodo. So this module no longer offers "everything that moved
- * money"; it offers every activation we recorded, and every webhook that failed
- * to produce one. A merged "revenue" total would be arithmetic over data we do
- * not hold, which is exactly the mistake `lib/admin/financials.ts` refuses to
- * make when it keeps its four revenue concepts apart.
- *
- * `listFailedEvents` is the part NOTHING in the product could show before.
- * `billing_events` is written by `applyCallback()` and read by no screen at
- * all, so a webhook that failed five times was invisible: the subscription
- * simply never activated, and the customer was told to try again.
+ * There is no live payment processor or webhook in the portal: paid plans
+ * are agreed over WhatsApp and activated by staff with `grantPlan`. The Dodo
+ * card rail was deleted on 2026-12-17 and the dev simulator followed it, so
+ * the database holds no charge amounts. This module reads the audit trail of
+ * recorded activations, plus any historical unprocessed webhook events for
+ * legacy reference.
  */
 
 import { sql } from 'drizzle-orm';
@@ -42,11 +31,10 @@ export interface CardPaymentRow {
 /**
  * Every subscription activation this platform recorded, newest first.
  *
- * THE SOURCE IS THE AUDIT LOG, and that is not a shortcut: `applyCallback()`
- * writes one `subscription.subscription.activated` row per successful
- * activation, carrying the plan code and the rail that sold it. It is the only
- * durable per-org record the card rail leaves, because Dodo holds the money
- * side.
+ * THE SOURCE IS THE AUDIT LOG: a staff grant writes one
+ * `subscription.admin_granted` row, and older activations are recorded as
+ * `subscription.subscription.activated`. This is the durable per-org record;
+ * the money itself was agreed in the WhatsApp conversation.
  */
 export async function listCardPaymentHistory(
   options: { limit?: number; organizationId?: string } = {},
@@ -59,11 +47,11 @@ export async function listCardPaymentHistory(
            o.name                                       AS organization_name,
            a.after->>'planCode'                         AS plan_code,
            'active'                                     AS status,
-           COALESCE(a.after->>'provider', 'card')       AS rail,
+           COALESCE(a.after->>'provider', 'manual')     AS rail,
            a.created_at                                 AS activated_at
       FROM audit_log a
       LEFT JOIN organizations o ON o.id = a.organization_id
-     WHERE a.action = 'subscription.subscription.activated'
+     WHERE a.action IN ('subscription.subscription.activated', 'subscription.admin_granted')
        AND a.after->>'planCode' IS NOT NULL
        AND (${options.organizationId ?? null}::uuid IS NULL
             OR a.organization_id = ${options.organizationId ?? null}::uuid)
@@ -96,7 +84,7 @@ export async function listCardPaymentHistory(
 
 export interface BillingEventRow {
   id: string;
-  /** Inferred from the id prefix: 'dodo' | 'dev' | 'unknown'. */
+  /** Inferred from the id prefix: 'dev' | 'unknown'. */
   provider: string;
   receivedAt: string;
   attempts: number;
@@ -145,15 +133,15 @@ export async function listFailedEvents(limit = 50): Promise<BillingEventRow[]> {
 /**
  * Which rail sent this event.
  *
- * `applyCallback` uses a prefixed event id (`dodo:<id>`, `dev:<id>`), so the
- * prefix is the only provider marker the table stores — there is no provider
- * column, and adding one would mean backfilling rows we cannot classify.
- * An old `d17:` prefix can still appear on events received before 2026-12-13;
- * it is reported as `d17`, which is honest history rather than a bug.
+ * Historical event ids carry a rail prefix, so the prefix is the only
+ * provider marker the table stores — there is no provider column, and adding
+ * one would mean backfilling rows we cannot classify. Old `dev:`, `d17:` and
+ * `dodo:` prefixes can still appear on historical events and are reported as
+ * `unknown`, which is honest history rather than a bug.
  */
 function providerOf(id: string): string {
   const prefix = id.split(':')[0]?.toLowerCase();
-  return prefix && ['dodo', 'dev'].includes(prefix) ? prefix : 'unknown';
+  return prefix === 'dev' ? prefix : 'unknown';
 }
 
 function iso(v: Date | string | null | undefined): string | null {

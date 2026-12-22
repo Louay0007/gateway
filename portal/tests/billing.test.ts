@@ -1,116 +1,13 @@
 /**
- * Billing unit tests — the parts that must be right before money moves.
- *
- * Scope: the pure and near-pure surface of lib/billing. The full
- * lifecycle (paywall → checkout → activate → replay → upgrade → cancel →
- * revoke) is integration-tested against the live stack by
- * `make verify-metering`, which is the only place a fake database would
- * pretend to be good enough for money.
- *
- * The dev provider's signature verification is tested for real here
- * because it is the exact code path a real PSP's webhook verification
- * will take: raw bytes, constant-time compare, reject everything else.
+ * Billing unit tests — the pure surface that must stay right now that payment
+ * runs over WhatsApp and staff grants activate plans.
  */
-
-import { beforeEach, describe, expect, it } from 'vitest';
-import {
-  DEV_SIGNATURE_HEADER,
-  devBillingProvider,
-  devCheckoutUrl,
-  devSignBody,
-} from '@/lib/billing/dev';
+import { describe, expect, it } from 'vitest';
 import {
   BillingError,
   planStateFromStatus,
   summarizePlan,
 } from '@/lib/billing/state';
-
-const SECRET = 'unit-test-secret-placeholder-value';
-
-beforeEach(() => {
-  process.env.BILLING_DEV_SECRET = SECRET;
-});
-
-function signedBody(payload: Record<string, unknown>): { raw: string; sig: string } {
-  const raw = JSON.stringify(payload);
-  return { raw, sig: devSignBody(raw, SECRET) };
-}
-
-const goodPayload = {
-  event_id: 'evt_1',
-  kind: 'subscription.activated',
-  organization_id: 'org-1',
-  subscription_id: 'sub-1',
-  plan_code: 'starter',
-};
-
-describe('dev provider callback verification', () => {
-  it('accepts a correctly signed body and normalises the event', async () => {
-    const { raw, sig } = signedBody(goodPayload);
-    const event = await devBillingProvider.verify(raw, { [DEV_SIGNATURE_HEADER]: sig });
-    expect(event).not.toBeNull();
-    if (!event) return; // narrows for tsc; the expect above already failed otherwise
-
-    expect(event.id).toBe('evt_1');
-    expect(event.kind).toBe('subscription.activated');
-    expect(event.organizationId).toBe('org-1');
-    expect(event.planCode).toBe('starter');
-    expect(event.providerReference).toBe('dev-sub-1');
-  });
-
-  it('rejects a tampered body (signature covers the raw bytes)', async () => {
-    const { raw, sig } = signedBody(goodPayload);
-    const tampered = raw.replace('starter', 'pro');
-
-    await expect(
-      devBillingProvider.verify(tampered, { [DEV_SIGNATURE_HEADER]: sig }),
-    ).rejects.toThrow(/signature mismatch/i);
-  });
-
-  it('rejects a body signed with a different secret', async () => {
-    const raw = JSON.stringify(goodPayload);
-    const wrongSig = devSignBody(raw, 'a-different-secret-entirely');
-
-    await expect(
-      devBillingProvider.verify(raw, { [DEV_SIGNATURE_HEADER]: wrongSig }),
-    ).rejects.toThrow(/signature mismatch/i);
-  });
-
-  it('rejects a missing signature header', async () => {
-    const { raw } = signedBody(goodPayload);
-    await expect(devBillingProvider.verify(raw, {})).rejects.toThrow(/missing signature/i);
-  });
-
-  it('rejects a signed body missing required fields', async () => {
-    const { raw, sig } = signedBody({ event_id: 'evt_2', kind: 'subscription.canceled' });
-    await expect(
-      devBillingProvider.verify(raw, { [DEV_SIGNATURE_HEADER]: sig }),
-    ).rejects.toThrow(/missing required fields/i);
-  });
-
-  it('refuses to sign without a configured secret', () => {
-    const saved = process.env.BILLING_DEV_SECRET;
-    delete process.env.BILLING_DEV_SECRET;
-    try {
-      expect(() => devSignBody('body')).toThrow(/BILLING_DEV_SECRET/);
-    } finally {
-      process.env.BILLING_DEV_SECRET = saved;
-    }
-  });
-});
-
-describe('dev provider checkout url', () => {
-  it('is pre-signed for the subscription it activates', () => {
-    const url = new URL(devCheckoutUrl('sub-42', '/dashboard/billing'));
-    expect(url.pathname).toBe('/billing/confirm');
-    expect(url.searchParams.get('subscription')).toBe('sub-42');
-    expect(url.searchParams.get('return')).toBe('/dashboard/billing');
-    // The signature proves the url was minted by us, not by the visitor.
-    const sig = url.searchParams.get('sig');
-    expect(sig).toBe(devSignBody('sub-42', SECRET));
-    expect(sig).toHaveLength(64);
-  });
-});
 
 describe('plan state vocabulary', () => {
   it('maps payment-incomplete to pending, everything else 1:1', () => {

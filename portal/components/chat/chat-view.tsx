@@ -38,6 +38,7 @@ import AIReasoning, { type ReasoningStep } from "@/components/kokonutui/ai-reaso
 import { Sources, type SourceItem } from "@/components/ai/sources";
 import { FeedbackBar } from "@/components/ai/feedback-bar";
 import { SystemMessage } from "@/components/ai/system-message";
+import { whatsappPlanLink } from "@/lib/whatsapp";
 import { ContextMeter } from "@/components/ai/context-meter";
 import { Suggestion } from "@/components/ai/suggestion";
 import { PromptInput, AttachControl } from "@/components/ai/prompt-input";
@@ -884,7 +885,7 @@ export function ChatView({
                   title={failure.paywall ? "Choose a plan to continue" : undefined}
                   action={
                     failure.paywall
-                      ? { kind: "link", href: "/dashboard/billing", label: "See plans" }
+                      ? { kind: "link", href: whatsappPlanLink(), label: "Message us on WhatsApp" }
                       : undefined
                   }
                 >
