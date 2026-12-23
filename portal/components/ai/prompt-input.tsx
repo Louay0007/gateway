@@ -94,7 +94,12 @@ export function PromptInput({
 }) {
   const [internal, setInternal] = React.useState("")
   const value = draft ?? internal
+  // The last value emitted by typing/submitting from inside this component.
+  // Anything else that changes `draft` is an EXTERNAL seed (revert, queued
+  // edit, restored draft) and is the only case that may move the caret.
+  const selfEdit = React.useRef<string | null>(null)
   const setValue = (next: string) => {
+    selfEdit.current = next
     if (draft === undefined) setInternal(next)
     onDraftChange?.(next)
   }
@@ -131,9 +136,21 @@ export function PromptInput({
     el.style.height = `${Math.min(el.scrollHeight, MAX_COMPOSER_HEIGHT_PX)}px`
   }, [value])
 
-  // A seeded draft lands the caret at the end, ready to continue typing.
+  // A SEEDED draft (revert / edit-queued / restored text from outside) lands
+  // the caret at the end, ready to continue typing. It must NOT fire for
+  // text the person is typing: `draft` is the controlled value here, so it
+  // changes on every keystroke, and moving the caret to the end each time
+  // sent the cursor to the last line the moment you deleted a character in
+  // the middle of a longer message.
+  //
+  // A typed edit always arrives through `setValue` → `onDraftChange`, so the
+  // value just emitted is recorded in `selfEdit`; an external seed is not.
   React.useEffect(() => {
     if (!draft) return
+    if (selfEdit.current === draft) {
+      selfEdit.current = null
+      return
+    }
     const el = ref.current
     if (!el) return
     el.focus()
