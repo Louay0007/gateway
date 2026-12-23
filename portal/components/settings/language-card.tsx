@@ -3,7 +3,7 @@
 import { Translate } from "@phosphor-icons/react";
 
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
-import { SettingsSection } from "@/components/settings/settings-section";
+import { SettingsRow, SettingsSection } from "@/components/settings/settings-section";
 import { useLocale, useT } from "@/lib/i18n/client";
 
 /**
@@ -34,10 +34,9 @@ export function LanguageCard() {
       title={t("settings.language")}
       description={t("settings.language.note")}
     >
-      {/* SettingsSection's body has no padding — its rows carry their own.
-          The field variant is a bare control, so it needs the same inset to
-          keep its edge aligned with every other card on this page. */}
-      <div className="px-4 py-4 sm:px-5">
+      {/* No `htmlFor`: the control is a two-button group, not one input, so
+          the rail is a plain heading and the group carries its own name. */}
+      <SettingsRow label={t("settings.language")}>
         <LanguageSwitcher
           locale={locale}
           label={t("settings.language")}
@@ -45,7 +44,7 @@ export function LanguageCard() {
           variant="inline"
           hideLabel
         />
-      </div>
+      </SettingsRow>
     </SettingsSection>
   );
 }

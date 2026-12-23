@@ -34,11 +34,9 @@ import { cn } from "@/lib/utils";
  * the two booleans are independent because "warn me before I run out" and
  * "tell me about one odd call" are different requests.
  *
- * THE SETTINGS STAY VISIBLE WHEN OFF. The old version unmounted every
- * control the moment email was disabled and replaced them with one sentence,
- * which meant a customer could not see what they were turning back on —
- * and the thresholds they had set were unrecoverable without toggling email
- * first. They now render disabled, with the state of each one readable.
+ * THE SETTINGS STAY VISIBLE WHEN OFF. They are not unmounted when email is
+ * disabled — they stay readable and appear disabled, so a customer who
+ * turns email back on sees their choices still there.
  */
 interface AlertPrefs {
   thresholds: number[];
@@ -179,7 +177,7 @@ export function NotificationsCard() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <InputGroup className="h-8 w-36 flex-row items-center rounded-lg">
+            <InputGroup className="h-8 w-40 flex-row items-center rounded-lg">
               <Input
                 id="notify-thresholds"
                 value={thresholds}
@@ -190,12 +188,9 @@ export function NotificationsCard() {
                 placeholder="80, 95"
                 inputMode="numeric"
                 disabled={!enabled}
-                className="h-7 min-w-0 border-0 bg-transparent px-2.5 shadow-none focus-visible:ring-0"
+                className="h-7 min-w-0 border-0 bg-transparent px-2.5 shadow-none focus-visible:ring-0 dark:bg-transparent"
               />
-              <InputGroupAddon
-                align="end"
-                className="shrink-0 pr-2.5 pb-0"
-              >
+              <InputGroupAddon align="end" className="shrink-0 pr-2.5 pb-0">
                 <span className="text-xs text-muted-foreground" aria-hidden>
                   %
                 </span>
@@ -232,10 +227,11 @@ export function NotificationsCard() {
       />
 
       {!enabled ? (
-        <p className="flex items-start gap-2 border-b-0 px-4 py-3 text-xs text-muted-foreground sm:px-5">
+        <p className="flex items-start gap-2.5 border-t border-border bg-muted/20 px-5 py-3.5 text-xs leading-relaxed text-muted-foreground sm:px-6">
           <BellSlash className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-          Choices above are kept. Turn email back on and they apply again — nothing
-          is reset.
+          <span>
+            Choices above are kept. Turn email back on and they apply again — nothing is reset.
+          </span>
         </p>
       ) : null}
     </SettingsSection>

@@ -90,7 +90,7 @@ export async function PATCH(request: Request): Promise<Response> {
         organization_id, quota_thresholds, channel, on_exhausted, on_anomaly, updated_at
       ) VALUES (
         ${ctx.orgId}::uuid,
-        ${patch.thresholds ? sql`${JSON.stringify(patch.thresholds)}::int[]` : sql`ARRAY[80,95]::int[]`},
+        ${patch.thresholds ? sql`${`{${patch.thresholds.join(',')}}`}::int[]` : sql`ARRAY[80,95]::int[]`},
         ${patch.channel ?? 'email'},
         ${patch.onExhausted ?? true},
         ${patch.onAnomaly ?? false},
@@ -99,7 +99,7 @@ export async function PATCH(request: Request): Promise<Response> {
       ON CONFLICT (organization_id) DO UPDATE SET
         quota_thresholds = CASE
           WHEN ${patch.thresholds !== undefined}
-            THEN ${patch.thresholds ? sql`${JSON.stringify(patch.thresholds)}::int[]` : sql`org_alert_prefs.quota_thresholds`}
+            THEN ${patch.thresholds ? sql`${`{${patch.thresholds.join(',')}}`}::int[]` : sql`org_alert_prefs.quota_thresholds`}
           ELSE org_alert_prefs.quota_thresholds
         END,
         channel      = COALESCE(${patch.channel ?? null}, org_alert_prefs.channel),

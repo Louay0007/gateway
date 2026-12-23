@@ -9,6 +9,7 @@ import {
   UserCircle,
   Warning,
 } from "@phosphor-icons/react";
+import { Eye, EyeOff } from "lucide-react";
 
 import { PasswordChecklist } from "@/components/auth/password-checklist";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -24,8 +25,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { InputGroup, InputGroupAddon } from "@/components/ui/input-group";
 import { Label } from "@/components/ui/label";
-import { ErrorState, PanelSkeleton } from "@/components/dashboard/states";
+import { PanelSkeleton, ErrorState } from "@/components/dashboard/states";
 import { useShellIdentity } from "@/components/dashboard/shell-identity";
 import {
   SettingsFooter,
@@ -44,8 +46,7 @@ import { toast } from "sonner";
  *
  * These are CARDS, not a page. `SettingsPanel`
  * (components/settings/settings-panel.tsx) composes them into the profile
- * tab, and both shells render that panel, so there is one settings page
- * with one body.
+ * tab, so there is one settings page with one body.
  *
  * Every card here has a backend. Previously all four submitted into a
  * `toast("saved")` and reloaded to the same value, which is the worst
@@ -60,14 +61,6 @@ import { toast } from "sonner";
  * for the slug, states exactly what survives (the ledger) and what does not
  * (every key), and the server checks the slug too — a confirmation that
  * lives only in the UI is not a confirmation.
- *
- * LAYOUT. Every card is a `SettingsSection` of `SettingsRow`s (see
- * settings-section.tsx): a label rail, a control column, hairlines between
- * rows, and one action bar. Before this, each card capped its own fields at
- * a different width inside the same full-width card — profile at
- * `sm:max-w-md`, chat defaults at `max-w-xl`, memory not at all — so four
- * cards on one screen had four right-hand edges and roughly 500px of empty
- * card beside every form.
  */
 
 // ───────────────────────────────────────────────────────────────────────
@@ -255,7 +248,7 @@ export function ProfileCard() {
         }
       >
         <div className="flex flex-wrap items-center gap-4">
-          <Avatar className="size-14 shrink-0">
+          <Avatar size="lg" className="size-14 shrink-0 ring-2 ring-background">
             {data.image ? (
               <AvatarImage src={data.image} alt={data.name || "Profile picture"} />
             ) : null}
@@ -266,7 +259,7 @@ export function ProfileCard() {
 
           <div className="grid min-w-0 gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="truncate text-sm font-medium text-foreground">
+              <span className="truncate text-base font-medium text-foreground">
                 {data.name || data.email}
               </span>
               {verified ? (
@@ -358,7 +351,7 @@ export function ProfileCard() {
             remaining Lighthouse color-contrast failure on this page. A
             readOnly field stays non-editable but keeps full-contrast,
             selectable text. */}
-        <Input id="profile-email" readOnly value={data.email} className="sm:max-w-sm" />
+        <Input id="profile-email" readOnly value={data.email} />
       </SettingsRow>
     </SettingsSection>
   );
@@ -367,6 +360,58 @@ export function ProfileCard() {
 // ───────────────────────────────────────────────────────────────────────
 //  Password
 // ───────────────────────────────────────────────────────────────────────
+
+/**
+ * A password input with a reveal toggle.
+ *
+ * `type="button"` so it never submits, and the caret stays in the field when
+ * the toggle is clicked. The accessible name and `aria-pressed` announce the
+ * state; the icon is `aria-hidden`.
+ */
+function RevealInput({
+  id,
+  value,
+  onChange,
+  autoComplete,
+  invalid,
+  describedBy,
+}: {
+  id: string;
+  value: string;
+  onChange: (value: string) => void;
+  autoComplete: string;
+  invalid?: boolean;
+  describedBy?: string;
+}) {
+  const [revealed, setRevealed] = React.useState(false);
+  return (
+    <InputGroup className="h-8 flex-row items-center rounded-lg">
+      <Input
+        id={id}
+        type={revealed ? "text" : "password"}
+        autoComplete={autoComplete}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        aria-invalid={invalid || undefined}
+        aria-describedby={describedBy}
+        className="h-7 min-w-0 border-0 bg-transparent px-2.5 pr-0 shadow-none focus-visible:ring-0 dark:bg-transparent"
+      />
+      <InputGroupAddon align="end" className="shrink-0 px-1.5 pb-0">
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-xs"
+          aria-label={revealed ? "Hide password" : "Show password"}
+          aria-pressed={revealed}
+          onClick={() => setRevealed((v) => !v)}
+          className="text-muted-foreground"
+        >
+          {revealed ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
+        </Button>
+      </InputGroupAddon>
+    </InputGroup>
+  );
+}
 
 export function PasswordCard() {
   const router = useRouter();
@@ -448,14 +493,12 @@ export function PasswordCard() {
           ) : undefined
         }
       >
-        <Input
+        <RevealInput
           id="current-password"
-          type="password"
-          autoComplete="current-password"
           value={current}
-          onChange={(e) => setCurrent(e.target.value)}
-          aria-invalid={Boolean(errors.currentPassword) || undefined}
-          className="sm:max-w-sm"
+          onChange={setCurrent}
+          autoComplete="current-password"
+          invalid={Boolean(errors.currentPassword)}
         />
       </SettingsRow>
 
@@ -471,15 +514,13 @@ export function PasswordCard() {
           ) : undefined
         }
       >
-        <Input
+        <RevealInput
           id="new-password"
-          type="password"
-          autoComplete="new-password"
           value={next}
-          onChange={(e) => setNext(e.target.value)}
-          aria-invalid={Boolean(errors.newPassword) || mismatch || undefined}
-          aria-describedby="password-hint"
-          className="sm:max-w-sm"
+          onChange={setNext}
+          autoComplete="new-password"
+          invalid={Boolean(errors.newPassword) || mismatch}
+          describedBy="password-hint"
         />
         {/* `aria-describedby` above means a screen reader reads the whole
             checklist when the field takes focus — no per-item live region. */}
@@ -499,14 +540,12 @@ export function PasswordCard() {
           ) : undefined
         }
       >
-        <Input
+        <RevealInput
           id="confirm-password"
-          type="password"
-          autoComplete="new-password"
           value={confirm}
-          onChange={(e) => setConfirm(e.target.value)}
-          aria-invalid={mismatch || undefined}
-          className="sm:max-w-sm"
+          onChange={setConfirm}
+          autoComplete="new-password"
+          invalid={mismatch}
         />
       </SettingsRow>
     </SettingsSection>
@@ -599,7 +638,7 @@ export function DangerCard() {
         description="Permanent, and it takes effect immediately. Plan, usage and API keys each have their own page if one of those is what you were looking for."
       >
         {!isOwner ? (
-          <div className="px-4 py-4 text-xs text-muted-foreground sm:px-5">
+          <div className="px-5 py-5 text-xs text-muted-foreground sm:px-6">
             Only the account owner can delete it.
           </div>
         ) : (
@@ -608,7 +647,7 @@ export function DangerCard() {
                 the question a person actually asks before this button is
                 "what do I lose", and a sentence buries the answer. */}
             <div className="grid gap-px border-b border-border bg-border sm:grid-cols-2">
-              <div className="grid content-start gap-2 bg-card px-4 py-4 sm:px-5">
+              <div className="grid content-start gap-2.5 bg-card px-5 py-5 sm:px-6">
                 <p className="text-xs font-medium text-destructive">Removed for good</p>
                 <ul className="grid gap-1.5 text-xs leading-relaxed text-muted-foreground">
                   <li className="flex items-start gap-2">
@@ -627,9 +666,7 @@ export function DangerCard() {
                       aria-hidden
                       className="mt-1.5 size-1 shrink-0 rounded-full bg-destructive/70"
                     />
-                    <span>
-                      Every API key — calls using one fail with 401 immediately
-                    </span>
+                    <span>Every API key — calls using one fail with 401 immediately</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <span
@@ -640,7 +677,7 @@ export function DangerCard() {
                   </li>
                 </ul>
               </div>
-              <div className="grid content-start gap-2 bg-card px-4 py-4 sm:px-5">
+              <div className="grid content-start gap-2.5 bg-card px-5 py-5 sm:px-6">
                 <p className="text-xs font-medium text-foreground">Kept</p>
                 <ul className="grid gap-1.5 text-xs leading-relaxed text-muted-foreground">
                   <li className="flex items-start gap-2">
@@ -657,7 +694,7 @@ export function DangerCard() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-6">
               <p className="max-w-md text-xs text-muted-foreground">
                 You will be asked to type the account slug. The server checks it
                 too, so a mistake in the dialog cannot delete anything.

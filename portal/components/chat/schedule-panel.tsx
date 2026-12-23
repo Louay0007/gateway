@@ -194,9 +194,9 @@ export function SchedulePanel() {
         {/* Create — labelled fields, borderline-inline form (the house shape
             used by MemoryPanel). Not a SettingsRow: three inputs stacked
             read as one small form, not three independent settings. */}
-        <div className="grid gap-3 border-b border-border px-4 py-4 sm:px-5">
+        <div className="grid gap-4 px-5 py-5 sm:px-6">
           <div className="grid gap-1.5">
-            <label htmlFor="schedule-prompt" className="text-xs font-medium text-foreground">
+            <label htmlFor="schedule-prompt" className="text-sm font-medium text-foreground">
               Prompt
             </label>
             <Textarea
@@ -209,9 +209,9 @@ export function SchedulePanel() {
             />
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             <div className="grid gap-1.5">
-              <span className="text-xs font-medium text-foreground">Repeat</span>
+              <span className="text-sm font-medium text-foreground">Repeat</span>
               <div className="flex flex-wrap items-center gap-1.5">
                 {PRESETS.map((preset) => (
                   <Button
@@ -229,7 +229,7 @@ export function SchedulePanel() {
             </div>
 
             <div className="grid gap-1.5">
-              <label htmlFor="schedule-minutes" className="text-xs font-medium text-foreground">
+              <label htmlFor="schedule-minutes" className="text-sm font-medium text-foreground">
                 Or every N minutes
               </label>
               <Input
@@ -240,7 +240,7 @@ export function SchedulePanel() {
                 inputMode="numeric"
                 value={everyMinutes}
                 onChange={(e) => setEveryMinutes(Number(e.target.value))}
-                className="max-w-40"
+                className="max-w-40 tabular-nums"
               />
               <p className="text-xs text-muted-foreground">
                 {everyMinutes >= MIN_EVERY_MINUTES
@@ -251,11 +251,11 @@ export function SchedulePanel() {
           </div>
 
           <div className="grid gap-1.5">
-            <label htmlFor="schedule-model" className="text-xs font-medium text-foreground">
+            <label htmlFor="schedule-model" className="text-sm font-medium text-foreground">
               Model
             </label>
             <Select value={alias} onValueChange={(v) => setAlias(v ?? "smart")}>
-              <SelectTrigger id="schedule-model" className="sm:max-w-xs">
+              <SelectTrigger id="schedule-model" className="w-full sm:max-w-xs">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -268,7 +268,7 @@ export function SchedulePanel() {
             </Select>
           </div>
 
-          <div className="flex justify-end">
+          <div className="flex justify-end border-t border-border pt-4">
             <Button size="sm" onClick={() => void create()} disabled={!canCreate}>
               <Plus className="size-4" aria-hidden />
               {busy ? "Creating…" : "Create schedule"}
@@ -280,10 +280,15 @@ export function SchedulePanel() {
           // Inline empty, not `FirstUseState`: that renders its own bordered
           // card, and a card inside this section is a nested box the settings
           // grammar forbids. Same tone as MemoryPanel's "nothing yet" row.
-          <div className="grid justify-items-center gap-1.5 border-t border-border px-4 py-10 text-center sm:px-5">
-            <Calendar className="size-5 text-muted-foreground/60" aria-hidden />
+          <div className="grid justify-items-center gap-2 border-t border-border px-5 py-10 text-center sm:px-6">
+            <span
+              className="grid size-10 place-items-center rounded-full bg-muted text-muted-foreground"
+              aria-hidden
+            >
+              <Calendar className="size-5" />
+            </span>
             <p className="text-sm font-medium text-foreground">No schedules yet</p>
-            <p className="max-w-sm text-xs text-muted-foreground">
+            <p className="max-w-sm text-xs leading-relaxed text-muted-foreground">
               Create one above and it runs on the interval you choose, appending a
               fresh answer to its own conversation.
             </p>
@@ -297,13 +302,13 @@ export function SchedulePanel() {
               return (
                 <li
                   key={schedule.id}
-                  className="flex items-start gap-3 border-b border-border px-4 py-3 last:border-b-0 sm:px-5"
+                  className="flex items-start gap-3 border-b border-border px-5 py-3.5 last:border-b-0 sm:px-6"
                 >
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm leading-relaxed text-foreground">
                       {schedule.title || schedule.prompt}
                     </p>
-                    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
+                    <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
                       <Badge variant="secondary" className="h-4 px-1.5 text-[11px]">
                         {aliasMeta(schedule.alias).label}
                       </Badge>

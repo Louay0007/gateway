@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { InputGroup, InputGroupAddon } from "@/components/ui/input-group";
 import {
   Select,
   SelectContent,
@@ -36,13 +37,8 @@ import type { GenerationSettings } from "@/lib/chat/preset";
  * Saving writes through PUT /api/chat/presets, and the route merges the
  * layers on every turn — so this is not cosmetic: the next message uses it.
  *
- * IT LIVES ON THE AI TAB, NOT PROFILE. It used to sit under Profile, three
- * cards below the password, while "Custom instructions" — the same idea
- * (how the model behaves for me) — sat on AI. A customer looking for "make
- * it answer in French" had two plausible tabs and no way to know which, and
- * two overlapping prompt fields on two tabs is the shape where a user edits
- * one, sees no change, and concludes the product ignored them. Behaviour
- * lives on AI; account details live on Profile.
+ * IT LIVES ON THE AI TAB, NOT PROFILE. Behaviour lives on AI; account
+ * details live on Profile.
  */
 export function ChatSettings() {
   const { data, loading, error, reload } = useApi<{
@@ -54,7 +50,7 @@ export function ChatSettings() {
   // by turn shape. It is NOT a server value — sending it would be rejected
   // by the schema, so it is stripped before save.
   const [codingStyle, setCodingStyle] = React.useState<
-    NonNullable<GenerationSettings['codingStyle']> | "auto"
+    NonNullable<GenerationSettings["codingStyle"]> | "auto"
   >("auto");
   const [saving, setSaving] = React.useState(false);
   const [touched, setTouched] = React.useState(false);
@@ -149,17 +145,24 @@ export function ChatSettings() {
         htmlFor="chat-temperature"
         hint="0 is predictable, 2 is varied. Empty uses the plan default."
       >
-        <Input
-          id="chat-temperature"
-          inputMode="decimal"
-          value={temperature}
-          onChange={(e) => {
-            setTemperature(e.target.value);
-            setTouched(true);
-          }}
-          placeholder="default"
-          className="sm:max-w-32"
-        />
+        <InputGroup className="h-8 w-36 flex-row items-center rounded-lg">
+          <Input
+            id="chat-temperature"
+            inputMode="decimal"
+            value={temperature}
+            onChange={(e) => {
+              setTemperature(e.target.value);
+              setTouched(true);
+            }}
+            placeholder="default"
+            className="h-7 min-w-0 border-0 bg-transparent px-2.5 shadow-none focus-visible:ring-0 dark:bg-transparent"
+          />
+          <InputGroupAddon align="end" className="shrink-0 pr-2.5 pb-0">
+            <span className="text-xs text-muted-foreground" aria-hidden>
+              0–2
+            </span>
+          </InputGroupAddon>
+        </InputGroup>
       </SettingsRow>
 
       {/* ── Zaino AI settings ──────────────────────────────────────
@@ -182,7 +185,7 @@ export function ChatSettings() {
             setTouched(true);
           }}
         >
-          <SelectTrigger id="chat-coding-style" className="sm:max-w-xs">
+          <SelectTrigger id="chat-coding-style" className="w-full sm:max-w-xs">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

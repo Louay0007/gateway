@@ -23,6 +23,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { InputGroup, InputGroupAddon } from "@/components/ui/input-group";
 import { Textarea } from "@/components/ui/textarea";
 import {
   SettingsFooter,
@@ -42,10 +43,6 @@ import { cn } from "@/lib/utils";
  * ships with the extraction job rather than after it: every fact is listed,
  * every fact has its own delete, and the wipe-everything control is a real
  * button rather than a support request.
- *
- * Optimistic-by-refetch on edit, optimistic-by-removal on delete — matching
- * conversation-list.tsx. A memory that lingers after "delete" would directly
- * contradict the promise the panel is making.
  *
  * "FORGET EVERYTHING" IS A DIALOG, NOT `window.confirm`. It was the only
  * destructive action in the product using a browser popup while key
@@ -156,22 +153,29 @@ export function MemoryPanel() {
           ) : undefined
         }
       >
-        <div className="grid gap-2 px-4 py-4 sm:px-5">
-          <label htmlFor="memory-draft" className="text-xs font-medium text-foreground">
+        <div className="grid gap-2 px-5 py-5 sm:px-6">
+          <label htmlFor="memory-draft" className="text-sm font-medium text-foreground">
             Add something to remember
           </label>
-          <div className="flex flex-wrap gap-2">
-            <Input
-              id="memory-draft"
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") void add();
-              }}
-              placeholder="e.g. “Prefers TypeScript over JavaScript”"
-              maxLength={500}
-              className="min-w-0 flex-1"
-            />
+          <div className="flex flex-wrap items-center gap-2">
+            <InputGroup className="h-8 min-w-0 flex-1 flex-row items-center rounded-lg">
+              <Input
+                id="memory-draft"
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") void add();
+                }}
+                placeholder="e.g. “Prefers TypeScript over JavaScript”"
+                maxLength={500}
+                className="h-7 border-0 bg-transparent px-2.5 shadow-none focus-visible:ring-0 dark:bg-transparent"
+              />
+              <InputGroupAddon align="end" className="shrink-0 pr-2.5 pb-0">
+                <span className="text-xs tabular-nums text-muted-foreground" aria-hidden>
+                  {draft.length}/500
+                </span>
+              </InputGroupAddon>
+            </InputGroup>
             <Button size="sm" onClick={add} disabled={!draft.trim() || busy}>
               <Plus className="size-4" aria-hidden />
               Add
@@ -184,7 +188,7 @@ export function MemoryPanel() {
 
         {loading && memories.length === 0 ? (
           <div
-            className="grid gap-1.5 border-t border-border px-4 py-4 sm:px-5"
+            className="grid gap-1.5 border-t border-border px-5 py-4 sm:px-6"
             aria-busy="true"
           >
             <span className="sr-only">Loading memories…</span>
@@ -195,7 +199,7 @@ export function MemoryPanel() {
         ) : null}
 
         {error ? (
-          <div className="border-t border-border px-4 py-4 sm:px-5">
+          <div className="border-t border-border px-5 py-4 sm:px-6">
             <p role="alert" className="text-xs text-destructive">
               {error.message}
             </p>
@@ -203,10 +207,15 @@ export function MemoryPanel() {
         ) : null}
 
         {!loading && !error && memories.length === 0 ? (
-          <div className="border-t border-border px-4 py-10 text-center sm:px-5">
-            <Quotes className="mx-auto mb-2 size-5 text-muted-foreground" aria-hidden />
+          <div className="grid justify-items-center gap-2 border-t border-border px-5 py-10 text-center sm:px-6">
+            <span
+              className="grid size-10 place-items-center rounded-full bg-muted text-muted-foreground"
+              aria-hidden
+            >
+              <Quotes className="size-5" />
+            </span>
             <p className="text-sm font-medium text-foreground">Nothing remembered yet</p>
-            <p className="mx-auto mt-1 max-w-sm text-xs text-muted-foreground">
+            <p className="mx-auto max-w-sm text-xs leading-relaxed text-muted-foreground">
               Facts are picked up from your conversations as you work. Anything the
               model knows about you will be listed here, with a delete beside it.
             </p>
@@ -218,18 +227,19 @@ export function MemoryPanel() {
             {memories.map((memory) => (
               <li
                 key={memory.id}
-                className="flex items-start gap-2 border-b border-border px-4 py-2.5 last:border-b-0 sm:px-5"
+                className="group flex items-start gap-3 border-b border-border px-5 py-3 last:border-b-0 sm:px-6"
               >
                 <div className="min-w-0 flex-1">
                   <p className="text-sm leading-relaxed text-foreground">{memory.content}</p>
-                  <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                     {memory.category !== "general" ? (
-                      <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] uppercase tracking-wide text-muted-foreground">
+                      <Badge variant="outline" className="h-4 px-1.5 text-[11px] capitalize">
                         {memory.category}
-                      </span>
+                      </Badge>
                     ) : null}
                     {memory.pinned ? (
                       <Badge variant="secondary" className="h-4 px-1.5 text-[11px]">
+                        <PushPin className="size-2.5" weight="fill" aria-hidden />
                         Pinned
                       </Badge>
                     ) : null}
@@ -251,9 +261,7 @@ export function MemoryPanel() {
                     memory.pinned ? "text-foreground" : "text-muted-foreground",
                   )}
                   aria-label={memory.pinned ? "Unpin this memory" : "Pin this memory"}
-                  title={
-                    memory.pinned ? "Pinned — survives pruning" : "Pin — survives pruning"
-                  }
+                  title={memory.pinned ? "Pinned — survives pruning" : "Pin — survives pruning"}
                 >
                   {/* One shape, weight as state: a crossed-out pin on an
                       unpinned row reads as the action "unpin", which is the

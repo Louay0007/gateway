@@ -7,24 +7,16 @@ import { cn } from "@/lib/utils";
  * SettingsSection / SettingsRow / SettingsFooter — the settings page's one
  * layout grammar.
  *
- * WHY. Before these, each settings card invented its own measure: profile
- * capped its fields at `sm:max-w-md` inside a 1024px card, chat defaults at
- * `max-w-xl`, memory used the full width, notifications capped nothing. The
- * result was four cards with four right-hand edges on one screen, and around
- * 500px of empty card beside every form — which reads as a page that ran out
- * of content rather than one that was laid out.
- *
- * THE SHAPE, and it is the console-settings shape used by every tool this
- * product competes with: a label rail on the left that states the SETTING,
- * a control column on the right that holds the CONTROL and its explanation,
- * and a hairline between rows. The label and its field are never further
- * apart than the measure, because the rail is `minmax(0,13rem)` and the
- * control column takes the rest — at 375px the rail collapses above the
- * control instead of squeezing it.
+ * THE SHAPE is the console-settings shape: a label rail on the left states
+ * the SETTING, a control column on the right holds the CONTROL and its
+ * explanation, and a hairline separates rows. The rail is `minmax(0,13rem)`
+ * and the control column takes the rest, so the label and its field stay
+ * within a readable measure at every width and at 375px the rail collapses
+ * above the control instead of squeezing it.
  *
  * A row is a `<div>`, not a `<form>`: these cards mix a form (name), a
  * button (upload picture) and a read-only fact (email) in one list, and a
- * form element cannot legally nest the dialog trigger. Each row that writes
+ * form element cannot legally nest a dialog trigger. Each row that writes
  * gets its own submit in the footer.
  *
  * ACCESSIBILITY. `aria-labelledby` on the section points at its own heading,
@@ -47,7 +39,7 @@ export function SettingsSection({
   icon?: ReactNode;
   title: string;
   description?: ReactNode;
-  /** `danger` recolours the title and raises the border. */
+  /** `danger` recolours the title and icon and raises the border. */
   tone?: "default" | "danger";
   children: ReactNode;
   /** The one row of actions at the foot: save, reset, or a single risky verb. */
@@ -65,36 +57,44 @@ export function SettingsSection({
         // `overflow-hidden` + a footer with its own background is what makes
         // the action bar read as part of the card, matching CardFooter.
         "overflow-hidden rounded-xl bg-card text-sm text-card-foreground ring-1",
-        danger ? "ring-destructive/40" : "ring-foreground/10",
+        danger ? "ring-destructive/30" : "ring-foreground/10",
         className,
       )}
     >
-      <header className="grid gap-1 px-4 pt-4 pb-3 sm:px-5">
-        <h3
-          id={headingId}
-          className={cn(
-            "flex items-center gap-2 text-sm font-medium",
-            danger ? "text-destructive" : "text-foreground",
-          )}
-        >
-          {icon ? (
-            <span className="text-muted-foreground [&_svg]:size-4" aria-hidden>
-              {icon}
-            </span>
-          ) : null}
-          {title}
-        </h3>
-        {description ? (
-          <p className="max-w-2xl text-xs leading-relaxed text-muted-foreground">
-            {description}
-          </p>
+      <header className="flex items-start gap-3 px-5 pt-5 pb-4 sm:px-6">
+        {icon ? (
+          <span
+            className={cn(
+              "mt-0.5 grid size-9 shrink-0 place-items-center rounded-lg [&_svg]:size-4",
+              danger ? "bg-destructive/10 text-destructive" : "bg-muted text-muted-foreground",
+            )}
+            aria-hidden
+          >
+            {icon}
+          </span>
         ) : null}
+        <div className="grid min-w-0 gap-1">
+          <h3
+            id={headingId}
+            className={cn(
+              "text-base leading-snug font-medium",
+              danger ? "text-destructive" : "text-foreground",
+            )}
+          >
+            {title}
+          </h3>
+          {description ? (
+            <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
+              {description}
+            </p>
+          ) : null}
+        </div>
       </header>
 
       <div className="grid border-t border-border">{children}</div>
 
       {footer ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-muted/40 px-4 py-3 sm:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-muted/30 px-5 py-3.5 sm:px-6">
           {footer}
         </div>
       ) : null}
@@ -137,7 +137,7 @@ export function SettingsRow({
   return (
     <div
       className={cn(
-        "grid gap-x-6 gap-y-2 border-b border-border px-4 py-4 last:border-b-0 sm:grid-cols-[minmax(0,13rem)_minmax(0,1fr)] sm:px-5",
+        "grid gap-x-8 gap-y-2 border-b border-border px-5 py-5 last:border-b-0 sm:grid-cols-[minmax(0,13rem)_minmax(0,1fr)] sm:px-6",
         align === "start" ? "sm:items-start" : "sm:items-center",
         className,
       )}
@@ -145,14 +145,14 @@ export function SettingsRow({
       <Rail
         {...(htmlFor ? { htmlFor } : {})}
         className={cn(
-          "font-medium text-foreground",
+          "text-sm leading-snug font-medium text-foreground",
           htmlFor ? "cursor-pointer" : "",
           align === "start" ? "sm:pt-1.5" : "",
         )}
       >
         {label}
       </Rail>
-      <div className="grid min-w-0 gap-1.5">
+      <div className="grid min-w-0 gap-2">
         {children}
         {hint ? (
           <p className="text-xs leading-relaxed text-muted-foreground">{hint}</p>
@@ -193,7 +193,7 @@ export function SettingsToggleRow({
   return (
     <div
       className={cn(
-        "flex items-start justify-between gap-4 border-b border-border px-4 py-4 last:border-b-0 sm:px-5",
+        "flex items-start justify-between gap-6 border-b border-border px-5 py-4 last:border-b-0 sm:px-6",
         // One dim for the whole row, matching `SettingsRow`'s disabled
         // treatment. Dimming only the label left a disabled row whose
         // description still looked live — two controls on the same card
@@ -205,7 +205,7 @@ export function SettingsToggleRow({
         <label
           htmlFor={id}
           className={cn(
-            "text-sm font-medium text-foreground",
+            "text-sm leading-snug font-medium text-foreground",
             disabled ? "cursor-not-allowed" : "cursor-pointer",
           )}
         >
@@ -226,6 +226,7 @@ export function SettingsToggleRow({
         disabled={disabled}
         onCheckedChange={onCheckedChange}
         aria-describedby={description ? `${id}-description` : undefined}
+        className="mt-0.5 shrink-0"
       />
     </div>
   );
@@ -237,7 +238,8 @@ export function SettingsToggleRow({
  * The left slot exists so the page can say what will happen ("Saved 2 minutes
  * ago", "2 keys will be revoked") beside the button that does it. A save
  * button with no state beside it cannot answer "did that work", which is the
- * question a settings page exists to answer.
+ * question a settings page exists to answer. The status is a polite live
+ * region so a save that succeeds is announced as well as shown.
  */
 export function SettingsFooter({
   status,
@@ -248,7 +250,9 @@ export function SettingsFooter({
 }) {
   return (
     <>
-      <div className="min-w-0 text-xs text-muted-foreground">{status}</div>
+      <div className="min-w-0 text-xs text-muted-foreground" aria-live="polite">
+        {status}
+      </div>
       <div className="flex flex-wrap items-center gap-2">{children}</div>
     </>
   );
