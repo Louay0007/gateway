@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { apiSend } from "@/lib/api/use-api";
 import { cn } from "@/lib/utils";
+import { useSidebar } from "@/components/ui/sidebar";
 import type { ProjectRow } from "@/components/chat/use-projects";
 
 /**
@@ -47,6 +48,10 @@ export function ProjectList({
   onSelect: (projectId: string | null) => void;
 }) {
   const router = useRouter();
+  // Hidden on the collapsed desktop icon strip (see ConversationList);
+  // always visible in the mobile Sheet, where provider state is stale.
+  const { state, isMobile } = useSidebar();
+  const railCollapsed = state === "collapsed" && !isMobile;
   const [creating, setCreating] = React.useState(false);
   const [name, setName] = React.useState("");
   const [busy, setBusy] = React.useState(false);
@@ -108,7 +113,7 @@ export function ProjectList({
   // "Projects" section with no projects in it.
   if (!creating && !loading && projects.length === 0) {
     return (
-      <div className="px-2 pt-1 group-data-[collapsible=icon]:hidden">
+      <div className={cn("px-2.5 pt-1.5", railCollapsed && "hidden")}>
         <Button
           type="button"
           variant="ghost"
@@ -124,8 +129,8 @@ export function ProjectList({
   }
 
   return (
-    <div className="px-2 group-data-[collapsible=icon]:hidden">
-      <div className="flex items-center justify-between px-2 pt-3 pb-1">
+    <div className={cn("px-2.5", railCollapsed && "hidden")}>
+      <div className="flex items-center justify-between px-2 pt-4 pb-1.5">
         <h3 className="text-[11.5px] font-medium tracking-[0.01em] text-muted-foreground/70">Projects</h3>
         <Button
           type="button"
@@ -174,7 +179,7 @@ export function ProjectList({
       )}
 
       {projects.length > 0 && (
-        <ul className="space-y-0.5">
+        <ul className="space-y-1">
           {projects.map((project) => {
             const active = selectedId === project.id;
             const isEditing = editing === project.id;
@@ -225,7 +230,7 @@ export function ProjectList({
                   onClick={() => onSelect(active ? null : project.id)}
                   aria-pressed={active}
                   className={cn(
-                    "h-9 w-full justify-start gap-2.5 rounded-lg px-2.5 pr-9 text-left text-[13.5px] transition-colors",
+                    "h-10 w-full justify-start gap-2.5 rounded-lg px-2.5 pr-9 text-left text-[13.5px] transition-colors",
                     active
                       ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
                       : "text-sidebar-foreground/80 hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground",

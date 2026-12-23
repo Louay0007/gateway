@@ -10,7 +10,9 @@ import { SideNavItem } from "@astryxdesign/core/SideNav";
 import {
   SidebarGroup,
   SidebarGroupContent,
+  useSidebar,
 } from "@/components/ui/sidebar";
+import { cn } from "@/lib/utils";
 import type { ProjectRow } from "@/components/chat/use-projects";
 import { Button } from "@/components/ui/button";
 
@@ -54,6 +56,12 @@ export function ConversationList({
 } = {}) {
   const pathname = usePathname();
   const router = useRouter();
+  // The desktop rail collapses to Astryx's icon strip, which has no room
+  // for a title list — hide it there. The `!isMobile` half matters: inside
+  // the mobile Sheet the provider state still says "collapsed" from the
+  // desktop visit, and the drawer must show the full list regardless.
+  const { state, isMobile } = useSidebar();
+  const railCollapsed = state === "collapsed" && !isMobile;
   const { data, loading, reload } = useApi<{ conversations: ConversationListItem[] }>(
     "/api/chat/conversations",
   );
@@ -125,14 +133,16 @@ export function ConversationList({
   const empty = groups.every((g) => g.length === 0);
 
   return (
-    <SidebarGroup className="min-h-0 flex-1 p-0 group-data-[collapsible=icon]:hidden">
-      <SidebarGroupContent className="chat-scroll min-h-0 flex-1 overflow-y-auto px-2 pb-2">
+    <SidebarGroup
+      className={cn("min-h-0 flex-1 p-0", railCollapsed && "hidden")}
+    >
+      <SidebarGroupContent className="chat-scroll min-h-0 flex-1 overflow-y-auto px-2.5 pb-3">
         {loading ? (
-          <div className="grid gap-1 pt-1 px-0.5" aria-hidden>
+          <div className="grid gap-1.5 pt-1.5 px-0.5" aria-hidden>
             {[0, 1, 2, 3, 4].map((i) => (
               <div
                 key={i}
-                className="h-8 animate-pulse rounded-md bg-sidebar-accent/50"
+                className="h-9 animate-pulse rounded-md bg-sidebar-accent/50"
                 style={{ animationDelay: `${i * 70}ms` }}
               />
             ))}
@@ -146,11 +156,11 @@ export function ConversationList({
         ) : (
           groups.map((rows, bucket) =>
             rows.length === 0 ? null : (
-              <section key={bucket} className="pt-4 first:pt-2">
-                <h3 className="px-2.5 pb-1.5 text-[11.5px] font-medium tracking-[0.01em] text-muted-foreground/70">
+              <section key={bucket} className="pt-5 first:pt-3">
+                <h3 className="px-2.5 pb-2 text-[11.5px] font-medium tracking-[0.01em] text-muted-foreground/70">
                   {BUCKET_LABELS[bucket]}
                 </h3>
-                <ul className="grid gap-0.5">
+                <ul className="grid gap-1">
                   {rows.map((c) => {
                     if (editing === c.id) {
                       return (

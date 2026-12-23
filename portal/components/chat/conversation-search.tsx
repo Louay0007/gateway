@@ -6,6 +6,7 @@ import { MessageSquare, Search, X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { useSidebar } from "@/components/ui/sidebar";
 
 /**
  * Conversation search.
@@ -88,12 +89,21 @@ export function SidebarConversations({
 }) {
   const [query, setQuery] = React.useState("");
   const { hits, searching } = useConversationSearch(query);
+  // Hidden on the collapsed desktop icon strip (see ConversationList);
+  // always visible in the mobile Sheet, where provider state is stale.
+  const { state, isMobile } = useSidebar();
+  const railCollapsed = state === "collapsed" && !isMobile;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col group-data-[collapsible=icon]:hidden">
-      <div className="relative px-2 pt-1.5 pb-1">
+    <div
+      className={cn(
+        "flex min-h-0 flex-1 flex-col",
+        railCollapsed && "hidden",
+      )}
+    >
+      <div className="relative px-2.5 pt-2.5 pb-1.5">
         <Search
-          className="pointer-events-none absolute top-1/2 left-4.5 size-4 -translate-y-1/2 text-muted-foreground/60"
+          className="pointer-events-none absolute top-[calc(50%+2px)] left-5 size-4 -translate-y-1/2 text-muted-foreground/60"
           aria-hidden
         />
         <input
@@ -118,14 +128,14 @@ export function SidebarConversations({
             variant="ghost"
             size="icon-xs"
             onClick={() => setQuery("")}
-            className="absolute top-1/2 right-3 size-auto -translate-y-1/2 p-1.5 text-muted-foreground sm:p-0.5"
+            className="absolute top-[calc(50%+2px)] right-3 size-auto -translate-y-1/2 p-1.5 text-muted-foreground sm:p-0.5"
             aria-label="Clear search"
           >
             <X className="size-3.5" />
           </Button>
         ) : (
           onSearchShortcut && (
-            <kbd className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[11px] font-medium text-muted-foreground/50">
+            <kbd className="pointer-events-none absolute top-[calc(50%+2px)] right-3 -translate-y-1/2 text-[11px] font-medium text-muted-foreground/50">
               {onSearchShortcut}
             </kbd>
           )

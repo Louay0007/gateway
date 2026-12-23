@@ -21,7 +21,7 @@ import { ProjectList } from "@/components/chat/project-list";
 import { useProjects } from "@/components/chat/use-projects";
 import { chatNav } from "@/components/chat/nav";
 import { useShellIdentity } from "@/components/dashboard/shell-identity";
-import { useSidebar } from "@/components/ui/sidebar";
+import { Sidebar, useSidebar } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
 
 /**
@@ -40,10 +40,16 @@ import { Button } from "@/components/ui/button";
  * routes are `ConversationList` / `ProjectList`, unchanged. Astryx owns the
  * chrome; the app owns the records.
  *
- * ONE WIDTH OWNER. SideNav is NOT `resizable`: the app's SidebarProvider
- * owns width, collapse and the mobile sheet, and two owners fight. Astryx's
- * root declares no width without `resizable`, so it fills the slot it is
- * given.
+ * ONE WIDTH OWNER PER SURFACE. On desktop the Astryx rail owns its width
+ * and collapse (`resizable`): drag the edge handle, click its built-in
+ * collapse button, or drag below the collapse threshold — all mouse-first,
+ * all animated by the rail's own FLIP motion, width persisted under
+ * `autoSaveId`. The app's SidebarProvider `open` state is the controlled
+ * source synced INTO that config, so the header trigger and Cmd/Ctrl+B keep
+ * working and the cookie still records the choice; neither side writes the
+ * other's state behind its back. On mobile the same rail renders inside
+ * the shadcn Sidebar's Sheet (provider `openMobile`), because Astryx has
+ * no drawer of its own outside AppShell.
  *
  * DARK MODE is the reason <AstryxThemeSync/> exists: Astryx paints from CSS
  * `light-dark()`, which resolves from `data-theme`/`color-scheme`, while
@@ -59,8 +65,41 @@ export function ChatSidebar({ isStaff = false }: { isStaff?: boolean } = {}) {
     [isStaff],
   );
 
-  return (
+  // The provider's `open` is the controlled collapse source on desktop:
+  // the header trigger (ChatHeader) and Cmd/Ctrl+B flip it, Astryx renders
+  // from it, and Astryx's own button/drag report back through
+  // `onCollapseChange`. Painting it into `resizable` (not `collapsible`)
+  // is what the rail's config resolver expects — `resizable` is the
+  // superset; naming collapse on both would be a conflict warning.
+  const { open, setOpen, isMobile, setOpenMobile } = useSidebar();
+  const collapsed = !open;
+
+  const rail = (mobile: boolean) => (
     <SideNav
+      {...(mobile
+        ? {
+            // Inside the mobile Sheet the panel owns the width: the rail
+            // fills the sheet (Astryx's root is a fixed 260px otherwise)
+            // and never collapses — a drawer is either open or shut.
+            style: { width: "100%" } as React.CSSProperties,
+            collapsible: { isCollapsed: false, hasButton: false },
+          }
+        : {
+            collapsible: true,
+            resizable: {
+              // A spacious 288px rail (Claude-like), drag-resizable
+              // between 232 and 400, persisted across visits. Dragging
+              // the edge handle below Astryx's collapse threshold folds
+              // the rail to its icon strip; the built-in footer button
+              // and the header trigger do the same by click.
+              defaultWidth: 288,
+              minWidth: 232,
+              maxWidth: 400,
+              autoSaveId: "zaino-chat-sidebar",
+              isCollapsed: collapsed,
+              onCollapseChange: (next: boolean) => setOpen(!next),
+            },
+          })}
       // Paint the rail with the app's own surface token. Astryx's nav has a
       // transparent background, so without this the panel shows the page
       // canvas behind it — a white band under the last row and around the
@@ -126,6 +165,27 @@ export function ChatSidebar({ isStaff = false }: { isStaff?: boolean } = {}) {
       />
     </SideNav>
   );
+
+  // Mobile: the shadcn Sidebar turns the same rail into a Sheet drawer.
+  // Following a link closes it — navigation replaces the conversation, so
+  // a drawer left open over the new chat is a trap the reader must swipe
+  // out of. Buttons (menus, theme) keep the drawer open, correctly.
+  if (isMobile) {
+    return (
+      <Sidebar collapsible="icon">
+        <div
+          className="flex min-h-0 flex-1 flex-col"
+          onClickCapture={(e) => {
+            if ((e.target as HTMLElement).closest("a")) setOpenMobile(false);
+          }}
+        >
+          {rail(true)}
+        </div>
+      </Sidebar>
+    );
+  }
+
+  return rail(false);
 }
 
 /**
