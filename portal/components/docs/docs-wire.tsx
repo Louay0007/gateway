@@ -128,7 +128,8 @@ function CompatRow({ mark, name, note }: { mark: React.ReactNode; name: string; 
  */
 function EndpointsTable({ rows }: { rows: [string, string][] }) {
   return (
-    <table className="w-full min-w-0 border-collapse text-left text-sm">
+    <div className="min-w-0 overflow-x-auto">
+      <table className="w-full min-w-[32rem] border-collapse text-left text-sm">
       <caption className="sr-only">Endpoint and what it answers</caption>
       <tbody>
         {rows.map(([endpoint, meaning]) => (
@@ -142,6 +143,7 @@ function EndpointsTable({ rows }: { rows: [string, string][] }) {
           </tr>
         ))}
       </tbody>
-    </table>
+      </table>
+    </div>
   );
 }

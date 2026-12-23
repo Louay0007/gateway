@@ -279,7 +279,7 @@ export function MessageScrollerContent({
       // an optical gutter, and the extra row gap is what keeps two turns from
       // reading as one block once the answer's own paragraph rhythm (my-3)
       // is added to it.
-      className={cn("mx-auto flex w-full max-w-3xl flex-col gap-9 px-5 py-7", className)}
+      className={cn("mx-auto flex w-full max-w-3xl flex-col gap-7 px-5 py-5 sm:gap-9 sm:py-7", className)}
       {...props}
     >
       {children}

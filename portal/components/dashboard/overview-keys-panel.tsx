@@ -66,16 +66,24 @@ export function OverviewKeysPanel({
         ) : (
           <ul className="flex flex-col gap-4">
             {keys.map((key) => (
-              <li key={key.id} className="flex items-center justify-between gap-3">
+              <li
+                key={key.id}
+                className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5"
+              >
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium">{key.name}</p>
                   <p className="font-mono text-xs text-muted-foreground">
                     {key.keyPrefix}…
                   </p>
                 </div>
-                <div className="flex shrink-0 items-center gap-2">
+                <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
                   {(key.models ?? []).length > 0 ? (
-                    <Badge variant="outline">{key.models!.join(", ")}</Badge>
+                    <Badge
+                      variant="outline"
+                      className="h-auto max-w-full py-0.5 whitespace-normal"
+                    >
+                      {key.models!.join(", ")}
+                    </Badge>
                   ) : null}
                   <span className="text-xs text-muted-foreground">
                     {relativeTime(key.lastUsedAt)}

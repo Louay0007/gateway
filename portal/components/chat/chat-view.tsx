@@ -934,8 +934,10 @@ export function ChatView({
             role="status"
             className="flex shrink-0 items-center justify-center gap-2 border-b border-border/60 bg-muted/40 px-4 py-2 text-[12px] text-muted-foreground"
           >
-            <Pin className="size-3.5 rotate-45" aria-hidden />
-            Temporary chat — not saved to your history, not remembered, and cannot be shared.
+            <Pin className="size-3.5 shrink-0 rotate-45" aria-hidden />
+            <span className="min-w-0 text-center">
+              Temporary chat — not saved to your history, not remembered, and cannot be shared.
+            </span>
           </div>
         ) : null}
 
@@ -943,13 +945,14 @@ export function ChatView({
           <MessageScrollerViewport>
             <MessageScrollerContent busy={streaming}>
               {empty ? (
-                // A screen-relative floor, not `100dvh - 26rem`. That
-                // subtraction assumed header + suggestions + composer come
-                // to 26rem, so on a short phone it overflowed and pushed the
-                // composer past the fold. `svh` is the one that cannot
-                // overshoot: it is the height with browser chrome showing.
-                <div className="flex min-h-[55svh] flex-col justify-center">
-                  <h1 className="text-[2rem] leading-[1.15] font-semibold tracking-tight text-balance">
+                // A screen-relative floor on desktop only. On a phone the
+                // header, suggestion grid and composer already fill the
+                // short viewport; `justify-center` inside a forced floor
+                // pushed the greeting to the middle and made the empty
+                // transcript scrollable — which is what lit the floating
+                // down-arrow over the welcome copy.
+                <div className="flex flex-col justify-start sm:min-h-[55svh] sm:justify-center">
+                  <h1 className="text-[1.75rem] leading-[1.15] font-semibold tracking-tight text-balance sm:text-[2rem]">
                     {kind === 'cut'
                       ? 'Chat is paused'
                       : hasPlan
@@ -1044,10 +1047,12 @@ export function ChatView({
               ) : null}
             </MessageScrollerContent>
           </MessageScrollerViewport>
-          <MessageScrollerButton />
+          {/* Hidden on the empty screen: there is nothing to scroll toward,
+              and any overflow there comes from the composer column. */}
+          {empty ? null : <MessageScrollerButton />}
         </MessageScroller>
 
-        <div className="grid shrink-0 gap-4 pt-5">
+        <div className="grid shrink-0 gap-3 pt-3 sm:gap-4 sm:pt-5">
           {/* The suggestion row is for a conversation that has not started.
               Showing it mid-thread competes with the composer and pushes the
               input down the page for no gain. */}

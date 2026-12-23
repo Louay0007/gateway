@@ -282,7 +282,7 @@ export function KeysView() {
         header="Keys"
         description="Active credentials for this account — the full key is shown once, at creation."
         action={
-          <div className="grid w-full min-w-40 gap-1.5 sm:w-56">
+          <div className="grid w-full gap-1.5 sm:w-56">
             <p className="flex items-center justify-between gap-2 text-xs">
               <span className="font-medium tabular-nums">
                 {activeCount} / {maxKeys ?? "—"}
@@ -313,7 +313,7 @@ export function KeysView() {
               }
             />
           ) : (
-            <Table className="table-fixed">
+            <Table className="table-fixed min-w-[48rem]">
               {/* Same contract as the gateway-calls table: the table always spans
                   the full card width, the flexible column absorbs the rest,
                   and long names truncate instead of stretching the layout. */}

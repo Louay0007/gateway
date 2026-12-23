@@ -86,7 +86,7 @@ export function MessageActions({ className, ...props }: React.ComponentProps<"di
         // 12px, one step up from the 11px this shipped with: the toolbar is
         // the only place a turn reports its tokens and cost, and 11px made
         // those numbers feel like a footnote rather than a reading.
-        "mt-2.5 flex flex-wrap items-center gap-3.5 text-[12px] text-muted-foreground",
+        "mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[12px] text-muted-foreground sm:gap-x-3.5 sm:gap-y-2",
         // 75%, not 60%. These are real numbers a reader may want (tokens,
         // cost, a truncation notice), and `muted-foreground` at 60% opacity
         // lands near 2.5:1 on the canvas. 75% keeps the row quiet at rest

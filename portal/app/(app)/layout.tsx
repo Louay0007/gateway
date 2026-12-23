@@ -84,9 +84,9 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           Skip to content
         </a>
         <AppSidebar isStaff={isStaff} />
-        <SidebarInset id="main-content" className="min-w-0">
+        <SidebarInset id="main-content" className="min-w-0 min-h-0">
           <SiteHeader />
-          <div className="flex flex-1 flex-col gap-6 p-4 sm:p-6">
+          <div className="flex min-w-0 max-w-full flex-1 flex-col gap-4 p-3 sm:gap-6 sm:p-6">
               {!verified ? (
                 <div
                   role="status"
@@ -113,7 +113,10 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           </SidebarInset>
         </ShellIdentityProvider>
       </SidebarProvider>
-      <Toaster position="bottom-right" />
+      {/* Lifted clear of the home indicator, matching the chat shell — sonner
+          positions against the viewport bottom, which on a notched phone is
+          under the gesture bar. */}
+      <Toaster position="bottom-right" mobileOffset={{ bottom: 24, right: 16 }} />
     </TooltipProvider>
   );
 }

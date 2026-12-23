@@ -70,12 +70,16 @@ export function SiteHeader() {
   }, []);
 
   return (
-    <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/80 sm:px-6">
-      <SidebarTrigger aria-label={t("nav.openMenu")} />
-      <h1 className="min-w-0 truncate text-base font-semibold sm:text-lg">
+    // The height carries the top inset as well as the 64px bar, matching
+    // ChatHeader: with `viewportFit: 'cover'` the page paints under the
+    // status bar, so a flat h-16 put the controls there. The horizontal
+    // gutter and icon gaps tighten on a phone so the title keeps room.
+    <header className="sticky top-0 z-20 flex h-[calc(4rem+env(safe-area-inset-top))] shrink-0 items-center gap-1.5 border-b bg-background/95 px-2.5 pt-[env(safe-area-inset-top)] backdrop-blur supports-[backdrop-filter]:bg-background/80 sm:gap-3 sm:px-6">
+      <SidebarTrigger aria-label={t("nav.openMenu")} className="size-9 shrink-0 sm:size-7" />
+      <h1 className="min-w-0 flex-1 truncate text-[15px] font-semibold sm:text-lg">
         {t(titleForPath(pathname))}
       </h1>
-      <div className="ml-auto flex shrink-0 items-center gap-1">
+      <div className="flex shrink-0 items-center gap-0 sm:gap-1">
         {/* Between search and account: a preference belongs with the account
             cluster, not beside the page title where it would read as
             navigation. Compact (globe + the current code) because this row is
@@ -101,7 +105,7 @@ export function SiteHeader() {
           variant="ghost"
           size="icon"
           onClick={() => setSearchOpen(true)}
-          className="sm:hidden"
+          className="size-9 sm:hidden"
           aria-label="Search"
         >
           <Search />
@@ -130,6 +134,7 @@ function HeaderThemeToggle() {
       variant="ghost"
       size="icon"
       onClick={() => setTheme(dark ? "light" : "dark")}
+      className="size-9 sm:size-8"
       aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
     >
       {mounted && dark ? <Moon /> : <Sun />}
@@ -179,7 +184,12 @@ function AccountStatusMenu() {
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button variant="ghost" size="icon" aria-label={t("header.accountStatus")}>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={t("header.accountStatus")}
+            className="size-9 sm:size-8"
+          >
             <span className="relative">
               <Bell />
               {problem ? (
@@ -227,7 +237,7 @@ function HeaderUserMenu({ onNavigate }: { onNavigate: () => void }) {
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button variant="ghost" size="icon" className="ml-1 rounded-full" aria-label={t("nav.account")}>
+          <Button variant="ghost" size="icon" className="ml-0.5 size-9 rounded-full sm:ml-1 sm:size-8" aria-label={t("nav.account")}>
             <Avatar className="size-8 shrink-0">
               {user?.image ? (
                 <AvatarImage src={user.image} alt={user.name || "Account"} />

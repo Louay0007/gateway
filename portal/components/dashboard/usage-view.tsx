@@ -383,7 +383,7 @@ export function UsageView() {
                   </div>
                 )
               ) : (
-                <Table className="table-fixed">
+                <Table className="table-fixed min-w-[54rem]">
                   {/* Fixed column widths so the table always spans the full
                       card width with space distributed deliberately: the Key
                       column absorbs whatever is left, and numeric columns
@@ -567,7 +567,7 @@ function ModelBreakdown({
         Tokens are quota-weighted, so a frontier call counts more than a fast
         one.
       </p>
-      <Table className="table-fixed">
+      <Table className="table-fixed min-w-[38rem]">
         {/* Percentages summing to 100%, matching the requests table. Model
             holds an alias badge, so it gets the flexible share. */}
         <colgroup>

@@ -45,7 +45,10 @@ export function Suggestion({
       <div
         role="group"
         aria-label="Suggested prompts"
-        className="mx-auto flex w-full max-w-3xl flex-wrap items-center gap-2"
+        // Two columns on a phone: six pills stacked one per row ate a third
+        // of the empty screen before the composer. Each pill still wraps its
+        // own text, and from `sm` up the row goes back to inline wrapping.
+        className="mx-auto grid w-full max-w-3xl grid-cols-2 gap-1.5 sm:flex sm:flex-wrap sm:items-center sm:gap-2"
       >
         {suggestions.map((s) => (
           <Button
@@ -57,7 +60,7 @@ export function Suggestion({
             title={s}
             // `h-auto` because a two-line pill must grow with its own text
             // instead of being clipped to the primitive's fixed `h-7`.
-            className="h-auto max-w-full shrink-0 rounded-full px-4 py-2 text-left text-[13px] font-medium whitespace-normal"
+            className="h-auto min-h-8 w-full min-w-0 max-w-full shrink-0 justify-start rounded-full px-3 py-1.5 text-left text-[12px] leading-snug font-medium whitespace-normal sm:w-auto sm:px-4 sm:py-2 sm:text-[13px]"
           >
             {s}
           </Button>
