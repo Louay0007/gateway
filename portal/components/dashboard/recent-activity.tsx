@@ -1,12 +1,14 @@
 import * as React from "react";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Panel, PanelTable } from "@/components/dashboard/panel";
 import type { KeyView, UsageRowView } from "@/lib/api/types";
 import { relativeTime } from "@/lib/dashboard/format";
 
@@ -38,50 +40,65 @@ export function RecentActivity({
   }, [keys]);
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Recent activity</CardTitle>
-        <CardDescription>The latest gateway calls — metered by blended tokens</CardDescription>
-      </CardHeader>
-      <CardContent>
-        {rows.length === 0 ? (
-          <p className="py-8 text-center text-sm text-muted-foreground">
-            Nothing yet. Your first gateway call will appear
-            here.
-          </p>
-        ) : (
-          <ol className="flex flex-col gap-4">
-            {rows.map((row) => {
-              const keyName = row.keyName ?? nameFor(row.apiKeyId);
-              return (
-                <li key={row.id} className="flex items-start gap-3">
-                  <span className="mt-1 flex size-8 shrink-0 items-center justify-center rounded-full border text-[10px] font-medium text-muted-foreground">
-                    {(keyName ?? "?").slice(0, 2).toUpperCase()}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm leading-snug">
-                      <span className="font-medium">{keyName ?? "A deleted key"}</span>{" "}
-                      <span className="text-muted-foreground">
-                        {describe(row)}
-                      </span>{" "}
-                      <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">
-                        {row.route}
-                      </code>
-                    </p>
-                    <p className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">
+    <Panel
+      header="Recent activity"
+      description="The latest gateway calls — metered by blended tokens"
+      contentClassName="p-0"
+    >
+      {rows.length === 0 ? (
+        <p className="px-4 py-10 text-center text-sm text-muted-foreground sm:px-6">
+          Nothing yet. Your first gateway call will appear here.
+        </p>
+      ) : (
+        <PanelTable>
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="w-10 pl-4 sm:pl-6">
+                  <span className="sr-only">Key</span>
+                </TableHead>
+                <TableHead>Call</TableHead>
+                <TableHead>Result</TableHead>
+                <TableHead className="pr-4 text-right sm:pr-6">Time</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((row) => {
+                const keyName = row.keyName ?? nameFor(row.apiKeyId);
+                return (
+                  <TableRow key={row.id}>
+                    <TableCell className="pl-4 sm:pl-6">
+                      <span className="flex size-7 shrink-0 items-center justify-center rounded-full border text-[10px] font-medium text-muted-foreground">
+                        {(keyName ?? "?").slice(0, 2).toUpperCase()}
+                      </span>
+                    </TableCell>
+                    <TableCell className="w-full max-w-0 whitespace-normal">
+                      <p className="min-w-0 truncate text-sm">
+                        <span className="font-medium">{keyName ?? "A deleted key"}</span>{" "}
+                        <span className="text-muted-foreground">
+                          {describe(row)}
+                        </span>{" "}
+                        <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">
+                          {row.route}
+                        </code>
+                      </p>
+                    </TableCell>
+                    <TableCell>
                       <Badge variant={statusVariant(row.statusCode)} className="h-5">
                         {row.statusCode ?? "failed"}
                       </Badge>
-                      <span>{relativeTime(row.occurredAt)}</span>
-                    </p>
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-        )}
-      </CardContent>
-    </Card>
+                    </TableCell>
+                    <TableCell className="pr-4 text-right text-xs whitespace-nowrap text-muted-foreground tabular-nums sm:pr-6">
+                      {relativeTime(row.occurredAt)}
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </PanelTable>
+      )}
+    </Panel>
   );
 }
 

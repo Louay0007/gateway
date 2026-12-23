@@ -5,6 +5,8 @@ import { Check, Circle } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { whatsappPlanLink } from "@/lib/whatsapp";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
 
 /**
  * GettingStarted — the onboarding checklist on /dashboard.
@@ -81,29 +83,38 @@ export function GettingStarted({
   const done = steps.filter((s) => s.done).length;
   if (done === steps.length) return null;
 
+  const pct = Math.round((done / steps.length) * 100);
+
   return (
     <section
       aria-labelledby="getting-started-title"
-      className="rounded-xl border border-border bg-card p-5 sm:p-6"
+      className="grid gap-4 rounded-xl border border-border bg-card p-5 sm:p-6"
     >
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2
-          id="getting-started-title"
-          className="text-base font-semibold tracking-tight text-foreground"
-        >
-          Get to your first 200
-        </h2>
-        <p className="text-xs tabular-nums text-muted-foreground">
-          {done} of {steps.length} done
-        </p>
+      <div className="grid gap-2">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2
+            id="getting-started-title"
+            className="text-base font-semibold tracking-tight text-foreground"
+          >
+            Get to your first 200
+          </h2>
+          <p className="text-xs tabular-nums text-muted-foreground">
+            {done} of {steps.length} done
+          </p>
+        </div>
+        <Progress
+          value={pct}
+          size="sm"
+          aria-label={`Onboarding: ${done} of ${steps.length} steps done`}
+        />
       </div>
 
-      <ol className="mt-4 grid gap-1">
+      <ol className="grid gap-1">
         {steps.map((s) => (
           <li
             key={s.label}
             className={cn(
-              "flex flex-wrap items-start gap-x-3 gap-y-1 rounded-lg px-2 py-2.5",
+              "flex flex-wrap items-start gap-x-3 gap-y-2 rounded-lg px-2 py-2.5",
               s.done ? "opacity-60" : "bg-muted/40",
             )}
           >
@@ -133,21 +144,25 @@ export function GettingStarted({
             </span>
             {s.href && s.cta ? (
               s.href.startsWith("http") ? (
-                <a
-                  href={s.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="shrink-0 rounded-lg border border-border px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                <Button
+                  variant="outline"
+                  size="xs"
+                  nativeButton={false}
+                  render={
+                    <a href={s.href} target="_blank" rel="noopener noreferrer" />
+                  }
                 >
                   {s.cta}
-                </a>
+                </Button>
               ) : (
-                <Link
-                  href={s.href}
-                  className="shrink-0 rounded-lg border border-border px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                <Button
+                  variant="outline"
+                  size="xs"
+                  nativeButton={false}
+                  render={<Link href={s.href} />}
                 >
                   {s.cta}
-                </Link>
+                </Button>
               )
             ) : null}
           </li>

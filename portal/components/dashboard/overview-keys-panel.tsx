@@ -3,14 +3,8 @@ import { ArrowUpRight } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import { Panel } from "@/components/dashboard/panel";
 import { FirstUseState } from "@/components/dashboard/states";
 import type { KeyView } from "@/lib/api/types";
 import { relativeTime } from "@/lib/dashboard/format";
@@ -37,31 +31,26 @@ export function OverviewKeysPanel({
   const usedPct = maxKeys > 0 ? Math.min(100, Math.round((keys.length / maxKeys) * 100)) : 0;
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <CardTitle>API keys</CardTitle>
-            <CardDescription>
-              {keys.length} of {maxKeys} active on {planName}
-            </CardDescription>
-          </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            nativeButton={false}
-            render={<Link href="/dashboard/keys" />}
-          >
-            Manage
-            <ArrowUpRight />
-          </Button>
-        </div>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-5">
+    <Panel
+      header="API keys"
+      description={`${keys.length} of ${maxKeys} active on ${planName}`}
+      action={
+        <Button
+          variant="ghost"
+          size="sm"
+          nativeButton={false}
+          render={<Link href="/dashboard/keys" />}
+        >
+          Manage
+          <ArrowUpRight />
+        </Button>
+      }
+      contentClassName="flex flex-col gap-5 px-4 py-4 sm:px-6"
+    >
         <Progress
           value={usedPct}
           aria-label={`Key slots used: ${usedPct}%`}
-          className="[&_[data-slot=progress-track]]:h-1.5"
+          size="sm"
         />
 
         {keys.length === 0 ? (
@@ -101,7 +90,6 @@ export function OverviewKeysPanel({
           Every key draws from the same shared pool — chat, API and Claude
           Desktop alike.
         </p>
-      </CardContent>
-    </Card>
+    </Panel>
   );
 }

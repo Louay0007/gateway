@@ -163,13 +163,13 @@ export function LanguageSwitcher({
             key={l}
             type="button"
             size="sm"
-            variant={l === locale ? "secondary" : "ghost"}
+            variant="toggle"
             aria-pressed={l === locale}
             disabled={pending}
             onClick={() => choose(l)}
-            className="h-7 px-2 text-xs font-medium"
+            className="h-8 px-3 text-xs font-medium"
           >
-            {l.toUpperCase()}
+            {labels[l]}
           </Button>
         ))}
       </div>

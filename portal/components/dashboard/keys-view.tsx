@@ -4,6 +4,7 @@ import * as React from "react";
 import {
   Check,
   Copy,
+  EllipsisVertical,
   KeyRound,
   Plus,
   RefreshCw,
@@ -13,13 +14,7 @@ import {
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+
 import {
   Dialog,
   DialogClose,
@@ -29,6 +24,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/ui/page-header";
@@ -44,9 +47,11 @@ import {
 import { apiSend, useApi } from "@/lib/api/use-api";
 import type { KeyView, SubscriptionBundle } from "@/lib/api/types";
 import { ErrorState, FirstUseState, PaywallState, RefreshingBar, PanelSkeleton } from "@/components/dashboard/states";
+import { Panel } from "@/components/dashboard/panel";
 import { whatsappPlanLink } from "@/lib/whatsapp";
 import { relativeTime } from "@/lib/dashboard/format";
 import { keyHealth } from "@/lib/dashboard/key-health";
+import { needsAttention, quotaTone } from "@/lib/dashboard/quota-tone";
 import { toast } from "sonner";
 
 /**
@@ -93,6 +98,8 @@ export function KeysView() {
   const maxKeys = plan?.maxKeys ?? bundle.data?.keys.max ?? null;
   const atCeiling = maxKeys !== null && activeCount >= maxKeys;
   const noPlan = bundle.data?.state === "no_subscription";
+  const slotPct = maxKeys ? Math.min(100, Math.round((activeCount / maxKeys) * 100)) : 0;
+  const slotTone = quotaTone(activeCount, maxKeys);
 
   /** Refresh both: a create changes the key list AND the bundle's count. */
   function refreshAll() {
@@ -221,46 +228,31 @@ export function KeysView() {
         }
       />
 
-      {/* ONE line of orientation, not two cards. The old layout spent a
-          three-column grid on a "Key slots" card and a "Before you create a
-          key" card that between them said four sentences — above a table
-          that already shows the same count in its own header. The slot
-          meter stays because it is a limit the customer can hit; the prose
-          collapses to the two facts that change a decision. */}
-      <div className="grid gap-2 rounded-xl border border-border bg-card px-4 py-3">
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <p className="text-sm">
-            <span className="font-medium tabular-nums">
-              {activeCount} / {maxKeys ?? "—"}
-            </span>{" "}
-            <span className="text-muted-foreground">
-              key slots used{plan ? ` on ${plan.name}` : ""}
-            </span>
-          </p>
-          <p className="text-xs text-muted-foreground">
-            The full key is shown once, at creation — we keep only a hash.
-          </p>
-        </div>
-        <Progress
-          value={maxKeys ? Math.min(100, (activeCount / maxKeys) * 100) : 0}
-          aria-label="Key slots used"
-          size="sm"
-          className="w-full"
-        />
-      </div>
+      {slotTone === "watching" || needsAttention(slotTone) ? (
+        <p className="rounded-xl border border-warning/40 bg-warning/5 px-4 py-3 text-[13.5px] leading-relaxed text-muted-foreground">
+          <span className="font-medium text-foreground">
+            {atCeiling
+              ? `All ${maxKeys} key slots are in use.`
+              : `${activeCount} of ${maxKeys} key slots are in use.`}
+          </span>{" "}
+          {atCeiling
+            ? "Revoke a key to free a slot before creating another."
+            : "Revoke a key you no longer use to free a slot."}
+        </p>
+      ) : null}
 
       {plaintext ? (
-        <Card className="border-warning/40 bg-warning/5">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <TriangleAlert className="size-4 text-warning" />
+        <div className="grid gap-3 rounded-xl border border-warning/40 bg-warning/5 px-4 py-4 sm:px-6">
+          <div className="grid gap-1">
+            <p className="flex items-center gap-2 text-base font-medium text-foreground">
+              <TriangleAlert className="size-4 text-warning" aria-hidden />
               Copy your new key now
-            </CardTitle>
-            <CardDescription>
+            </p>
+            <p className="text-sm text-muted-foreground">
               This is the only time the full key will be shown.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-wrap items-center gap-2">
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
             <code className="min-w-0 flex-1 rounded-md border bg-background px-3 py-2 font-mono text-sm break-all">
               {plaintext}
             </code>
@@ -282,16 +274,33 @@ export function KeysView() {
               <Check />
               I stored it
             </Button>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       ) : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Keys</CardTitle>
-          <CardDescription>Active credentials for this account</CardDescription>
-        </CardHeader>
-        <CardContent className="px-0">
+      <Panel
+        header="Keys"
+        description="Active credentials for this account — the full key is shown once, at creation."
+        action={
+          <div className="grid w-full min-w-40 gap-1.5 sm:w-56">
+            <p className="flex items-center justify-between gap-2 text-xs">
+              <span className="font-medium tabular-nums">
+                {activeCount} / {maxKeys ?? "—"}
+              </span>
+              <span className="text-muted-foreground">
+                slots used{plan ? ` on ${plan.name}` : ""}
+              </span>
+            </p>
+            <Progress
+              value={slotPct}
+              aria-label="Key slots used"
+              size="sm"
+              className="w-full"
+            />
+          </div>
+        }
+        contentClassName="px-0"
+      >
           {keys.length === 0 ? (
             <FirstUseState
               title="No API keys yet"
@@ -373,23 +382,52 @@ export function KeysView() {
                       <KeyHealthCell apiKey={key} />
                     </TableCell>
                     <TableCell className="pr-6 text-right">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="text-destructive hover:text-destructive"
-                        onClick={() => setRevokeTarget(key)}
-                      >
-                        <Trash2 />
-                        Revoke
-                      </Button>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger
+                          render={
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              aria-label={`Actions for ${key.name}`}
+                            />
+                          }
+                        >
+                          <EllipsisVertical />
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-44">
+                          <DropdownMenuLabel className="font-mono text-[11px] text-muted-foreground">
+                            {key.keyPrefix}…
+                          </DropdownMenuLabel>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem
+                            onClick={async () => {
+                              try {
+                                await navigator.clipboard.writeText(key.id);
+                                toast.success("Key ID copied to clipboard.");
+                              } catch {
+                                toast.error("Copy failed — select the ID and copy it manually.");
+                              }
+                            }}
+                          >
+                            <Copy />
+                            Copy key ID
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            variant="destructive"
+                            onClick={() => setRevokeTarget(key)}
+                          >
+                            <Trash2 />
+                            Revoke…
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
           )}
-        </CardContent>
-      </Card>
+      </Panel>
 
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent>

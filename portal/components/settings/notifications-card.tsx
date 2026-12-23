@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { InputGroup, InputGroupAddon } from "@/components/ui/input-group";
 import {
   SettingsFooter,
   SettingsRow,
@@ -178,18 +179,28 @@ export function NotificationsCard() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <Input
-              id="notify-thresholds"
-              value={thresholds}
-              onChange={(e) => setThresholds(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") void saveThresholds(thresholds);
-              }}
-              placeholder="80, 95"
-              inputMode="numeric"
-              disabled={!enabled}
-              className="max-w-40"
-            />
+            <InputGroup className="h-8 w-36 flex-row items-center rounded-lg">
+              <Input
+                id="notify-thresholds"
+                value={thresholds}
+                onChange={(e) => setThresholds(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") void saveThresholds(thresholds);
+                }}
+                placeholder="80, 95"
+                inputMode="numeric"
+                disabled={!enabled}
+                className="h-7 min-w-0 border-0 bg-transparent px-2.5 shadow-none focus-visible:ring-0"
+              />
+              <InputGroupAddon
+                align="end"
+                className="shrink-0 pr-2.5 pb-0"
+              >
+                <span className="text-xs text-muted-foreground" aria-hidden>
+                  %
+                </span>
+              </InputGroupAddon>
+            </InputGroup>
             <Button
               size="sm"
               variant="outline"

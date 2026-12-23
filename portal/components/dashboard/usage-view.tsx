@@ -6,13 +6,6 @@ import { Download, RefreshCw, X } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import {
   Select,
@@ -32,6 +25,11 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Progress } from "@/components/ui/progress";
 import { MetricRail } from "@/components/dashboard/metric-rail";
+import { Panel } from "@/components/dashboard/panel";
+import {
+  DashboardToolbar,
+  DashboardToolbarField,
+} from "@/components/dashboard/dashboard-toolbar";
 import { QuotaExhaustedBanner } from "@/components/dashboard/quota-meter";
 import { UsageAreaChart } from "@/components/dashboard/usage-area-chart";
 import { RequestSpark } from "@/components/dashboard/request-spark";
@@ -223,67 +221,6 @@ export function UsageView() {
         lede="Every metered request against your account, aggregated from the ledger."
         actions={
           <>
-            <Select
-              value={range}
-              onValueChange={(v) => setParam("range", v ?? "30")}
-            >
-              <SelectTrigger size="sm" className="w-32" aria-label="Date range">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="7">Last 7 days</SelectItem>
-                <SelectItem value="30">Last 30 days</SelectItem>
-                <SelectItem value="90">Last 90 days</SelectItem>
-              </SelectContent>
-            </Select>
-
-            <Select
-              value={model}
-              onValueChange={(v) => setParam("model", v ?? "all")}
-            >
-              <SelectTrigger size="sm" className="w-28" aria-label="Model">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All models</SelectItem>
-                {(bundle.data?.plan?.models ?? []).map((m) => (
-                  <SelectItem key={m} value={m}>
-                    {m}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            {(keysApi.data?.keys.length ?? 0) > 0 ? (
-              <Select
-                value={keyId}
-                onValueChange={(v) => setParam("key", v ?? "all")}
-              >
-                <SelectTrigger size="sm" className="w-40" aria-label="API key">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All keys</SelectItem>
-                  {(keysApi.data?.keys ?? []).map((k) => (
-                    <SelectItem key={k.id} value={k.id}>
-                      {k.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            ) : null}
-
-            {filtered ? (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => router.replace(pathname, { scroll: false })}
-              >
-                <X />
-                Clear
-              </Button>
-            ) : null}
-
             <Button
               variant="outline"
               size="icon-sm"
@@ -307,6 +244,76 @@ export function UsageView() {
           </>
         }
       />
+
+      <DashboardToolbar aria-label="Usage filters">
+        <DashboardToolbarField label="Range">
+          <Select
+            value={range}
+            onValueChange={(v) => setParam("range", v ?? "30")}
+          >
+            <SelectTrigger size="sm" className="h-8 w-32" aria-label="Date range">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="7">Last 7 days</SelectItem>
+              <SelectItem value="30">Last 30 days</SelectItem>
+              <SelectItem value="90">Last 90 days</SelectItem>
+            </SelectContent>
+          </Select>
+        </DashboardToolbarField>
+
+        <DashboardToolbarField label="Model">
+          <Select
+            value={model}
+            onValueChange={(v) => setParam("model", v ?? "all")}
+          >
+            <SelectTrigger size="sm" className="h-8 w-28" aria-label="Model">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All models</SelectItem>
+              {(bundle.data?.plan?.models ?? []).map((m) => (
+                <SelectItem key={m} value={m}>
+                  {m}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </DashboardToolbarField>
+
+        {(keysApi.data?.keys.length ?? 0) > 0 ? (
+          <DashboardToolbarField label="Key">
+            <Select
+              value={keyId}
+              onValueChange={(v) => setParam("key", v ?? "all")}
+            >
+              <SelectTrigger size="sm" className="h-8 w-40" aria-label="API key">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All keys</SelectItem>
+                {(keysApi.data?.keys ?? []).map((k) => (
+                  <SelectItem key={k.id} value={k.id}>
+                    {k.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </DashboardToolbarField>
+        ) : null}
+
+        {filtered ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="ml-auto"
+            onClick={() => router.replace(pathname, { scroll: false })}
+          >
+            <X />
+            Clear filters
+          </Button>
+        ) : null}
+      </DashboardToolbar>
 
       <MetricRail
         items={[
@@ -340,19 +347,20 @@ export function UsageView() {
         }
       />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Gateway calls</CardTitle>
-          <CardDescription>
-            Every metered call, newest first — tokens are the only quota
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="px-0">
+      <Panel
+        header="Gateway calls"
+        description="Every metered call, newest first — tokens are the only quota"
+        contentClassName="px-0"
+      >
           <Tabs defaultValue="table">
-            <div className="px-6">
-              <TabsList>
-                <TabsTrigger value="table">Table</TabsTrigger>
-                <TabsTrigger value="models">By model</TabsTrigger>
+            <div className="px-4 sm:px-6">
+              <TabsList variant="line" className="h-9 w-full justify-start gap-0 border-b border-border p-0">
+                <TabsTrigger value="table" className="h-9 px-3">
+                  Table
+                </TabsTrigger>
+                <TabsTrigger value="models" className="h-9 px-3">
+                  By model
+                </TabsTrigger>
               </TabsList>
             </div>
 
@@ -395,8 +403,8 @@ export function UsageView() {
                     <col className="w-[14%]" />
                     <col className="w-[12%]" />
                   </colgroup>
-                  <TableHeader>
-                    <TableRow>
+                  <TableHeader className="sticky top-0 z-10 bg-card">
+                    <TableRow className="hover:bg-transparent">
                       <TableHead className="pl-6">Time</TableHead>
                       <TableHead>Model</TableHead>
                       <TableHead>Route</TableHead>
@@ -443,8 +451,8 @@ export function UsageView() {
               )}
 
               {pageCount > 1 ? (
-                <div className="flex items-center justify-between px-6 py-3 text-xs text-muted-foreground">
-                  <span>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-3 text-xs text-muted-foreground sm:px-6">
+                  <span className="tabular-nums">
                     {(usage.data?.total ?? 0).toLocaleString()} row
                     {usage.data?.total === 1 ? "" : "s"} · page {page} of{" "}
                     {pageCount}
@@ -475,7 +483,7 @@ export function UsageView() {
                 edge-to-edge exactly like the Table tab. `px-6` here made it
                 48px narrower than its sibling, so switching tabs visibly
                 shifted the layout. */}
-            <TabsContent value="models" className="pt-4">
+            <TabsContent value="models" className="block w-full pt-4">
               <ModelBreakdown
                 data={byModel.data}
                 loading={byModel.loading}
@@ -484,8 +492,7 @@ export function UsageView() {
               />
             </TabsContent>
           </Tabs>
-        </CardContent>
-      </Card>
+      </Panel>
     </>
   );
 }

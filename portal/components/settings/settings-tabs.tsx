@@ -88,6 +88,7 @@ export function SettingsTabs({
           and usage both render their own), and an unnamed `role="tablist"`
           left a screen reader announcing two indistinguishable lists. */}
       <TabsList
+        variant="line"
         aria-label="Settings sections"
         // `group-data-[orientation=horizontal]:h-auto`, not plain `h-auto`:
         // the variant compiles two levels deep and outranks a bare height
@@ -99,13 +100,13 @@ export function SettingsTabs({
         // "Danger" alone on the second — a strip that looks like a bug and
         // costs 44px of the first screen. Two columns of two is symmetrical
         // and every label stays inside its own cell.
-        className="mb-4 grid w-full grid-cols-2 gap-1 p-1 group-data-[orientation=horizontal]/tabs:h-auto sm:mb-5 sm:grid-cols-4"
+        className="mb-4 grid w-full grid-cols-2 gap-1 rounded-none border-b border-border p-0 group-data-[orientation=horizontal]/tabs:h-auto sm:mb-5 sm:grid-cols-4"
       >
         {TABS.map(([key, label, Icon]) => (
           <TabsTrigger
             key={key}
             value={key}
-            className="h-9 gap-1.5 px-2 text-[13px] sm:text-sm"
+            className="h-9 gap-1.5 rounded-none px-2 text-[13px] sm:text-sm"
           >
             <Icon className="size-4" aria-hidden />
             {label}

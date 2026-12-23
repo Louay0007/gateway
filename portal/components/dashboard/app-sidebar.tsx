@@ -115,7 +115,7 @@ export function AppSidebar({ isStaff = false }: { isStaff?: boolean } = {}) {
         </SidebarGroup>
 
         <SidebarGroup>
-          <SidebarGroupLabel>Account</SidebarGroupLabel>
+          <SidebarGroupLabel>{t("nav.account")}</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               {navSecondary
@@ -186,7 +186,9 @@ function ThemeToggle({ collapsed }: { collapsed: boolean }) {
 
 function UserMenu({ collapsed }: { collapsed: boolean }) {
   const { isMobile } = useSidebar();
-  const { org, role, user } = useShellIdentity();
+  const { org, role, user, bundle } = useShellIdentity();
+  const planLabel =
+    bundle?.plan?.name ?? (bundle?.state === "no_subscription" ? "Free" : null);
 
   return (
     <DropdownMenu>
@@ -213,7 +215,14 @@ function UserMenu({ collapsed }: { collapsed: boolean }) {
           )}
           {!collapsed || isMobile ? (
             <span className="grid min-w-0 flex-1 leading-tight">
-              <span className="truncate font-medium">{(user?.name || org?.name) ?? "Account"}</span>
+              <span className="flex items-center gap-1.5">
+                <span className="truncate font-medium">{(user?.name || org?.name) ?? "Account"}</span>
+                {planLabel ? (
+                  <Badge variant="secondary" className="shrink-0 text-[10px]">
+                    {planLabel}
+                  </Badge>
+                ) : null}
+              </span>
               <span className="truncate text-xs text-muted-foreground">
                 {user?.email ?? org?.name ?? ""}
               </span>

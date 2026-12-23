@@ -7,6 +7,7 @@ import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { toast } from "sonner";
 
 /**
  * ActivationCodeForm — apply a single-use code for one paid month.
@@ -51,6 +52,7 @@ export function ActivationCodeForm({ onActivated }: { onActivated?: () => void }
           `${data.message ?? "Code activated."} Your invoice is on its way to your email.` +
             (data.syncOk === false ? " Limits may take a few minutes to reach the gateway." : ""),
         );
+        toast.success("Activation code applied.");
         onActivated?.();
         setTimeout(() => router.refresh(), 1200);
       } else {

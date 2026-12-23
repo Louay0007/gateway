@@ -7,7 +7,6 @@ import { useT, useLocale } from "@/lib/i18n/client";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 import {
   Bell,
-  Command,
   KeyRound,
   Moon,
   Search,
@@ -21,12 +20,13 @@ import { relativeTime, usd } from "@/lib/dashboard/format";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  CommandDialog,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -36,7 +36,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
+import { Kbd } from "@/components/astryxdesign";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 
 /**
@@ -72,10 +72,10 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/80 sm:px-6">
       <SidebarTrigger aria-label={t("nav.openMenu")} />
-      <h1 className="truncate text-base font-semibold sm:text-lg">
+      <h1 className="min-w-0 truncate text-base font-semibold sm:text-lg">
         {t(titleForPath(pathname))}
       </h1>
-      <div className="ml-auto flex items-center gap-1">
+      <div className="ml-auto flex shrink-0 items-center gap-1">
         {/* Between search and account: a preference belongs with the account
             cluster, not beside the page title where it would read as
             navigation. Compact (globe + the current code) because this row is
@@ -95,9 +95,7 @@ export function SiteHeader() {
         >
           <Search />
           <span>{t("common.search")}</span>
-          <kbd className="pointer-events-none ml-2 hidden items-center gap-0.5 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground lg:inline-flex">
-            <Command className="size-3" />K
-          </kbd>
+          <Kbd keys="mod+k" className="ml-2 hidden md:inline-flex" />
         </Button>
         <Button
           variant="ghost"
@@ -279,78 +277,54 @@ function SearchDialog({
 }) {
   const t = useT();
   const router = useRouter();
-  const [query, setQuery] = React.useState("");
 
-  const results = React.useMemo(() => {
-    const items = [
+  const items = React.useMemo(
+    () => [
       { label: t("nav.dashboard"), href: "/dashboard", hint: t("header.search.overview") },
       { label: t("nav.docs"), href: "/dashboard/docs", hint: t("header.search.docs") },
       { label: t("nav.usage"), href: "/dashboard/usage", hint: t("header.search.usage") },
       { label: t("nav.keys"), href: "/dashboard/keys", hint: t("header.search.keys") },
       { label: t("nav.billing"), href: "/dashboard/billing", hint: t("header.search.billing") },
       { label: t("nav.settings"), href: "/dashboard/settings?tab=profile", hint: t("header.search.settings") },
-    ];
-    const q = query.trim().toLowerCase();
-    if (!q) return items;
-    return items.filter((item) =>
-      `${item.label} ${item.hint}`.toLowerCase().includes(q),
-    );
-  }, [query, t]);
+    ],
+    [t],
+  );
+
+  const go = (href: string) => {
+    onOpenChange(false);
+    router.push(href);
+  };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="top-[20%] translate-y-0 gap-0 p-0 sm:max-w-md">
-        <DialogHeader className="sr-only">
-          <DialogTitle>{t("common.search")}</DialogTitle>
-          <DialogDescription>{t("header.searchHint")}</DialogDescription>
-        </DialogHeader>
-        <div className="flex items-center gap-2 border-b px-3">
-          <Search className="size-4 text-muted-foreground" />
-          <Input
-            autoFocus
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && results[0]) {
-                onOpenChange(false);
-                router.push(results[0].href);
-              }
-            }}
-            placeholder={t("header.searchPlaceholder")}
-            aria-label={t("header.searchPlaceholder")}
-            className="border-0 shadow-none focus-visible:ring-0"
-          />
-        </div>
-        <div className="max-h-72 overflow-y-auto p-1">
-          {results.length === 0 ? (
-            <p className="px-3 py-6 text-center text-sm text-muted-foreground">
-              No pages match “{query}”.
-            </p>
-          ) : (
-            results.map((item) => (
-              <Button
-                key={item.href}
-                type="button"
-                variant="ghost"
-                onClick={() => {
-                  onOpenChange(false);
-                  router.push(item.href);
-                }}
-                className="flex w-full items-center justify-start gap-3 rounded-md px-3 py-2 text-left text-sm"
-              >
-                <span className="grid flex-1 leading-tight">
-                  <span className="font-medium">{item.label}</span>
-                  <span className="text-xs text-muted-foreground">{item.hint}</span>
-                </span>
-              </Button>
-            ))
-          )}
-        </div>
-        <div className="flex items-center gap-2 border-t px-3 py-2 text-xs text-muted-foreground">
-          <KeyRound className="size-3" />
-          Pages only — API keys are managed on the keys page.
-        </div>
-      </DialogContent>
-    </Dialog>
+    <CommandDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={t("common.search")}
+      description={t("header.searchHint")}
+      className="sm:max-w-md"
+    >
+      <CommandInput placeholder={t("header.searchPlaceholder")} />
+      <CommandList>
+        <CommandEmpty>No pages match.</CommandEmpty>
+        <CommandGroup>
+          {items.map((item) => (
+            <CommandItem
+              key={item.href}
+              value={`${item.label} ${item.hint} ${item.href}`}
+              onSelect={() => go(item.href)}
+            >
+              <span className="grid flex-1 leading-tight">
+                <span className="font-medium">{item.label}</span>
+                <span className="text-xs text-muted-foreground">{item.hint}</span>
+              </span>
+            </CommandItem>
+          ))}
+        </CommandGroup>
+      </CommandList>
+      <div className="flex items-center gap-2 border-t px-3 py-2 text-xs text-muted-foreground">
+        <KeyRound className="size-3" />
+        Pages only — API keys are managed on the keys page.
+      </div>
+    </CommandDialog>
   );
 }

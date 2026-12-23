@@ -13,13 +13,7 @@ import { compact } from "@/lib/dashboard/format";
 import { whatsappPlanLink } from "@/lib/whatsapp";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Panel } from "@/components/dashboard/panel";
 
 export const metadata: Metadata = { title: "Redeem a Code" };
 
@@ -78,61 +72,51 @@ export default async function RedeemPage() {
 
       {/* ── Paid activation code ─────────────────────────────────────── */}
       {paidMonth ? (
-        <Card className="border-success/30 bg-success/5">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base text-success">
+        <Panel
+          className="border-success/30 bg-success/5"
+          header={
+            <span className="flex items-center gap-2 text-success">
               <CheckCircle2 className="size-4" aria-hidden />
               {paidMonth.planName ?? "Plan"} is active
-            </CardTitle>
-            <CardDescription>
-              Active until {paidEndLabel}. A new activation code can be applied after that date —
-              one applied earlier would be refused and kept for your next month.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button size="sm" nativeButton={false} render={<Link href="/dashboard/keys" />}>
-              Go to API keys
-            </Button>
-          </CardContent>
-        </Card>
+            </span>
+          }
+          description={`Active until ${paidEndLabel}. A new activation code can be applied after that date — one applied earlier would be refused and kept for your next month.`}
+        >
+          <Button size="sm" nativeButton={false} render={<Link href="/dashboard/keys" />}>
+            Go to API keys
+          </Button>
+        </Panel>
       ) : (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
+        <Panel
+          header={
+            <span className="flex items-center gap-2">
               <KeyRound className="size-4" aria-hidden />
               Activate your plan
-            </CardTitle>
-            <CardDescription>
-              Paste the activation code you received on WhatsApp. It works once, starts your month
-              now, and lasts one month from today. Only the account owner can apply it, and your
-              email must be confirmed.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ActivationCodeForm />
-          </CardContent>
-        </Card>
+            </span>
+          }
+          description="Paste the activation code you received on WhatsApp. It works once, starts your month now, and lasts one month from today. Only the account owner can apply it, and your email must be confirmed."
+        >
+          <ActivationCodeForm />
+        </Panel>
       )}
 
       {/* ── Trial code (existing) ────────────────────────────────────── */}
       {trial?.active ? (
-        <Card className="border-success/30 bg-success/5">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base text-success">
+        <Panel
+          className="border-success/30 bg-success/5"
+          header={
+            <span className="flex items-center gap-2 text-success">
               <CheckCircle2 className="size-4" aria-hidden />
               Trial active
-            </CardTitle>
-            <CardDescription>
-              Expires{" "}
-              {new Date(trial.expiresAt!).toLocaleDateString("en-TN", {
-                year: "numeric",
-                month: "long",
-                day: "numeric",
-              })}
-              .
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-4">
+            </span>
+          }
+          description={`Expires ${new Date(trial.expiresAt!).toLocaleDateString("en-TN", {
+            year: "numeric",
+            month: "long",
+            day: "numeric",
+          })}.`}
+        >
+          <div className="grid gap-4">
             <dl className="grid gap-3 text-sm sm:grid-cols-2">
               <div className="grid gap-0.5">
                 <dt className="text-xs text-muted-foreground">Days remaining</dt>
@@ -156,46 +140,39 @@ export default async function RedeemPage() {
                 Go to API keys
               </Button>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </Panel>
       ) : (
         <>
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Enter a trial code</CardTitle>
-              <CardDescription>
-                Paste the trial code you received and redeem it.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <RedeemForm />
-            </CardContent>
-          </Card>
+          <Panel
+            header="Enter a trial code"
+            description="Paste the trial code you received and redeem it."
+          >
+            <RedeemForm />
+          </Panel>
 
           {campaignEnded ? (
-            <Card className="border-warning/30 bg-warning/5">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-base text-warning">
+            <Panel
+              className="border-warning/30 bg-warning/5"
+              header={
+                <span className="flex items-center gap-2 text-warning">
                   <AlertCircle className="size-4" aria-hidden />
                   No trial campaign running
-                </CardTitle>
-                <CardDescription>
-                  The free trial campaign has ended. A paid plan is the way in now.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  nativeButton={false}
-                  render={
-                    <a href={whatsappPlanLink()} target="_blank" rel="noopener noreferrer" />
-                  }
-                >
-                  Buy a plan on WhatsApp
-                </Button>
-              </CardContent>
-            </Card>
+                </span>
+              }
+              description="The free trial campaign has ended. A paid plan is the way in now."
+            >
+              <Button
+                size="sm"
+                variant="outline"
+                nativeButton={false}
+                render={
+                  <a href={whatsappPlanLink()} target="_blank" rel="noopener noreferrer" />
+                }
+              >
+                Buy a plan on WhatsApp
+              </Button>
+            </Panel>
           ) : null}
         </>
       )}

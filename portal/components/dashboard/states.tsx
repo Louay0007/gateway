@@ -2,6 +2,7 @@ import * as React from "react";
 import { ArrowsClockwise, Wallet, Warning } from "@phosphor-icons/react";
 
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { ApiError } from "@/lib/api/use-api";
 
@@ -92,13 +93,7 @@ export function FirstUseState({
   body: string;
   action?: React.ReactNode;
 }) {
-  return (
-    <div className="grid gap-3 rounded-xl border border-dashed border-border bg-card px-6 py-14 text-center">
-      <p className="text-sm font-medium text-foreground">{title}</p>
-      <p className="mx-auto max-w-md text-sm text-muted-foreground">{body}</p>
-      {action ? <div className="flex justify-center pt-1">{action}</div> : null}
-    </div>
-  );
+  return <EmptyState variant="first-use" title={title} body={body} action={action} />;
 }
 
 /** No results: echo what was searched, and offer to clear it. */
@@ -110,19 +105,18 @@ export function NoResultsState({
   onClear?: () => void;
 }) {
   return (
-    <div className="px-6 py-16 text-center">
-      <p className="text-sm font-medium text-foreground">Nothing matches {what}</p>
-      <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
-        Try a wider date range, or clear the filters to see everything.
-      </p>
-      {onClear ? (
-        <div className="mt-4 flex justify-center">
+    <EmptyState
+      variant="no-results"
+      title={`Nothing matches ${what}`}
+      body="Try a wider date range, or clear the filters to see everything."
+      action={
+        onClear ? (
           <Button variant="outline" size="sm" onClick={onClear}>
             Clear filters
           </Button>
-        </div>
-      ) : null}
-    </div>
+        ) : null
+      }
+    />
   );
 }
 
@@ -153,14 +147,29 @@ export function PaywallState({ cta }: { cta?: React.ReactNode }) {
   );
 }
 
-/** A 15px spinner row for "refreshing, data still on screen". */
+/**
+ * The "refreshing, data still on screen" cue.
+ *
+ * A 2px top rule rather than a 16px text row: the old row reserved height
+ * even when hidden (invisible, not removed) so every page carried a blank
+ * line above the fold, and when it did show it pushed the whole page down
+ * by a line the moment a refresh started. The bar keeps a fixed 2px box
+ * and fades between idle and active, so nothing moves.
+ */
 export function RefreshingBar({ show }: { show: boolean }) {
   return (
     <div
+      role="status"
       aria-live="polite"
-      className={`flex h-4 items-center justify-end text-xs text-muted-foreground ${show ? "" : "invisible"}`}
+      aria-hidden={!show}
+      className="relative h-0.5 w-full overflow-hidden rounded-full bg-transparent"
     >
-      {show ? "Updating…" : " "}
+      <span className="sr-only">{show ? "Updating…" : ""}</span>
+      <span
+        className={`absolute inset-0 rounded-full bg-primary transition-opacity duration-200 ${
+          show ? "animate-pulse opacity-100" : "opacity-0"
+        }`}
+      />
     </div>
   );
 }

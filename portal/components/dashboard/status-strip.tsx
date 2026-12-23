@@ -49,11 +49,11 @@ export interface StatusStripProps {
 }
 
 const TONE_STYLES: Record<QuotaTone, string> = {
-  healthy: "border-border bg-card",
+  healthy: "border-border bg-card/80",
   watching: "border-warning/40 bg-warning/5",
   warning: "border-warning/60 bg-warning/10",
   blocked: "border-destructive/40 bg-destructive/5",
-  unlimited: "border-border bg-card",
+  unlimited: "border-border bg-card/80",
 };
 
 const TONE_TEXT: Record<QuotaTone, string> = {

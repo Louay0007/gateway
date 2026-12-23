@@ -4,13 +4,7 @@ import { FileText, RefreshCw } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Panel } from "@/components/dashboard/panel";
 import { useApi } from "@/lib/api/use-api";
 import type { InvoiceListResponse } from "@/lib/api/types";
 import { formatMillimes } from "@/lib/invoices/format";
@@ -32,30 +26,27 @@ export function InvoiceHistory() {
   const invoices = data?.data ?? [];
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <FileText className="size-4" />
-              Invoices
-            </CardTitle>
-            <CardDescription>
-              Numbered receipts for every activation on this account.
-            </CardDescription>
-          </div>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={reload}
-            aria-label="Refresh invoices"
-            disabled={loading}
-          >
-            <RefreshCw className={loading ? "animate-spin" : undefined} />
-          </Button>
-        </div>
-      </CardHeader>
-      <CardContent className="grid gap-3 text-sm">
+    <Panel
+      header={
+        <span className="flex items-center gap-2">
+          <FileText className="size-4" aria-hidden />
+          Invoices
+        </span>
+      }
+      description="Numbered receipts for every activation on this account."
+      action={
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          onClick={reload}
+          aria-label="Refresh invoices"
+          disabled={loading}
+        >
+          <RefreshCw className={loading ? "animate-spin" : undefined} />
+        </Button>
+      }
+      contentClassName="grid gap-3 px-4 py-4 text-sm sm:px-6"
+    >
         {loading ? (
           <div className="grid gap-2" aria-hidden>
             <div className="h-10 rounded-lg bg-muted" />
@@ -112,7 +103,6 @@ export function InvoiceHistory() {
             </div>
           ))
         )}
-      </CardContent>
-    </Card>
+    </Panel>
   );
 }

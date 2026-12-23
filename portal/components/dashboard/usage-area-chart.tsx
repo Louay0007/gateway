@@ -4,13 +4,7 @@ import { useMemo } from "react";
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
 
 import { compact } from "@/lib/dashboard/format";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Panel } from "@/components/dashboard/panel";
 import {
   ChartContainer,
   ChartLegend,
@@ -88,16 +82,15 @@ export function UsageAreaChart({
   const allZero = data.every((d) => d.requests === 0 && d.tokens === 0);
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Traffic</CardTitle>
-        <CardDescription>
-          {rangeLabel
-            ? `Requests and tokens per ${perLabel} · ${rangeLabel}`
-            : `Requests and tokens per ${perLabel}, from your ledger`}
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
+    <Panel
+      header="Traffic"
+      description={
+        rangeLabel
+          ? `Requests and tokens per ${perLabel} · ${rangeLabel}`
+          : `Requests and tokens per ${perLabel}, from your ledger`
+      }
+      contentClassName="px-4 py-4 sm:px-6"
+    >
         {data.length === 0 || allZero ? (
           <div className="flex h-64 flex-col items-center justify-center gap-2 text-center">
             <p className="text-sm text-muted-foreground">
@@ -108,7 +101,11 @@ export function UsageAreaChart({
             ) : null}
           </div>
         ) : (
-          <ChartContainer config={chartConfig} className="aspect-auto h-64 w-full">
+          <ChartContainer
+            config={chartConfig}
+            className="aspect-auto h-64 w-full"
+            aria-label={`Requests and tokens per ${perLabel}`}
+          >
             <AreaChart
               data={data}
               margin={{ left: 4, right: 4, top: 8 }}
@@ -186,7 +183,6 @@ export function UsageAreaChart({
             </AreaChart>
           </ChartContainer>
         )}
-      </CardContent>
-    </Card>
+    </Panel>
   );
 }

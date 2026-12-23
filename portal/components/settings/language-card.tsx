@@ -42,7 +42,7 @@ export function LanguageCard() {
           locale={locale}
           label={t("settings.language")}
           labels={{ en: t("lang.en"), fr: t("lang.fr") }}
-          variant="field"
+          variant="inline"
           hideLabel
         />
       </div>

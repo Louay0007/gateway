@@ -75,12 +75,15 @@ export function QuotaPoolMeter({
   const remaining = unlimited ? 0 : Math.max(0, limit - used);
   const tokensSpent = Math.max(0, poolUsedTokens ?? 0);
 
+  // Tone picks the indicator fill only — the track stays `bg-muted` so a
+  // healthy bar is not painted with a different neutral from every other
+  // progress in the product.
   const tone =
     state === 'blocked' || state === 'warning'
-      ? "[&_[data-slot=progress-indicator]]:bg-destructive"
+      ? '[&_[data-slot=progress-indicator]]:bg-destructive'
       : state === 'watching'
-        ? "[&_[data-slot=progress-indicator]]:bg-warning"
-        : undefined;
+        ? '[&_[data-slot=progress-indicator]]:bg-warning'
+        : '[&_[data-slot=progress-indicator]]:bg-primary';
 
   return (
     <div className={cn("grid gap-2", className)}>
@@ -105,7 +108,7 @@ export function QuotaPoolMeter({
         <Progress
           value={exhausted ? 100 : percent}
           aria-label={`Monthly prompts: ${exhausted ? 100 : percent}% of ${limit} used${exhausted ? ' (allowance spent)' : ''}`}
-          size="sm"
+          size="lg"
           className={cn("w-full", tone)}
         />
       )}
@@ -175,7 +178,7 @@ export function QuotaExhaustedBanner({
     <div
       role="alert"
       className={cn(
-        'flex flex-wrap items-center gap-2 rounded-lg border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm',
+        'flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm',
         className,
       )}
     >
