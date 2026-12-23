@@ -21,6 +21,8 @@ import { ProjectList } from "@/components/chat/project-list";
 import { useProjects } from "@/components/chat/use-projects";
 import { chatNav } from "@/components/chat/nav";
 import { useShellIdentity } from "@/components/dashboard/shell-identity";
+import Logo from "@/assets/logo/logo";
+import { cn } from "@/lib/utils";
 import { Sidebar, useSidebar } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
 
@@ -107,6 +109,14 @@ export function ChatSidebar({ isStaff = false }: { isStaff?: boolean } = {}) {
       className="h-full min-h-0 bg-[var(--chat-rail)]"
       header={
         <SideNavHeading
+          // The mark is what COLLAPSED mode renders: Astryx hides an
+          // icon-less heading outright, which left the icon strip with
+          // no brand at the top. Expanded, icon + heading text is the
+          // familiar lockup (same as the dashboard's wordmark). The
+          // tile is dark-grounded in both themes by design, white glyph
+          // on black, so it reads correctly on the light rail and the
+          // dark one without a second asset.
+          icon={<Logo wordmark={false} size="sm" />}
           heading="Zaino AI"
           headingHref="/chat"
           // The one action that belongs beside the brand: start a new chat.
@@ -226,6 +236,14 @@ function SideNavAccount({
 }) {
   const { org, user } = useShellIdentity();
   const name = user?.name || org?.name || "Account";
+  // On the collapsed icon strip the account entry is the avatar alone
+  // (its disclosure becomes a flyout — the account options icon), and
+  // the email line underneath has nowhere to go: at 48px wide it
+  // overflowed the rail as a clipped text fragment. Hide it there and
+  // centre the theme toggle instead. The mobile Sheet always shows the
+  // full row, whatever the desktop provider state says.
+  const { state, isMobile } = useSidebar();
+  const railCollapsed = state === "collapsed" && !isMobile;
 
   // SideNavItem + children is Astryx's disclosure: a real button with
   // aria-expanded that opens a menu, so identity cannot collapse into a
@@ -267,8 +285,13 @@ function SideNavAccount({
           </button>
         </form>
       </SideNavItem>
-      <div className="flex items-center gap-1 px-2 pt-1">
-        {user?.email ? (
+      <div
+        className={cn(
+          "flex items-center gap-1 px-2 pt-1",
+          railCollapsed && "justify-center px-0",
+        )}
+      >
+        {!railCollapsed && user?.email ? (
           <span className="min-w-0 flex-1 truncate text-[11px] text-[var(--color-text-secondary)]">
             {user.email}
           </span>

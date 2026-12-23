@@ -441,22 +441,40 @@ export async function createConversation(input: {
 }
 
 /**
- * Mark the last assistant answer as replaced by a regenerate.
+ * Mark the answer to the latest user turn as replaced by a regenerate.
  *
  * It stays a row: `usage_records` was written for it and `collect_usage`
  * backfills its cost by `gateway_request_id`. The flag only keeps it out of
  * what the UI shows and what the model is sent.
+ *
+ * SCOPED TO AFTER THE LAST USER TURN, deliberately. A regenerate retry
+ * after a FAILED turn lands here with the latest assistant row being
+ * either the failed turn's own error row (after the last user turn —
+ * superseding it is harmless, it is already invisible) or, when the
+ * failed attempt was itself a regenerate, an already-superseded answer.
+ * The unscoped "latest non-superseded assistant" would retire the
+ * PREVIOUS turn's complete answer in both cases — silently hiding a
+ * good reply to make room for retrying a different question. With the
+ * scope, a retry supersedes only the failed attempt's row, and a normal
+ * regenerate (complete answer right after its question) is unchanged.
+ * The route's ends-with-user guard behind this then passes because
+ * history excludes superseded and error rows alike.
  */
 export async function supersedeLastAnswer(conversationId: string): Promise<void> {
   await db.execute(sql`
     UPDATE messages
        SET meta = COALESCE(meta, '{}'::jsonb) || '{"superseded": true}'::jsonb
      WHERE id = (
-       SELECT id FROM messages
-        WHERE conversation_id = ${conversationId}::uuid
-          AND role = 'assistant'
-          AND COALESCE(meta->>'superseded', 'false') <> 'true'
-        ORDER BY created_at DESC, id DESC
+       SELECT a.id FROM messages a
+        WHERE a.conversation_id = ${conversationId}::uuid
+          AND a.role = 'assistant'
+          AND COALESCE(a.meta->>'superseded', 'false') <> 'true'
+          AND a.created_at > COALESCE(
+                (SELECT MAX(u.created_at) FROM messages u
+                  WHERE u.conversation_id = ${conversationId}::uuid
+                    AND u.role = 'user'),
+                '-infinity'::timestamptz)
+        ORDER BY a.created_at DESC, a.id DESC
         LIMIT 1
      )
   `);

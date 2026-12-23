@@ -685,6 +685,36 @@ export function ChatView({
   }
 
   /**
+   * The failure banner's way out: ask the last question again.
+   *
+   * With a conversation id this is a server regenerate — the failed
+   * attempt's row is superseded (scoped server-side to THIS turn's
+   * answer, so a retry can never retire the previous turn's reply) and
+   * the last user turn is re-answered in place, partial text and all.
+   *
+   * Without one — the very first turn failed before the server named the
+   * conversation in a stream event — `send` would coerce regenerate off
+   * and append a second copy of the failed bubble. Drop the trailing
+   * user bubble and send the text as a fresh turn instead, which is
+   * exactly what retyping it in the composer would do, minus the
+   * duplicate.
+   */
+  const retryLast = () => {
+    const text = lastSent.current ?? "";
+    if (!text.trim() || streaming) return;
+    if (activeId.current) {
+      void send(text, { regenerate: true });
+      return;
+    }
+    setMessages((prev) =>
+      prev.length > 0 && prev[prev.length - 1]?.role === "user"
+        ? prev.slice(0, -1)
+        : prev,
+    );
+    void send(text);
+  };
+
+  /**
    * The drain. Fires the moment a stream closes, not on a timer, so the next
    * question goes out as soon as the answer that blocked it has landed.
    *
@@ -886,7 +916,13 @@ export function ChatView({
                   action={
                     failure.paywall
                       ? { kind: "link", href: whatsappPlanLink(), label: "Message us on WhatsApp" }
-                      : undefined
+                      : // A refusal has no retry worth offering (402 again);
+                        // every other failure is one click from re-asking
+                        // the last question. Hidden mid-stream, where the
+                        // partial answer is still arriving.
+                        !streaming
+                        ? { kind: "button", onClick: retryLast, label: "Regenerate" }
+                        : undefined
                   }
                 >
                   {failure.message}
