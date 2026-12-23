@@ -26,15 +26,16 @@
  * subsequent answer more expensive.
  */
 
+import { MAX_INLINE_IMAGE_BYTES } from './attachments';
 import type { ImageMediaType } from './attachments';
 
 /**
- * The largest image we will send inline, before base64.
- *
- * 5MB is roughly a 12-megapixel JPEG — above that the upstream downscales
- * anyway, so paying for the extra bytes buys no accuracy.
+ * The largest image we will send inline, before base64. Defined in
+ * attachments.ts (the one policy module the composer also reads, for its
+ * client-side shrink); re-exported here for the route and tests that
+ * already import it from vision.
  */
-export const MAX_INLINE_IMAGE_BYTES = 5 * 1024 * 1024;
+export { MAX_INLINE_IMAGE_BYTES };
 
 /** The media types an Anthropic image block accepts. */
 const MEDIA_TYPES: Record<string, ImageMediaType> = {

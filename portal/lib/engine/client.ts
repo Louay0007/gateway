@@ -87,7 +87,7 @@ export interface SearchResults {
 }
 
 /** Default ceiling; mirrors ENGINE_MAX_UPLOAD_BYTES's compose default. */
-const DEFAULT_MAX_UPLOAD = 25 * 1024 * 1024;
+const DEFAULT_MAX_UPLOAD = 20 * 1024 * 1024;
 /** Extraction is CPU-bound on the far side; bounded well under the 60s
  *  engine timeout so the portal reports a clean failure first. */
 const EXTRACT_TIMEOUT_MS = 55_000;
@@ -147,7 +147,7 @@ export async function extractDocument(
       ok: false,
       code: 'too_large',
       // Stated in MB because that is the unit a user thinks in, and
-      // "26214400 bytes" is not a sentence.
+      // "20971520 bytes" is not a sentence.
       message: `That file is ${mb(bytes.byteLength)}MB; the limit is ${mb(limit)}MB.`,
     };
   }

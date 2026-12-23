@@ -61,7 +61,7 @@ import {
 import { ModelPicker, type ModelOption } from "@/components/chat/model-picker";
 import { QuotaHint } from "@/components/chat/quota-hint";
 import { aliasMeta } from "@/components/chat/aliases";
-import { MAX_ATTACHMENTS } from "@/lib/chat/attachments";
+import { MAX_ATTACHMENTS, MAX_INLINE_IMAGE_BYTES } from "@/lib/chat/attachments";
 import { usdPrecise, compact } from "@/lib/dashboard/format";
 import { splitPayloads } from "@/lib/chat/sse";
 import { previewableBlocks } from "@/lib/chat/artifacts";
@@ -178,6 +178,69 @@ export interface ChatViewProps {
  *     Never a paywall in front of the composer — the user finds out by
  *     asking, which is the point of auth-first.
  */
+/**
+ * Shrink an oversized raster image to the inline cap before upload.
+ *
+ * WHY. The route stores at most MAX_INLINE_IMAGE_BYTES of pixels to
+ * re-send (5MB, roughly a 12MP JPEG); anything larger is stored with
+ * `pixels_lost` and the model is told a file exists that it cannot see —
+ * for a photo attachment that is indistinguishable from the old
+ * silently-dropped bug. A phone photo is routinely 4-8MB, so the shrink
+ * happens HERE, where the original pixels still exist: decode, cap the
+ * longest edge at 2048px (past which the upstream downscales anyway),
+ * re-encode JPEG. The result is almost always well under the cap, and
+ * the upload limit (20MB) stops being the interesting number for photos.
+ *
+ * GIF is excluded — canvas flattens animation to one frame. Anything
+ * undecodable (HEIC in Chrome) falls back to the untouched file, which
+ * the server then refuses with a readable reason on the chip.
+ */
+/** Local preview URL for an image chip; undefined for everything else. */
+function previewUrlFor(file: File): string | undefined {
+  return file.type.startsWith("image/") ? URL.createObjectURL(file) : undefined;
+}
+
+function revokeChipPreview(chip: AttachmentChip): void {
+  if (chip.previewUrl) URL.revokeObjectURL(chip.previewUrl);
+}
+
+async function shrinkImageForUpload(file: File): Promise<File> {
+  if (file.size <= MAX_INLINE_IMAGE_BYTES) return file;
+  if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) return file;
+  let bitmap: ImageBitmap;
+  try {
+    bitmap = await createImageBitmap(file);
+  } catch {
+    return file;
+  }
+  try {
+    const scale = Math.min(1, 2048 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return file;
+    // Flatten onto white: JPEG has no alpha, and a transparent PNG of a
+    // code screenshot must not come back with black where the UI was.
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    for (const quality of [0.88, 0.8, 0.7]) {
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob(resolve, "image/jpeg", quality),
+      );
+      if (blob && blob.size <= MAX_INLINE_IMAGE_BYTES) {
+        if (blob.size >= file.size) return file;
+        const stem = file.name.replace(/\.[^.]+$/, "");
+        return new File([blob], `${stem || "image"}.jpg`, { type: "image/jpeg" });
+      }
+    }
+    return file;
+  } finally {
+    bitmap.close();
+  }
+}
+
 export function ChatView({
   options,
   allowed,
@@ -207,6 +270,16 @@ export function ChatView({
   // it on first and search on second is not a broken state.
   const [deepSearch, setDeepSearch] = React.useState(false);
   const uploading = chips.some((c) => c.status === "uploading");
+  // A failed chip blocks send (see the guard in `send`): the file will
+  // not ride this turn, and proceeding anyway is how a prompt went out
+  // alone while its owner believed the attachment was attached.
+  const hasErrorChips = chips.some((c) => c.status === "error");
+  const chipsRef = React.useRef(chips);
+  chipsRef.current = chips;
+  React.useEffect(
+    () => () => chipsRef.current.forEach(revokeChipPreview),
+    [],
+  );
 
   const abortRef = React.useRef<AbortController | null>(null);
   const activeId = React.useRef<string | null>(conversationId ?? null);
@@ -404,6 +477,7 @@ export function ChatView({
           localId: crypto.randomUUID(),
           status: "error" as const,
           filename: file.name,
+          previewUrl: previewUrlFor(file),
           error:
             room <= 0
               ? `Up to ${MAX_ATTACHMENTS} files per message. Remove one to add this.`
@@ -414,10 +488,19 @@ export function ChatView({
 
     for (const file of accepted) {
       const localId = crypto.randomUUID();
-      setChips((prev) => [...prev, { localId, status: "uploading", filename: file.name }]);
+      setChips((prev) => [
+        ...prev,
+        {
+          localId,
+          status: "uploading",
+          filename: file.name,
+          previewUrl: previewUrlFor(file),
+        },
+      ]);
 
       const form = new FormData();
-      form.append("file", file, file.name);
+      const outgoing = await shrinkImageForUpload(file);
+      form.append("file", outgoing, outgoing.name);
 
       try {
         const res = await fetch("/api/attachments", { method: "POST", body: form });
@@ -450,7 +533,10 @@ export function ChatView({
                   kind: a.kind,
                   chars: a.chars,
                   truncated: a.truncated,
-                  filename: a.filename,
+                  // The name the person picked, not the shrunk upload's:
+                  // a PNG transcoded to JPEG still displays as the PNG
+                  // they attached.
+                  filename: file.name,
                 }
               : c,
           ),
@@ -471,6 +557,11 @@ export function ChatView({
     if (streaming) return;
     const regenerate = opts.regenerate === true && Boolean(activeId.current);
     if (!regenerate && !text.trim()) return;
+    // Known-failed attachments block the send until dismissed (the
+    // composer disables submit on the same condition). In-flight uploads
+    // keep the older deliberate behaviour — dropped from this turn, chip
+    // stays for the next — because they may yet land; a failure will not.
+    if (!regenerate && chips.some((c) => c.status === "error")) return;
     setFailure(null);
 
     if (!regenerate) lastSent.current = text;
@@ -578,7 +669,10 @@ export function ChatView({
       }
 
       // Accepted: the files belong to the turn that just went out.
-      if (!regenerate) setChips([]);
+      if (!regenerate) {
+        chips.forEach(revokeChipPreview);
+        setChips([]);
+      }
 
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
@@ -1038,6 +1132,7 @@ export function ChatView({
           ) : null}
 
           <PromptInput
+            disabled={hasErrorChips}
             onSend={send}
             onStop={() => abortRef.current?.abort()}
             onQueue={enqueue}
@@ -1079,7 +1174,11 @@ export function ChatView({
                 <AttachmentRow
                   chips={chips}
                   onRemove={(localId) =>
-                    setChips((prev) => prev.filter((c) => c.localId !== localId))
+                    setChips((prev) => {
+                      const gone = prev.find((c) => c.localId === localId);
+                      if (gone) revokeChipPreview(gone);
+                      return prev.filter((c) => c.localId !== localId);
+                    })
                   }
                 />
               ) : null

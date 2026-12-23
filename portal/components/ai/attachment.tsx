@@ -5,6 +5,11 @@ import { cn } from "cn"
 import { FileText, Image as ImageIcon, Loader2, Table2, X } from "lucide-react"
 import { MAX_ATTACHMENTS } from "@/lib/chat/attachments"
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "@/components/ui/dialog"
 
 /**
  * Attachment — the chip row and the attach control.
@@ -36,6 +41,12 @@ export interface AttachmentChip {
   chars?: number
   truncated?: boolean
   error?: string
+  /**
+   * Local object URL for the picked file's bytes, for click-to-preview.
+   * Never leaves the browser — the server stores its own copy under `id`.
+   * The owner (ChatView) revokes it when the chip is removed or sent.
+   */
+  previewUrl?: string
 }
 
 /**
@@ -54,56 +65,113 @@ export function AttachmentRow({
   chips: AttachmentChip[]
   onRemove: (localId: string) => void
 }) {
+  const [preview, setPreview] = React.useState<AttachmentChip | null>(null)
+
   if (chips.length === 0) return null
   return (
-    <ul
-      data-slot="attachment-row"
-      aria-label="Attached files"
-      // `px-5` matches the textarea's own horizontal padding, so a chip's
-      // icon sits on the same optical line as the first character of the
-      // message it belongs to. `px-4` left it 4px short of that line.
-      className={cn("flex flex-wrap gap-2 px-5 pt-1 pb-2.5", className)}
-      {...props}
-    >
-      {chips.map((chip) => (
-        <li key={chip.localId}>
-          <div
-            className={cn(
-              // 13px, `px-2.5 py-1.5`: the chip is a removable object, so it
-              // needs to be big enough to aim at, and the old 12px on
-              // `py-1` put the dismiss target at 18px tall.
-              "group flex max-w-[260px] items-center gap-2 rounded-lg border px-2.5 py-1.5 text-[13px]",
-              chip.status === "error"
-                ? "border-destructive/40 bg-destructive/5 text-destructive"
-                : "border-border bg-muted/50",
-            )}
-            title={chip.error ?? chip.filename}
-          >
-            <KindIcon kind={chip.kind} filename={chip.filename} />
-            <span className="truncate font-medium">{chip.filename}</span>
-            {chip.status === "uploading" && (
-              <Loader2 className="size-3.5 shrink-0 animate-spin text-muted-foreground" aria-label="Uploading" />
-            )}
-            {chip.status === "ready" && chip.chars !== undefined && (
-              <span className="shrink-0 tabular-nums text-muted-foreground">
-                {formatChars(chip.chars)}
-                {chip.truncated ? " (cut)" : ""}
-              </span>
-            )}
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              onClick={() => onRemove(chip.localId)}
-              aria-label={`Remove ${chip.filename}`}
-              className="shrink-0 text-muted-foreground"
-            >
-              <X />
-            </Button>
-          </div>
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul
+        data-slot="attachment-row"
+        aria-label="Attached files"
+        // `px-5` matches the textarea's own horizontal padding, so a chip's
+        // icon sits on the same optical line as the first character of the
+        // message it belongs to. `px-4` left it 4px short of that line.
+        className={cn("flex flex-wrap gap-2 px-5 pt-1 pb-2.5", className)}
+        {...props}
+      >
+        {chips.map((chip) => {
+          const previewable =
+            Boolean(chip.previewUrl) &&
+            (chip.kind === "image" || guessKind(chip.filename) === "image")
+          return (
+            <li key={chip.localId}>
+              <div
+                className={cn(
+                  // 13px, `px-2.5 py-1.5`: the chip is a removable object, so it
+                  // needs to be big enough to aim at, and the old 12px on
+                  // `py-1` put the dismiss target at 18px tall.
+                  "group flex max-w-[280px] flex-col gap-0.5 rounded-lg border px-2.5 py-1.5 text-[13px]",
+                  chip.status === "error"
+                    ? "border-destructive/40 bg-destructive/5 text-destructive"
+                    : "border-border bg-muted/50",
+                )}
+                title={chip.error ?? chip.filename}
+              >
+                <div className="flex items-center gap-2">
+                  <KindIcon kind={chip.kind} filename={chip.filename} />
+                  {previewable ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      onClick={() => setPreview(chip)}
+                      aria-label={`Preview ${chip.filename}`}
+                      title={`Preview ${chip.filename}`}
+                      className="h-auto min-w-0 cursor-zoom-in justify-start rounded px-0 py-0 text-[13px] font-medium hover:bg-transparent hover:underline hover:underline-offset-2"
+                    >
+                      <span className="truncate">{chip.filename}</span>
+                    </Button>
+                  ) : (
+                    <span className="truncate font-medium">{chip.filename}</span>
+                  )}
+                  {chip.status === "uploading" && (
+                    <Loader2 className="size-3.5 shrink-0 animate-spin text-muted-foreground" aria-label="Uploading" />
+                  )}
+                  {chip.status === "ready" && chip.chars !== undefined && (
+                    <span className="shrink-0 tabular-nums text-muted-foreground">
+                      {formatChars(chip.chars)}
+                      {chip.truncated ? " (cut)" : ""}
+                    </span>
+                  )}
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    onClick={() => onRemove(chip.localId)}
+                    aria-label={`Remove ${chip.filename}`}
+                    className="shrink-0 text-muted-foreground"
+                  >
+                    <X />
+                  </Button>
+                </div>
+                {/* The reason ON the chip, not only in its title tooltip:
+                    a red filename with no visible cause read as decoration,
+                    and the prompt then went out without the file while its
+                    owner believed it attached. Two lines, then the title
+                    carries the rest on hover. */}
+                {chip.status === "error" && chip.error ? (
+                  <p className="line-clamp-2 pl-6 text-[11px] leading-snug break-words">
+                    {chip.error}
+                  </p>
+                ) : null}
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+
+      <Dialog
+        open={preview !== null}
+        onOpenChange={(next) => {
+          if (!next) setPreview(null)
+        }}
+      >
+        <DialogContent className="max-w-3xl p-2 sm:p-2.5">
+          <DialogTitle className="sr-only">
+            {preview ? `Preview ${preview.filename}` : "Image preview"}
+          </DialogTitle>
+          {preview?.previewUrl ? (
+            <img
+              src={preview.previewUrl}
+              alt={preview.filename}
+              className="max-h-[78vh] w-full rounded-md object-contain"
+            />
+          ) : null}
+          <p className="truncate px-1 pb-1 text-xs text-muted-foreground">
+            {preview?.filename}
+          </p>
+        </DialogContent>
+      </Dialog>
+    </>
   )
 }
 

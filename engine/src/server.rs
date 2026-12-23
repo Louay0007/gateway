@@ -10,7 +10,7 @@ use crate::embed::{Embedder, Inference, Reranker};
 use crate::search::SearchIndex;
 
 pub const DEFAULT_PORT: u16 = 8099;
-pub const DEFAULT_MAX_UPLOAD: usize = 25 * 1024 * 1024;
+pub const DEFAULT_MAX_UPLOAD: usize = 20 * 1024 * 1024;
 
 #[derive(Debug, Clone)]
 pub struct Config {

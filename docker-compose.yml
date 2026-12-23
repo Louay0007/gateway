@@ -125,7 +125,7 @@ services:
       # portal down for a feature that degrades cleanly.
       ENGINE_URL: http://engine:8099
       ENGINE_TOKEN: ${ENGINE_TOKEN:-}
-      ENGINE_MAX_UPLOAD_BYTES: ${ENGINE_MAX_UPLOAD_BYTES:-26214400}
+      ENGINE_MAX_UPLOAD_BYTES: ${ENGINE_MAX_UPLOAD_BYTES:-20971520}
 
       # Web search (lib/chat/web-search.ts). DEFAULTED EMPTY, not required:
       # no backend means the Search button is simply not offered, which is
@@ -354,7 +354,7 @@ services:
       ENGINE_EMBED_ENABLED: ${ENGINE_EMBED_ENABLED:-0}
       ENGINE_RERANK_ENABLED: ${ENGINE_RERANK_ENABLED:-0}
       # Bounds a single upload before any parser is touched.
-      ENGINE_MAX_UPLOAD_BYTES: ${ENGINE_MAX_UPLOAD_BYTES:-26214400}
+      ENGINE_MAX_UPLOAD_BYTES: ${ENGINE_MAX_UPLOAD_BYTES:-20971520}
       RUST_LOG: ${RUST_LOG:-zaino_engine=info,tower_http=warn}
     volumes:
       # The tantivy index is DERIVED data — Postgres owns the messages.

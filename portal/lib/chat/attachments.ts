@@ -52,6 +52,17 @@ export const ALLOWED_EXTENSIONS: readonly string[] = Object.values(ATTACHMENT_TY
  */
 export const MAX_ATTACHMENTS = 5;
 
+/**
+ * The largest image sent inline to the model, before base64.
+ *
+ * 5MB is roughly a 12-megapixel JPEG — above that the upstream downscales
+ * anyway, so paying for the extra bytes buys no accuracy. Lives here (the
+ * policy module) because the composer's client-side shrink must enforce
+ * the same number the route stores by; vision.ts re-exports it for its
+ * existing readers.
+ */
+export const MAX_INLINE_IMAGE_BYTES = 5 * 1024 * 1024;
+
 /** A human sentence for a refusal, so the route and the UI say the same thing. */
 export const ATTACHMENT_TYPES_HINT =
   'PDF, Word, Excel, CSV, text, or an image (PNG, JPEG, WebP, GIF)';

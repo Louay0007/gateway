@@ -7,7 +7,7 @@
  * ORDER MATTERS AND IS DELIBERATE:
  *
  *   1. `requireActiveOrg` — before reading the body. An unauthenticated
- *      caller must not be able to make us buffer a 25MB upload.
+ *      caller must not be able to make us buffer a 20MB upload.
  *   2. `content-length` — before parsing multipart. A declared size over
  *      the limit is refused without a byte being read.
  *   3. the file itself — a byte cap enforced while reading.

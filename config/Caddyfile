@@ -218,9 +218,20 @@
 	#         global instead would turn every control-plane path into a
 	#         file drop for a feature that is already shrunken by the time
 	#         it is sent.
+	#   20MB  /api/attachments only — every file type. The upload route's
+	#         own ceiling is ENGINE_MAX_UPLOAD_BYTES (20MB by default
+	#         across compose, the portal client and the engine), kept in
+	#         step here so the edge never becomes the binding limit with
+	#         a generic 413 where the route could have given a readable
+	#         refusal. This matcher was MISSING for a long time: uploads
+	#         fell into the 2MB default below, so every photo over 2MB
+	#         died at the edge (access log: POST /api/attachments,
+	#         Content-Length 4.3MB, status 413, bytes_read 0) and the
+	#         prompt went out without its attachment.
 	@bodyChat path /api/chat*
 	@bodyAvatar path /api/profile*
-	@bodyDefault not path /api/chat* /api/profile*
+	@bodyUpload path /api/attachments*
+	@bodyDefault not path /api/chat* /api/profile* /api/attachments*
 
 	request_body @bodyDefault {
 		max_size 2MB
@@ -230,6 +241,9 @@
 	}
 	request_body @bodyAvatar {
 		max_size 1MB
+	}
+	request_body @bodyUpload {
+		max_size 20MB
 	}
 
 	# ── Self-hosted desktop installers (/downloads/*) ─────────────────
