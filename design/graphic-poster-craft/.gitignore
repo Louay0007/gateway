@@ -1,0 +1,16 @@
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+
+# Node & Python caches
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+
+# Temporary / local scratch outputs
+out/
+tmp/
+*.log

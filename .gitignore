@@ -134,3 +134,21 @@ plans/deck/.no-motion.py.bak
 
 # design-taste inspection artifacts (local only)
 .taste-skill/
+
+# ── Poster studio render scratch (design/) ──────────────────────────
+# design/ is source (HTML posters, vendored skill, brand snapshots).
+# Renders are artifacts: campaign packs and glanceability thumbnails are
+# regenerated on demand by design/graphic-poster-craft/scripts/, and the
+# exporter's default output lands beside the HTML. Tracked showcase
+# renders live in design/graphic-poster-craft/examples/previews/ only.
+/design/**/out/
+design/**/*.thumb.png
+# Default-path exports beside their HTML (use --out examples/previews/ to track)
+design/graphic-poster-craft/examples/*.png
+design/graphic-poster-craft/examples/*.print-bleed.png
+design/graphic-poster-craft/resources/*.png
+
+# Penpot self-host local state (MCP token lives in opencode.json — never commit)
+penpot/.env.penpot
+penpot/mailpit.db
+opencode.json

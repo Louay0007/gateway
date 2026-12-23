@@ -1,0 +1,244 @@
+/* Zaino — « Le mur des cartes refusées » — 5-slide carousel system (1080x1350).
+   Paper ground #FAF9FB, ink #0A0A0A, exactly one violet per slide (#4922E5, 7.94:1 on paper).
+   Inter for display/labels, JetBrains Mono for receipt lines and data. No gradients, no glows. */
+
+:root {
+  --paper: #FAF9FB;
+  --sheet: #FFFFFF;
+  --ink: #0A0A0A;
+  --ink-60: rgba(10, 10, 10, 0.62);
+  --ink-40: rgba(10, 10, 10, 0.42);
+  --rule: rgba(10, 10, 10, 0.14);
+  --accent: #4922E5;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body { width: 1080px; height: 1350px; }
+
+body {
+  display: grid;
+  place-items: center;
+  background: #1a1a1d;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+#poster {
+  position: relative;
+  width: 1080px;
+  height: 1350px;
+  background: var(--paper);
+  color: var(--ink);
+  overflow: hidden;
+  isolation: isolate;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
+.layer-bg { position: absolute; inset: 0; z-index: 0; background: var(--paper); }
+
+/* ── Series chrome — identical on all five slides ─────────────────────── */
+.stamp-top {
+  position: absolute;
+  top: 88px;
+  z-index: 7;
+  font-family: var(--font-mono);
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: 0.16em;
+  color: var(--ink-60);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.stamp-top.left { left: 80px; }
+.stamp-top.right { right: 80px; text-align: right; }
+
+.rule { position: absolute; left: 80px; right: 80px; height: 1px; background: var(--rule); z-index: 7; }
+.rule-head { top: 168px; }
+.rule-foot { top: 1206px; }
+
+.foot {
+  position: absolute;
+  left: 80px;
+  right: 80px;
+  top: 1230px;
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.foot-text {
+  font-family: var(--font-mono);
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: 0.14em;
+  color: var(--ink-60);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.foot img { display: block; height: 28px; width: auto; }
+
+/* ── Type blocks ──────────────────────────────────────────────────────── */
+.eyebrow {
+  position: absolute;
+  left: 80px;
+  top: 190px;
+  z-index: 7;
+  font-family: var(--font-sans);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-60);
+  white-space: nowrap;
+}
+
+.headline {
+  position: absolute;
+  left: 80px;
+  right: 80px;
+  top: 244px;
+  z-index: 7;
+  font-family: var(--font-sans);
+  font-weight: 900;
+  letter-spacing: -0.045em;
+  line-height: 0.92;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.sub {
+  position: absolute;
+  left: 80px;
+  right: 80px;
+  z-index: 7;
+  font-family: var(--font-sans);
+  font-size: 32px;
+  font-weight: 400;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  color: var(--ink-60);
+}
+.sub strong { font-weight: 600; color: var(--ink); }
+
+/* ── The receipt strips ───────────────────────────────────────────────── */
+.receipt {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--w);
+  z-index: 3;
+  padding: 26px 26px 22px;
+  background: var(--sheet);
+  color: var(--ink);
+  border: 1px solid rgba(10, 10, 10, 0.1);
+  font-family: var(--font-mono);
+  font-size: 19px;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+  transform: rotate(var(--rot, 0deg));
+  transform-origin: 50% 50%;
+  font-variant-numeric: tabular-nums;
+  box-shadow:
+    0 1px 0 rgba(10, 10, 10, 0.05),
+    0 2px 4px rgba(10, 10, 10, 0.05),
+    0 14px 28px rgba(10, 10, 10, 0.1),
+    0 30px 58px rgba(10, 10, 10, 0.06);
+}
+.receipt--hero { z-index: 4; font-size: 21px; padding: 30px 30px 26px; }
+.receipt--sm { font-size: 16px; padding: 22px 22px 18px; }
+
+.receipt .r-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  font-size: 0.76em;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--ink-60);
+  white-space: nowrap;
+}
+.receipt .r-dash {
+  height: 0;
+  border-top: 1.5px dashed rgba(10, 10, 10, 0.3);
+  margin: 15px 0;
+}
+.receipt--sm .r-dash { margin: 11px 0; }
+.receipt .r-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 14px;
+  white-space: nowrap;
+}
+.receipt .r-row > span:first-child { min-width: 0; }
+.receipt .r-row > span:last-child { flex: none; }
+.receipt .r-row + .r-row { margin-top: 18px; }
+.receipt .r-strong { font-weight: 700; letter-spacing: 0.06em; }
+.receipt .r-muted { color: var(--ink-60); }
+
+/* The rubber stamp — outline only, no fill, no shadow. One violet per slide. */
+.rstamp {
+  position: absolute;
+  z-index: 6;
+  padding: 8px 15px 7px;
+  border: 3px solid currentColor;
+  border-radius: 3px;
+  color: var(--ink-40);
+  background: transparent;
+  font-family: var(--font-sans);
+  font-size: 26px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: rotate(var(--srot, -6deg));
+  transform-origin: 50% 50%;
+}
+.rstamp--violet { color: var(--accent); z-index: 8; }
+.rstamp--lg { font-size: 32px; padding: 10px 16px 9px; border-width: 3.5px; }
+.rstamp--sm { font-size: 20px; padding: 6px 10px 5px; border-width: 2.5px; }
+
+/* Print grain, multiply, above everything */
+.layer-grain {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 9;
+  pointer-events: none;
+  opacity: 0.045;
+  mix-blend-mode: multiply;
+}
+
+/* Stamp flow: a receipt whose stamp sits in its own flow slot (no text overlap). */
+.receipt .r-stamp-slot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  margin-top: 46px;
+  padding-top: 6px;
+  max-width: 100%;
+}
+.receipt .r-stamp-slot .rstamp { max-width: 100%; white-space: normal; }
+.receipt--sm .r-stamp-slot { margin-top: 22px; }
+
+/* Cover lockup (slide 01): the horizontal black lockup on paper. */
+.brand-lockup {
+  position: absolute;
+  left: 80px;
+  top: 260px;
+  z-index: 7;
+  width: 860px;
+  height: auto;
+  display: block;
+}

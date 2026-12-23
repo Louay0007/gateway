@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KUSINA — Bold Masked &amp; Textured Filipino Food Menu Poster</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Cormorant+Garamond:ital,wght@0,700;1,700&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --terracotta: #C63A1A;
+      --terracotta-deep: #96260E;
+      --emerald: #103523;
+      --emerald-deep: #092116;
+      --gold: #F4B92B;
+      --cream: #F6ECD8;
+      --espresso: #1A0F0A;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: #120B08;
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #poster {
+      position: relative;
+      width: 1080px;
+      height: 1440px;
+      background: var(--terracotta);
+      color: var(--cream);
+      overflow: hidden;
+      isolation: isolate;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Layer 1: Rich Sun-Baked Terracotta Upper Surface + Torn-Paper Diagonal Banana-Leaf Emerald Split */
+    .upper-warmth {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      background:
+        radial-gradient(ellipse 80% 55% at 24% 18%, rgba(244, 185, 43, 0.34) 0%, transparent 62%),
+        radial-gradient(ellipse 75% 50% at 85% 42%, rgba(150, 38, 14, 0.55) 0%, transparent 70%),
+        linear-gradient(175deg, #D24320 0%, #B83114 55%, #8F220B 100%);
+    }
+
+    /* Heavy Procedural Woven Kraft/Abaca Paper Texture Canvas (Visible Tactile Grain!) */
+    #paper-texture-canvas {
+      position: absolute;
+      inset: 0;
+      width: 1080px;
+      height: 1440px;
+      z-index: 2;
+      pointer-events: none;
+      mix-blend-mode: multiply;
+      opacity: 0.42;
+    }
+
+    /* Layer 2: 45-Degree Two-Tone Risograph Halftone Screen Bursts */
+    #riso-halftone {
+      position: absolute;
+      inset: 0;
+      width: 1080px;
+      height: 1440px;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    /* Layer 2: Organic Hand-Torn Paper Diagonal Rip Splitting Terracotta & Deep Banana-Leaf Emerald */
+    .torn-emerald-split {
+      position: absolute;
+      inset: 0;
+      width: 1080px;
+      height: 1440px;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    /* Layer 3: Monumental Edge-to-Edge PHOTO-MASKED "KUSINA" Display Typography! */
+    .masked-title-svg {
+      position: absolute;
+      left: 0;
+      top: 12px;
+      width: 1080px;
+      height: 360px;
+      z-index: 4;
+      pointer-events: none;
+      filter: drop-shadow(0 14px 22px rgba(26, 15, 10, 0.48));
+    }
+
+    /* Crisp Top Metadata Strip (ZERO Em Dashes!) */
+    .top-strip {
+      position: absolute;
+      left: 46px;
+      right: 46px;
+      top: 24px;
+      z-index: 6;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--cream);
+    }
+    .top-strip .gold-dot {
+      color: var(--gold);
+    }
+
+    /* Script Heritage Kicker Tucked Cleanly Below Photo-Masked KUSINA */
+    .heritage-kicker {
+      position: absolute;
+      left: 50px;
+      top: 318px;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .heritage-kicker .italic-script {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-style: italic;
+      font-weight: 700;
+      font-size: 40px;
+      line-height: 1;
+      color: var(--gold);
+      text-shadow: 3px 3px 0 var(--espresso);
+    }
+    .heritage-pill {
+      background: var(--espresso);
+      color: var(--cream);
+      border: 2px solid var(--gold);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      padding: 6px 14px;
+      transform: rotate(-2deg);
+      box-shadow: 4px 4px 0 rgba(26, 15, 10, 0.55);
+    }
+
+    /* DISH 01: 2.5D BiRefNet Sizzling Pork Sisig Skillet Interlocking Over Giant Masked Type! */
+    .sisig-stage {
+      position: absolute;
+      right: -34px;
+      top: 214px;
+      width: 720px;
+      height: 510px;
+      z-index: 6;
+      pointer-events: none;
+    }
+    .sisig-cutout {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      transform: rotate(-7deg);
+      filter:
+        url(#warm-punch-grade)
+        drop-shadow(0 8px 10px rgba(26, 15, 10, 0.62))
+        drop-shadow(10px 28px 36px rgba(26, 15, 10, 0.54));
+    }
+    /* Delicate Rising Heat Steam Wisps Above the Sizzling Skillet */
+    .steam-svg {
+      position: absolute;
+      right: 120px;
+      top: 162px;
+      width: 340px;
+      height: 220px;
+      z-index: 7;
+      pointer-events: none;
+      mix-blend-mode: screen;
+      opacity: 0.52;
+    }
+
+    /* DISH 01 Typography Lockup (Left Column Framing the Sizzling Skillet) */
+    .dish-01-info {
+      position: absolute;
+      left: 50px;
+      top: 404px;
+      width: 396px;
+      z-index: 6;
+    }
+
+    /* DISH 02: Crispy Kare-Kare Inside an Organic Hand-Torn Paper Arch SVG Mask (Zero Generic Rectangles!) */
+    .karekare-masked-wrap {
+      position: absolute;
+      left: 28px;
+      top: 636px;
+      width: 560px;
+      height: 412px;
+      z-index: 5;
+      transform: rotate(-2.8deg);
+      filter: drop-shadow(0 18px 34px rgba(10, 18, 12, 0.62));
+    }
+    .dish-02-info {
+      position: absolute;
+      right: 52px;
+      top: 734px;
+      width: 416px;
+      z-index: 6;
+    }
+
+    /* DISH 03: Special Halo-Halo 2.5D BiRefNet Cutout Bursting Proudly Center-Front Over Golden Sunburst! */
+    .halohalo-sun-svg {
+      position: absolute;
+      right: 46px;
+      bottom: 74px;
+      width: 432px;
+      height: 432px;
+      z-index: 4;
+      pointer-events: none;
+    }
+    .halohalo-stage {
+      position: absolute;
+      right: -8px;
+      bottom: 86px;
+      width: 590px;
+      height: 590px;
+      z-index: 6;
+      pointer-events: none;
+    }
+    .halohalo-cutout {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      transform: rotate(3.5deg);
+      filter:
+        url(#warm-punch-grade)
+        drop-shadow(0 6px 10px rgba(9, 24, 16, 0.58))
+        drop-shadow(0 24px 36px rgba(9, 24, 16, 0.56));
+    }
+    .dish-03-info {
+      position: absolute;
+      left: 52px;
+      bottom: 122px;
+      width: 465px;
+      z-index: 6;
+    }
+
+    /* Expressive Dish Typography Components (High-Contrast Poster Hierarchy!) */
+    .dish-head-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 6px;
+    }
+    .dish-num-stamp {
+      font-family: 'Anton', Impact, sans-serif;
+      font-size: 52px;
+      line-height: 0.85;
+      color: transparent;
+      -webkit-text-stroke: 2px var(--gold);
+      letter-spacing: 0.02em;
+    }
+    .price-ticket {
+      display: inline-flex;
+      align-items: center;
+      background: var(--gold);
+      color: var(--espresso);
+      font-family: 'Anton', Impact, sans-serif;
+      font-size: 30px;
+      line-height: 1;
+      letter-spacing: 0.02em;
+      padding: 6px 14px 5px 14px;
+      border: 2.5px solid var(--espresso);
+      box-shadow: 5px 5px 0 var(--espresso);
+      transform: rotate(-3deg);
+    }
+    .price-ticket.alt-tilt {
+      transform: rotate(2.5deg);
+      background: var(--cream);
+      color: var(--terracotta-deep);
+    }
+    .price-ticket.terracotta-pop {
+      background: var(--terracotta);
+      color: var(--cream);
+      border-color: var(--cream);
+      box-shadow: 5px 5px 0 var(--espresso);
+      transform: rotate(-2.5deg);
+    }
+    .dish-title-display {
+      font-family: 'Anton', Impact, sans-serif;
+      font-size: 54px;
+      line-height: 0.9;
+      letter-spacing: 0.01em;
+      text-transform: uppercase;
+      color: var(--cream);
+      text-shadow: 4px 4px 0 var(--espresso);
+    }
+    .dish-subtitle-serif {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-style: italic;
+      font-weight: 700;
+      font-size: 25px;
+      line-height: 1.05;
+      color: var(--gold);
+      margin-top: 3px;
+    }
+    .dish-notes {
+      margin-top: 8px;
+      font-size: 13.5px;
+      font-weight: 700;
+      line-height: 1.42;
+      letter-spacing: 0.04em;
+      color: rgba(246, 236, 216, 0.92);
+      text-transform: uppercase;
+    }
+
+    /* Clean Bottom Editorial Print Bar (ZERO Em Dashes!) */
+    .bottom-bar {
+      position: absolute;
+      left: 48px;
+      right: 48px;
+      bottom: 26px;
+      z-index: 7;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 12px;
+      border-top: 2px solid rgba(244, 185, 43, 0.55);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--cream);
+    }
+    .bottom-bar .highlight {
+      color: var(--gold);
+    }
+
+    /* Layer 8: Full-Bleed Risograph Print Speckle, Paper Fold & Warm Vignette */
+    #riso-speckle {
+      position: absolute;
+      inset: 0;
+      width: 1080px;
+      height: 1440px;
+      z-index: 8;
+      pointer-events: none;
+      mix-blend-mode: screen;
+      opacity: 0.28;
+    }
+    .print-crease {
+      position: absolute;
+      inset: 0;
+      z-index: 8;
+      pointer-events: none;
+      background:
+        linear-gradient(90deg, transparent 49.6%, rgba(20, 10, 6, 0.22) 49.95%, rgba(255, 245, 225, 0.22) 50.1%, transparent 50.5%),
+        linear-gradient(180deg, transparent 49.6%, rgba(20, 10, 6, 0.18) 49.95%, rgba(255, 245, 225, 0.18) 50.1%, transparent 50.5%);
+      mix-blend-mode: soft-light;
+    }
+    .warm-vignette {
+      position: absolute;
+      inset: 0;
+      z-index: 8;
+      pointer-events: none;
+      background: radial-gradient(ellipse 80% 80% at 50% 48%, transparent 56%, rgba(16, 9, 5, 0.44) 100%);
+    }
+    .layer-grain {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 8;
+      pointer-events: none;
+      opacity: 0.12;
+      mix-blend-mode: overlay;
+    }
+  </style>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <!-- Appetizing Warm Print Punch for Real Dish Photography -->
+      <filter id="warm-punch-grade">
+        <feColorMatrix type="matrix" values="
+          1.07  0.01  0.00  0  0.01
+          0.01  1.02  0.00  0  0.004
+          0.00  0.00  0.94  0  0.00
+          0     0     0     1  0" />
+      </filter>
+
+      <!-- Organic Hand-Torn Heavy Paper Edge Filter (Used on Split Panel & Kare-Kare Mask!) -->
+      <filter id="torn-deckle" x="-8%" y="-8%" width="116%" height="116%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.036" numOctaves="4" seed="17" result="noise" />
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="16" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+
+      <!-- Subtle Risograph Edge Ink Bleed -->
+      <filter id="riso-ink" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.18" numOctaves="3" seed="5" result="n" />
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+
+      <!-- Soft Steam Blur -->
+      <filter id="steam-blur" x="-30%" y="-30%" width="160%" height="160%">
+        <feGaussianBlur stdDeviation="8" />
+      </filter>
+    </defs>
+  </svg>
+
+  <main id="poster" role="img" aria-label="KUSINA Filipino Food Menu Poster featuring Sizzling Pork Sisig, Crispy Kare-Kare, and Special Halo-Halo">
+    <!-- Layer 1–2: Terracotta Warmth + Heavy Woven Kraft Paper Texture + 45° Risograph Halftone Bursts -->
+    <div class="upper-warmth" aria-hidden="true"></div>
+    <canvas id="paper-texture-canvas" width="1080" height="1440" aria-hidden="true"></canvas>
+    <canvas id="riso-halftone" width="1080" height="1440" aria-hidden="true"></canvas>
+
+    <!-- Layer 3: Organic Hand-Torn Paper Diagonal Split Revealing Deep Banana-Leaf Emerald Lower Half! -->
+    <svg class="torn-emerald-split" viewBox="0 0 1080 1440" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="emerald-grad" x1="0" y1="0" x2="0.8" y2="1">
+          <stop offset="0%" stop-color="#14432C" />
+          <stop offset="55%" stop-color="#0E2F1F" />
+          <stop offset="100%" stop-color="#081E13" />
+        </linearGradient>
+        <pattern id="banig-weave-bg" width="44" height="44" patternUnits="userSpaceOnUse">
+          <path d="M 22,0 L 44,22 L 22,44 L 0,22 Z" fill="none" stroke="#F4B92B" stroke-width="1" stroke-opacity="0.12" />
+          <path d="M 22,10 L 34,22 L 22,34 L 10,22 Z" fill="none" stroke="#F6ECD8" stroke-width="0.8" stroke-opacity="0.08" />
+        </pattern>
+      </defs>
+      <!-- Creamy torn paper deckle under-lip raised cleanly above Dish 02 headline! -->
+      <path d="M -40,804 Q 260,746 560,722 T 1120,656 L 1120,1480 L -40,1480 Z"
+            fill="#F6ECD8" filter="url(#torn-deckle)" />
+      <!-- Deep Banana-Leaf Emerald torn panel offset 10px below the cream torn lip -->
+      <path d="M -40,816 Q 260,758 560,734 T 1120,668 L 1120,1480 L -40,1480 Z"
+            fill="url(#emerald-grad)" filter="url(#torn-deckle)" />
+      <!-- Subtle Banig Diamond Weave Pattern Over the Deep Emerald Panel -->
+      <path d="M -40,816 Q 260,758 560,734 T 1120,668 L 1120,1480 L -40,1480 Z"
+            fill="url(#banig-weave-bg)" />
+    </svg>
+
+    <!-- Top Metadata Bar (ZERO Em Dashes!) -->
+    <header class="top-strip">
+      <span>MANILA HERITAGE KITCHEN</span>
+      <span class="gold-dot">★ LUTONG BAHAY / THREE ICONIC DISHES ★</span>
+      <span>EST. 1984</span>
+    </header>
+
+    <!-- Layer 4: MONUMENTAL PHOTO-MASKED "KUSINA" DISPLAY TYPOGRAPHY!
+         Filled directly with warm golden Kare-Kare photography + risograph ink double-plate offset! -->
+    <svg class="masked-title-svg" viewBox="0 0 1080 360" aria-label="KUSINA">
+      <defs>
+        <clipPath id="kusina-text-mask">
+          <text x="536" y="294" text-anchor="middle" font-family="Anton, Impact, sans-serif" font-size="292" letter-spacing="6">KUSINA</text>
+        </clipPath>
+        <linearGradient id="gold-glaze" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#FFF5DC" stop-opacity="0.56" />
+          <stop offset="45%" stop-color="#F4B92B" stop-opacity="0.28" />
+          <stop offset="100%" stop-color="#C63A1A" stop-opacity="0.18" />
+        </linearGradient>
+      </defs>
+      <!-- Deep Espresso Print Drop Plate (Offset 10px, 10px) -->
+      <text x="546" y="304" text-anchor="middle" font-family="Anton, Impact, sans-serif" font-size="292" letter-spacing="6"
+            fill="#1A0F0A" opacity="0.9">KUSINA</text>
+      <!-- Risograph Calamansi-Gold Misregistration Echo Plate (Offset -5px, -4px) -->
+      <text x="531" y="290" text-anchor="middle" font-family="Anton, Impact, sans-serif" font-size="292" letter-spacing="6"
+            fill="none" stroke="#F4B92B" stroke-width="4" opacity="0.88">KUSINA</text>
+      <!-- PHOTO-MASKED FILL INSIDE THE GIANT LETTERS! -->
+      <g clip-path="url(#kusina-text-mask)">
+        <image href="./assets/01-filipino-food/karekare.jpg" x="-20" y="10" width="1120" height="440"
+               preserveAspectRatio="xMidYMid slice"
+               style="filter: brightness(1.18) contrast(1.14) saturate(1.22);" />
+        <rect x="0" y="0" width="1080" height="360" fill="url(#gold-glaze)" />
+      </g>
+      <!-- Crisp Warm Abaca Cream Contour Defining Every Letterform Razor-Sharply -->
+      <text x="536" y="294" text-anchor="middle" font-family="Anton, Impact, sans-serif" font-size="292" letter-spacing="6"
+            fill="none" stroke="#F6ECD8" stroke-width="5.5" filter="url(#riso-ink)">KUSINA</text>
+    </svg>
+
+    <!-- Poetic Script Kicker + Stamped Badge Below Title -->
+    <div class="heritage-kicker">
+      <span class="italic-script">Luna</span>
+      <span class="heritage-pill">SIGNATURE MENU / PILIPINAS</span>
+    </div>
+
+    <!-- Layer 6–7: DISH 01 — 2.5D BiRefNet SIZZLING PORK SISIG SKILLET + Rising Steam Wisps! -->
+    <div class="sisig-stage">
+      <img class="sisig-cutout" src="./assets/01-filipino-food/sisig-herencia.cutout.png" alt="Sizzling Pork Sisig in cast iron skillet cutout" />
+    </div>
+    <svg class="steam-svg" viewBox="0 0 340 220" aria-hidden="true">
+      <g fill="none" stroke="#FFF6E5" stroke-linecap="round" filter="url(#steam-blur)">
+        <path d="M 92,195 C 68,145 128,110 96,42" stroke-width="10" opacity="0.5" />
+        <path d="M 168,204 C 194,142 132,104 176,28" stroke-width="14" opacity="0.46" />
+        <path d="M 244,190 C 218,144 268,98 232,48" stroke-width="9" opacity="0.42" />
+      </g>
+    </svg>
+
+    <!-- DISH 01 Typographic Lockup -->
+    <section class="dish-01-info">
+      <div class="dish-head-row">
+        <span class="dish-num-stamp">01</span>
+        <span class="price-ticket">₱340</span>
+      </div>
+      <h2 class="dish-title-display">Sizzling Pork Sisig</h2>
+      <p class="dish-subtitle-serif">Kapampangan Cast Iron</p>
+      <p class="dish-notes">Crispy pork · red shallots · farm egg · fresh calamansi</p>
+    </section>
+
+    <!-- Layer 5: DISH 02 — CRISPY KARE-KARE Clipped in an Organic Hand-Torn Paper Arch SVG Mask! -->
+    <div class="karekare-masked-wrap">
+      <svg viewBox="0 0 580 426" width="100%" height="100%" aria-label="Crispy Kare-Kare in organic hand-torn arch frame">
+        <defs>
+          <!-- Bold Organic Asymmetric Arch / Scallop Mask -->
+          <path id="kk-arch-shape" d="
+            M 34,218
+            C 34,82 146,24 292,24
+            C 446,24 548,88 548,224
+            L 548,376
+            C 548,394 532,404 510,404
+            L 68,404
+            C 46,404 34,392 34,372 Z" />
+          <clipPath id="kk-arch-clip">
+            <use href="#kk-arch-shape" />
+          </clipPath>
+        </defs>
+        <!-- Offset Calamansi-Gold Risograph Print Shadow Plate -->
+        <use href="#kk-arch-shape" transform="translate(14, 14)" fill="#F4B92B" filter="url(#torn-deckle)" />
+        <!-- Thick Hand-Torn Abaca Cream Paper Backing -->
+        <use href="#kk-arch-shape" fill="#F6ECD8" stroke="#F6ECD8" stroke-width="22" filter="url(#torn-deckle)" />
+        <!-- Real Crispy Kare-Kare Photo Masked Cleanly Inside! -->
+        <image href="./assets/01-filipino-food/karekare.jpg" x="18" y="14" width="546" height="402"
+               preserveAspectRatio="xMidYMid slice" clip-path="url(#kk-arch-clip)"
+               style="filter: url(#warm-punch-grade) contrast(1.07) saturate(1.1);" />
+        <!-- Crisp Espresso Ink Inner Outline -->
+        <use href="#kk-arch-shape" fill="none" stroke="#1A0F0A" stroke-width="4" />
+      </svg>
+    </div>
+
+    <!-- DISH 02 Typographic Lockup -->
+    <section class="dish-02-info">
+      <div class="dish-head-row">
+        <span class="dish-num-stamp">02</span>
+        <span class="price-ticket alt-tilt">₱420</span>
+      </div>
+      <h2 class="dish-title-display">Crispy Kare-Kare</h2>
+      <p class="dish-subtitle-serif">House Roasted Peanut Stew</p>
+      <p class="dish-notes">Crackling pork belly · annatto peanut sauce · sitaw · pechay · sauteed bagoong</p>
+    </section>
+
+    <!-- Layer 4 & 6: DISH 03 — SPECIAL HALO-HALO 2.5D BiRefNet Cutout Floating Over a Philippine Sunburst Disc! -->
+    <svg class="halohalo-sun-svg" viewBox="0 0 500 500" aria-hidden="true">
+      <defs>
+        <radialGradient id="sun-disc-grad" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#F7C948" />
+          <stop offset="72%" stop-color="#E8A21A" />
+          <stop offset="100%" stop-color="#C63A1A" stop-opacity="0.88" />
+        </radialGradient>
+      </defs>
+      <!-- 16-Ray Stylized Filipino Heritage Sun Disc Behind the Halo-Halo Platter -->
+      <g transform="translate(250,250)" filter="url(#riso-ink)">
+        <circle r="218" fill="none" stroke="#F4B92B" stroke-width="3" stroke-dasharray="10 10" opacity="0.68" />
+        <g id="sun-rays" fill="#F4B92B" opacity="0.85"></g>
+        <circle r="176" fill="url(#sun-disc-grad)" stroke="#F6ECD8" stroke-width="5" />
+      </g>
+    </svg>
+    <div class="halohalo-stage">
+      <img class="halohalo-cutout" src="./assets/01-filipino-food/halohalo.cutout.png" alt="Special Halo-Halo with ube ice cream and milk cups cutout" />
+    </div>
+
+    <!-- DISH 03 Typographic Lockup -->
+    <section class="dish-03-info">
+      <div class="dish-head-row">
+        <span class="dish-num-stamp">03</span>
+        <span class="price-ticket terracotta-pop">₱220</span>
+      </div>
+      <h2 class="dish-title-display">Special Halo-Halo</h2>
+      <p class="dish-subtitle-serif">Ice-Cold Panghimagas</p>
+      <p class="dish-notes">Fine shaved ice · house ube halaya · sweet saba · kamote · jewel gulaman · ube ice cream</p>
+    </section>
+
+    <!-- Bottom Hospitality Footer (ZERO Em Dashes!) -->
+    <footer class="bottom-bar">
+      <span>118 DON PEDRO ST., POBLACION, MAKATI</span>
+      <span class="highlight">OPEN DAILY / 11:00 TO 22:00</span>
+      <span>@KUSINALUNA.PH</span>
+    </footer>
+
+    <!-- Layer 8: Full-Bleed Risograph Print Speckle, Fold Crease, Vignette & Tactile Grain -->
+    <canvas id="riso-speckle" width="1080" height="1440" aria-hidden="true"></canvas>
+    <div class="print-crease" aria-hidden="true"></div>
+    <div class="warm-vignette" aria-hidden="true"></div>
+    <svg class="layer-grain" aria-hidden="true">
+      <filter id="heavy-print-grain">
+        <feTurbulence type="fractalNoise" baseFrequency="0.78" numOctaves="4" stitchTiles="stitch" />
+        <feColorMatrix type="saturate" values="0" />
+      </filter>
+      <rect width="100%" height="100%" filter="url(#heavy-print-grain)" />
+    </svg>
+  </main>
+
+  <script>
+    // 1. Build 16 stylized Philippine sun rays behind the Halo-Halo platter
+    (function buildSunRays() {
+      const g = document.getElementById('sun-rays');
+      const ns = 'http://www.w3.org/2000/svg';
+      for (let i = 0; i < 16; i++) {
+        const ang = (i * 360) / 16;
+        const p = document.createElementNS(ns, 'polygon');
+        const len = i % 2 === 0 ? 236 : 204;
+        p.setAttribute('points', `0,-${len} 14,-166 -14,-166`);
+        p.setAttribute('transform', `rotate(${ang})`);
+        g.appendChild(p);
+      }
+    })();
+
+    // 2. Procedural Woven Heavy Kraft/Abaca Paper Fibers Canvas (Real Visible Print Texture!)
+    (function drawHeavyPaperTexture() {
+      const c = document.getElementById('paper-texture-canvas');
+      const ctx = c.getContext('2d');
+      const w = c.width, h = c.height;
+      let seed = 4219;
+      const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+
+      // Warm organic blotch tone variation (hand-pulled risograph ink unevenness)
+      for (let i = 0; i < 24; i++) {
+        const x = rand() * w, y = rand() * h, r = 140 + rand() * 280;
+        const grad = ctx.createRadialGradient(x, y, 0, x, y, r);
+        grad.addColorStop(0, `rgba(60, 26, 12, ${0.06 + rand() * 0.08})`);
+        grad.addColorStop(1, 'rgba(60, 26, 12, 0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(x - r, y - r, r * 2, r * 2);
+      }
+
+      // Fine organic abaca pulp fibers
+      for (let i = 0; i < 900; i++) {
+        const x = rand() * w, y = rand() * h;
+        const len = 10 + rand() * 44;
+        const ang = rand() * Math.PI * 2;
+        ctx.strokeStyle = rand() > 0.4 ? 'rgba(42, 20, 10, 0.14)' : 'rgba(255, 244, 224, 0.18)';
+        ctx.lineWidth = 0.6 + rand() * 1.1;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.quadraticCurveTo(
+          x + Math.cos(ang) * len * 0.5 + (rand() - 0.5) * 10,
+          y + Math.sin(ang) * len * 0.5 + (rand() - 0.5) * 10,
+          x + Math.cos(ang) * len,
+          y + Math.sin(ang) * len
+        );
+        ctx.stroke();
+      }
+    })();
+
+    // 3. Bold 45-Degree Two-Tone Risograph Halftone Screen Bursts Behind Sizzling Sisig & Corners
+    (function drawRisoHalftones() {
+      const c = document.getElementById('riso-halftone');
+      const ctx = c.getContext('2d');
+
+      function halftoneBurst(cx, cy, radius, spacing, maxR, color, alpha) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(Math.PI / 4);
+        ctx.fillStyle = color;
+        ctx.globalAlpha = alpha;
+        for (let y = -radius; y <= radius; y += spacing) {
+          for (let x = -radius; x <= radius; x += spacing) {
+            const d = Math.hypot(x, y) / radius;
+            if (d < 1) {
+              const r = (1 - d * d) * maxR;
+              if (r > 0.8) {
+                ctx.beginPath();
+                ctx.arc(x, y, r, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            }
+          }
+        }
+        ctx.restore();
+      }
+
+      // Hot Calamansi-Gold halftone starburst radiating right behind the Sizzling Pork Sisig skillet!
+      halftoneBurst(740, 440, 420, 16, 6.4, '#F4B92B', 0.42);
+      // Warm Espresso-Terracotta halftone accent behind left margin
+      halftoneBurst(120, 460, 290, 18, 5.4, '#5E1506', 0.28);
+    })();
+
+    // 4. Authentic Print Ink Speckles & Vintage Screenprint Dust
+    (function drawRisoSpeckle() {
+      const c = document.getElementById('riso-speckle');
+      const ctx = c.getContext('2d');
+      let seed = 7731;
+      const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+      for (let i = 0; i < 650; i++) {
+        ctx.fillStyle = rand() > 0.3 ? 'rgba(246, 236, 216, 0.55)' : 'rgba(244, 185, 43, 0.5)';
+        ctx.beginPath();
+        ctx.arc(rand() * 1080, rand() * 1440, 0.4 + rand() * 1.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    })();
+
+    window.__POSTER_READY__ = document.fonts.ready;
+  </script>
+</body>
+</html>

@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PULSE — Zero-Image 3D Liquid-Chrome Electronic Tour Poster</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --obsidian: #070709;
+      --acid: #D4FF00;
+      --acid-dim: rgba(212, 255, 0, 0.22);
+      --chrome: #F3F6FA;
+      --muted: rgba(243, 246, 250, 0.66);
+      --rule: rgba(243, 246, 250, 0.18);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: #020203;
+      font-family: 'Syne', system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #poster {
+      position: relative;
+      width: 1080px;
+      height: 1440px;
+      background: var(--obsidian);
+      color: var(--chrome);
+      overflow: hidden;
+      isolation: isolate;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Layer 1: Slit-Scan Pixel-Stretch & Kinetic Light-Streak Canvas Backdrop */
+    #slit-scan-bg {
+      position: absolute;
+      inset: 0;
+      width: 1080px;
+      height: 1440px;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* Layer 2: Oversized Kinetic Backdrop Typography (2.5D Tucked Behind 3D Sculpture!) */
+    .backdrop-kinetic {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      user-select: none;
+      overflow: hidden;
+    }
+    .bg-band {
+      position: absolute;
+      left: -30px;
+      right: -30px;
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 218px;
+      line-height: 0.84;
+      letter-spacing: -0.04em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      text-align: center;
+    }
+    .bg-band-1 {
+      top: 416px;
+      color: transparent;
+      -webkit-text-stroke: 2px rgba(212, 255, 0, 0.24);
+    }
+    .bg-band-2 {
+      top: 618px;
+      color: rgba(243, 246, 250, 0.045);
+    }
+    .bg-band-3 {
+      top: 822px;
+      color: transparent;
+      -webkit-text-stroke: 2px rgba(243, 246, 250, 0.14);
+    }
+
+    /* Architectural Hairline Frame & Crosshairs */
+    .frame-svg {
+      position: absolute;
+      inset: 0;
+      width: 1080px;
+      height: 1440px;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    /* Layer 4: Monumental Three.js 3D Liquid-Chrome Sculpture (60% Visual Hero!) */
+    #sculpture-3d {
+      position: absolute;
+      left: 50%;
+      top: 720px;
+      transform: translate(-50%, -50%);
+      width: 940px;
+      height: 940px;
+      z-index: 4;
+      pointer-events: none;
+      filter: drop-shadow(0 36px 64px rgba(0, 0, 0, 0.9));
+    }
+
+    /* Layer 5: Sculpted Three.js 3D Liquid-Chrome "PULSE" Display Headline */
+    #title-3d {
+      position: absolute;
+      left: 0;
+      top: 74px;
+      width: 1080px;
+      height: 310px;
+      z-index: 5;
+      pointer-events: none;
+      filter: url(#promist-bloom) drop-shadow(0 20px 34px rgba(0, 0, 0, 0.92));
+    }
+
+    /* Specular Anamorphic Starburst Glints on 3D Chrome */
+    .anamorphic-glint {
+      position: absolute;
+      z-index: 6;
+      pointer-events: none;
+      mix-blend-mode: screen;
+      background:
+        radial-gradient(ellipse 50% 4% at 50% 50%, #FFFFFF 0%, rgba(212, 255, 0, 0.65) 45%, transparent 100%),
+        radial-gradient(ellipse 4% 50% at 50% 50%, #FFFFFF 0%, transparent 100%),
+        radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.96) 0%, transparent 38%);
+    }
+
+    /* Layer 6: High-Contrast Top Index Strip & Tight Swiss Nightlife Logistics Block */
+    .top-bar {
+      position: absolute;
+      left: 52px;
+      right: 52px;
+      top: 38px;
+      z-index: 6;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--rule);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--chrome);
+    }
+    .acid-pill {
+      background: var(--acid);
+      color: var(--obsidian);
+      padding: 4px 10px;
+      font-weight: 700;
+    }
+
+    /* Crisp Sub-Headline Band Tucked Cleanly Below 3D PULSE */
+    .sub-band {
+      position: absolute;
+      left: 52px;
+      right: 52px;
+      top: 344px;
+      z-index: 6;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--acid);
+    }
+
+    /* Tight Bottom Logistics Scrim & Unmissable Tour-Dates + CTA Block (ZERO Em Dashes!) */
+    .bottom-scrim {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 360px;
+      z-index: 5;
+      pointer-events: none;
+      background: linear-gradient(180deg, rgba(7, 7, 9, 0) 0%, rgba(7, 7, 9, 0.88) 46%, #060608 100%);
+    }
+    .logistics-shell {
+      position: absolute;
+      left: 52px;
+      right: 52px;
+      bottom: 42px;
+      z-index: 6;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .tour-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      padding: 16px 0;
+      border-top: 1.5px solid rgba(212, 255, 0, 0.55);
+      border-bottom: 1px solid var(--rule);
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .tour-stop .date {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      color: var(--acid);
+      margin-bottom: 4px;
+    }
+    .tour-stop .city {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 26px;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      color: var(--chrome);
+    }
+    .tour-stop .venue {
+      margin-top: 5px;
+      font-size: 10.5px;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+    }
+
+    .bottom-action-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .waveform-svg {
+      width: 310px;
+      height: 32px;
+    }
+    .cta-lockup {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .cta-meta {
+      text-align: right;
+      font-size: 11px;
+      line-height: 1.5;
+      letter-spacing: 0.14em;
+      color: var(--muted);
+    }
+    .cta-meta strong {
+      color: var(--chrome);
+    }
+    .cta-btn {
+      background: var(--acid);
+      color: var(--obsidian);
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 15px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      padding: 12px 22px;
+    }
+
+    /* Layer 7: Subtle Monochrome Film Grain & Scanlines */
+    .scanlines {
+      position: absolute;
+      inset: 0;
+      z-index: 7;
+      pointer-events: none;
+      background-image: repeating-linear-gradient(
+        0deg,
+        rgba(255, 255, 255, 0.022) 0px,
+        rgba(255, 255, 255, 0.022) 1px,
+        transparent 1px,
+        transparent 4px
+      );
+    }
+    .layer-grain {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 7;
+      pointer-events: none;
+      opacity: 0.075;
+      mix-blend-mode: overlay;
+    }
+  </style>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <filter id="promist-bloom" x="-15%" y="-15%" width="130%" height="130%">
+        <feColorMatrix in="SourceGraphic" type="matrix"
+          values="1.15 0 0 0 -0.26  0 1.15 0 0 -0.26  0 0 1.15 0 -0.26  0 0 0 1 0" result="bright" />
+        <feGaussianBlur in="bright" stdDeviation="11" result="glow" />
+        <feBlend in="SourceGraphic" in2="glow" mode="screen" />
+      </filter>
+    </defs>
+  </svg>
+
+  <main id="poster" role="img" aria-label="PULSE World Tour 2026 Electronic Live Concert Poster">
+    <!-- Layer 1: Canvas Slit-Scan Pixel-Stretch Backdrop -->
+    <canvas id="slit-scan-bg" width="1080" height="1440" aria-hidden="true"></canvas>
+
+    <!-- Layer 2: Tucked Kinetic Backdrop Typography -->
+    <div class="backdrop-kinetic" aria-hidden="true">
+      <div class="bg-band bg-band-1">MODULAR</div>
+      <div class="bg-band bg-band-2">SYNTHESIS</div>
+      <div class="bg-band bg-band-3">WORLD TOUR</div>
+    </div>
+
+    <!-- Layer 3: Precision Target & Orbital Frame -->
+    <svg class="frame-svg" viewBox="0 0 1080 1440" aria-hidden="true">
+      <g fill="none" stroke="rgba(243, 246, 250, 0.14)" stroke-width="1">
+        <circle cx="540" cy="720" r="395" />
+        <circle cx="540" cy="720" r="345" stroke="rgba(212, 255, 0, 0.24)" stroke-dasharray="8 10" />
+        <line x1="540" y1="325" x2="540" y2="1115" stroke-dasharray="3 8" />
+        <line x1="52" y1="720" x2="1028" y2="720" stroke-dasharray="3 8" />
+      </g>
+      <g fill="#D4FF00">
+        <rect x="50" y="716" width="8" height="8" />
+        <rect x="1022" y="716" width="8" height="8" />
+      </g>
+    </svg>
+
+    <!-- Layer 4: Monumental Three.js 3D Liquid-Chrome Sculpture (Zero Image Files!) -->
+    <canvas id="sculpture-3d" width="940" height="940"></canvas>
+
+    <!-- Layer 5: Sculpted Three.js 3D Liquid-Chrome "PULSE" Title -->
+    <canvas id="title-3d" width="1080" height="310"></canvas>
+
+    <!-- Additive Specular Glints on Chrome -->
+    <div class="anamorphic-glint" style="left: 112px; top: 132px; width: 220px; height: 110px;"></div>
+    <div class="anamorphic-glint" style="right: 120px; top: 184px; width: 170px; height: 90px;"></div>
+    <div class="anamorphic-glint" style="left: 582px; top: 586px; width: 190px; height: 110px;"></div>
+
+    <!-- Layer 6: Top Strip & Sub-Band -->
+    <header class="top-bar">
+      <span>KINETIC SOUND / LIVE AV PERFORMANCE</span>
+      <span class="acid-pill">ALBUM RELEASE 2026</span>
+    </header>
+    <div class="sub-band">
+      <span>138 BPM / ANALOG MODULAR SET</span>
+      <span>FOUR CITIES ONLY</span>
+    </div>
+
+    <!-- Bottom Contrast Scrim & Tight Swiss Tour Logistics Block -->
+    <div class="bottom-scrim" aria-hidden="true"></div>
+    <section class="logistics-shell">
+      <div class="tour-grid">
+        <div class="tour-stop">
+          <div class="date">14 NOV 2026</div>
+          <div class="city">SEOUL</div>
+          <div class="venue">CAKE SHOP / ITAEWON</div>
+        </div>
+        <div class="tour-stop">
+          <div class="date">21 NOV 2026</div>
+          <div class="city">TOKYO</div>
+          <div class="venue">CONTACT / SHIBUYA</div>
+        </div>
+        <div class="tour-stop">
+          <div class="date">05 DEC 2026</div>
+          <div class="city">BERLIN</div>
+          <div class="venue">KRAFTWERK / MITTE</div>
+        </div>
+        <div class="tour-stop">
+          <div class="date">12 DEC 2026</div>
+          <div class="city">LONDON</div>
+          <div class="venue">FABRIC / ROOM 01</div>
+        </div>
+      </div>
+
+      <div class="bottom-action-row">
+        <!-- Procedural Audio Spectrum Waveform SVG -->
+        <svg class="waveform-svg" id="waveform-svg" viewBox="0 0 310 32" aria-hidden="true"></svg>
+        <div class="cta-lockup">
+          <div class="cta-meta">
+            <strong>DOORS 22:00 / ALL NIGHT</strong><br />
+            PULSESOUND.LIVE / TICKETS
+          </div>
+          <div class="cta-btn">GET PASSES</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Layer 7: Subtle Scanlines & Monochrome Film Grain -->
+    <div class="scanlines" aria-hidden="true"></div>
+    <svg class="layer-grain" aria-hidden="true">
+      <filter id="noir-grain">
+        <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="4" stitchTiles="stitch" />
+        <feColorMatrix type="saturate" values="0" />
+      </filter>
+      <rect width="100%" height="100%" filter="url(#noir-grain)" />
+    </svg>
+  </main>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { FontLoader } from 'three/addons/loaders/FontLoader.js';
+    import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
+
+    // 1. Build Procedural Audio Equalizer Waveform Bars
+    function buildWaveform() {
+      const svg = document.getElementById('waveform-svg');
+      const ns = 'http://www.w3.org/2000/svg';
+      const bars = 44;
+      for (let i = 0; i < bars; i++) {
+        const t = i / (bars - 1);
+        const amp = Math.abs(Math.sin(t * Math.PI * 3.5) * Math.cos(t * Math.PI * 1.4)) * 24 + 4;
+        const rect = document.createElementNS(ns, 'rect');
+        rect.setAttribute('x', (i * 7).toFixed(1));
+        rect.setAttribute('y', ((32 - amp) / 2).toFixed(1));
+        rect.setAttribute('width', '3.5');
+        rect.setAttribute('height', amp.toFixed(1));
+        rect.setAttribute('fill', i % 5 === 0 ? '#D4FF00' : 'rgba(243, 246, 250, 0.72)');
+        svg.appendChild(rect);
+      }
+    }
+
+    // 2. Canvas Slit-Scan Pixel-Stretch & Kinetic Light-Streak Backdrop
+    function drawSlitScanBg() {
+      const c = document.getElementById('slit-scan-bg');
+      const ctx = c.getContext('2d');
+      const w = c.width, h = c.height;
+
+      const bg = ctx.createRadialGradient(540, 700, 40, 540, 700, 760);
+      bg.addColorStop(0, '#14170E');
+      bg.addColorStop(0.45, '#0A0B0F');
+      bg.addColorStop(1, '#040406');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+
+      // Horizontal kinetic slit-scan streak slices (subtle electronic soundwave energy!)
+      let seed = 3141;
+      const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+      for (let i = 0; i < 64; i++) {
+        const y = 340 + rand() * 760;
+        const bh = 1 + rand() * 5;
+        const isAcid = rand() > 0.62;
+        const grad = ctx.createLinearGradient(0, y, w, y);
+        grad.addColorStop(0, 'rgba(0,0,0,0)');
+        grad.addColorStop(0.2 + rand() * 0.25, isAcid ? `rgba(212, 255, 0, ${0.06 + rand() * 0.14})` : `rgba(220, 232, 248, ${0.04 + rand() * 0.1})`);
+        grad.addColorStop(0.65 + rand() * 0.2, isAcid ? `rgba(212, 255, 0, ${0.04 + rand() * 0.1})` : `rgba(148, 163, 184, ${0.03 + rand() * 0.08})`);
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, y, w, bh);
+      }
+
+      // Soft central acid-chartreuse aura glow behind the 3D sculpture
+      const glow = ctx.createRadialGradient(540, 720, 20, 540, 720, 420);
+      glow.addColorStop(0, 'rgba(212, 255, 0, 0.22)');
+      glow.addColorStop(0.55, 'rgba(212, 255, 0, 0.05)');
+      glow.addColorStop(1, 'rgba(212, 255, 0, 0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    // 3. High-Contrast Obsidian / Silver / Acid-Lime Studio Horizon Reflection Map (Cinema 4D Liquid Chrome!)
+    function createAcidChromeEnv(renderer) {
+      const c = document.createElement('canvas');
+      c.width = 1024; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#050507';
+      ctx.fillRect(0, 0, 1024, 512);
+      const g = ctx.createLinearGradient(0, 145, 0, 365);
+      g.addColorStop(0.00, '#050507');
+      g.addColorStop(0.24, '#FFFFFF');
+      g.addColorStop(0.42, '#0A0B0E');
+      g.addColorStop(0.52, '#D4FF00');
+      g.addColorStop(0.63, '#050507');
+      g.addColorStop(0.79, '#FFFFFF');
+      g.addColorStop(0.90, '#94A3B8');
+      g.addColorStop(1.00, '#050507');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 1024, 512);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(70, 22, 380, 62);
+      ctx.fillRect(570, 30, 340, 52);
+      ctx.fillStyle = '#D4FF00';
+      ctx.fillRect(210, 412, 300, 44);
+      const tex = new THREE.CanvasTexture(c);
+      tex.mapping = THREE.EquirectangularReflectionMapping;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const env = pmrem.fromEquirectangular(tex).texture;
+      tex.dispose();
+      return env;
+    }
+
+    // 4. Sculpted Three.js 3D Liquid-Chrome "PULSE" Display Typography
+    async function render3DTitle() {
+      const canvas = document.getElementById('title-3d');
+      const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: true });
+      renderer.setSize(1080, 310, false);
+      renderer.setPixelRatio(2);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.48;
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(36, 1080 / 310, 0.1, 100);
+      camera.position.set(0, -0.52, 9.8);
+      camera.lookAt(0, 0.05, 0);
+      scene.environment = createAcidChromeEnv(renderer);
+
+      const key = new THREE.DirectionalLight(0xffffff, 3.2); key.position.set(3, 6, 7); scene.add(key);
+      const acidRim = new THREE.PointLight(0xd4ff00, 130, 30); acidRim.position.set(-7.5, -2.5, 4.5); scene.add(acidRim);
+      const coolRim = new THREE.PointLight(0x94a3b8, 95, 30); coolRim.position.set(7.5, 2.5, 4.5); scene.add(coolRim);
+
+      const font = await new Promise((resolve, reject) => {
+        new FontLoader().load('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/fonts/helvetiker_bold.typeface.json', resolve, undefined, reject);
+      });
+
+      const chromeMat = new THREE.MeshPhysicalMaterial({
+        color: 0xffffff, metalness: 1.0, roughness: 0.028, clearcoat: 1.0, clearcoatRoughness: 0.02,
+        iridescence: 0.35, iridescenceIOR: 1.42, envMapIntensity: 2.5,
+      });
+
+      const letters = [
+        { char: 'P', dy: -0.10, rotY:  0.14, rotZ:  0.04 },
+        { char: 'U', dy:  0.08, rotY:  0.06, rotZ: -0.02 },
+        { char: 'L', dy:  0.14, rotY:  0.00, rotZ:  0.02 },
+        { char: 'S', dy:  0.08, rotY: -0.06, rotZ: -0.03 },
+        { char: 'E', dy: -0.10, rotY: -0.14, rotZ: -0.04 },
+      ];
+
+      const group = new THREE.Group();
+      let cx = 0;
+      for (const cfg of letters) {
+        const geo = new TextGeometry(cfg.char, {
+          font, size: 2.72, depth: 0.96, curveSegments: 28,
+          bevelEnabled: true, bevelThickness: 0.24, bevelSize: 0.11, bevelSegments: 14,
+        });
+        geo.computeBoundingBox();
+        const w = geo.boundingBox.max.x - geo.boundingBox.min.x;
+        const h = geo.boundingBox.max.y - geo.boundingBox.min.y;
+        geo.translate(-w / 2, -h / 2, -0.48);
+        const mesh = new THREE.Mesh(geo, chromeMat);
+        mesh.position.set(cx + w / 2, cfg.dy, 0);
+        mesh.rotation.set(0.05, cfg.rotY, cfg.rotZ);
+        group.add(mesh);
+        cx += w + 0.34;
+      }
+      group.position.x = -(cx - 0.34) / 2;
+      scene.add(group);
+
+      renderer.compile(scene, camera);
+      for (let i = 0; i < 3; i++) { renderer.render(scene, camera); await new Promise((r) => requestAnimationFrame(r)); }
+    }
+
+    // 5. Monumental Three.js 3D Liquid-Chrome + Acid-Glass Hero Sculpture
+    async function render3DSculpture() {
+      const canvas = document.getElementById('sculpture-3d');
+      const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: true });
+      renderer.setSize(940, 940, false);
+      renderer.setPixelRatio(2);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.42;
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
+      camera.position.set(0, 0.2, 10.9);
+      camera.lookAt(0, 0, 0);
+      scene.environment = createAcidChromeEnv(renderer);
+
+      const key = new THREE.DirectionalLight(0xffffff, 3.2); key.position.set(4, 6, 7); scene.add(key);
+      const acidRim = new THREE.PointLight(0xd4ff00, 140, 26); acidRim.position.set(-5, -3, 4); scene.add(acidRim);
+      const iceRim = new THREE.PointLight(0xe2e8f0, 90, 26); iceRim.position.set(5, 3, -3); scene.add(iceRim);
+
+      const chromeMat = new THREE.MeshPhysicalMaterial({
+        color: 0xffffff, metalness: 1.0, roughness: 0.025, clearcoat: 1.0, clearcoatRoughness: 0.02,
+        iridescence: 0.45, iridescenceIOR: 1.45, iridescenceThicknessRange: [180, 560], envMapIntensity: 2.5,
+      });
+      const acidGlassMat = new THREE.MeshPhysicalMaterial({
+        color: 0xd4ff00, metalness: 0.15, roughness: 0.06, clearcoat: 1.0, transparent: true, opacity: 0.88,
+        emissive: 0x84cc16, emissiveIntensity: 0.28, envMapIntensity: 2.2,
+      });
+
+      const heroGroup = new THREE.Group();
+      heroGroup.rotation.set(0.28, -0.34, 0.18);
+      scene.add(heroGroup);
+
+      // Core Monumental Sculpted Liquid-Chrome Torus Knot (3, 5 harmonic wave form!)
+      const knot = new THREE.Mesh(new THREE.TorusKnotGeometry(1.58, 0.44, 240, 48, 3, 5), chromeMat);
+      heroGroup.add(knot);
+
+      // Sleek Orbiting Acid-Chartreuse Soundwave Halo Ring
+      const ring1 = new THREE.Mesh(new THREE.TorusGeometry(2.58, 0.065, 28, 128), acidGlassMat);
+      ring1.rotation.set(1.22, 0.42, 0.1);
+      heroGroup.add(ring1);
+
+      // Secondary Precision Chrome Gyro Ring
+      const ring2 = new THREE.Mesh(new THREE.TorusGeometry(2.86, 0.032, 24, 128), chromeMat);
+      ring2.rotation.set(-0.92, -0.58, 0.2);
+      heroGroup.add(ring2);
+
+      // Two Floating Mirror-Chrome Acoustic Spheres
+      const s1 = new THREE.Mesh(new THREE.SphereGeometry(0.28, 40, 40), chromeMat);
+      s1.position.set(-2.3, 1.45, 0.8);
+      const s2 = new THREE.Mesh(new THREE.SphereGeometry(0.2, 40, 40), acidGlassMat);
+      s2.position.set(2.25, -1.52, 0.9);
+      heroGroup.add(s1, s2);
+
+      renderer.compile(scene, camera);
+      for (let i = 0; i < 3; i++) { renderer.render(scene, camera); await new Promise((r) => requestAnimationFrame(r)); }
+    }
+
+    window.__POSTER_READY__ = (async () => {
+      buildWaveform();
+      drawSlitScanBg();
+      await Promise.all([render3DTitle(), render3DSculpture()]);
+    })();
+  </script>
+</body>
+</html>

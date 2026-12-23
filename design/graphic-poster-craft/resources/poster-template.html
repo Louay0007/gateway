@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Graphic Poster Starter — 2.5D Depth Sandwich</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      /* Artboard presets: 3:4 (1080x1440) or 9:16 (1080x1920) */
+      --poster-w: 1080px;
+      --poster-h: 1440px;
+      --safe-margin: 72px;
+
+      /* Disciplined 3-color system */
+      --bg: #EAECE8;
+      --ink: #101418;
+      --accent: #FF4D00;
+
+      /* Typography voices */
+      --font-display: 'Space Grotesk', system-ui, sans-serif;
+      --font-utility: 'JetBrains Mono', ui-monospace, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: #1a1a1d;
+      font-family: var(--font-utility);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Artboard root (targeted by scripts/export-poster.mjs) */
+    #poster {
+      position: relative;
+      width: var(--poster-w);
+      height: var(--poster-h);
+      background: var(--bg);
+      color: var(--ink);
+      overflow: hidden;
+      isolation: isolate;
+    }
+
+    /* Layer 1: Background surface */
+    .layer-bg {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+    }
+
+    /* Layer 2: Oversized backdrop typography */
+    .layer-backdrop-type {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    /* Layer 3: Ground contact shadow & rear props */
+    .layer-shadow {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    /* Layer 4: Isolated hero subject */
+    .layer-hero {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      display: grid;
+      place-items: center;
+    }
+
+    /* Layer 5: Foreground copy, stickers, CTA & metadata */
+    .layer-foreground {
+      position: absolute;
+      inset: var(--safe-margin);
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    /* Layer 6: Full-bleed tactile grain overlay */
+    .layer-grain {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 6;
+      pointer-events: none;
+      opacity: 0.06;
+      mix-blend-mode: multiply;
+    }
+
+    .kicker {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+
+    .headline {
+      font-family: var(--font-display);
+      font-size: 132px;
+      font-weight: 700;
+      line-height: 0.88;
+      letter-spacing: -0.04em;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .meta-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      border-top: 2px solid var(--ink);
+      padding-top: 20px;
+      font-size: 18px;
+    }
+  </style>
+</head>
+<body>
+  <main id="poster" role="img" aria-label="Poster starter artboard">
+    <!-- z-index: 1 — Background surface -->
+    <div class="layer-bg"></div>
+
+    <!-- z-index: 2 — Oversized backdrop typography -->
+    <div class="layer-backdrop-type"></div>
+
+    <!-- z-index: 3 — Contact shadow & rear props -->
+    <div class="layer-shadow"></div>
+
+    <!-- z-index: 4 — Hero focal subject (60% visual weight) -->
+    <div class="layer-hero">
+      <div style="width: 460px; height: 460px; border-radius: 50%; background: var(--accent);"></div>
+    </div>
+
+    <!-- z-index: 5 — Foreground hierarchy (Secondary 25% + Tertiary 15%) -->
+    <div class="layer-foreground">
+      <header>
+        <p class="kicker">EDITION 01 // 2026</p>
+        <h1 class="headline" style="margin-top: 16px;">BOLD<br />HEADLINE</h1>
+      </header>
+
+      <footer class="meta-bar tabular">
+        <div>
+          <strong>SAT 18 OCT · 20:00</strong><br />
+          <span>STUDIO HALL 04 · MAIN ST</span>
+        </div>
+        <div style="text-align: right;">
+          <strong>$24 ENTRY</strong><br />
+          <span>@BRANDHANDLE</span>
+        </div>
+      </footer>
+    </div>
+
+    <!-- z-index: 6 — Print grain overlay -->
+    <svg class="layer-grain" aria-hidden="true">
+      <filter id="poster-grain">
+        <feTurbulence type="fractalNoise" baseFrequency="0.82" numOctaves="3" stitchTiles="stitch" />
+        <feColorMatrix type="saturate" values="0" />
+      </filter>
+      <rect width="100%" height="100%" filter="url(#poster-grain)" />
+    </svg>
+  </main>
+</body>
+</html>

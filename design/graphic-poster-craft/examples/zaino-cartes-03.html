@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zaino — Le mur des cartes refusées — 03/05 : Solde insuffisant.</title>
+  <!-- Post 2 · Thu 24 Dec · slide 03/05. Paper #FAF9FB, ink #0A0A0A, one violet stamp (#4922E5). -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./zaino-cartes.css" />
+</head>
+<body>
+  <main id="poster" role="img" aria-label="Slide 3 : Solde insuffisant. Deux reçus refusés croisés, tampons Carte refusée dont un en violet.">
+    <div class="layer-bg"></div>
+
+    <p class="stamp-top left">ZAINO · REÇU N° 024</p>
+    <p class="stamp-top right">12.2026 · 03/05</p>
+    <div class="rule rule-head"></div>
+
+    <p class="eyebrow">Le mur des cartes refusées</p>
+    <h1 class="headline" style="font-size: 136px; top: 250px;">Solde<br />insuffisant.</h1>
+    <p class="sub" style="top: 566px;">Les frais, en plus.</p>
+
+    <div class="receipt receipt--hero" style="--x: 80px; --y: 660px; --w: 450px; --rot: -1.5deg;">
+      <div class="r-top"><span>ZAINO · REÇU N° 024</span><span>12.2026</span></div>
+      <div class="r-dash"></div>
+      <div class="r-row"><span>OUTIL IA</span><span>···</span></div>
+      <div class="r-row"><span>FACTURÉ EN DOLLARS</span><span>$</span></div>
+      <div class="r-row"><span>FRAIS DE CONVERSION</span><span>···</span></div>
+      <div class="r-dash"></div>
+      <div class="r-row r-strong"><span>STATUT</span><span>REFUSÉ</span></div>
+      <div class="r-stamp-slot">
+        <span class="rstamp rstamp--violet rstamp--lg" style="--srot: 2deg;">Carte refusée</span>
+      </div>
+    </div>
+
+    <div class="receipt receipt--hero" style="--x: 630px; --y: 840px; --w: 370px; --rot: 1.2deg;">
+      <div class="r-top"><span>ZAINO · REÇU N° 024</span><span>12.2026</span></div>
+      <div class="r-dash"></div>
+      <div class="r-row"><span>OUTIL IA</span><span>···</span></div>
+      <div class="r-row"><span>FACTURÉ EN DOLLARS</span><span>$</span></div>
+      <div class="r-row"><span>FRAIS DE CONVERSION</span><span>···</span></div>
+      <div class="r-dash"></div>
+      <div class="r-row r-strong"><span>STATUT</span><span>REFUSÉ</span></div>
+      <div class="r-stamp-slot">
+        <span class="rstamp rstamp--lg" style="--srot: -3deg;">Carte refusée</span>
+      </div>
+    </div>
+
+    <div class="rule rule-foot"></div>
+    <footer class="foot">
+      <p class="foot-text">zaino-ai.com · 3 jours sans carte</p>
+      <img src="../assets/zaino-logo/zaino-glyph-black.svg" alt="" aria-hidden="true" />
+    </footer>
+
+    <svg class="layer-grain" aria-hidden="true">
+      <filter id="poster-grain">
+        <feTurbulence type="fractalNoise" baseFrequency="0.82" numOctaves="3" stitchTiles="stitch" />
+        <feColorMatrix type="saturate" values="0" />
+      </filter>
+      <rect width="100%" height="100%" filter="url(#poster-grain)" />
+    </svg>
+  </main>
+</body>
+</html>

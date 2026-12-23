@@ -1,0 +1,61 @@
+# docker-compose.zaino.yml — local overrides for the upstream Penpot 2.20 stack.
+#
+# Keeps penpot/docker-compose.yaml stock so `git pull` from penpot upstream still
+# applies cleanly. Everything that is ours lives here:
+#   - host ports that do not collide with the gateway (9001/8025/4401/4402/4403)
+#   - master secret from penpot/.env.penpot instead of the public placeholder
+#   - public URI from the env file
+#   - mailpit persistence on disk
+#
+# Start/stop through scripts/penpot-up.sh (it passes -f this file for you).
+
+x-flags: &penpot-flags
+  PENPOT_FLAGS: disable-email-verification enable-smtp enable-prepl-server disable-secure-session-cookies enable-mcp enable-admin-console
+
+x-public-uri: &penpot-public-uri
+  PENPOT_PUBLIC_URI: ${PENPOT_PUBLIC_URI:-http://localhost:9001}
+
+services:
+  penpot-frontend:
+    ports: !override
+      - "127.0.0.1:9001:8080"
+    environment:
+      <<: [*penpot-flags, *penpot-public-uri]
+
+  penpot-backend:
+    environment:
+      <<: [*penpot-flags, *penpot-public-uri]
+      PENPOT_SECRET_KEY: ${PENPOT_SECRET_KEY:?run scripts/penpot-up.sh to generate}
+
+  penpot-admin-console:
+    environment:
+      <<: [*penpot-public-uri]
+      PENPOT_SECRET_KEY: ${PENPOT_SECRET_KEY:?}
+
+  penpot-exporter:
+    environment:
+      <<: [*penpot-public-uri]
+      PENPOT_SECRET_KEY: ${PENPOT_SECRET_KEY:?}
+
+  penpot-mcp:
+    ports:
+      - "127.0.0.1:4401:4401"
+      - "127.0.0.1:4402:4402"
+      - "127.0.0.1:4403:4403"
+    environment:
+      PENPOT_MCP_SERVER_HOST: 0.0.0.0
+      # Internal names the frontend nginx proxies to (Host: penpot-mcp). The
+      # multi-user default allows any host; the earlier localhost-only list
+      # rejected the plugin WebSocket ("Invalid Host: penpot-mcp").
+      PENPOT_MCP_ALLOWED_HOSTS: localhost,127.0.0.1,penpot-mcp,penpot-frontend
+
+  penpot-mailpit:
+    environment:
+      MP_DATABASE: /data/mailpit.db
+    volumes:
+      - penpot_mailpit_data:/data
+    ports: !override
+      - "127.0.0.1:8026:8025"
+
+volumes:
+  penpot_mailpit_data:

@@ -124,6 +124,15 @@ Weights in use: 400 body, 500 UI, 600 wordmark and headings. See
 Read `04-guidelines/` before shipping anything new: it covers clear space,
 minimum sizes, and the failure modes that are easy to miss.
 
+## Posters and campaign visuals
+
+The official poster designer lives in [`design/`](../design/) (vendored
+`graphic-poster-craft` skill with a binding Zaino override in its `SKILL.md`,
+Zaino starter template, audit/export scripts). It consumes this pack's
+lockups and colour tokens directly — `design/graphic-poster-craft/assets/`
+holds snapshots for standalone renders, and this folder remains the source
+of truth when the two disagree. Start at `design/README.md`.
+
 ## Verification
 
 The pack is self-consistent by construction, and checked:

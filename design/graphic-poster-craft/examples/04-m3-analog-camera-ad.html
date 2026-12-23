@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>M3 — Swiss Industrial Hardware Launch Poster</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --alabaster: #ECEAE2;
+      --paper-light: #F4F2EB;
+      --carbon: #131518;
+      --graphite: #4E535A;
+      --vermilion: #DF2E1B;
+      --hairline: rgba(19, 21, 24, 0.14);
+      --hairline-strong: rgba(19, 21, 24, 0.34);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: #181A1E;
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #poster {
+      position: relative;
+      width: 1080px;
+      height: 1440px;
+      background: var(--alabaster);
+      color: var(--carbon);
+      overflow: hidden;
+      isolation: isolate;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Layer 1: Warm Studio Drafting-Board Daylight Falloff */
+    .studio-wash {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 75% 58% at 50% 48%, rgba(255, 254, 250, 0.85) 0%, transparent 70%),
+        linear-gradient(180deg, #F1EFE8 0%, #E7E4DA 100%);
+    }
+
+    /* Layer 2: Exposed Swiss Technical Drafting Grid & Concentric Optical Aperture Blueprint */
+    .blueprint-svg {
+      position: absolute;
+      inset: 0;
+      width: 1080px;
+      height: 1440px;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    /* Layer 3: Sculptural Swiss Header & Monumental "M3" Typographic Anchor */
+    .top-spec-bar {
+      position: absolute;
+      left: 56px;
+      right: 56px;
+      top: 42px;
+      z-index: 5;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 14px;
+      border-bottom: 2px solid var(--carbon);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+    .red-dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--vermilion);
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+
+    .hero-headline-grid {
+      position: absolute;
+      left: 56px;
+      right: 56px;
+      top: 96px;
+      z-index: 4;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+    .headline-left {
+      display: flex;
+      flex-direction: column;
+      padding-top: 14px;
+    }
+    .kicker-red {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--vermilion);
+      margin-bottom: 10px;
+    }
+    .brand-main {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: 74px;
+      line-height: 0.9;
+      letter-spacing: -0.04em;
+      text-transform: uppercase;
+      color: var(--carbon);
+    }
+    .brand-copy {
+      margin-top: 16px;
+      max-width: 390px;
+      font-size: 16px;
+      font-weight: 500;
+      line-height: 1.45;
+      color: var(--graphite);
+    }
+    .giant-model-num {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: 278px;
+      line-height: 0.78;
+      letter-spacing: -0.065em;
+      color: var(--carbon);
+      user-select: none;
+      margin-right: -0.02em;
+    }
+    .giant-model-num .accent-3 {
+      color: var(--vermilion);
+    }
+
+    /* Layer 4: Real BiRefNet Leica M3 Cutout Grounded With Realistic 3-Layer Studio Shadow Stack! */
+    .product-stage {
+      position: absolute;
+      left: 50%;
+      top: 726px;
+      transform: translate(-50%, -50%);
+      width: 840px;
+      height: 610px;
+      z-index: 4;
+      pointer-events: none;
+      display: grid;
+      place-items: center;
+      filter:
+        drop-shadow(0 6px 8px rgba(19, 21, 24, 0.36))
+        drop-shadow(0 24px 34px rgba(19, 21, 24, 0.24))
+        drop-shadow(0 54px 72px rgba(19, 21, 24, 0.16));
+    }
+    .camera-cutout {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      /* Cleanly trim the glossy dark tabletop reflection under the right baseplate */
+      clip-path: polygon(0% 0%, 100% 0%, 100% 78%, 94% 78%, 85% 84%, 72% 88%, 62% 100%, 0% 100%);
+      filter: contrast(1.06) saturate(1.04);
+    }
+
+    /* Layer 5: Precision Technical Callout Leader Lines & Spec Labels */
+    .callouts-svg {
+      position: absolute;
+      inset: 0;
+      width: 1080px;
+      height: 1440px;
+      z-index: 5;
+      pointer-events: none;
+    }
+    .callout-label {
+      position: absolute;
+      z-index: 6;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .callout-label .idx {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      color: var(--vermilion);
+      margin-bottom: 3px;
+    }
+    .callout-label .spec-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: 16px;
+      line-height: 1.15;
+      letter-spacing: -0.01em;
+      color: var(--carbon);
+    }
+    .callout-label .spec-sub {
+      margin-top: 2px;
+      font-size: 10.5px;
+      letter-spacing: 0.08em;
+      color: var(--graphite);
+    }
+    .callout-label.align-right {
+      text-align: right;
+    }
+
+    /* Layer 6: Swiss Hardware Spec Footer & Single High-Contrast CTA Pill (ZERO Em Dashes!) */
+    .spec-footer-wrap {
+      position: absolute;
+      left: 56px;
+      right: 56px;
+      bottom: 44px;
+      z-index: 6;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .spec-matrix {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-top: 2px solid var(--carbon);
+      border-bottom: 1px solid var(--hairline-strong);
+      padding: 18px 0;
+      gap: 24px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .spec-cell .k {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--graphite);
+      margin-bottom: 6px;
+    }
+    .spec-cell .v {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: 20px;
+      letter-spacing: -0.02em;
+      color: var(--carbon);
+    }
+    .cta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .serial-code {
+      font-size: 11.5px;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      color: var(--graphite);
+    }
+    .serial-code strong {
+      color: var(--carbon);
+    }
+    .cta-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--vermilion);
+      color: #FDFBF7;
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      padding: 14px 26px;
+      box-shadow: 0 8px 20px rgba(223, 46, 27, 0.28);
+    }
+
+    /* Layer 7: Subtle Cotton Drafting Paper Print Grain */
+    .layer-grain {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 7;
+      pointer-events: none;
+      opacity: 0.065;
+      mix-blend-mode: multiply;
+    }
+  </style>
+</head>
+<body>
+  <main id="poster" role="img" aria-label="Leica M3 35mm Rangefinder Swiss Industrial Hardware Poster">
+    <!-- Layer 1: Warm Studio Drafting Daylight -->
+    <div class="studio-wash" aria-hidden="true"></div>
+
+    <!-- Layer 2: Exposed Swiss Coordinate Grid & Precision Optical Aperture Diagram -->
+    <svg class="blueprint-svg" viewBox="0 0 1080 1440" aria-hidden="true">
+      <g stroke="rgba(19, 21, 24, 0.1)" stroke-width="1">
+        <line x1="56" y1="0" x2="56" y2="1440" />
+        <line x1="378" y1="0" x2="378" y2="1440" />
+        <line x1="540" y1="0" x2="540" y2="1440" />
+        <line x1="702" y1="0" x2="702" y2="1440" />
+        <line x1="1024" y1="0" x2="1024" y2="1440" />
+        <line x1="0" y1="364" x2="1080" y2="364" />
+        <line x1="0" y1="726" x2="1080" y2="726" />
+        <line x1="0" y1="1096" x2="1080" y2="1096" />
+      </g>
+
+      <!-- Concentric Optical Lens Focal Blueprint Rings Behind Hero Camera -->
+      <g transform="translate(540, 726)" fill="none">
+        <circle r="365" stroke="rgba(19, 21, 24, 0.13)" stroke-width="1.2" />
+        <circle r="320" stroke="rgba(223, 46, 27, 0.24)" stroke-width="1.2" stroke-dasharray="6 8" />
+        <circle r="245" stroke="rgba(19, 21, 24, 0.11)" stroke-width="1" />
+        <!-- Optical degree ruler ticks around the outer ring -->
+        <g id="degree-ticks" stroke="rgba(19, 21, 24, 0.26)" stroke-width="1.2"></g>
+      </g>
+
+      <!-- Precision Crosshair Nodes -->
+      <g stroke="rgba(19, 21, 24, 0.45)" stroke-width="1.2">
+        <line x1="48" y1="364" x2="64" y2="364" /><line x1="56" y1="356" x2="56" y2="372" />
+        <line x1="1016" y1="364" x2="1032" y2="364" /><line x1="1024" y1="356" x2="1024" y2="372" />
+        <line x1="48" y1="1096" x2="64" y2="1096" /><line x1="56" y1="1088" x2="56" y2="1104" />
+        <line x1="1016" y1="1096" x2="1032" y2="1096" /><line x1="1024" y1="1088" x2="1024" y2="1104" />
+      </g>
+    </svg>
+
+    <!-- Layer 3: Swiss Top Spec Bar & Monumental M3 Typographic Lockup -->
+    <header class="top-spec-bar">
+      <span><span class="red-dot"></span>ERNST LEITZ WETZLAR / GERMANY</span>
+      <span>35MM MECHANICAL RANGEFINDER</span>
+      <span>SERIAL 1032 196</span>
+    </header>
+
+    <section class="hero-headline-grid">
+      <div class="headline-left">
+        <span class="kicker-red">ARCHIVE INSTRUMENT / 1954</span>
+        <h1 class="brand-main">PRECISION<br />IN BRASS.</h1>
+        <p class="brand-copy">Machined silver chrome, whisper-quiet cloth focal shutter, and hand-calibrated Summicron optics built to outlast generations.</p>
+      </div>
+      <div class="giant-model-num" aria-hidden="true">M<span class="accent-3">3</span></div>
+    </section>
+
+    <!-- Layer 4: Real BiRefNet Leica M3 Transparent Cutout With 3-Layer Realistic Studio Shadow -->
+    <div class="product-stage">
+      <img class="camera-cutout" src="./assets/04-analog-camera/leica-m3.cutout.png" alt="Vintage Leica M3 silver chrome 35mm rangefinder camera with Summicron 50mm f/2 lens" />
+    </div>
+
+    <!-- Layer 5: Precision Technical Callout Leader Lines & Spec Labels -->
+    <svg class="callouts-svg" viewBox="0 0 1080 1440" aria-hidden="true">
+      <g fill="none" stroke="#131518" stroke-width="1.5">
+        <!-- 01: Top-Left to Shutter Speed Dial (x: 425, y: 520) -->
+        <polyline points="290,466 376,466 426,518" />
+        <!-- 02: Top-Right to Bright-Line Rangefinder Window (x: 760, y: 548) -->
+        <polyline points="834,442 794,442 760,548" />
+        <!-- 03: Bottom-Left to Vulcanite Grip / Self-Timer Lever (x: 342, y: 806) -->
+        <polyline points="262,1022 318,1022 346,844" />
+        <!-- 04: Bottom-Right to Summicron 50mm f/2 Lens Barrel (x: 618, y: 874) -->
+        <polyline points="814,1022 694,1022 628,898" />
+      </g>
+      <!-- Razor Vermilion Target Pins at Exact Mechanical Touchpoints -->
+      <g fill="#DF2E1B" stroke="#ECEAE2" stroke-width="2.5">
+        <circle cx="426" cy="518" r="6" />
+        <circle cx="760" cy="548" r="6" />
+        <circle cx="346" cy="844" r="6" />
+        <circle cx="628" cy="898" r="6" />
+      </g>
+    </svg>
+
+    <div class="callout-label" style="left: 56px; top: 438px;">
+      <div class="idx">SPEC 01</div>
+      <div class="spec-title">1/1000S DIAL</div>
+      <div class="spec-sub">CLOTH FOCAL SHUTTER</div>
+    </div>
+
+    <div class="callout-label align-right" style="right: 56px; top: 414px;">
+      <div class="idx">SPEC 02</div>
+      <div class="spec-title">0.91X FINDER</div>
+      <div class="spec-sub">BRIGHT-LINE PARALLAX</div>
+    </div>
+
+    <div class="callout-label" style="left: 56px; top: 994px;">
+      <div class="idx">SPEC 03</div>
+      <div class="spec-title">BRASS CHASSIS</div>
+      <div class="spec-sub">VULCANITE LEATHERETTE</div>
+    </div>
+
+    <div class="callout-label align-right" style="right: 56px; top: 994px;">
+      <div class="idx">SPEC 04</div>
+      <div class="spec-title">SUMMICRON 50MM</div>
+      <div class="spec-sub">F/2 BAYONET M-MOUNT</div>
+    </div>
+
+    <!-- Layer 6: Swiss Hardware Spec Footer & Single Vermilion CTA Pill -->
+    <footer class="spec-footer-wrap">
+      <div class="spec-matrix">
+        <div class="spec-cell">
+          <div class="k">DIMENSIONS (W × H × D)</div>
+          <div class="v">138 × 77 × 33.5 MM</div>
+        </div>
+        <div class="spec-cell">
+          <div class="k">BODY WEIGHT</div>
+          <div class="v">580 GRAMS / BRASS</div>
+        </div>
+        <div class="spec-cell">
+          <div class="k">FILM FORMAT</div>
+          <div class="v">35MM / 24 × 36 MM</div>
+        </div>
+      </div>
+
+      <div class="cta-row">
+        <div class="serial-code"><strong>WETZLAR ARCHIVE EDITION</strong> / CERTIFIED MECHANICAL OVERHAUL</div>
+        <div class="cta-pill">INSPECT ARCHIVE UNIT →</div>
+      </div>
+    </footer>
+
+    <!-- Layer 7: Uncoated Cotton Drafting Paper Grain -->
+    <svg class="layer-grain" aria-hidden="true">
+      <filter id="drafting-grain">
+        <feTurbulence type="fractalNoise" baseFrequency="0.82" numOctaves="4" stitchTiles="stitch" />
+        <feColorMatrix type="saturate" values="0" />
+      </filter>
+      <rect width="100%" height="100%" filter="url(#drafting-grain)" />
+    </svg>
+  </main>
+
+  <script>
+    // Draw 72 precision optical aperture degree ticks around the central blueprint ring
+    (function buildOpticalTicks() {
+      const g = document.getElementById('degree-ticks');
+      const ns = 'http://www.w3.org/2000/svg';
+      for (let i = 0; i < 72; i++) {
+        const deg = i * 5;
+        const major = i % 6 === 0;
+        const r1 = 365;
+        const r2 = major ? 381 : 373;
+        const line = document.createElementNS(ns, 'line');
+        line.setAttribute('x1', '0');
+        line.setAttribute('y1', `-${r1}`);
+        line.setAttribute('x2', '0');
+        line.setAttribute('y2', `-${r2}`);
+        line.setAttribute('transform', `rotate(${deg})`);
+        if (major) {
+          line.setAttribute('stroke', 'rgba(223, 46, 27, 0.55)');
+          line.setAttribute('stroke-width', '1.6');
+        }
+        g.appendChild(line);
+      }
+    })();
+
+    window.__POSTER_READY__ = document.fonts.ready;
+  </script>
+</body>
+</html>
