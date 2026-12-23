@@ -580,6 +580,24 @@ export function ChatView({
     // it on the next turn. (The composer's submit is deliberately NOT gated
     // on `uploading` for the same reason.)
     const readyFiles = regenerate ? [] : chips.filter((c) => c.status === "ready" && c.id);
+    // The sent chips leave the composer the moment the turn goes out, not
+    // when the server answers: waiting for the response kept the attachment
+    // in the input for the whole round trip, looking like it was never
+    // sent. Uploading/error chips were not part of the turn and stay; the
+    // ready ones are put back if the request is refused or drops.
+    const sentChips = readyFiles;
+    if (sentChips.length > 0) {
+      const sentLocalIds = new Set(sentChips.map((c) => c.localId));
+      setChips((prev) => prev.filter((c) => !sentLocalIds.has(c.localId)));
+    }
+    const restoreSentChips = () => {
+      if (sentChips.length === 0) return;
+      setChips((prev) => {
+        const present = new Set(prev.map((c) => c.localId));
+        return [...sentChips.filter((c) => !present.has(c.localId)), ...prev];
+      });
+    };
+    let accepted = false;
     const userMessage: ChatMessage = {
       id: crypto.randomUUID(),
       role: "user",
@@ -659,20 +677,21 @@ export function ChatView({
             : "The server could not answer. Try again in a moment.");
         setFailure({ message, paywall: res.status === 402 });
         setMessages((prev) => prev.filter((m) => m.id !== assistantId));
+        restoreSentChips();
         return;
       }
 
       if (!res.body) {
         setFailure({ message: "The server sent no response body. Try again.", paywall: false });
         setMessages((prev) => prev.filter((m) => m.id !== assistantId));
+        restoreSentChips();
         return;
       }
 
-      // Accepted: the files belong to the turn that just went out.
-      if (!regenerate) {
-        chips.forEach(revokeChipPreview);
-        setChips([]);
-      }
+      // Accepted: the sent files now belong to the turn that just went out;
+      // their local previews can be released for good.
+      accepted = true;
+      sentChips.forEach(revokeChipPreview);
 
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
@@ -772,6 +791,7 @@ export function ChatView({
         });
         patch({ finish: "error" });
       }
+      if (!accepted) restoreSentChips();
     } finally {
       abortRef.current = null;
       setStreaming(false);
