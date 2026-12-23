@@ -292,25 +292,28 @@ describe('agentgateway config+catalog <-> prices/models.yaml', () => {
     //
     // The exact values are a latency decision, asserted here so a future
     // edit cannot silently restore the slow shape (2026-12-13 perf pass):
-    //   attempts 1  — LiteLLM carried `num_retries: 0` as a perf fix
-    //                 (migration §1.1 R3); one fast retry honours it while
-    //                 still absorbing bursty 429s.
-    //   codes       — 429/503 are "come back later". A 500 is an upstream
-    //                 that already began work; retrying it doubles the
-    //                 user's wait for the same turn.
+    //   attempts 2  — a stalled upstream attempt is independent of the
+    //                 next (2026-12-23: 500 at ~61s, then 200 in ~5s on
+    //                 retry, zero chunks streamed either way). At the
+    //                 ~50% stall rate measured that day, one retry still
+    //                 failed a quarter of turns; two retries bound the
+    //                 worst case at 3 × ~61s ≈ 183s < requestTimeout 300s
+    //                 and cost nothing when the upstream is healthy.
+    //   codes       — 429/503 are "come back later". 500/502 joined them
+    //                 on 2026-12-23: the upstream stalls BEFORE the first
+    //                 token and answers a bare 500 at ~61s (zero chunks
+    //                 streamed, no token usage logged), so the retry
+    //                 cannot duplicate a visible generation — a started
+    //                 stream has already committed its 200 downstream.
     const cfg = parseYaml(readFileSync(AGW_YAML, 'utf8')) as {
       llm: { policies?: { retry?: { attempts?: number; codes?: number[] } }; models: Array<Record<string, any>> };
     };
-    expect(cfg.llm.policies?.retry?.attempts, 'llm.policies.retry.attempts').toBe(1);
-    expect(cfg.llm.policies?.retry?.codes, 'retry codes are server-side, later-semantics only').toEqual([429, 503]);
-    expect(
-      cfg.llm.policies?.retry?.codes,
-      'a 500/502/504 is a started generation, not a throttle — retrying it doubles TTFT',
-    ).not.toContain(500);
+    expect(cfg.llm.policies?.retry?.attempts, 'llm.policies.retry.attempts').toBe(2);
+    expect(cfg.llm.policies?.retry?.codes, 'retry codes: throttle + pre-token upstream failures').toEqual([429, 500, 502, 503]);
     expect(
       cfg.llm.policies?.retry?.attempts,
-      'more than one additional attempt multiplies worst-case TTFB by (attempts + 1)',
-    ).toBeLessThanOrEqual(1);
+      'more than two additional attempts multiplies worst-case TTFB by (attempts + 1) past the 300s requestTimeout',
+    ).toBeLessThanOrEqual(2);
     for (const m of cfg.llm.models) {
       expect(m.retry, `${m.name} must not carry its own retry policy`).toBeUndefined();
     }
@@ -346,6 +349,13 @@ describe('agentgateway config+catalog <-> prices/models.yaml', () => {
       // must use the `nil` literal.
       const reasoning = m.transformation?.reasoning ?? '';
       expect(reasoning, `${m.name} reasoning must be nil, not the string null`).not.toContain(': null');
+      // Verbosity floor (2026-12-23): default `low` so decode time does not
+      // inherit the upstream's long default answers; caller-set wins.
+      const verbosity = m.transformation?.verbosity ?? '';
+      expect(verbosity, `${m.name} has no verbosity floor`).toContain('"low"');
+      expect(verbosity, `${m.name} overrides the caller instead of defaulting`).toContain(
+        'has(llmRequest.verbosity) ? llmRequest.verbosity',
+      );
     }
   });
 

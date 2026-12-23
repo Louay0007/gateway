@@ -276,7 +276,7 @@ async function backfillChatMessage(
            meta          = CASE
              WHEN ${cacheReadTokens} > 0
                THEN COALESCE(meta, '{}'::jsonb)
-                    || jsonb_build_object('cachedTokens', ${cacheReadTokens})
+                    || jsonb_build_object('cachedTokens', ${cacheReadTokens}::int)
              ELSE meta
            END
      WHERE id = (

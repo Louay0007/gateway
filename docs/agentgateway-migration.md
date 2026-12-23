@@ -1212,9 +1212,10 @@ and Caddy's keep-alive pool are noise beside it.
 | Lever | Before | After | Why |
 |---|---|---|---|
 | `reasoning_effort` (API + Claude Desktop) | upstream's own `high` — the pin only existed per-request for portal chat | `minimal` default, caller value forwarded unchanged | ~122 reasoning tokens at `minimal` vs ~400–1015 at `medium`. Portal presets still raise it; this only sets what a *default* client gets. |
-| `retry.codes` | `[429, 500, 503]` | `[429, 503]` | A 500 is a generation that already started; retrying it makes the user wait N + N for the same turn. |
-| `retry.attempts` / `backoff` | 2 × 1 s | 1 × 200 ms | LiteLLM carried `num_retries: 0` as a perf fix (§1.1 R3). 429s here are bursty, so one 200 ms retry absorbs them; sustained failures are `health.eviction`'s job. |
-| `timeout.responseIdleTimeout` | 180 s | 60 s | No legitimate inter-token pause is near 60 s. A dead stream now surfaces in a minute instead of hanging a pane for three. |
+| `verbosity` (API + Claude Desktop) | upstream's own default (long answers) | `low` default, caller value forwarded unchanged (2026-12-23) | Decode time is total-minus-TTFT. One paired direct probe: 2,142 output tokens at default vs 1,499 at `low` (n=1, upstream variance is large — re-measure via `output_tokens` in `request_logs` once the upstream recovers from its 2026-12-23 degradation). |
+| `retry.codes` | `[429, 500, 503]` | `[429, 500, 502, 503]` (2026-12-23) | Originally `[429, 503]` on the theory that a 500 meant a generation already started. The 2026-12-23 upstream stall disproved it for this provider: bare 500 at ~61s with zero chunks streamed (direct probes, no gateway), next attempt ~5s. Retry fires on the error status before any chunk commits, so it cannot duplicate visible output. |
+| `retry.attempts` / `backoff` | 2 × 1 s | 2 × 200 ms (2026-12-23) | Was 1 × 200 ms. A stalled attempt is independent of the next (500 at ~61s → 200 in ~5s on retry), so at the ~50% stall rate measured on 2026-12-23 one retry still failed a quarter of turns. Worst case 3 × ~61s ≈ 183s, bounded by `requestTimeout` 300s; zero cost when healthy. |
+| `timeout.responseIdleTimeout` | 180 s | 60 s → 90 s (2026-12-23) | No legitimate inter-token pause is near 60 s (success TTFT p95 ~13 s). 90 s sits above the upstream's ~61 s stall-500 so that error arrives as a retryable status instead of an idle kill with no status; a dead stream still surfaces well inside `requestTimeout`. |
 | `requestTimeout` | 300 s | 300 s (unchanged) | Must stay ≥ Caddy's `response_header_timeout 300s`, or the gateway cuts before the proxy does and the client sees a gateway error instead of Caddy's. |
 
 **Pinned by test.** `pricing-consistency.test.ts` now asserts the reasoning

@@ -47,35 +47,46 @@ llm:
           prefix: "Bearer "
       keys: []
 
-    # ── Retries: 429 and 503 only, never client errors, never a duplicate
-    #    generation. 1 additional attempt, 200ms apart.
+    # ── Retries: 429/500/502/503, never client errors. 2 additional
+    #    attempts, 200ms apart.
     #
-    # WHY NOT 500. A 500 here is an upstream that already began work. An
-    # interactive turn retried after a full generation is the worst
-    # possible latency profile: the user waits N + N. The old LiteLLM
-    # config carried `num_retries: 0` as a deliberate perf fix (migration
-    # §1.1 R3) — one fast retry on "come back later" semantics keeps that
-    # intent without giving up on rate-limit bursts.
+    # WHY 500/502 ARE RETRIED (overturns the 2026-12-13 "a 500 already
+    # began work" call). On 2026-12-23 the upstream began stalling BEFORE
+    # the first token: direct probes against it (no gateway involved)
+    # returned a bare 500 JSON at ~61s with zero streamed chunks, and
+    # the next attempt answered in ~5s — the queued backend never
+    # started, so there is no generation in flight to duplicate. Retry
+    # fires on the error STATUS, which for a streamed turn can only
+    # arrive before any chunk is committed downstream; a turn that has
+    # started streaming has already sent 200 and cannot be retried into
+    # duplication. request_logs agrees: 500 rows carry no TTFT and no
+    # token usage. attempts is 2 because a stalled attempt is
+    # independent of the next (direct probes: 500 at 61s, then 200 in
+    # ~5s) — at a ~50% stall rate one retry still fails a quarter of
+    # turns. Worst case is 3 × ~61s ≈ 183s, bounded by requestTimeout
+    # (300s); on a healthy upstream retries never fire and cost nothing.
     #
     # WHY 200ms, NOT 1s. 1s was pure added TTFT on every throttled turn,
     # and the upstream's 429s are bursty (sub-second) rather than long
     # cooldowns — `health.eviction` is what handles a sustained failure.
     retry:
-      attempts: 1
+      attempts: 2
       backoff: 200ms
-      codes: [429, 503]
+      codes: [429, 500, 502, 503]
 
     # ── Timeouts. requestTimeout bounds time-to-response-headers across
     #    retries (aligned with Caddy's 300s response_header_timeout);
     #    responseIdleTimeout kills a stream whose upstream stalls
-    #    mid-generation. 60s is still far above any legitimate inter-token
+    #    mid-generation. 90s sits ABOVE the upstream's own ~61s
+    #    stall-then-500 (2026-12-23) so that error arrives as a
+    #    retryable 500 status instead of an idle kill with no status
+    #    at all — and is still far above any legitimate inter-token
     #    pause (this upstream writes the first frame after 1.1–2.9s and
-    #    then streams continuously — docs/claude-desktop.md), and a dead
-    #    stream that used to hang a chat pane for three minutes now fails
-    #    within one and can be retried.
+    #    then streams continuously — docs/claude-desktop.md; success
+    #    TTFT p95 measured ~13s on 2026-12-23).
     timeout:
       requestTimeout: 300s
-      responseIdleTimeout: 60s
+      responseIdleTimeout: 90s
 
     # ── Per-key request rate limit (abuse blast-radius cap). Keyed by the
     #    key hash minted into metadata at creation; keys without the hash
@@ -158,6 +169,12 @@ llm:
         # Desktop default, which used to inherit the upstream's own 'high'.
         reasoning_effort: 'has(llmRequest.reasoning_effort) ? llmRequest.reasoning_effort : "minimal"'
         reasoning: 'has(llmRequest.input) && !has(llmRequest.reasoning_effort) ? {"effort": "minimal"} : nil'
+        # Verbosity floor (2026-12-23): default `low` when the caller sent
+        # none — decode time is total-minus-TTFT, and this upstream's
+        # default answers run long (one paired probe: 2142 output tokens
+        # default vs 1499 at `low`). A caller-set verbosity always wins.
+        # Validated post-deploy via output_tokens in request_logs.
+        verbosity: 'has(llmRequest.verbosity) ? llmRequest.verbosity : "low"'
         # PDF/remote-image guard (see docs §16.1): unchanged logic.
         messages: 'llmRequest.messages.map(m, has(m.content) && type(m.content) == list ? {"role": m.role, "content": size(m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url"))))) == 0 ? [{"type": "text", "text": "[Attachment removed by the gateway: this model cannot read PDF documents or remote image links. Ask the user to paste the text, or to attach the pages as inline images.]"}] : (size(m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url"))))) < size(m.content) ? m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url")))) + [{"type": "text", "text": "[Attachment removed by the gateway: this model cannot read PDF documents or remote image links. Ask the user to paste the text, or to attach the pages as inline images.]"}] : m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url")))))} : m)'
         input: 'has(llmRequest.input) && type(llmRequest.input) == list ? llmRequest.input.filter(i, !(has(i.type) && (i.type == "input_file" || (i.type == "input_image" && has(i.file_id))))) : llmRequest.input'
@@ -205,6 +222,12 @@ llm:
         # Desktop default, which used to inherit the upstream's own 'high'.
         reasoning_effort: 'has(llmRequest.reasoning_effort) ? llmRequest.reasoning_effort : "minimal"'
         reasoning: 'has(llmRequest.input) && !has(llmRequest.reasoning_effort) ? {"effort": "minimal"} : nil'
+        # Verbosity floor (2026-12-23): default `low` when the caller sent
+        # none — decode time is total-minus-TTFT, and this upstream's
+        # default answers run long (one paired probe: 2142 output tokens
+        # default vs 1499 at `low`). A caller-set verbosity always wins.
+        # Validated post-deploy via output_tokens in request_logs.
+        verbosity: 'has(llmRequest.verbosity) ? llmRequest.verbosity : "low"'
         # PDF/remote-image guard (see docs §16.1): unchanged logic.
         messages: 'llmRequest.messages.map(m, has(m.content) && type(m.content) == list ? {"role": m.role, "content": size(m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url"))))) == 0 ? [{"type": "text", "text": "[Attachment removed by the gateway: this model cannot read PDF documents or remote image links. Ask the user to paste the text, or to attach the pages as inline images.]"}] : (size(m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url"))))) < size(m.content) ? m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url")))) + [{"type": "text", "text": "[Attachment removed by the gateway: this model cannot read PDF documents or remote image links. Ask the user to paste the text, or to attach the pages as inline images.]"}] : m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url")))))} : m)'
         input: 'has(llmRequest.input) && type(llmRequest.input) == list ? llmRequest.input.filter(i, !(has(i.type) && (i.type == "input_file" || (i.type == "input_image" && has(i.file_id))))) : llmRequest.input'
@@ -252,6 +275,12 @@ llm:
         # Desktop default, which used to inherit the upstream's own 'high'.
         reasoning_effort: 'has(llmRequest.reasoning_effort) ? llmRequest.reasoning_effort : "minimal"'
         reasoning: 'has(llmRequest.input) && !has(llmRequest.reasoning_effort) ? {"effort": "minimal"} : nil'
+        # Verbosity floor (2026-12-23): default `low` when the caller sent
+        # none — decode time is total-minus-TTFT, and this upstream's
+        # default answers run long (one paired probe: 2142 output tokens
+        # default vs 1499 at `low`). A caller-set verbosity always wins.
+        # Validated post-deploy via output_tokens in request_logs.
+        verbosity: 'has(llmRequest.verbosity) ? llmRequest.verbosity : "low"'
         # PDF/remote-image guard (see docs §16.1): unchanged logic.
         messages: 'llmRequest.messages.map(m, has(m.content) && type(m.content) == list ? {"role": m.role, "content": size(m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url"))))) == 0 ? [{"type": "text", "text": "[Attachment removed by the gateway: this model cannot read PDF documents or remote image links. Ask the user to paste the text, or to attach the pages as inline images.]"}] : (size(m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url"))))) < size(m.content) ? m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url")))) + [{"type": "text", "text": "[Attachment removed by the gateway: this model cannot read PDF documents or remote image links. Ask the user to paste the text, or to attach the pages as inline images.]"}] : m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url")))))} : m)'
         input: 'has(llmRequest.input) && type(llmRequest.input) == list ? llmRequest.input.filter(i, !(has(i.type) && (i.type == "input_file" || (i.type == "input_image" && has(i.file_id))))) : llmRequest.input'
@@ -299,6 +328,12 @@ llm:
         # Desktop default, which used to inherit the upstream's own 'high'.
         reasoning_effort: 'has(llmRequest.reasoning_effort) ? llmRequest.reasoning_effort : "minimal"'
         reasoning: 'has(llmRequest.input) && !has(llmRequest.reasoning_effort) ? {"effort": "minimal"} : nil'
+        # Verbosity floor (2026-12-23): default `low` when the caller sent
+        # none — decode time is total-minus-TTFT, and this upstream's
+        # default answers run long (one paired probe: 2142 output tokens
+        # default vs 1499 at `low`). A caller-set verbosity always wins.
+        # Validated post-deploy via output_tokens in request_logs.
+        verbosity: 'has(llmRequest.verbosity) ? llmRequest.verbosity : "low"'
         # PDF/remote-image guard (see docs §16.1): unchanged logic.
         messages: 'llmRequest.messages.map(m, has(m.content) && type(m.content) == list ? {"role": m.role, "content": size(m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url"))))) == 0 ? [{"type": "text", "text": "[Attachment removed by the gateway: this model cannot read PDF documents or remote image links. Ask the user to paste the text, or to attach the pages as inline images.]"}] : (size(m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url"))))) < size(m.content) ? m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url")))) + [{"type": "text", "text": "[Attachment removed by the gateway: this model cannot read PDF documents or remote image links. Ask the user to paste the text, or to attach the pages as inline images.]"}] : m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url")))))} : m)'
         input: 'has(llmRequest.input) && type(llmRequest.input) == list ? llmRequest.input.filter(i, !(has(i.type) && (i.type == "input_file" || (i.type == "input_image" && has(i.file_id))))) : llmRequest.input'
@@ -346,6 +381,12 @@ llm:
         # Desktop default, which used to inherit the upstream's own 'high'.
         reasoning_effort: 'has(llmRequest.reasoning_effort) ? llmRequest.reasoning_effort : "minimal"'
         reasoning: 'has(llmRequest.input) && !has(llmRequest.reasoning_effort) ? {"effort": "minimal"} : nil'
+        # Verbosity floor (2026-12-23): default `low` when the caller sent
+        # none — decode time is total-minus-TTFT, and this upstream's
+        # default answers run long (one paired probe: 2142 output tokens
+        # default vs 1499 at `low`). A caller-set verbosity always wins.
+        # Validated post-deploy via output_tokens in request_logs.
+        verbosity: 'has(llmRequest.verbosity) ? llmRequest.verbosity : "low"'
         # PDF/remote-image guard (see docs §16.1): unchanged logic.
         messages: 'llmRequest.messages.map(m, has(m.content) && type(m.content) == list ? {"role": m.role, "content": size(m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url"))))) == 0 ? [{"type": "text", "text": "[Attachment removed by the gateway: this model cannot read PDF documents or remote image links. Ask the user to paste the text, or to attach the pages as inline images.]"}] : (size(m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url"))))) < size(m.content) ? m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url")))) + [{"type": "text", "text": "[Attachment removed by the gateway: this model cannot read PDF documents or remote image links. Ask the user to paste the text, or to attach the pages as inline images.]"}] : m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url")))))} : m)'
         input: 'has(llmRequest.input) && type(llmRequest.input) == list ? llmRequest.input.filter(i, !(has(i.type) && (i.type == "input_file" || (i.type == "input_image" && has(i.file_id))))) : llmRequest.input'
@@ -391,6 +432,12 @@ llm:
         # Desktop default, which used to inherit the upstream's own 'high'.
         reasoning_effort: 'has(llmRequest.reasoning_effort) ? llmRequest.reasoning_effort : "minimal"'
         reasoning: 'has(llmRequest.input) && !has(llmRequest.reasoning_effort) ? {"effort": "minimal"} : nil'
+        # Verbosity floor (2026-12-23): default `low` when the caller sent
+        # none — decode time is total-minus-TTFT, and this upstream's
+        # default answers run long (one paired probe: 2142 output tokens
+        # default vs 1499 at `low`). A caller-set verbosity always wins.
+        # Validated post-deploy via output_tokens in request_logs.
+        verbosity: 'has(llmRequest.verbosity) ? llmRequest.verbosity : "low"'
         # PDF/remote-image guard (see docs §16.1): unchanged logic.
         messages: 'llmRequest.messages.map(m, has(m.content) && type(m.content) == list ? {"role": m.role, "content": size(m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url"))))) == 0 ? [{"type": "text", "text": "[Attachment removed by the gateway: this model cannot read PDF documents or remote image links. Ask the user to paste the text, or to attach the pages as inline images.]"}] : (size(m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url"))))) < size(m.content) ? m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url")))) + [{"type": "text", "text": "[Attachment removed by the gateway: this model cannot read PDF documents or remote image links. Ask the user to paste the text, or to attach the pages as inline images.]"}] : m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url")))))} : m)'
         input: 'has(llmRequest.input) && type(llmRequest.input) == list ? llmRequest.input.filter(i, !(has(i.type) && (i.type == "input_file" || (i.type == "input_image" && has(i.file_id))))) : llmRequest.input'
@@ -436,6 +483,12 @@ llm:
         # Desktop default, which used to inherit the upstream's own 'high'.
         reasoning_effort: 'has(llmRequest.reasoning_effort) ? llmRequest.reasoning_effort : "minimal"'
         reasoning: 'has(llmRequest.input) && !has(llmRequest.reasoning_effort) ? {"effort": "minimal"} : nil'
+        # Verbosity floor (2026-12-23): default `low` when the caller sent
+        # none — decode time is total-minus-TTFT, and this upstream's
+        # default answers run long (one paired probe: 2142 output tokens
+        # default vs 1499 at `low`). A caller-set verbosity always wins.
+        # Validated post-deploy via output_tokens in request_logs.
+        verbosity: 'has(llmRequest.verbosity) ? llmRequest.verbosity : "low"'
         # PDF/remote-image guard (see docs §16.1): unchanged logic.
         messages: 'llmRequest.messages.map(m, has(m.content) && type(m.content) == list ? {"role": m.role, "content": size(m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url"))))) == 0 ? [{"type": "text", "text": "[Attachment removed by the gateway: this model cannot read PDF documents or remote image links. Ask the user to paste the text, or to attach the pages as inline images.]"}] : (size(m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url"))))) < size(m.content) ? m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url")))) + [{"type": "text", "text": "[Attachment removed by the gateway: this model cannot read PDF documents or remote image links. Ask the user to paste the text, or to attach the pages as inline images.]"}] : m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url")))))} : m)'
         input: 'has(llmRequest.input) && type(llmRequest.input) == list ? llmRequest.input.filter(i, !(has(i.type) && (i.type == "input_file" || (i.type == "input_image" && has(i.file_id))))) : llmRequest.input'
@@ -481,6 +534,12 @@ llm:
         # Desktop default, which used to inherit the upstream's own 'high'.
         reasoning_effort: 'has(llmRequest.reasoning_effort) ? llmRequest.reasoning_effort : "minimal"'
         reasoning: 'has(llmRequest.input) && !has(llmRequest.reasoning_effort) ? {"effort": "minimal"} : nil'
+        # Verbosity floor (2026-12-23): default `low` when the caller sent
+        # none — decode time is total-minus-TTFT, and this upstream's
+        # default answers run long (one paired probe: 2142 output tokens
+        # default vs 1499 at `low`). A caller-set verbosity always wins.
+        # Validated post-deploy via output_tokens in request_logs.
+        verbosity: 'has(llmRequest.verbosity) ? llmRequest.verbosity : "low"'
         # PDF/remote-image guard (see docs §16.1): unchanged logic.
         messages: 'llmRequest.messages.map(m, has(m.content) && type(m.content) == list ? {"role": m.role, "content": size(m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url"))))) == 0 ? [{"type": "text", "text": "[Attachment removed by the gateway: this model cannot read PDF documents or remote image links. Ask the user to paste the text, or to attach the pages as inline images.]"}] : (size(m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url"))))) < size(m.content) ? m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url")))) + [{"type": "text", "text": "[Attachment removed by the gateway: this model cannot read PDF documents or remote image links. Ask the user to paste the text, or to attach the pages as inline images.]"}] : m.content.filter(b, !(has(b.type) && (b.type == "document" || (b.type == "image" && has(b.source) && b.source.type == "url")))))} : m)'
         input: 'has(llmRequest.input) && type(llmRequest.input) == list ? llmRequest.input.filter(i, !(has(i.type) && (i.type == "input_file" || (i.type == "input_image" && has(i.file_id))))) : llmRequest.input'

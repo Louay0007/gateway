@@ -64,70 +64,70 @@ env:
   NODE_VERSION: "22"
 
 jobs:
+  # The build matrix is generated here, not declared inline, because a
+  # job-level `if` cannot see the matrix context (the contexts table allows
+  # only github/needs/vars/inputs in `jobs.<job_id>.if`). Filtering the
+  # opt-in entries with `if: ${{ !matrix.optional || ... }}` — and naming
+  # jobs after a `matrix.label` no entry defined — made GitHub reject the
+  # whole workflow file at startup: every push produced a failed run with
+  # zero jobs created. `needs` outputs CAN feed `strategy.matrix` via
+  # fromJSON, so the filtering happens in this tiny job instead.
+  plan:
+    name: Plan release matrix
+    runs-on: ubuntu-22.04
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - id: plan
+        env:
+          WINDOWS_ARM64: ${{ inputs.windows_arm64 }}
+          LINUX_ARM64: ${{ inputs.linux_arm64 }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+
+          include = [
+              # macOS ships a .dmg (the site links it directly).
+              {"os": "macos-14", "platform": "mac", "arch": "arm64", "artifact": "macos-arm64", "bundle": "dmg"},
+              {"os": "macos-14", "platform": "mac", "arch": "x64", "target": "x86_64-apple-darwin", "artifact": "macos-x64", "bundle": "dmg"},
+              # Windows ships NSIS .exe (the classifier reads .msi too, but the
+              # installer hooks are written for NSIS).
+              {"os": "windows-2022", "platform": "windows", "arch": "x64", "artifact": "windows-x64", "bundle": "nsis"},
+              # Linux ships .deb + .rpm only. AppImage is excluded because
+              # linuxdeploy cannot process the Bun-compiled CLI (ldd fails and
+              # patchelf corrupts it), which aborts the whole bundle step — see
+              # `linuxBundleTargets()` in scripts/package-plan.ts.
+              {"os": "ubuntu-22.04", "platform": "linux", "arch": "x64", "artifact": "linux-x64", "bundle": "deb,rpm"},
+          ]
+
+          # Opt-in entries are unproven; they run only when asked for, so a
+          # default release cannot go red because of a target nobody has
+          # exercised. On a tag push both inputs are unset and read as "".
+          # Windows arm64: the NSIS installer hooks and the bundled CLI
+          # binary have only ever been produced for x64 here. Shipping a
+          # green matrix entry nobody has run would be the same mistake as
+          # an unsigned mac build labelled "ready" — available, not assumed.
+          if os.environ.get("WINDOWS_ARM64") == "true":
+              include.append({"os": "windows-2022", "platform": "windows", "arch": "arm64", "target": "aarch64-pc-windows-msvc", "artifact": "windows-arm64", "bundle": "nsis"})
+          # `ubuntu-22.04-arm` is a newer hosted label; keeping it opt-in
+          # stops a missing runner from reddening the whole release.
+          if os.environ.get("LINUX_ARM64") == "true":
+              include.append({"os": "ubuntu-22.04-arm", "platform": "linux", "arch": "arm64", "artifact": "linux-arm64", "bundle": "deb,rpm"})
+
+          matrix = json.dumps({"include": include}, separators=(",", ":"))
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"matrix={matrix}\n")
+          print(f"release matrix ({len(include)} entries): {matrix}")
+          PY
+
   build:
-    name: ${{ matrix.label }}
+    name: ${{ matrix.artifact }}
+    needs: plan
     strategy:
       # One platform failing must not hide the artifacts the others produced:
       # a partial release is salvageable, a cancelled matrix is not.
       fail-fast: false
-      matrix:
-        include:
-          # macOS ships a .dmg (the site links it directly).
-          - os: macos-14
-            platform: mac
-            arch: arm64
-            artifact: macos-arm64
-            bundle: dmg
-          - os: macos-14
-            platform: mac
-            arch: x64
-            target: x86_64-apple-darwin
-            artifact: macos-x64
-            bundle: dmg
-          # Windows ships NSIS .exe (the classifier reads .msi too, but the
-          # installer hooks are written for NSIS).
-          - os: windows-2022
-            platform: windows
-            arch: x64
-            artifact: windows-x64
-            bundle: nsis
-          # Windows arm64 is opt-in (`windows_arm64: true`), not default.
-          # Reason: the NSIS installer hooks and the bundled CLI binary have
-          # only ever been produced for x64 here. Shipping a green matrix entry
-          # nobody has run would be the same mistake as an unsigned mac build
-          # labelled "ready" — so it is available, not assumed.
-          - os: windows-2022
-            platform: windows
-            arch: arm64
-            target: aarch64-pc-windows-msvc
-            artifact: windows-arm64
-            bundle: nsis
-            optional: true
-          # Linux ships .deb + .rpm only. AppImage is excluded because
-          # linuxdeploy cannot process the Bun-compiled CLI (ldd fails and
-          # patchelf corrupts it), which aborts the whole bundle step — see
-          # `linuxBundleTargets()` in scripts/package-plan.ts.
-          - os: ubuntu-22.04
-            platform: linux
-            arch: x64
-            artifact: linux-x64
-            bundle: deb,rpm
-          - os: ubuntu-22.04-arm
-            platform: linux
-            arch: arm64
-            artifact: linux-arm64
-            bundle: deb,rpm
-            # `ubuntu-22.04-arm` is a newer hosted label; `optional` keeps a
-            # missing runner from reddening the whole release.
-            optional: true
-    # `optional: true` entries are unproven; they run only when asked for, so a
-    # default release cannot go red because of a target nobody has exercised.
-    if: >-
-      ${{
-        !matrix.optional ||
-        (matrix.artifact == 'windows-arm64' && inputs.windows_arm64) ||
-        (matrix.artifact == 'linux-arm64' && inputs.linux_arm64)
-      }}
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     runs-on: ${{ matrix.os }}
     steps:
       - name: Check out the workflow repository
