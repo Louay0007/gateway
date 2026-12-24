@@ -4,12 +4,16 @@ import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
-import { CHANGELOG, type ChangelogEntry } from '@/lib/changelog/entries';
+import { changelogFor } from '@/lib/changelog/entries';
+import { useLocale, useT } from '@/lib/i18n/client';
 
 gsap.registerPlugin(ScrollTrigger);
 
 
 export default function ChangelogContent() {
+  const locale = useLocale();
+  const t = useT();
+  const CHANGELOG = changelogFor(locale);
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -212,11 +216,11 @@ export default function ChangelogContent() {
           className="text-5xl font-bold tracking-tight text-foreground sm:text-6xl"
           style={{ perspective: '800px' }}
         >
-          {splitWords('Changelog')}
+          {splitWords(t('changelog.heading'))}
         </h1>
       </div>
       <p className="page-subtitle mb-20 text-lg leading-relaxed text-muted-foreground">
-        Product updates, new features, and improvements across Zaino AI integrations and the desktop app.
+        {t('changelog.subtitle')}
       </p>
 
       {/* Entries */}

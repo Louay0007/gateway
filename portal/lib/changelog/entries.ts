@@ -11,12 +11,14 @@
  * one object, and the feed updates itself.
  */
 
-interface DetailBlock {
+import { CHANGELOG_FR } from './entries.fr';
+
+export interface DetailBlock {
   heading: string;
   body: string;
 }
 
-interface ChangelogEntry {
+export interface ChangelogEntry {
   version: string;
   date: string;
   title: string;
@@ -398,4 +400,8 @@ const entries: ChangelogEntry[] = [
 /** Newest first. The feed and the page both rely on this order. */
 export const CHANGELOG = entries;
 
-export type { ChangelogEntry, DetailBlock };
+/** The changelog for a locale. English is the source; French mirrors it. */
+export function changelogFor(locale: 'en' | 'fr'): ChangelogEntry[] {
+  return locale === 'fr' ? CHANGELOG_FR : CHANGELOG;
+}
+

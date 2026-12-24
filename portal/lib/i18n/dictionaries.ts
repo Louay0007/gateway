@@ -879,6 +879,14 @@ const en: Dict = {
   'playground.error.notImage': 'That file is not an image.',
   'playground.error.imageTooBig': 'Images must be under 4 MB.',
   'playground.error.readFile': 'Could not read that file.',
+
+  // ── Changelog ───────────────────────────────────────────────────────
+  'changelog.meta.title': 'Product Changelog',
+  'changelog.meta.description':
+    'Product updates, new features, and improvements across Zaino AI integrations and the desktop app.',
+  'changelog.heading': 'Changelog',
+  'changelog.subtitle':
+    'Product updates, new features, and improvements across Zaino AI integrations and the desktop app.',
 };
 
 const fr: Dict = {
@@ -1744,6 +1752,14 @@ const fr: Dict = {
   'playground.error.notImage': 'Ce fichier n’est pas une image.',
   'playground.error.imageTooBig': 'Les images doivent faire moins de 4 Mo.',
   'playground.error.readFile': 'Impossible de lire ce fichier.',
+
+  // ── Nouveautés ──────────────────────────────────────────────────────
+  'changelog.meta.title': 'Nouveautés du produit',
+  'changelog.meta.description':
+    'Mises à jour du produit, nouvelles fonctionnalités et améliorations des intégrations Zaino AI et de l’application de bureau.',
+  'changelog.heading': 'Nouveautés',
+  'changelog.subtitle':
+    'Mises à jour du produit, nouvelles fonctionnalités et améliorations des intégrations Zaino AI et de l’application de bureau.',
 };
 
 const DICTIONARIES: Record<Locale, Dict> = { en, fr };
