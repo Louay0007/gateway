@@ -6,6 +6,7 @@ import Logo from '@/assets/logo/logo';
 import { WHATSAPP_DISPLAY, WHATSAPP_NUMBER, whatsappLink } from '@/lib/whatsapp';
 import { WhatsAppIcon } from '@/assets/icons/whatsapp';
 import { NewsletterForm } from '@/components/marketing/newsletter-form';
+import { useT } from '@/lib/i18n/client';
 
 /**
  * THE ONE FOOTER. This replaces a second implementation
@@ -28,53 +29,54 @@ import { NewsletterForm } from '@/components/marketing/newsletter-form';
  * phone or email would make the column look like a toolbar.
  */
 const columns: {
-  title: string;
-  links: { label: string; href: string; icon?: "whatsapp" }[];
+  titleKey: string;
+  links: { labelKey: string; href: string; icon?: "whatsapp" }[];
 }[] = [
   {
-    title: 'Product',
+    titleKey: 'mkt.footer.product',
     links: [
-      { label: 'Overview', href: '/' },
-      { label: 'Pricing', href: '/pricing' },
-      { label: 'Models', href: '/models' },
-      { label: 'Playground', href: '/playground' },
-      { label: 'Docs', href: '/docs' },
-      { label: 'CLI & extension', href: '/download' },
-      { label: 'Changelog', href: '/changelog' },
-      { label: 'FAQ', href: '/faq' },
+      { labelKey: 'mkt.footer.overview', href: '/' },
+      { labelKey: 'navmkt.link.pricing', href: '/pricing' },
+      { labelKey: 'navmkt.link.models', href: '/models' },
+      { labelKey: 'navmkt.link.playground', href: '/playground' },
+      { labelKey: 'mkt.footer.docs', href: '/docs' },
+      { labelKey: 'mkt.footer.cliExtension', href: '/download' },
+      { labelKey: 'navmkt.link.changelog', href: '/changelog' },
+      { labelKey: 'navmkt.link.faq', href: '/faq' },
     ],
   },
   {
-    title: 'Resources',
+    titleKey: 'mkt.footer.resources',
     links: [
-      { label: 'Documentation', href: '/docs' },
-      { label: 'Connect your tool', href: '/connect' },
-      { label: 'Support', href: 'mailto:team@zaino-ai.com' },
-      { label: 'Status', href: '/status' },
-      { label: "WhatsApp", href: whatsappLink(), icon: "whatsapp" },
+      { labelKey: 'mkt.footer.documentation', href: '/docs' },
+      { labelKey: 'mkt.footer.connectTool', href: '/connect' },
+      { labelKey: 'mkt.footer.support', href: 'mailto:team@zaino-ai.com' },
+      { labelKey: 'navmkt.link.status', href: '/status' },
+      { labelKey: 'mkt.footer.whatsapp', href: whatsappLink(), icon: "whatsapp" },
     ],
   },
   {
-    title: 'Company',
+    titleKey: 'mkt.footer.company',
     links: [
-      { label: 'About', href: '/about' },
-      { label: 'Contact', href: '/contact' },
-      { label: `Call ${WHATSAPP_DISPLAY}`, href: `tel:+${WHATSAPP_NUMBER}` },
-      { label: 'Sign in', href: '/sign-in' },
+      { labelKey: 'mkt.footer.about', href: '/about' },
+      { labelKey: 'mkt.footer.contact', href: '/contact' },
+      { labelKey: 'mkt.footer.call', href: `tel:+${WHATSAPP_NUMBER}` },
+      { labelKey: 'mkt.footer.signIn', href: '/sign-in' },
     ],
   },
   {
-    title: 'Legal',
+    titleKey: 'mkt.footer.legal',
     links: [
-      { label: 'Legal Notice', href: '/legal' },
-      { label: 'Privacy Policy', href: '/privacy' },
-      { label: 'Terms of Service', href: '/terms' },
-      { label: 'Refund & Cancellation', href: '/refund-policy' },
+      { labelKey: 'mkt.footer.legalNotice', href: '/legal' },
+      { labelKey: 'mkt.footer.privacyPolicy', href: '/privacy' },
+      { labelKey: 'mkt.footer.termsService', href: '/terms' },
+      { labelKey: 'mkt.footer.refundCancellation', href: '/refund-policy' },
     ],
   },
 ];
 
 export default function ZainoFooter({ onDark = true }: { onDark?: boolean }) {
+  const t = useT();
   return (
     /*
      * `.mkt-on-dark` PINS THE DARK PALETTE FOR THIS SUBTREE.
@@ -111,7 +113,7 @@ export default function ZainoFooter({ onDark = true }: { onDark?: boolean }) {
               <Logo tone="auto" />
             </div>
             <p className="mt-4 max-w-xs text-sm text-mkt-muted">
-              One key, a monthly prompt allowance per plan, and a meter you can audit. Built for developers in Tunisia and the Maghreb, with paid plans arranged over WhatsApp.
+              {t("mkt.footer.tagline")}
             </p>
             <NewsletterForm />
           </div>
@@ -119,26 +121,32 @@ export default function ZainoFooter({ onDark = true }: { onDark?: boolean }) {
           {/* Link columns */}
           <nav className="grid min-w-0 grid-cols-2 gap-10 text-sm sm:grid-cols-4 lg:col-span-4">
             {columns.map((col) => (
-              <div key={col.title} className="min-w-0">
-                <h3 className="font-semibold text-mkt-ink">{col.title}</h3>
+              <div key={col.titleKey} className="min-w-0">
+                <h3 className="font-semibold text-mkt-ink">{t(col.titleKey)}</h3>
                 <ul className="mt-4 flex flex-col gap-3">
-                  {col.links.map((link) => (
-                    <li key={link.label}>
-                      <a
-                        href={link.href}
-                        className="break-words text-mkt-faint transition-colors hover:text-mkt-accent"
-                      >
-                        {link.icon === "whatsapp" ? (
-                          <span className="inline-flex items-center gap-1.5">
-                            <WhatsAppIcon className="size-3.5 shrink-0" />
-                            {link.label}
-                          </span>
-                        ) : (
-                          link.label
-                        )}
-                      </a>
-                    </li>
-                  ))}
+                  {col.links.map((link) => {
+                    const label =
+                      link.labelKey === "mkt.footer.call"
+                        ? t(link.labelKey, { number: WHATSAPP_DISPLAY })
+                        : t(link.labelKey);
+                    return (
+                      <li key={link.labelKey}>
+                        <a
+                          href={link.href}
+                          className="break-words text-mkt-faint transition-colors hover:text-mkt-accent"
+                        >
+                          {link.icon === "whatsapp" ? (
+                            <span className="inline-flex items-center gap-1.5">
+                              <WhatsAppIcon className="size-3.5 shrink-0" />
+                              {label}
+                            </span>
+                          ) : (
+                            label
+                          )}
+                        </a>
+                      </li>
+                    );
+                  })}
                 </ul>
               </div>
             ))}
@@ -150,9 +158,9 @@ export default function ZainoFooter({ onDark = true }: { onDark?: boolean }) {
           <span>© 2026 Zaino AI</span>
           <span className="flex items-center gap-2">
             <span className="size-1.5 rounded-full bg-mkt-accent" />
-            All systems normal
+            {t("mkt.footer.allSystems")}
           </span>
-          <span>Tunis · Remote</span>
+          <span>{t("mkt.footer.location")}</span>
         </div>
       </div>
 

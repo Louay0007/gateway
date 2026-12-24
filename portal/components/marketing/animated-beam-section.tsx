@@ -5,6 +5,7 @@ import { TextReveal } from '@/components/shadcn-space/animated-text/animated-tex
 import { cn } from '@/lib/utils';
 import { Ambient } from '@/components/marketing/ambient';
 import React, { useRef } from 'react';
+import { useT } from '@/lib/i18n/client';
 
 /**
  * The left node is "your editor", not a named vendor.
@@ -55,6 +56,7 @@ const UserIcon = () => (
  * mode a warm off-white that a 1px accent ring can sit on.
  */
 export default function AnimatedBeamSection({ className }: { className?: string }) {
+  const t = useT();
   const containerRef = useRef<HTMLDivElement>(null);
   const toolRef = useRef<HTMLDivElement>(null);
   const zainoRef = useRef<HTMLDivElement>(null);
@@ -80,8 +82,8 @@ export default function AnimatedBeamSection({ className }: { className?: string 
         }
       `}</style>
       <h2 className="mb-8 text-center font-medium text-lg tracking-tight md:text-2xl text-mkt-ink">
-        <span className="text-mkt-muted">One API.</span>{' '}
-        <span className="font-semibold text-mkt-ink">Every model connected.</span>
+        <span className="text-mkt-muted">{t('mkt.beam.titleMuted')}</span>{' '}
+        <span className="font-semibold text-mkt-ink">{t('mkt.beam.titleStrong')}</span>
       </h2>
       <div className="flex flex-col lg:flex-row items-center gap-8 lg:gap-12">
         <div
@@ -137,7 +139,7 @@ export default function AnimatedBeamSection({ className }: { className?: string 
         {/* Right: the throttling contrast, stated without naming a vendor */}
         <div className="w-full lg:w-1/2 flex flex-col justify-center space-y-4">
           <TextReveal
-            text="Other tools cap your usage and throttle you mid-flow. You hit limits, wait hours, and lose momentum."
+            text={t('mkt.beam.otherTools')}
             mode="word"
             as="p"
             delay={0.2}
@@ -148,7 +150,7 @@ export default function AnimatedBeamSection({ className }: { className?: string 
             className="text-base sm:text-lg text-mkt-muted leading-relaxed"
           />
           <TextReveal
-            text="Zaino gives you a monthly prompt allowance and no daily throttling — so a heavy day costs you nothing extra. Just code."
+            text={t('mkt.beam.zaino')}
             mode="word"
             as="p"
             delay={0.8}

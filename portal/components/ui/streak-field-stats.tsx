@@ -7,6 +7,7 @@ import {
   type CSSProperties,
   type KeyboardEvent,
 } from "react";
+import { useLocale, useT } from "@/lib/i18n/client";
 
 /**
  * Streak Field Stats
@@ -47,9 +48,10 @@ type Props = {
 type Run = { from: number; to: number };
 
 const DAY = 86400000;
-const ROWS = ["Mon", "", "Wed", "", "Fri", "", ""];
-const fmt = (d: Date, o: Intl.DateTimeFormatOptions) =>
-  d.toLocaleDateString("en-GB", { ...o, timeZone: "UTC" });
+const ROWS_EN = ["Mon", "", "Wed", "", "Fri", "", ""];
+const ROWS_FR = ["Lun", "", "Mer", "", "Ven", "", ""];
+const fmt = (d: Date, o: Intl.DateTimeFormatOptions, locale: "en" | "fr" = "en") =>
+  d.toLocaleDateString(locale === "fr" ? "fr-FR" : "en-GB", { ...o, timeZone: "UTC" });
 
 /**
  * "1 days awake" reads as a bug. Units here are phrases ("days awake"), so
@@ -87,6 +89,9 @@ export function StreakFieldStats({
   since,
   className = "",
 }: Props) {
+  const tr = useT();
+  const locale = useLocale();
+  const ROWS = locale === "fr" ? ROWS_FR : ROWS_EN;
   const n = values.length;
   const first = new Date(end.getTime() - (n - 1) * DAY);
   const lead = (first.getUTCDay() + 6) % 7; // Monday-first offset of day 0
@@ -174,7 +179,7 @@ export function StreakFieldStats({
   const months: { c: number; t: string }[] = [];
   for (let i = 0; i < n; i++)
     if (date(i).getUTCDate() === 1)
-      months.push({ c: cell(i).c, t: fmt(date(i), { month: "short" }) });
+      months.push({ c: cell(i).c, t: fmt(date(i), { month: "short" }, locale) });
 
   const t = tip !== null ? cell(tip) : null;
 
@@ -203,8 +208,8 @@ export function StreakFieldStats({
             <span className="sfs__unit">{unit}</span>
           </p>
           <p className="sfs__sub">
-            {stats.active} of {n} days
-            {since ? ` · since ${since}` : null}
+            {tr("mkt.uptime.ofDays", { active: String(stats.active), total: String(n) })}
+            {since ? ` · ${tr("mkt.uptime.since", { date: since })}` : null}
           </p>
         </div>
       </div>
@@ -227,7 +232,7 @@ export function StreakFieldStats({
             ref={field}
             className="sfs__field"
             role="grid"
-            aria-label={`${label}, one square per day`}
+            aria-label={tr("mkt.uptime.fieldAria", { label })}
             data-wave={wave ? (wave.k % 2 ? "a" : "b") : undefined}
             style={
               wave
@@ -280,7 +285,25 @@ export function StreakFieldStats({
                             "--f": Math.min(1, f).toFixed(3),
                           } as CSSProperties
                         }
-                        aria-label={`${fmt(date(i), { weekday: "long", day: "numeric", month: "long" })}: ${v > 0 ? `${v} ${singular(unit, v)}` : "rest day"}`}                        onPointerEnter={() => show(i)}
+                        aria-label={
+                          v > 0
+                            ? tr("mkt.uptime.dayAria", {
+                                date: fmt(
+                                  date(i),
+                                  { weekday: "long", day: "numeric", month: "long" },
+                                  locale,
+                                ),
+                                value: `${v} ${singular(unit, v)}`,
+                              })
+                            : tr("mkt.uptime.dayAriaRest", {
+                                date: fmt(
+                                  date(i),
+                                  { weekday: "long", day: "numeric", month: "long" },
+                                  locale,
+                                ),
+                              })
+                        }
+                        onPointerEnter={() => show(i)}
                         onFocus={() => {
                           setFocus(i);
                           show(i);
@@ -304,21 +327,25 @@ export function StreakFieldStats({
               <strong>
                 {values[tip]! > 0
                   ? `${values[tip]} ${singular(unit, values[tip]!)}`
-                  : "Rest day"}
+                  : tr("mkt.uptime.restDay")}
               </strong>{" "}
-              {fmt(date(tip), {
-                weekday: "short",
-                day: "numeric",
-                month: "short",
-              })}
+              {fmt(
+                date(tip),
+                {
+                  weekday: "short",
+                  day: "numeric",
+                  month: "short",
+                },
+                locale,
+              )}
             </p>
           )}
           <p className="sfs__legend" aria-hidden="true">
-            Less{" "}
+            {tr("mkt.uptime.less")}{" "}
             {[0, 1, 2, 3, 4].map((l) => (
               <span key={l} className="sfs__cell sfs__cell--key" data-l={l} />
             ))}{" "}
-            More
+            {tr("mkt.uptime.more")}
           </p>
         </div>
       </div>

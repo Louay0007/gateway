@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getT } from "@/lib/i18n/server";
 
 /**
  * The landing hero.
@@ -19,7 +20,8 @@ import Link from "next/link";
  * band of the illustration already carries Santa, the truck or the lockup,
  * so an overlay would cover the art it is meant to decorate.
  */
-export default function Hero33() {
+export default async function Hero33() {
+  const { t } = await getT();
   return (
     <section id="hero" data-hero="" className="relative w-full">
       {/* 72px is the nav row; the second term is the announcement strip's
@@ -36,7 +38,7 @@ export default function Hero33() {
           sizes="100vw"
           width={2880}
           height={1620}
-          alt="Zaino AI — a watercolour Christmas street: two snow-covered houses, Santa, a red pickup carrying a tree, and the Zaino AI wordmark with “One API for every model”."
+          alt={t("mkt.hero.alt")}
           fetchPriority="high"
           decoding="async"
           draggable={false}
@@ -57,13 +59,13 @@ export default function Hero33() {
             href="/sign-up"
             className="inline-flex h-12 w-full items-center justify-center rounded-full bg-[#8f1a00] px-7 text-sm font-semibold text-[#fff5e8] shadow-[0_10px_24px_-14px_rgba(20,36,47,0.7)] transition-colors hover:bg-[#a51f00] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8f1a00] sm:w-auto"
           >
-            Get an API key
+            {t("mkt.hero.getKey")}
           </Link>
           <Link
             href="/docs"
             className="inline-flex h-12 w-full items-center justify-center rounded-full border border-[#14242f]/20 bg-white/45 px-7 text-sm font-semibold text-[#14242f] transition-colors hover:border-[#14242f]/35 hover:bg-white/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8f1a00] sm:w-auto"
           >
-            Read the docs
+            {t("mkt.hero.secondary")}
           </Link>
         </div>
       </div>

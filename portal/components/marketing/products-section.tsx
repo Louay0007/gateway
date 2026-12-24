@@ -10,6 +10,7 @@ import {
   EXTENSION_FILE,
   EXTENSION_VERSION,
 } from '@/lib/content/clients';
+import { useT } from '@/lib/i18n/client';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -110,6 +111,7 @@ function Terminal({ lines }: { lines: Line[] }) {
 /** Autonomy note: this is the one motion the section is built around, so it
  *  is orchestrated here rather than left to per-element hover states. */
 export default function ProductsSection({ className }: { className?: string }) {
+  const t = useT();
   const root = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -241,12 +243,11 @@ export default function ProductsSection({ className }: { className?: string }) {
             id="clients-heading"
             className="font-sans text-3xl font-semibold leading-[1.1] tracking-[-0.025em] text-mkt-ink sm:text-4xl"
           >
-            Two places it runs.
-            <span className="mt-1 block text-mkt-muted">One key in both.</span>
+            {t('mkt.products.title')}
+            <span className="mt-1 block text-mkt-muted">{t('mkt.products.titleMuted')}</span>
           </h2>
           <p className="mkt-product-head mt-4 text-sm leading-relaxed text-mkt-muted">
-            The same gateway answers from a VS Code panel and from a terminal.
-            No config to copy, no second account.
+            {t('mkt.products.lede')}
           </p>
         </div>
 
@@ -268,7 +269,7 @@ export default function ProductsSection({ className }: { className?: string }) {
                   className="size-[26px] shrink-0 object-contain"
                 />
                 <h3 className="text-base font-semibold tracking-tight text-mkt-ink">
-                  VS Code extension
+                  {t('mkt.products.vscodeTitle')}
                 </h3>
                 <span className="ml-auto rounded-full border border-mkt-line px-2 py-0.5 font-mono text-[10px] text-mkt-faint">
                   v{EXTENSION_VERSION}
@@ -276,9 +277,7 @@ export default function ProductsSection({ className }: { className?: string }) {
               </div>
 
               <p className="mt-3 max-w-[40ch] text-sm leading-relaxed text-mkt-muted">
-                A Zaino panel inside the editor you already have open. It reads
-                the worktree, proposes diffs, and waits for your approval before
-                anything is written.
+                {t('mkt.products.vscodeBody')}
               </p>
 
               <div className="mt-6 flex-1">
@@ -291,13 +290,13 @@ export default function ProductsSection({ className }: { className?: string }) {
                   download
                   className="inline-flex h-10 items-center gap-2 rounded-xl bg-mkt-ink px-4 text-sm font-medium text-mkt-bg transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A558FB]"
                 >
-                  Download .vsix
+                  {t('mkt.products.downloadVsix')}
                 </a>
                 <Link
                   href="/download#vs-code"
                   className="text-[13px] text-mkt-muted underline-offset-4 transition-colors hover:text-mkt-ink hover:underline"
                 >
-                  Install in three steps
+                  {t('mkt.products.installSteps')}
                 </Link>
               </div>
             </div>
@@ -332,7 +331,7 @@ export default function ProductsSection({ className }: { className?: string }) {
                   />
                 </span>
                 <h3 className="text-base font-semibold tracking-tight text-mkt-ink">
-                  Zaino CLI
+                  {t('mkt.products.cliTitle')}
                 </h3>
                 <span className="ml-auto rounded-full border border-mkt-line px-2 py-0.5 font-mono text-[10px] text-mkt-faint">
                   v{CLI.version}
@@ -340,9 +339,7 @@ export default function ProductsSection({ className }: { className?: string }) {
               </div>
 
               <p className="mt-3 max-w-[40ch] text-sm leading-relaxed text-mkt-muted">
-                The same agent in your terminal. It reads the repo, proposes
-                diffs and waits for approval before anything is written — one
-                key, no editor or browser required.
+                {t('mkt.products.cliBody')}
               </p>
 
               <div className="mt-6 flex-1">
@@ -354,7 +351,7 @@ export default function ProductsSection({ className }: { className?: string }) {
                   href="/download#cli"
                   className="inline-flex h-10 items-center gap-2 rounded-xl border border-mkt-line-strong px-4 text-sm font-medium text-mkt-ink transition-colors hover:bg-mkt-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A558FB]"
                 >
-                  Install the CLI
+                  {t('mkt.products.installCli')}
                   <svg
                     aria-hidden
                     viewBox="0 0 12 12"

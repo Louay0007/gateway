@@ -1,4 +1,5 @@
 import TeamShowcase from '@/components/ui/team-showcase';
+import { getT } from '@/lib/i18n/server';
 
 /**
  * The team, as a section on the landing page.
@@ -9,7 +10,8 @@ import TeamShowcase from '@/components/ui/team-showcase';
  * that names the group. Hovering either a photo or a name highlights the
  * matching person across both columns.
  */
-export default function TeamSection() {
+export default async function TeamSection() {
+  const { t } = await getT();
   return (
     <section
       aria-labelledby="team-heading"
@@ -20,11 +22,11 @@ export default function TeamSection() {
           id="team-heading"
           className="font-sans text-3xl font-semibold leading-[1.1] tracking-[-0.025em] text-mkt-ink sm:text-4xl"
         >
-          The people behind Zaino.
-          <span className="mt-1 block text-mkt-muted">Built by a small, hands-on team.</span>
+          {t("mkt.team.title")}
+          <span className="mt-1 block text-mkt-muted">{t("mkt.team.titleMuted")}</span>
         </h2>
         <p className="mt-4 text-sm leading-relaxed text-mkt-muted">
-          Design, engineering and operations — the same people you talk to when you need us.
+          {t("mkt.team.body")}
         </p>
       </div>
 

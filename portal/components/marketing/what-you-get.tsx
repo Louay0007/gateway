@@ -10,9 +10,9 @@ import {
 
 import { Ambient } from "@/components/marketing/ambient";
 import { MagicCard } from "@/components/ui/magicui/magic-card";
-import { METERING_PROOF } from "@/components/marketing/pricing-proof";
 import { FEATURED_PLAN, PLAN_FACTS, FREE_LABEL } from "@/lib/pricing/facts";
 import { TIERS } from "@/components/docs/docs-data";
+import { getT } from "@/lib/i18n/server";
 
 /**
  * "What you actually get" — the marketing answer, in four cards.
@@ -39,48 +39,46 @@ const entry = [...PLAN_FACTS].sort(
 )[0]!;
 const featured = PLAN_FACTS.find((p) => p.code === FEATURED_PLAN)!;
 
-const proof = (title: string) => {
-  const found = METERING_PROOF.find((p) => p.title === title);
-  if (!found) throw new Error(`WhatYouGet: no METERING_PROOF titled "${title}"`);
-  return found;
-};
+export async function WhatYouGet({ className }: { className?: string }) {
+  const { t } = await getT();
+  const CARDS = [
+    {
+      Icon: Boxes,
+      eyebrow: t("mkt.whatYouGet.card1.eyebrow"),
+      title: t("mkt.whatYouGet.card1.title"),
+      body: t("mkt.whatYouGet.card1.body", {
+        pool: entry.poolLabel,
+        plan: entry.name,
+      }),
+      href: "/models",
+      cta: t("mkt.whatYouGet.card1.cta"),
+    },
+    {
+      Icon: Cable,
+      eyebrow: t("mkt.whatYouGet.card2.eyebrow"),
+      title: t("mkt.whatYouGet.card2.title"),
+      body: t("mkt.whatYouGet.card2.body"),
+      href: "/connect",
+      cta: t("mkt.whatYouGet.card2.cta"),
+    },
+    {
+      Icon: Receipt,
+      eyebrow: t("pricing.proof.3.title"),
+      title: t("pricing.proof.1.title"),
+      body: t("pricing.proof.1.body"),
+      href: "/pricing",
+      cta: t("mkt.whatYouGet.card3.cta"),
+    },
+    {
+      Icon: Wallet,
+      eyebrow: t("pricing.proof.3.title"),
+      title: t("pricing.proof.3.title"),
+      body: t("pricing.proof.3.body"),
+      href: "/pricing",
+      cta: t("mkt.whatYouGet.card4.cta"),
+    },
+  ] as const;
 
-const CARDS = [
-  {
-    Icon: Boxes,
-    eyebrow: "The catalog",
-    title: "Four aliases, one ladder",
-    body: `fast through fable, each priced per million tokens. Your plan unlocks a set of them, and every one draws on the same pool — ${entry.poolLabel} on ${entry.name}.`,
-    href: "/models",
-    cta: "See the rates",
-  },
-  {
-    Icon: Cable,
-    eyebrow: "The surface",
-    title: "Either wire format, unchanged",
-    body: "Both wire formats on one base URL — the OpenAI-compatible chat path and the Anthropic-compatible messages path. Fourteen tools documented one by one, from Claude Code to n8n.",
-    href: "/connect",
-    cta: "Find your tool",
-  },
-  {
-    Icon: Receipt,
-    eyebrow: "The bill",
-    title: proof("Only successful calls are metered").title,
-    body: proof("Only successful calls are metered").body,
-    href: "/pricing",
-    cta: "How the meter works",
-  },
-  {
-    Icon: Wallet,
-    eyebrow: "The payment",
-    title: proof("You arrange payment over WhatsApp").title,
-    body: proof("You arrange payment over WhatsApp").body,
-    href: "/pricing",
-    cta: "See how to pay",
-  },
-] as const;
-
-export function WhatYouGet({ className }: { className?: string }) {
   return (
     <section
       id="what-you-get"
@@ -91,21 +89,19 @@ export function WhatYouGet({ className }: { className?: string }) {
       <div className="mx-auto max-w-6xl">
         <div className="max-w-[54ch]">
           <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-mkt-faint">
-            What you get
+            {t("mkt.whatYouGet.eyebrow")}
           </p>
           <h2
             id="what-you-get-heading"
             className="mt-3 font-sans text-3xl font-semibold leading-[1.1] tracking-[-0.025em] text-mkt-ink sm:text-4xl"
           >
-            The models are rented.
+            {t("mkt.whatYouGet.title")}
             <span className="mt-1 block text-mkt-muted">
-              Everything else is ours.
+              {t("mkt.whatYouGet.titleMuted")}
             </span>
           </h2>
           <p className="mt-4 text-sm leading-relaxed text-mkt-muted">
-            Any gateway can forward a request. What you are buying is the quota
-            envelope, the invoice and the rails around them — so those are the
-            parts that get built properly.
+            {t("mkt.whatYouGet.body")}
           </p>
         </div>
 
@@ -153,11 +149,14 @@ export function WhatYouGet({ className }: { className?: string }) {
             />
             <div>
               <p className="text-base font-semibold text-mkt-ink">
-                Most buyers land on {featured.name}
+                {t("mkt.whatYouGet.featured", { name: featured.name })}
               </p>
               <p className="mt-1 max-w-[52ch] text-sm leading-relaxed text-mkt-muted">
-                {featured.poolLabel}, {featured.maxKeys} keys, fast through
-                frontier with retrieval. {FREE_LABEL}.
+                {t("mkt.whatYouGet.featuredBody", {
+                  pool: featured.poolLabel,
+                  keys: String(featured.maxKeys),
+                  free: FREE_LABEL,
+                })}
               </p>
             </div>
           </div>
@@ -165,7 +164,7 @@ export function WhatYouGet({ className }: { className?: string }) {
             href="/pricing"
             className="inline-flex h-10 shrink-0 items-center gap-1.5 self-start rounded-xl bg-mkt-accent px-4 text-sm font-medium text-mkt-accent-ink transition-opacity hover:opacity-90 sm:self-auto"
           >
-            Compare the plans
+            {t("mkt.whatYouGet.compare")}
             <ArrowRight aria-hidden className="size-3.5" />
           </Link>
         </div>
@@ -175,9 +174,9 @@ export function WhatYouGet({ className }: { className?: string }) {
             old line asked "calling all four?" as if the choice were a
             config exercise; this says what the choice actually costs. */}
         <p className="mt-4 text-xs leading-relaxed text-mkt-muted">
-          {TIERS.map((t) => t.alias).join(", ")} — Pro reaches the first three,
-          Zaino Max adds fable. Every prompt you send draws on one allowance,
-          whichever alias you send it to.
+          {t("mkt.whatYouGet.tradeoff", {
+            aliases: TIERS.map((tier) => tier.alias).join(", "),
+          })}
         </p>
       </div>
     </section>

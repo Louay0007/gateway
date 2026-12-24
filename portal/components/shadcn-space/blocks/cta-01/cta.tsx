@@ -5,12 +5,14 @@ import { motion } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { ArrowUpRight } from "lucide-react";
 import gsap from "gsap";
+import { useT } from "@/lib/i18n/client";
 
 type CTAProps = {
   className?: string;
 };
 
 const CTA = ({ className }: CTAProps) => {
+  const t = useT();
   const ref = useRef(null);
   const btnRef = useRef<HTMLButtonElement>(null);
   const iconRef = useRef<HTMLDivElement>(null);
@@ -53,10 +55,10 @@ const CTA = ({ className }: CTAProps) => {
             >
               <div className="flex flex-col gap-3 items-center text-center">
                 <h2 className="text-3xl md:text-5xl font-medium text-mkt-ink">
-                  Ready to stop counting tokens?
+                  {t("mkt.cta.title")}
                 </h2>
                 <p className="max-w-2xl mx-auto text-mkt-body">
-                  One key, every model, no throttling. Start with the free plan.
+                  {t("mkt.cta.body")}
                 </p>
               </div>
               <Button
@@ -66,7 +68,7 @@ const CTA = ({ className }: CTAProps) => {
                 className="relative text-sm font-medium rounded-full h-12 p-1 ps-6 pe-14 w-fit overflow-hidden bg-mkt-accent text-mkt-accent-ink hover:opacity-90 cursor-pointer border-0 shadow-[0_14px_30px_-18px_rgba(20,36,47,0.8)]"
               >
                 <span ref={textRef} className="relative z-10">
-                  Get an API key
+                  {t("mkt.cta.button")}
                 </span>
                 <div
                   ref={iconRef}

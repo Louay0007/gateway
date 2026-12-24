@@ -12,15 +12,18 @@ import PricingComponent from '@/components/ui/interactive-pricing-component';
 import FaqSection from '@/components/marketing/faq-section';
 import CTA from '@/components/shadcn-space/blocks/cta-01/cta';
 import ZainoFooter from '@/components/marketing/zaino-footer';
+import { getT } from '@/lib/i18n/server';
 
-export const metadata: Metadata = {
-  // absolute: the homepage IS the brand line; the root template would
-  // otherwise append "| Zaino AI" to a title that already ends with it.
-  title: { absolute: 'Zaino AI — One API for Every Model' },
-  description:
-    'OpenAI- and Anthropic-compatible endpoints, one monthly prompt allowance, instant keys, and paid plans arranged over WhatsApp.',
-  alternates: { canonical: "/" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return {
+    // absolute: the homepage IS the brand line; the root template would
+    // otherwise append "| Zaino AI" to a title that already ends with it.
+    title: { absolute: t('home.meta.title') },
+    description: t('home.meta.description'),
+    alternates: { canonical: "/" },
+  };
+}
 
 const logos = [
   {
@@ -84,7 +87,8 @@ const forceLightScript = `
  * had no stable public meaning. The way into the product is the navbar's
  * "Open chat" button plus the account avatar; no redirect.
  */
-export default function LandingPage() {
+export default async function LandingPage() {
+  const { t } = await getT();
   return (
     <>
       <script dangerouslySetInnerHTML={{ __html: forceLightScript }} />
@@ -118,7 +122,7 @@ export default function LandingPage() {
                           as social proof that the logos cannot support — a
                           claim about other companies' endorsement is not one
                           to make loosely on a public front page. */}
-                      Speaks the same protocols as
+                      {t('mkt.logos.speaks')}
                     </p>
                     <div className="mt-6">
                       <LogoCloud logos={logos} />

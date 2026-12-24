@@ -164,7 +164,7 @@ const Navbar = ({
           xColor="#14242f"
         >
           <Link href="/download" className="underline-offset-4 hover:underline">
-            The Zaino CLI and VS Code extension are available
+            {t("mkt.nav.banner")}
           </Link>
         </Banner>
       ) : null}
@@ -177,7 +177,7 @@ const Navbar = ({
                 <span className="pointer-events-none absolute inset-x-0 top-0 h-px bg-white/22" />
                 <img
                   src="/logo/zaino-curved-z-white.png"
-                  alt="Zaino AI logo"
+                  alt={t("mkt.nav.logoAlt")}
                   width={28}
                   height={28}
                   className="relative size-7 object-contain"
@@ -275,17 +275,21 @@ const Navbar = ({
                   isLanding ? "text-[#8f1a00] hover:text-[#6d1400]" : "text-white/85 hover:text-white",
                 )}
               >
-                Open chat
+                {t("mkt.nav.openChat")}
                 <ChevronRight className="ml-1 inline-block size-4 align-[-2px]" />
               </Link>
               <Link
                 href="/dashboard/settings"
-                aria-label={name ? `${name} — account settings` : "Account settings"}
-                title={name ?? "Account"}
+                aria-label={
+                  name
+                    ? t("mkt.nav.accountSettingsAria", { name })
+                    : t("mkt.nav.accountSettings")
+                }
+                title={name ?? t("mkt.nav.account")}
                 className="shrink-0 rounded-full ring-offset-2 ring-offset-transparent transition hover:ring-2 hover:ring-current/40 focus-visible:ring-2 focus-visible:ring-current/60 focus-visible:outline-none"
               >
                 <Avatar className="size-9">
-                  {image ? <AvatarImage src={image} alt={name ?? "Account"} /> : null}
+                  {image ? <AvatarImage src={image} alt={name ?? t("mkt.nav.account")} /> : null}
                   <AvatarFallback className="bg-primary/80 text-sm font-medium text-white dark:bg-white/15">
                     {initials ?? "…"}
                   </AvatarFallback>
@@ -298,7 +302,7 @@ const Navbar = ({
               nativeButton={false}
               className="group h-10 rounded-full px-5 font-medium cursor-pointer"
             >
-              Get an API key
+              {t("mkt.nav.getKey")}
               <ChevronRight className="size-4 transition-all group-hover:translate-x-0.5 duration-300" />
             </Button>
           )}
@@ -311,7 +315,7 @@ const Navbar = ({
               <Button
                 size="icon"
                 className="h-10 w-10 rounded-full lg:hidden cursor-pointer"
-                aria-label="Open menu"
+                aria-label={t("mkt.nav.openMenu")}
               >
                 <Equal className="size-4" />
               </Button>
@@ -322,12 +326,12 @@ const Navbar = ({
             showCloseButton={false}
             className="flex flex-col gap-6 overflow-auto border-l border-border bg-background p-4 sm:p-6 no-scrollbar"
           >
-            <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
+            <SheetTitle className="sr-only">{t("mkt.nav.navigationMenu")}</SheetTitle>
             <SheetHeader className="flex-row items-center justify-between p-0">
               <SheetClose nativeButton={false} render={<Link href="/"><Logo /></Link>} />
               <SheetClose className="flex h-9 w-9 items-center justify-center rounded-lg border border-border text-foreground hover:bg-primary hover:text-primary-foreground cursor-pointer">
                 <X size={16} className="shrink-0" />
-                <span className="sr-only">Close</span>
+                <span className="sr-only">{t("mkt.nav.close")}</span>
               </SheetClose>
             </SheetHeader>
 
@@ -376,11 +380,11 @@ const Navbar = ({
                 <>
                   <div className="flex items-center gap-3 px-1">
                     <Avatar className="size-9 shrink-0">
-                      {image ? <AvatarImage src={image} alt={name ?? "Account"} /> : null}
+                      {image ? <AvatarImage src={image} alt={name ?? t("mkt.nav.account")} /> : null}
                       <AvatarFallback className="text-sm font-medium">{initials ?? "…"}</AvatarFallback>
                     </Avatar>
                     <span className="truncate text-sm font-medium text-foreground">
-                      {name ?? "Signed in"}
+                      {name ?? t("mkt.nav.signedIn")}
                     </span>
                   </div>
                   <SheetClose
@@ -390,7 +394,7 @@ const Navbar = ({
                         nativeButton={false}
                         className="group h-10 w-full rounded-full px-5 font-medium cursor-pointer"
                       >
-                        Open chat
+                        {t("mkt.nav.openChat")}
                         <ChevronRight className="size-4 transition-all group-hover:translate-x-0.5 duration-300" />
                       </Button>
                     }
@@ -402,7 +406,7 @@ const Navbar = ({
                         href="/dashboard/settings"
                         className="px-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
                       >
-                        Account settings
+                        {t("mkt.nav.accountSettings")}
                       </Link>
                     }
                   />
@@ -415,7 +419,7 @@ const Navbar = ({
                       nativeButton={false}
                       className="group h-10 w-full rounded-full px-5 font-medium cursor-pointer"
                     >
-                      Get an API key
+                      {t("mkt.nav.getKey")}
                       <ChevronRight className="size-4 transition-all group-hover:translate-x-0.5 duration-300" />
                     </Button>
                   }
@@ -464,7 +468,7 @@ const Navbar = ({
                     isLanding ? "text-[#14242f]" : "text-white",
                   )}
                 >
-                  {current.blurb}
+                  {t(current.blurbKey ?? "") || current.blurb}
                 </p>
               </div>
 
@@ -485,7 +489,7 @@ const Navbar = ({
                           isLanding ? "text-[#14242f]" : "text-white",
                         )}
                       >
-                        {link.label}
+                        {t(link.key ?? link.label)}
                         <ChevronRight
                           className="size-3.5 opacity-0 transition-opacity group-hover:opacity-60"
                           aria-hidden
@@ -498,7 +502,7 @@ const Navbar = ({
                             isLanding ? "text-[#14242f]/60" : "text-white/55",
                           )}
                         >
-                          {link.hint}
+                          {link.hintKey ? t(link.hintKey) : link.hint}
                         </span>
                       ) : null}
                     </Link>

@@ -7,6 +7,7 @@ import { Ambient } from '@/components/marketing/ambient';
 import { ZainoCliIcon, ZainoVsCodeIcon } from '@/components/marketing/zaino-device-icons';
 import { TextReveal } from '@/components/shadcn-space/animated-text/animated-text-06';
 import { cn } from '@/lib/utils';
+import { useT } from '@/lib/i18n/client';
 
 const APP_STORE_URL =
   'https://apps.apple.com/us/app/zaino-open-webui-client/id6749840287';
@@ -31,6 +32,7 @@ const PLAY_STORE_URL =
  * frame lets `items-end` align the two devices honestly.
  */
 export default function DevicesSection({ className }: { className?: string }) {
+  const t = useT();
   return (
     <section
       className={cn(
@@ -69,10 +71,10 @@ export default function DevicesSection({ className }: { className?: string }) {
         {/* ── One pitch, both screens ─────────────────────────────── */}
         <div className="relative flex w-full flex-col justify-center space-y-4 lg:w-1/2">
           <p className="text-[11px] font-semibold tracking-[0.2em] text-mkt-faint uppercase">
-            Desktop + mobile
+            {t('mkt.devices.eyebrow')}
           </p>
           <TextReveal
-            text="A full AI agent app built right in. Autonomous coding, real-time execution, and every tool you need."
+            text={t('mkt.devices.p1')}
             mode="word"
             as="p"
             delay={0.2}
@@ -83,7 +85,7 @@ export default function DevicesSection({ className }: { className?: string }) {
             className="relative text-base leading-relaxed text-mkt-muted sm:text-lg"
           />
           <TextReveal
-            text="It plans, codes, and ships like a senior engineer on call 24/7. Start on your Mac, keep going from your phone."
+            text={t('mkt.devices.p2')}
             mode="word"
             as="p"
             delay={0.8}
@@ -103,7 +105,7 @@ export default function DevicesSection({ className }: { className?: string }) {
             >
               <img
                 src="/images/app-store-badge.svg"
-                alt="Download on the App Store"
+                alt={t('mkt.devices.appStoreAlt')}
                 className="h-10 opacity-80 transition-opacity hover:opacity-100"
               />
             </a>
@@ -115,7 +117,7 @@ export default function DevicesSection({ className }: { className?: string }) {
             >
               <img
                 src="/images/google-play-badge.svg"
-                alt="Get it on Google Play"
+                alt={t('mkt.devices.playStoreAlt')}
                 className="h-10 opacity-80 transition-opacity hover:opacity-100"
               />
             </a>
@@ -125,7 +127,7 @@ export default function DevicesSection({ className }: { className?: string }) {
               both apps are still being built, so a visitor who taps a badge
               should know what they are getting before they land in a store. */}
           <p className="pt-1 text-xs leading-relaxed text-mkt-faint">
-            The mobile and desktop apps are still under work.
+            {t('mkt.devices.underWork')}
           </p>
 
           {/* ── What IS shipping: the CLI and the editor extension ───────
@@ -139,16 +141,16 @@ export default function DevicesSection({ className }: { className?: string }) {
                 <ZainoCliIcon className="size-7" />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold leading-tight text-mkt-ink">CLI</p>
+                <p className="text-sm font-semibold leading-tight text-mkt-ink">{t('mkt.devices.cli')}</p>
                 <p className="text-xs leading-relaxed text-mkt-muted">
-                  Officially working.
+                  {t('mkt.devices.cliStatus')}
                 </p>
               </div>
               <Link
                 href="/cli"
                 className="shrink-0 rounded-full border border-mkt-line px-3 py-1.5 text-xs font-medium text-mkt-ink transition-colors hover:bg-mkt-ink hover:text-mkt-bg"
               >
-                Open
+                {t('mkt.devices.open')}
               </Link>
             </div>
 
@@ -158,15 +160,15 @@ export default function DevicesSection({ className }: { className?: string }) {
               </span>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold leading-tight text-mkt-ink">
-                  VS Code extension
+                  {t('mkt.devices.vscode')}
                 </p>
-                <p className="text-xs leading-relaxed text-mkt-muted">Working.</p>
+                <p className="text-xs leading-relaxed text-mkt-muted">{t('mkt.devices.vscodeStatus')}</p>
               </div>
               <Link
                 href="/download#vs-code"
                 className="shrink-0 rounded-full border border-mkt-line px-3 py-1.5 text-xs font-medium text-mkt-ink transition-colors hover:bg-mkt-ink hover:text-mkt-bg"
               >
-                Install
+                {t('mkt.devices.install')}
               </Link>
             </div>
           </div>

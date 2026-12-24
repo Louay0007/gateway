@@ -6,7 +6,8 @@ import { useApi } from '@/lib/api/use-api';
 import type { PlanListResponse, ProfileView } from '@/lib/api/types';
 import { compact, tndPrice, usdPrice } from '@/lib/dashboard/format';
 import { whatsappPlanLink } from '@/lib/whatsapp';
-import { COMPARISON, PLAN_CODES } from '@/lib/pricing/facts';
+import { pricingFor, PLAN_CODES } from '@/lib/pricing/facts';
+import { useLocale, useT } from '@/lib/i18n/client';
 import { Button } from '@/components/ui/button';
 import { Check, X } from 'lucide-react';
 
@@ -57,59 +58,61 @@ interface PricingComponentProps {
  * are written here too. The three tiers are the catalogue migration 0061
  * writes.
  */
-const zainoPlans: PricingPlan[] = [
-  {
-    id: 'pro',
-    name: 'Zaino Pro',
-    description: 'Frontier reasoning with retrieval built in',
-    priceLabel: '$12.80',
-    priceTndLabel: '32 DT',
-    priceTndWasLabel: '40 DT',
-    promoNote: '−20% until 31 December',
-    features: [
-      { name: '500 prompts/month', included: true },
-      { name: 'One message you send = one prompt', included: true },
-      { name: 'Fast, Smart and Frontier', included: true },
-      { name: 'Embeddings and rerank', included: true },
-      { name: '5 API keys', included: true },
-      { name: 'Priority support', included: true },
-    ],
-    popular: true,
-    buttonText: 'Message on WhatsApp',
-  },
-  {
-    id: 'max',
-    name: 'Zaino Max',
-    description: 'Every model, including Fable, for long agent runs',
-    priceLabel: '$23.20',
-    priceTndLabel: '56 DT',
-    priceTndWasLabel: '70 DT',
-    promoNote: '−20% until 31 December',
-    features: [
-      { name: '1,000 prompts/month', included: true },
-      { name: 'One message you send = one prompt', included: true },
-      { name: 'Fast, Smart, Frontier and Fable', included: true },
-      { name: 'Embeddings and rerank', included: true },
-      { name: '10 API keys', included: true },
-      { name: 'Priority support', included: true },
-    ],
-    buttonText: 'Message on WhatsApp',
-  },
-  {
-    id: 'enterprise',
-    name: 'Enterprise',
-    description: 'Contract, invoice and a named contact',
-    priceLabel: "Let's talk",
-    priceTndLabel: '',
-    features: [
-      { name: 'Custom prompt volume', included: true },
-      { name: 'All four models, embeddings and rerank', included: true },
-      { name: 'SSO and audit API', included: true },
-      { name: 'Priority support', included: true },
-    ],
-    buttonText: 'Talk on WhatsApp',
-  },
-];
+function zainoPlansFor(t: (key: string) => string): PricingPlan[] {
+  return [
+    {
+      id: 'pro',
+      name: 'Zaino Pro',
+      description: t('mkt.plans.proDesc'),
+      priceLabel: '$12.80',
+      priceTndLabel: '32 DT',
+      priceTndWasLabel: '40 DT',
+      promoNote: t('mkt.plans.promoNote').replace('{percent}', '20'),
+      features: [
+        { name: t('mkt.plans.proFeat1'), included: true },
+        { name: t('mkt.plans.proFeat2'), included: true },
+        { name: t('mkt.plans.proFeat3'), included: true },
+        { name: t('mkt.plans.proFeat4'), included: true },
+        { name: t('mkt.plans.proFeat5'), included: true },
+        { name: t('mkt.plans.proFeat6'), included: true },
+      ],
+      popular: true,
+      buttonText: t('mkt.plans.messageWhatsapp'),
+    },
+    {
+      id: 'max',
+      name: 'Zaino Max',
+      description: t('mkt.plans.maxDesc'),
+      priceLabel: '$23.20',
+      priceTndLabel: '56 DT',
+      priceTndWasLabel: '70 DT',
+      promoNote: t('mkt.plans.promoNote').replace('{percent}', '20'),
+      features: [
+        { name: t('mkt.plans.maxFeat1'), included: true },
+        { name: t('mkt.plans.maxFeat2'), included: true },
+        { name: t('mkt.plans.maxFeat3'), included: true },
+        { name: t('mkt.plans.maxFeat4'), included: true },
+        { name: t('mkt.plans.maxFeat5'), included: true },
+        { name: t('mkt.plans.maxFeat6'), included: true },
+      ],
+      buttonText: t('mkt.plans.messageWhatsapp'),
+    },
+    {
+      id: 'enterprise',
+      name: 'Enterprise',
+      description: t('mkt.plans.enterpriseDesc'),
+      priceLabel: t('mkt.plans.letsTalk'),
+      priceTndLabel: '',
+      features: [
+        { name: t('mkt.plans.entFeat1'), included: true },
+        { name: t('mkt.plans.entFeat2'), included: true },
+        { name: t('mkt.plans.entFeat3'), included: true },
+        { name: t('mkt.plans.entFeat4'), included: true },
+      ],
+      buttonText: t('mkt.plans.talkWhatsapp'),
+    },
+  ];
+}
 
 
 /**
@@ -121,8 +124,12 @@ const zainoPlans: PricingPlan[] = [
  * show three different numbers. `p.promo` is null outside the sale window,
  * in which case the list price is used unchanged.
  */
-function fromCatalogPlan(p: PlanListResponse['plans'][number]): PricingPlan {
-  const template = zainoPlans.find((t) => t.id === p.code);
+function fromCatalogPlan(
+  p: PlanListResponse['plans'][number],
+  t: (key: string, vars?: Record<string, string>) => string,
+  templates: PricingPlan[],
+): PricingPlan {
+  const template = templates.find((x) => x.id === p.code);
 
   // 0039: ONE pool. The old version emitted one bullet per alias
   // ("25M Fast tokens/month", "25M Smart tokens/month"), which reads as two
@@ -134,17 +141,17 @@ function fromCatalogPlan(p: PlanListResponse['plans'][number]): PricingPlan {
   );
   const generatedFeatures: Feature[] =
     poolTotal > 0
-      ? [{ name: `${compact(poolTotal)} shared tokens/month`, included: true }]
+      ? [{ name: t('mkt.plans.sharedTokens', { count: compact(poolTotal) }), included: true }]
       : [];
   if ((p.models ?? []).length > 0) {
     generatedFeatures.push({
-      name: `Spendable on ${(p.models ?? []).join(', ')}`,
+      name: t('mkt.plans.spendableOn', { models: (p.models ?? []).join(', ') }),
       included: true,
     });
   }
   generatedFeatures.push(
-    { name: `${p.maxKeys} API keys`, included: true },
-    { name: `${compact(p.tpmLimit ?? 0)} tokens/min`, included: true },
+    { name: t('mkt.plans.apiKeys', { count: String(p.maxKeys) }), included: true },
+    { name: t('mkt.plans.tokensPerMin', { count: compact(p.tpmLimit ?? 0) }), included: true },
   );
 
   // A plan with no dinar ask and no dollar price is a CONVERSATION, not a
@@ -166,23 +173,31 @@ function fromCatalogPlan(p: PlanListResponse['plans'][number]): PricingPlan {
     id: p.code,
     name: p.name,
     description: template?.description ?? p.description ?? '',
-    priceLabel: quoted ? "Let's talk" : usdPrice(p.promo?.priceCents ?? p.priceCents),
+    priceLabel: quoted ? t('mkt.plans.letsTalk') : usdPrice(p.promo?.priceCents ?? p.priceCents),
     priceTndLabel: quoted ? null : dinarNow ? tndPrice(dinarNow) : null,
     priceTndWasLabel: dinarWas ? tndPrice(dinarWas) : null,
-    promoNote: p.promo ? `−${p.promo.percentOff}% until 31 December` : null,
+    promoNote: p.promo
+      ? t('mkt.plans.promoNote', { percent: String(p.promo.percentOff) })
+      : null,
     features: template?.features ?? generatedFeatures,
     popular: p.code === 'pro',
-    buttonText: quoted ? 'Talk on WhatsApp' : template?.buttonText ?? 'Message on WhatsApp',
-    customPrice: quoted ? "Let's talk" : undefined,
+    buttonText: quoted
+      ? t('mkt.plans.talkWhatsapp')
+      : template?.buttonText ?? t('mkt.plans.messageWhatsapp'),
+    customPrice: quoted ? t('mkt.plans.letsTalk') : undefined,
   };
 }
 
 export default function PricingComponent({
-  plans: plansProp = zainoPlans,
+  plans: plansProp,
   onPlanSelect,
   className = '',
   showComparison = true,
 }: PricingComponentProps) {
+  const t = useT();
+  const locale = useLocale();
+  const zainoPlans = React.useMemo(() => zainoPlansFor(t), [t]);
+  const { COMPARISON } = pricingFor(locale);
   // Auth-aware CTA without next-auth's SessionProvider: the provider is
   // not mounted in the marketing tree (see app/layout.tsx), so useSession()
   // returns undefined and crashes prerender. /api/profile answers 401 when
@@ -192,14 +207,14 @@ export default function PricingComponent({
   // Live catalog is the price source of truth. When the caller passes
   // explicit plans (a custom embed), that selection wins.
   const catalog = useApi<PlanListResponse>('/api/plans');
-  const usingDefault = plansProp === zainoPlans;
+  const usingDefault = plansProp === undefined;
   const plans = React.useMemo(() => {
     if (!usingDefault) return plansProp;
     const rows = catalog.data?.plans ?? [];
     if (rows.length === 0) return zainoPlans;
     // No trailing card is appended: the catalog is the whole ladder now.
-    return rows.map(fromCatalogPlan);
-  }, [usingDefault, plansProp, catalog.data]);
+    return rows.map((p) => fromCatalogPlan(p, t, zainoPlans));
+  }, [usingDefault, plansProp, catalog.data, t, zainoPlans]);
   const session = profile.data ? { user: profile.data } : null;
   const [activeTab, setActiveTab] = useState<'pricing' | 'comparison'>('pricing');
 
@@ -237,10 +252,10 @@ export default function PricingComponent({
   }, [plans]);
 
   const cell = (value: string) =>
-    value === 'Yes' ? (
-      <Check className="h-5 w-5 text-mkt-accent mx-auto" aria-label="Included" strokeWidth={2.5} />
+    value === 'Yes' || value === 'Oui' ? (
+      <Check className="h-5 w-5 text-mkt-accent mx-auto" aria-label={t('mkt.plans.included')} strokeWidth={2.5} />
     ) : value === '—' ? (
-      <X className="h-5 w-5 text-mkt-faint mx-auto" aria-label="Not included" strokeWidth={2.5} />
+      <X className="h-5 w-5 text-mkt-faint mx-auto" aria-label={t('mkt.plans.notIncluded')} strokeWidth={2.5} />
     ) : (
       <span className="text-sm text-mkt-body">{value}</span>
     );
@@ -252,11 +267,10 @@ export default function PricingComponent({
         {/* Header */}
         <div className="text-center mb-12">
           <h2 className="text-3xl font-bold tracking-tight sm:text-4xl mb-4 text-mkt-ink">
-            Choose Your Plan
+            {t('mkt.plans.title')}
           </h2>
           <p className="text-lg text-mkt-muted max-w-2xl mx-auto mb-8">
-            One message you send is one prompt. Every paid plan is arranged
-            over WhatsApp — message us and we activate it by hand.
+            {t('mkt.plans.subtitle')}
           </p>
 
           {/* Tab Navigation */}
@@ -267,13 +281,13 @@ export default function PricingComponent({
                   onClick={() => setActiveTab('pricing')}
                   className={`px-4 py-2 text-sm font-medium rounded-md transition-all ${ activeTab === 'pricing' ? 'bg-mkt-bg text-mkt-ink shadow-sm ring-1 ring-mkt-line' : 'text-mkt-muted hover:text-mkt-ink' }`}
                 >
-                  Pricing
+                  {t('mkt.plans.tabPricing')}
                 </button>
                 <button
                   onClick={() => setActiveTab('comparison')}
                   className={`px-4 py-2 text-sm font-medium rounded-md transition-all ${ activeTab === 'comparison' ? 'bg-mkt-bg text-mkt-ink shadow-sm ring-1 ring-mkt-line' : 'text-mkt-muted hover:text-mkt-ink' }`}
                 >
-                  Compare Features
+                  {t('mkt.plans.tabCompare')}
                 </button>
               </div>
             </div>
@@ -300,7 +314,7 @@ export default function PricingComponent({
                     {plan.popular && (
                       <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 z-20">
                         <span className="inline-flex items-center rounded-full bg-gradient-to-r from-mkt-fill-1 to-mkt-fill-2 px-4 py-1.5 text-xs font-semibold text-mkt-accent-ink shadow-lg whitespace-nowrap">
-                          Most Popular
+                          {t('mkt.plans.mostPopular')}
                         </span>
                       </div>
                     )}
@@ -357,7 +371,7 @@ export default function PricingComponent({
                           )}
                           {plan.priceTndLabel && (
                             <span className="text-mkt-faint text-sm whitespace-nowrap">
-                              /month
+                              {t('mkt.plans.perMonth')}
                             </span>
                           )}
                         </div>
@@ -368,7 +382,7 @@ export default function PricingComponent({
                         ) : null}
                         {plan.customPrice && (
                           <div className="text-sm text-mkt-faint mt-1">
-                            Priced to your volume, on a contract
+                            {t('mkt.plans.customPrice')}
                           </div>
                         )}
                       </div>
@@ -419,7 +433,7 @@ export default function PricingComponent({
                 <thead>
                   <tr className="border-b-2 border-mkt-line">
                     <th className="sticky left-0 z-10 bg-mkt-surface text-left py-4 px-4 font-semibold text-mkt-ink">
-                      Features
+                      {t('mkt.plans.features')}
                     </th>
                     {plans.map((plan) => (
                       <th key={plan.id} className="text-center py-4 px-4 min-w-[160px]">
@@ -432,7 +446,7 @@ export default function PricingComponent({
                             </div>
                           )}
                           {!plan.customPrice && (
-                            <div className="text-xs text-mkt-faint">/month</div>
+                            <div className="text-xs text-mkt-faint">{t('mkt.plans.perMonth')}</div>
                           )}
                         </div>
                       </th>
@@ -480,9 +494,9 @@ export default function PricingComponent({
                             return (
                               <td key={`${plan.id}-${featureName}`} className="text-center py-4 px-4">
                                 {feature?.included ? (
-                                  <Check className="h-5 w-5 text-mkt-accent mx-auto" aria-label="Included" strokeWidth={2.5} />
+                                  <Check className="h-5 w-5 text-mkt-accent mx-auto" aria-label={t('mkt.plans.included')} strokeWidth={2.5} />
                                 ) : (
-                                  <X className="h-5 w-5 text-mkt-faint mx-auto" aria-label="Not included" strokeWidth={2.5} />
+                                  <X className="h-5 w-5 text-mkt-faint mx-auto" aria-label={t('mkt.plans.notIncluded')} strokeWidth={2.5} />
                                 )}
                               </td>
                             );
@@ -498,7 +512,7 @@ export default function PricingComponent({
         {/* Footer */}
         <div className="text-center mt-12 pt-8 border-t border-mkt-line">
           <p className="text-sm text-mkt-faint">
-            Buy any plan over WhatsApp. Cancel anytime from your dashboard.
+            {t('mkt.plans.footer')}
           </p>
         </div>
       </div>

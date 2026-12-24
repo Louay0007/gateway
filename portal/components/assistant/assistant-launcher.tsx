@@ -22,8 +22,8 @@ import { Message, MessageContent } from "@/components/ui/message";
 import { Markdown } from "@/components/ai/markdown";
 import { Loader } from "@/components/ui/loader";
 import { drainFrames, parseFrame } from "@/lib/playground/parse";
-import { ASSISTANT_GREETING } from "@/lib/assistant/prompt";
 import { WHATSAPP_DISPLAY, whatsappLink } from "@/lib/whatsapp";
+import { useT } from "@/lib/i18n/client";
 
 /**
  * The Zaino assistant — a floating dot on the marketing site.
@@ -54,11 +54,14 @@ interface Turn {
   content: string;
 }
 
-const GREETING: Turn = { id: "greeting", role: "assistant", content: ASSISTANT_GREETING };
-
 export function AssistantLauncher() {
+  const t = useT();
+  const greeting = React.useMemo<Turn>(
+    () => ({ id: "greeting", role: "assistant", content: t("mkt.assistant.greeting") }),
+    [t],
+  );
   const [open, setOpen] = React.useState(false);
-  const [turns, setTurns] = React.useState<Turn[]>([GREETING]);
+  const [turns, setTurns] = React.useState<Turn[]>([greeting]);
   const [draft, setDraft] = React.useState("");
   const [streaming, setStreaming] = React.useState(false);
   const [failed, setFailed] = React.useState<string | null>(null);
@@ -110,14 +113,13 @@ export function AssistantLauncher() {
           | { error?: { message?: string } }
           | null;
         setFailed(
-          body?.error?.message ??
-            "I couldn't reach the server just now. Please try again in a moment.",
+          body?.error?.message ?? t("mkt.assistant.errorServer"),
         );
         setTurns((prev) => prev.filter((t) => t.id !== answerId));
         return;
       }
       if (!res.body) {
-        setFailed("The server sent no response. Please try again.");
+        setFailed(t("mkt.assistant.errorNoBody"));
         setTurns((prev) => prev.filter((t) => t.id !== answerId));
         return;
       }
@@ -146,7 +148,7 @@ export function AssistantLauncher() {
       }
     } catch (e) {
       if (!controller.signal.aborted) {
-        setFailed("We lost the connection. Please try again.");
+        setFailed(t("mkt.assistant.errorConnection"));
       }
     } finally {
       abortRef.current = null;
@@ -164,7 +166,7 @@ export function AssistantLauncher() {
       <Button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label="Open the Zaino assistant"
+        aria-label={t("mkt.assistant.openAria")}
         aria-expanded={open}
         className={cn(
           // DESKTOP IS 76px, phone 60px. The old 56px chip was the size of a
@@ -243,10 +245,10 @@ export function AssistantLauncher() {
               />
               <div className="min-w-0">
               <DialogTitle className="text-[14px] font-medium leading-tight">
-                Zaino assistant
+                {t("mkt.assistant.title")}
               </DialogTitle>
               <p className="truncate text-[11.5px] leading-tight text-muted-foreground">
-                Answers about Zaino, in seconds
+                {t("mkt.assistant.subtitle")}
               </p>
               </div>
             </div>
@@ -255,7 +257,7 @@ export function AssistantLauncher() {
               variant="ghost"
               size="icon-sm"
               onClick={() => setOpen(false)}
-              aria-label="Close the assistant"
+              aria-label={t("mkt.assistant.closeAria")}
             >
               <X className="size-4" aria-hidden />
             </Button>
@@ -296,7 +298,7 @@ export function AssistantLauncher() {
                             {turn.content ? (
                               <Markdown streaming={isLive}>{turn.content}</Markdown>
                             ) : isLive ? (
-                              <Loader label="Thinking" />
+                              <Loader label={t("mkt.assistant.thinking")} />
                             ) : null}
                           </MessageContent>
                         </Message>
@@ -333,15 +335,15 @@ export function AssistantLauncher() {
               onStop={() => abortRef.current?.abort()}
             />
             <p className="mt-1.5 px-1 text-[11px] leading-relaxed text-muted-foreground">
-              {empty ? "Ask about plans, pricing, models or getting started. " : null}
-              Need a person?{" "}
+              {empty ? `${t("mkt.assistant.hint")} ` : null}
+              {t("mkt.assistant.needPerson")}{" "}
               <Link
-                href={whatsappLink("Hi, I have a question about Zaino")}
+                href={whatsappLink(t("mkt.assistant.whatsappMessage"))}
                 target="_blank"
                 rel="noreferrer noopener"
                 className="font-medium text-foreground underline underline-offset-2"
               >
-                WhatsApp {WHATSAPP_DISPLAY}
+                {t("mkt.assistant.whatsapp", { number: WHATSAPP_DISPLAY })}
               </Link>
             </p>
           </div>
@@ -371,6 +373,7 @@ function MessageComposer({
   streaming: boolean;
   onStop: () => void;
 }) {
+  const t = useT();
   const composing = React.useRef(false);
   const canSend = draft.trim().length > 0 && !streaming;
 
@@ -383,7 +386,7 @@ function MessageComposer({
       className="flex items-end gap-2 rounded-xl border border-input bg-background px-2 py-1.5"
     >
       <label htmlFor="assistant-input" className="sr-only">
-        Ask the Zaino assistant
+        {t("mkt.assistant.askLabel")}
       </label>
       <textarea
         id="assistant-input"
@@ -399,7 +402,7 @@ function MessageComposer({
         onCompositionStart={() => (composing.current = true)}
         onCompositionEnd={() => (composing.current = false)}
         rows={1}
-        placeholder="Ask about Zaino…"
+        placeholder={t("mkt.assistant.placeholder")}
         // 16px on touch: Safari zooms the page under that and never zooms back.
         className="max-h-28 min-h-9 flex-1 resize-none bg-transparent px-1 py-1.5 text-base outline-none placeholder:text-muted-foreground sm:text-[14px]"
       />
@@ -408,7 +411,7 @@ function MessageComposer({
           type="button"
           size="icon-sm"
           onClick={onStop}
-          aria-label="Stop the answer"
+          aria-label={t("mkt.assistant.stopAria")}
           className="shrink-0 rounded-full"
         >
           <Square className="size-3.5 fill-current" aria-hidden />
@@ -418,7 +421,7 @@ function MessageComposer({
           type="submit"
           size="icon-sm"
           disabled={!canSend}
-          aria-label="Send"
+          aria-label={t("mkt.assistant.sendAria")}
           className="shrink-0 rounded-full"
         >
           <ArrowUp className="size-4" aria-hidden />

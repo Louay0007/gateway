@@ -1,4 +1,5 @@
 import { StreakFieldStats } from '@/components/ui/streak-field-stats';
+import { getT } from '@/lib/i18n/server';
 
 /**
  * Uptime, as a field of days.
@@ -38,15 +39,16 @@ function daysUp(end: Date): number {
 }
 
 /** "15 Nov" — derived from LAUNCHED so copy and data cannot disagree. */
-function fmtLaunched(): string {
-  return new Date(LAUNCHED).toLocaleDateString("en-GB", {
+function fmtLaunched(locale: "en" | "fr"): string {
+  return new Date(LAUNCHED).toLocaleDateString(locale === "fr" ? "fr-FR" : "en-GB", {
     day: "numeric",
     month: "short",
     timeZone: "UTC",
   });
 }
 
-export default function UptimeSection() {
+export default async function UptimeSection() {
+  const { t, locale } = await getT();
   /*
    * THE FIELD READS LEFT TO RIGHT FROM LAUNCH.
    *
@@ -77,11 +79,11 @@ export default function UptimeSection() {
           id="uptime-heading"
           className="font-sans text-3xl font-semibold leading-[1.1] tracking-[-0.025em] text-mkt-ink sm:text-4xl"
         >
-          100% service up.
-          <span className="mt-1 block text-mkt-muted">Every day since launch.</span>
+          {t("mkt.uptime.title")}
+          <span className="mt-1 block text-mkt-muted">{t("mkt.uptime.titleMuted")}</span>
         </h2>
         <p className="mt-4 text-sm leading-relaxed text-mkt-muted">
-          One square per day of uptime — {days} so far, none missed.
+          {t("mkt.uptime.body", { days: String(days) })}
         </p>
       </div>
 
@@ -89,9 +91,9 @@ export default function UptimeSection() {
         <StreakFieldStats
           values={values}
           end={lastSquare}
-          unit="days at 100%"
-          label="Zaino AI · uptime"
-          since={fmtLaunched()}
+          unit={t("mkt.uptime.unit")}
+          label={t("mkt.uptime.label")}
+          since={fmtLaunched(locale)}
           theme="paper"
         />
       </div>

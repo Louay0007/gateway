@@ -5,6 +5,7 @@ import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { apiSend } from "@/lib/api/use-api";
+import { useT } from "@/lib/i18n/client";
 
 /**
  * NewsletterForm — the footer's email capture.
@@ -19,6 +20,7 @@ import { apiSend } from "@/lib/api/use-api";
  * is pinned dark while the rest of the app may be light.
  */
 export function NewsletterForm() {
+  const t = useT();
   const [email, setEmail] = React.useState("");
   const [status, setStatus] = React.useState<"idle" | "submitting" | "joined" | "error">(
     "idle",
@@ -32,7 +34,7 @@ export function NewsletterForm() {
     const value = email.trim();
     if (!value) {
       setStatus("error");
-      setMessage("Enter an email address.");
+      setMessage(t("mkt.newsletter.empty"));
       return;
     }
 
@@ -51,14 +53,14 @@ export function NewsletterForm() {
     }
 
     setStatus("joined");
-    setMessage(result.data.message);
+    setMessage(t("mkt.newsletter.success"));
     setEmail("");
   }
 
   return (
     <form onSubmit={onSubmit} noValidate className="mt-6 max-w-xs">
       <label htmlFor="footer-newsletter-email" className="sr-only">
-        Email address
+        {t("mkt.newsletter.label")}
       </label>
       <div className="flex gap-2">
         <Input
@@ -67,7 +69,7 @@ export function NewsletterForm() {
           name="email"
           autoComplete="email"
           inputMode="email"
-          placeholder="you@company.com"
+          placeholder={t("mkt.newsletter.placeholder")}
           value={email}
           onChange={(event) => {
             setEmail(event.target.value);
@@ -87,7 +89,7 @@ export function NewsletterForm() {
           disabled={status === "submitting"}
           className="h-9 shrink-0 bg-mkt-accent px-3 text-mkt-accent-ink hover:bg-mkt-accent/90"
         >
-          {status === "submitting" ? "Joining…" : "Join"}
+          {status === "submitting" ? t("mkt.newsletter.joining") : t("mkt.newsletter.join")}
         </Button>
       </div>
       <p

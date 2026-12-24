@@ -4,11 +4,14 @@ import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { FaLinkedinIn, FaTwitter, FaBehance, FaInstagram } from 'react-icons/fa';
 import { cn } from '@/lib/utils';
+import { useT } from '@/lib/i18n/client';
 
 export interface TeamMember {
   id: string;
   name: string;
   role: string;
+  /** Dictionary key for `role`; falls back to `role` when absent. */
+  roleKey?: string;
   image: string;
   social?: {
     twitter?: string;
@@ -23,6 +26,7 @@ const DEFAULT_MEMBERS: TeamMember[] = [
     id: '1',
     name: 'Louay Rjili',
     role: 'CEO - Executive Lead',
+    roleKey: 'mkt.team.role.ceo',
     social: { linkedin: 'https://www.linkedin.com/in/louay-rjili-26401a33a/' },
     image: '/images/team/louay-rjili.png',
   },
@@ -30,6 +34,7 @@ const DEFAULT_MEMBERS: TeamMember[] = [
     id: '2',
     name: 'Youssef Chaaben',
     role: 'CPO - Product Lead',
+    roleKey: 'mkt.team.role.cpo',
     social: { linkedin: 'https://www.linkedin.com/in/youssef-chaaben-7855a2399/' },
     image: '/images/team/youssef-chaaben.png',
   },
@@ -37,6 +42,7 @@ const DEFAULT_MEMBERS: TeamMember[] = [
     id: '3',
     name: 'Mohamed Ben Tkhayat',
     role: 'CMO - Marketing Lead',
+    roleKey: 'mkt.team.role.cmo',
     social: { linkedin: 'https://www.linkedin.com/in/mohamed-ben-tkhayat-b681ab2a2/' },
     image: '/images/team/mohamed-ben-tkhayat.jpg',
   },
@@ -44,6 +50,7 @@ const DEFAULT_MEMBERS: TeamMember[] = [
     id: '4',
     name: 'Rayen Dellai',
     role: 'CBO - Business Lead',
+    roleKey: 'mkt.team.role.cbo',
     social: { linkedin: 'https://www.linkedin.com/in/rayen-dellai-9688a4261/' },
     image: '/images/team/rayen-dellai.png',
   },
@@ -51,6 +58,7 @@ const DEFAULT_MEMBERS: TeamMember[] = [
     id: '5',
     name: 'Jassem Sghaier',
     role: 'CTO - Technical Lead',
+    roleKey: 'mkt.team.role.cto',
     social: { linkedin: 'https://www.linkedin.com/in/jassem-sghaier-0a4373263/' },
     image: '/images/team/jassem-sghaier.png',
   },
@@ -318,6 +326,7 @@ function MemberRow({
   hoveredId: string | null;
   onHover: (id: string | null) => void;
 }) {
+  const t = useT();
   const isActive = hoveredId === member.id;
   const isDimmed = hoveredId !== null && !isActive;
   const hasSocial = member.social?.twitter ?? member.social?.linkedin ?? member.social?.instagram ?? member.social?.behance;
@@ -415,7 +424,7 @@ function MemberRow({
 
       {/* Role */}
       <p className="mt-1.5 pl-[27px] text-[7px] md:text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
-        {member.role}
+        {member.roleKey ? t(member.roleKey) : member.role}
       </p>
     </div>
   );
