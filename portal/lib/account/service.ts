@@ -318,6 +318,15 @@ export async function deleteAccount(input: {
     throw new AccountError('This account is already deleted.', 'conflict', 409);
   }
 
+  // Returning after deletion provisions a fresh org, which would lift the suspension.
+  if (org.status === 'suspended') {
+    throw new AccountError(
+      'This account is suspended. Contact support to delete it.',
+      'conflict',
+      409,
+    );
+  }
+
   const expected = org.slug.toLowerCase();
   const given = input.confirmSlug.trim().toLowerCase();
   if (given !== expected) {

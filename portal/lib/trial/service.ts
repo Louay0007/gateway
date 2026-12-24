@@ -7,7 +7,7 @@
  * immediately.
  */
 
-import { eq, sql, and, gt, gte, lte } from 'drizzle-orm';
+import { eq, or, sql, and, gt, gte, lte } from 'drizzle-orm';
 import { db } from '@/db';
 import {
   trialCodes,
@@ -65,20 +65,21 @@ export async function redeemTrialCode(
     return { ok: false, error: 'max_redemptions_reached', message: 'All redemptions for this code have been claimed.' };
   }
 
-  // 3. Check org hasn't already redeemed this code
+  // 3. Check neither the org nor the person has already redeemed this code.
+  // The person matters because deleting an account and returning yields a new org.
   const [existing] = await db
     .select({ id: trialRedemptions.id })
     .from(trialRedemptions)
     .where(
       and(
-        eq(trialRedemptions.organizationId, orgId),
+        or(eq(trialRedemptions.organizationId, orgId), eq(trialRedemptions.userId, userId)),
         eq(trialRedemptions.trialCodeId, tc.id),
       ),
     )
     .limit(1);
 
   if (existing) {
-    return { ok: false, error: 'already_redeemed', message: 'Your organization has already redeemed this code.' };
+    return { ok: false, error: 'already_redeemed', message: 'You have already redeemed this code.' };
   }
 
   // 4. Check org doesn't have an active paid subscription
