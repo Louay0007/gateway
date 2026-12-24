@@ -5,7 +5,7 @@ import { Ambient } from "@/components/marketing/ambient";
 import Logo from '@/assets/logo/logo';
 import { WHATSAPP_DISPLAY, WHATSAPP_NUMBER, whatsappLink } from '@/lib/whatsapp';
 import { WhatsAppIcon } from '@/assets/icons/whatsapp';
-import { Button } from "@/components/ui/button";
+import { NewsletterForm } from '@/components/marketing/newsletter-form';
 
 /**
  * THE ONE FOOTER. This replaces a second implementation
@@ -57,6 +57,7 @@ const columns: {
   {
     title: 'Company',
     links: [
+      { label: 'About', href: '/about' },
       { label: 'Contact', href: '/contact' },
       { label: `Call ${WHATSAPP_DISPLAY}`, href: `tel:+${WHATSAPP_NUMBER}` },
       { label: 'Sign in', href: '/sign-in' },
@@ -65,6 +66,7 @@ const columns: {
   {
     title: 'Legal',
     links: [
+      { label: 'Legal Notice', href: '/legal' },
       { label: 'Privacy Policy', href: '/privacy' },
       { label: 'Terms of Service', href: '/terms' },
       { label: 'Refund & Cancellation', href: '/refund-policy' },
@@ -111,21 +113,7 @@ export default function ZainoFooter({ onDark = true }: { onDark?: boolean }) {
             <p className="mt-4 max-w-xs text-sm text-mkt-muted">
               One key, a monthly prompt allowance per plan, and a meter you can audit. Built for developers in Tunisia and the Maghreb, with paid plans arranged over WhatsApp.
             </p>
-            <div className="mt-6 flex max-w-xs gap-2">
-              <input
-                type="email"
-                aria-label="Email address"
-                placeholder="you@company.com"
-                className="h-9 w-full rounded-md border border-mkt-line-strong bg-mkt-surface px-3 text-sm text-mkt-ink placeholder:text-mkt-faint focus:border-mkt-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-mkt-accent/40"
-              />
-              <Button
-                type="button"
-                size="sm"
-                className="shrink-0 bg-mkt-accent text-mkt-accent-ink hover:opacity-90 cursor-pointer"
-              >
-                Join
-              </Button>
-            </div>
+            <NewsletterForm />
           </div>
 
           {/* Link columns */}

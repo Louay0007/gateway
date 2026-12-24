@@ -1170,6 +1170,23 @@ export const assistantDailySpend = pgTable('assistant_daily_spend', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
+/**
+ * The footer newsletter list — 0075.
+ *
+ * Not tenant-scoped: a subscriber need not have an account, so the
+ * normalized email is the key. `unsubscribedAt` is the opt-out stamp; no
+ * send job exists yet, and one must filter `unsubscribedAt IS NULL`.
+ */
+export const newsletterSubscribers = pgTable('newsletter_subscribers', {
+  id:             uuid('id').primaryKey().defaultRandom(),
+  email:          text('email').notNull().unique(),
+  source:         text('source').notNull().default('footer'),
+  createdAt:      timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  unsubscribedAt: timestamp('unsubscribed_at', { withTimezone: true }),
+}, (t) => ({
+  activeIdx: index('newsletter_subscribers_active_idx').on(t.createdAt),
+}));
+
 export type Project            = typeof projects.$inferSelect;
 export type Memory             = typeof memories.$inferSelect;
 export type ConversationShare  = typeof conversationShares.$inferSelect;

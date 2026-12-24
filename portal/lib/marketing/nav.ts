@@ -127,6 +127,12 @@ export const NAV_GROUPS: NavGroup[] = [
     blurb: "A small team in Tunis. A message reaches someone who can change the product.",
     links: [
       {
+        label: "About",
+        key: "navmkt.link.about",
+        href: "/about",
+        hint: "Who runs Zaino, where we are, and our company status.",
+      },
+      {
         label: "Contact",
         key: "navmkt.link.contact",
         href: "/contact",

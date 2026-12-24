@@ -82,6 +82,10 @@ export const PUBLIC_API: readonly PublicRoute[] = [
     path: '/api/assistant',
     why: 'anonymous marketing assistant: per-IP throttle, per-UTC-day spend ceiling, a system key with its own budget; no tenant data and nothing persisted',
   },
+  {
+    path: '/api/newsletter',
+    why: 'public footer newsletter: per-IP throttle (6/h), strict one-field schema, normalized email deduped on a UNIQUE index; response is identical for new and existing addresses so it cannot enumerate subscribers',
+  },
 
   // ── Chat conversations, session OR gateway key in the handler ─────
   {
@@ -249,6 +253,8 @@ export const PUBLIC_PAGES: readonly string[] = [
   '/cli',
   '/contact',
   '/status',
+  '/about',
+  '/legal',
   '/privacy',
   '/terms',
   '/refund-policy',
