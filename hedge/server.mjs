@@ -8,12 +8,13 @@
  * per-attempt timeout is no substitute: it cannot tell a stalled stream from
  * a non-streaming answer, which legitimately sends no headers until done.
  *
- * WHAT. If no response headers arrive within a delay, a second identical
- * attempt starts and the first to succeed is used. The slow attempt is never
+ * WHAT. If no response headers arrive within a delay, another identical
+ * attempt starts, up to three in all, and the first to succeed is used. Two
+ * in a row can stall, so one spare is not enough. A slow attempt is never
  * cut short to make room, so hedging cannot fail a turn that would have
  * succeeded. Once an answer starts it is streamed through untouched.
  *
- * COST. A hedged turn may be billed twice by the upstream. The customer is
+ * COST. A hedged turn may be billed up to three times by the upstream. The customer is
  * not: agentgateway sees, and logs, exactly one response.
  */
 import http from 'node:http';
@@ -154,7 +155,8 @@ export function createHedge({
         request.on('error', () => fail());
         request.on('close', () => { if (hedge) activeHedges--; });
         request.end(body);
-        if (!hedge) armHedge();
+        clearTimeout(hedgeTimer);
+        armHedge();
       }
 
       signal.addEventListener('abort', () => {

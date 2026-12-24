@@ -14,7 +14,9 @@ describe('hedge proxy', () => {
       let body = '';
       for await (const c of req) body += c;
       const n = calls.push({ url: req.url, headers: req.headers, body });
-      res.on('close', () => { if (!res.writableFinished) aborted.push(n); });
+      // Bound now: a disconnect can land after the next test has reset the list.
+      const dropped = aborted;
+      res.on('close', () => { if (!res.writableFinished) dropped.push(n); });
       await plan(n, res);
     });
     const port = await listen(upstream);
@@ -61,9 +63,18 @@ describe('hedge proxy', () => {
   });
 
   it('keeps the first attempt alive: if it wins after the hedge started, it is used', async () => {
-    plan = async (n, res) => { await sleep(n === 1 ? 160 : 1000); if (!res.destroyed) ok(res, `from ${n}`); };
+    plan = async (n, res) => { await sleep(n === 1 ? 130 : 1000); if (!res.destroyed) ok(res, `from ${n}`); };
     assert.equal(await (await post({ stream: true })).text(), 'from 1');
     assert.equal(calls.length, 2);
+  });
+
+  it('starts a third attempt when the second one stalls too', async () => {
+    plan = async (n, res) => { if (n < 3) await sleep(1500); if (!res.destroyed) ok(res, `from ${n}`); };
+    const t = Date.now();
+    assert.equal(await (await post({ stream: true })).text(), 'from 3');
+    assert.ok(Date.now() - t < 700);
+    await sleep(30);
+    assert.deepEqual(aborted.sort(), [1, 2]);
   });
 
   it('does not hedge a slow non-streaming answer at the streaming delay', async () => {
@@ -94,15 +105,13 @@ describe('hedge proxy', () => {
     assert.equal(Buffer.from((await reader.read()).value).toString(), 'a');
     assert.ok(Date.now() - t < 200);
     await reader.cancel();
-    // Let the disconnect land here, not in the next test's counters.
-    await sleep(50);
   });
 
   it('cancels every upstream attempt when the client leaves', async () => {
     plan = async (n, res) => { await sleep(600); if (!res.destroyed) res.end(); };
     const ac = new AbortController();
     const p = post({ stream: true }, { signal: ac.signal }).catch(() => {});
-    await sleep(150);
+    await sleep(120);
     ac.abort();
     await p;
     await sleep(50);
