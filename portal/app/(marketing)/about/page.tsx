@@ -22,14 +22,17 @@ import {
 } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { breadcrumbJsonLd, jsonLdScript } from "@/lib/seo/json-ld";
+import { getT } from "@/lib/i18n/server";
 import { WHATSAPP_DISPLAY, whatsappLink } from "@/lib/whatsapp";
 
-export const metadata: Metadata = {
-  title: "About",
-  description:
-    "Zaino AI is a Tunisian API gateway for frontier AI models, operated by its founder while company incorporation is in progress. Founder, location, company status and contact.",
-  alternates: { canonical: "/about" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return {
+    title: t("about.meta.title"),
+    description: t("about.meta.description"),
+    alternates: { canonical: "/about" },
+  };
+}
 
 /**
  * /about — who runs Zaino AI, where it is, and its company status.
@@ -39,30 +42,32 @@ export const metadata: Metadata = {
  * says so rather than implying a registered entity through omission. The
  * copy is the same set of facts the Startup Act dossier uses.
  */
-const FACTS = [
-  {
-    icon: Building2,
-    title: "Company status",
-    body: "Zaino AI is not yet an incorporated company. Formation of the Tunisian company (SUARL) is in progress; no registre de commerce number or matricule fiscal exists yet.",
-  },
-  {
-    icon: UserRound,
-    title: "Founder",
-    body: "Zaino AI is founded and operated by Louay Rjili, who leads product and engineering. A small hands-on team supports design, product, marketing, business and technical work.",
-  },
-  {
-    icon: MapPin,
-    title: "Location",
-    body: "Based in Rades Meliane, Ben Arous, Tunisia. We serve developers in Tunisia and the wider Maghreb remotely.",
-  },
-  {
-    icon: Wallet,
-    title: "What we do",
-    body: "Zaino AI is an OpenAI- and Anthropic-compatible API gateway: one key, a monthly prompt allowance per plan, and a usage dashboard. Customers pay in Tunisian dinars and arrange paid plans over WhatsApp.",
-  },
-] as const;
+export default async function AboutPage() {
+  const { t } = await getT();
 
-export default function AboutPage() {
+  const facts = [
+    {
+      icon: Building2,
+      title: t("about.fact.status.title"),
+      body: t("about.fact.status.body"),
+    },
+    {
+      icon: UserRound,
+      title: t("about.fact.founder.title"),
+      body: t("about.fact.founder.body"),
+    },
+    {
+      icon: MapPin,
+      title: t("about.fact.location.title"),
+      body: t("about.fact.location.body"),
+    },
+    {
+      icon: Wallet,
+      title: t("about.fact.what.title"),
+      body: t("about.fact.what.body"),
+    },
+  ];
+
   return (
     <>
       <script
@@ -70,8 +75,8 @@ export default function AboutPage() {
         dangerouslySetInnerHTML={{
           __html: jsonLdScript(
             breadcrumbJsonLd([
-              { name: "Home", path: "/" },
-              { name: "About", path: "/about" },
+              { name: t("common.home"), path: "/" },
+              { name: t("about.meta.title"), path: "/about" },
             ]),
           ),
         }}
@@ -81,13 +86,13 @@ export default function AboutPage() {
         <section className="border-b border-border bg-background py-14 sm:py-20">
           <div className="mx-auto w-full max-w-5xl px-4 sm:px-6 lg:px-8">
             <PageHeader
-              eyebrow="About"
+              eyebrow={t("about.eyebrow")}
               title="Zaino AI"
-              lede="A Tunisian API gateway that gives developers here the same frontier AI models as their peers abroad — paid locally, in dinars, with usage they can audit."
+              lede={t("about.lede")}
             />
             <div className="mt-5 flex flex-wrap items-center gap-2">
-              <Badge variant="secondary">Pre-incorporation</Badge>
-              <Badge variant="outline">Founded in Tunisia</Badge>
+              <Badge variant="secondary">{t("about.badge.preIncorporation")}</Badge>
+              <Badge variant="outline">{t("about.badge.founded")}</Badge>
             </div>
           </div>
         </section>
@@ -95,7 +100,7 @@ export default function AboutPage() {
         <section className="bg-background py-12 sm:py-16">
           <div className="mx-auto w-full max-w-5xl px-4 sm:px-6 lg:px-8">
             <div className="grid gap-4 sm:grid-cols-2">
-              {FACTS.map(({ icon: Icon, title, body }) => (
+              {facts.map(({ icon: Icon, title, body }) => (
                 <Card key={title}>
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
@@ -118,39 +123,32 @@ export default function AboutPage() {
               <div className="flex items-center gap-2">
                 <ShieldCheck className="size-4 text-muted-foreground" aria-hidden />
                 <h2 className="text-lg font-semibold tracking-tight text-foreground">
-                  Company status, stated plainly
+                  {t("about.status.heading")}
                 </h2>
               </div>
               <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                Zaino AI is currently run by its founder as an individual,
-                before incorporation. The Tunisian company is being formed and
-                is not yet registered: there is no registre de commerce number
-                or matricule fiscal for Zaino AI at this time. When the
-                company is registered, this page and the{" "}
+                {t("about.status.body1")}
                 <Link
                   href="/legal"
                   className="font-medium text-foreground underline underline-offset-4"
                 >
-                  Legal Notice
-                </Link>{" "}
-                will be updated with the registered name, address, RC number
-                and matricule fiscal.
+                  {t("about.status.legalNotice")}
+                </Link>
+                {t("about.status.body2")}
               </p>
               <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                If you need written confirmation of this status for a
-                procurement or grant process, write to us and we will provide
-                it.
+                {t("about.status.body3")}
               </p>
               <div className="mt-6 flex flex-wrap gap-3">
                 <Button nativeButton={false} render={<Link href="/pricing" />}>
-                  See plans
+                  {t("about.status.seePlans")}
                 </Button>
                 <Button
                   variant="outline"
                   nativeButton={false}
                   render={<Link href="/legal" />}
                 >
-                  Read the Legal Notice
+                  {t("about.status.readLegal")}
                 </Button>
               </div>
             </div>
@@ -158,11 +156,11 @@ export default function AboutPage() {
             <div className="rounded-2xl border border-border bg-card p-6 sm:p-8">
               <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight text-foreground">
                 <Mail className="size-4 text-muted-foreground" aria-hidden />
-                Contact
+                {t("about.contact.heading")}
               </h2>
               <ul className="mt-4 grid gap-3 text-sm text-muted-foreground">
                 <li>
-                  Email:{" "}
+                  {t("about.contact.email")}{" "}
                   <a
                     href="mailto:team@zaino-ai.com"
                     className="font-medium text-foreground underline underline-offset-4"
@@ -171,7 +169,7 @@ export default function AboutPage() {
                   </a>
                 </li>
                 <li>
-                  WhatsApp:{" "}
+                  {t("about.contact.whatsapp")}{" "}
                   <a
                     href={whatsappLink()}
                     className="font-medium text-foreground underline underline-offset-4"
@@ -180,12 +178,12 @@ export default function AboutPage() {
                   </a>
                 </li>
                 <li>
-                  Support and billing questions:{" "}
+                  {t("about.contact.support")}{" "}
                   <Link
                     href="/contact"
                     className="font-medium text-foreground underline underline-offset-4"
                   >
-                    contact page
+                    {t("about.contact.contactPage")}
                   </Link>
                 </li>
               </ul>

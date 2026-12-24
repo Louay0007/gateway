@@ -3,17 +3,20 @@ import Link from "next/link";
 
 import SiteNav from "@/components/marketing/site-nav";
 import ZainoFooter from "@/components/marketing/zaino-footer";
+import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = {
-  title: "Delete your account",
-  description:
-    "How to permanently delete your Zaino AI account and the data associated with it, from the app or on the web.",
-  alternates: { canonical: "/account/delete" },
-  // A deletion page is not a landing page. Keeping it out of the index
-  // stops it competing with the product pages for "delete account" queries
-  // while still being reachable by the exact URL both stores link to.
-  robots: { index: false, follow: true },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return {
+    title: t("accountDelete.meta.title"),
+    description: t("accountDelete.meta.description"),
+    alternates: { canonical: "/account/delete" },
+    // A deletion page is not a landing page. Keeping it out of the index
+    // stops it competing with the product pages for "delete account" queries
+    // while still being reachable by the exact URL both stores link to.
+    robots: { index: false, follow: true },
+  };
+}
 
 /**
  * /account/delete — the web deletion path both app stores require.
@@ -32,7 +35,9 @@ export const metadata: Metadata = {
  * and a one-click accident. This page's job is to be findable, honest
  * about what is removed, and to hand off to the authenticated flow.
  */
-export default function AccountDeletePage() {
+export default async function AccountDeletePage() {
+  const { t } = await getT();
+
   return (
     <>
       <div className="light-surface">
@@ -41,73 +46,61 @@ export default function AccountDeletePage() {
       <main className="bg-background py-16 sm:py-24">
         <article className="mx-auto max-w-3xl px-4 lg:px-8">
           <h1 className="text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
-            Delete your account
+            {t("accountDelete.title")}
           </h1>
           <p className="mt-4 text-sm text-muted-foreground">
-            This page explains how to permanently delete your Zaino AI account and the data
-            associated with it.
+            {t("accountDelete.lede")}
           </p>
 
           <div className="prose prose-gray mt-10 max-w-none text-muted-foreground">
-            <Section title="From the mobile app">
+            <Section title={t("accountDelete.s1.title")}>
               <p>
-                Open <strong>Settings → Zaino Gateway</strong> and tap{" "}
-                <strong>Delete account</strong>. You will be asked to confirm twice. The app
-                deletes your account and its data immediately and signs you out.
+                {t("accountDelete.s1.body1")}
+                <strong>{t("accountDelete.s1.settingsPath")}</strong>
+                {t("accountDelete.s1.body2")}
+                <strong>{t("accountDelete.s1.deleteAccount")}</strong>
+                {t("accountDelete.s1.body3")}
               </p>
             </Section>
 
-            <Section title="From the web">
+            <Section title={t("accountDelete.s2.title")}>
               <p>
-                Sign in to your dashboard and open{" "}
+                {t("accountDelete.s2.body1")}
                 <Link href="/dashboard/settings?tab=danger" className="underline">
-                  Settings → Delete account
+                  {t("accountDelete.s2.settingsLink")}
                 </Link>
-                . You will be asked to type your account slug to confirm. Only the account owner
-                can delete an account.
+                {t("accountDelete.s2.body2")}
               </p>
               <p className="mt-3">
-                If you cannot sign in — for example because you no longer have the device you used
-                — email{" "}
+                {t("accountDelete.s2.body3")}
                 <a href="mailto:support@zaino-ai.com" className="underline">
                   support@zaino-ai.com
-                </a>{" "}
-                from the address on the account and we will delete it for you.
+                </a>
+                {t("accountDelete.s2.body4")}
               </p>
             </Section>
 
-            <Section title="What is deleted">
+            <Section title={t("accountDelete.s3.title")}>
               <ul className="list-disc space-y-2 pl-5">
-                <li>Your account and sign-in credentials.</li>
-                <li>Every chat and message you created.</li>
-                <li>Memories, projects, custom instructions and scheduled prompts.</li>
-                <li>Files and images you uploaded as attachments.</li>
-                <li>Share links you created.</li>
-                <li>API keys issued to your account, which stop working immediately.</li>
+                <li>{t("accountDelete.s3.li1")}</li>
+                <li>{t("accountDelete.s3.li2")}</li>
+                <li>{t("accountDelete.s3.li3")}</li>
+                <li>{t("accountDelete.s3.li4")}</li>
+                <li>{t("accountDelete.s3.li5")}</li>
+                <li>{t("accountDelete.s3.li6")}</li>
               </ul>
             </Section>
 
-            <Section title="What is kept">
-              <p>
-                Billing records — token counts, amounts and invoice history — are retained because
-                tax and accounting rules require them. They contain no message content. An audit
-                entry recording that the deletion happened is also kept.
-              </p>
+            <Section title={t("accountDelete.s4.title")}>
+              <p>{t("accountDelete.s4.body")}</p>
             </Section>
 
-            <Section title="Subscriptions">
-              <p>
-                Deleting your account does not cancel a subscription bought through the App Store
-                or Google Play. Cancel it in the store first, or billing will continue even though
-                the account is gone.
-              </p>
+            <Section title={t("accountDelete.s5.title")}>
+              <p>{t("accountDelete.s5.body")}</p>
             </Section>
 
-            <Section title="How long it takes">
-              <p>
-                Deletion from the app or the dashboard is immediate. A request sent by email is
-                actioned within 30 days, and we will confirm when it is done.
-              </p>
+            <Section title={t("accountDelete.s6.title")}>
+              <p>{t("accountDelete.s6.body")}</p>
             </Section>
           </div>
         </article>

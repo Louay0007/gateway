@@ -56,6 +56,8 @@ const en: Dict = {
   'common.viewAll': 'View all',
   'common.showMore': 'Show more',
   'common.showLess': 'Show less',
+  'common.home': 'Home',
+  'common.lastUpdated': 'Last updated: {date}',
 
   // ── Navigation: the product shell ───────────────────────────────────
   'nav.dashboard': 'Dashboard',
@@ -409,6 +411,271 @@ const en: Dict = {
   'admin.search.placeholder': 'Search a person, an email, an account',
   'admin.empty': 'Nothing to show.',
   'admin.forbidden': 'Your access tier does not include this page.',
+
+  // ── Legal & company ─────────────────────────────────────────────────
+  'about.meta.title': 'About',
+  'about.meta.description':
+    'Zaino AI is a Tunisian API gateway for frontier AI models, operated by its founder while company incorporation is in progress. Founder, location, company status and contact.',
+  'about.eyebrow': 'About',
+  'about.lede':
+    'A Tunisian API gateway that gives developers here the same frontier AI models as their peers abroad — paid locally, in dinars, with usage they can audit.',
+  'about.badge.preIncorporation': 'Pre-incorporation',
+  'about.badge.founded': 'Founded in Tunisia',
+  'about.fact.status.title': 'Company status',
+  'about.fact.status.body':
+    'Zaino AI is not yet an incorporated company. Formation of the Tunisian company (SUARL) is in progress; no registre de commerce number or matricule fiscal exists yet.',
+  'about.fact.founder.title': 'Founder',
+  'about.fact.founder.body':
+    'Zaino AI is founded and operated by Louay Rjili, who leads product and engineering. A small hands-on team supports design, product, marketing, business and technical work.',
+  'about.fact.location.title': 'Location',
+  'about.fact.location.body':
+    'Based in Rades Meliane, Ben Arous, Tunisia. We serve developers in Tunisia and the wider Maghreb remotely.',
+  'about.fact.what.title': 'What we do',
+  'about.fact.what.body':
+    'Zaino AI is an OpenAI- and Anthropic-compatible API gateway: one key, a monthly prompt allowance per plan, and a usage dashboard. Customers pay in Tunisian dinars and arrange paid plans over WhatsApp.',
+  'about.status.heading': 'Company status, stated plainly',
+  'about.status.body1':
+    'Zaino AI is currently run by its founder as an individual, before incorporation. The Tunisian company is being formed and is not yet registered: there is no registre de commerce number or matricule fiscal for Zaino AI at this time. When the company is registered, this page and the ',
+  'about.status.legalNotice': 'Legal Notice',
+  'about.status.body2':
+    ' will be updated with the registered name, address, RC number and matricule fiscal.',
+  'about.status.body3':
+    'If you need written confirmation of this status for a procurement or grant process, write to us and we will provide it.',
+  'about.status.seePlans': 'See plans',
+  'about.status.readLegal': 'Read the Legal Notice',
+  'about.contact.heading': 'Contact',
+  'about.contact.email': 'Email:',
+  'about.contact.whatsapp': 'WhatsApp:',
+  'about.contact.support': 'Support and billing questions:',
+  'about.contact.contactPage': 'contact page',
+
+  'legal.meta.title': 'Legal Notice',
+  'legal.meta.description':
+    'Legal notice (mentions légales) for Zaino AI: publisher, company status before incorporation, host, and contact details.',
+  'legal.eyebrow': 'Legal · Mentions légales',
+  'legal.title': 'Legal Notice',
+  'legal.lede':
+    'Who publishes this site, the status of the company behind it, where it is hosted, and how to reach the publisher.',
+  'legal.updated': 'December 24, 2026',
+  'legal.publisher.title': 'Publisher',
+  'legal.publisher.description':
+    'Zaino AI is published by its founder as an individual, before incorporation of the Tunisian company.',
+  'legal.publisher.directorLabel': 'Publication director',
+  'legal.publisher.directorValue': 'Louay Rjili, Founder',
+  'legal.publisher.emailLabel': 'Email',
+  'legal.publisher.phoneLabel': 'Phone / WhatsApp',
+  'legal.publisher.locationLabel': 'Location',
+  'legal.publisher.locationValue': 'Rades Meliane, Ben Arous, Tunisia',
+  'legal.identifiers.title': 'Company status and legal identifiers',
+  'legal.identifiers.description':
+    'Zaino AI is not yet an incorporated company. No registre de commerce number or matricule fiscal exists at this time; the fields below will be completed after registration.',
+  'legal.identifiers.legalName.label': 'Legal name',
+  'legal.identifiers.legalName.value':
+    'Zaino AI (project name; company name reserved at incorporation)',
+  'legal.identifiers.legalForm.label': 'Legal form',
+  'legal.identifiers.legalForm.value':
+    'Not yet incorporated — formation of a Tunisian SUARL is in progress',
+  'legal.identifiers.rc.label': 'Registre de commerce (RC)',
+  'legal.identifiers.rc.value': 'Pending incorporation',
+  'legal.identifiers.mf.label': 'Matricule fiscal',
+  'legal.identifiers.mf.value': 'Pending incorporation',
+  'legal.identifiers.office.label': 'Registered office',
+  'legal.identifiers.office.value':
+    'Pending incorporation — based in Rades Meliane, Ben Arous, Tunisia',
+  'legal.identifiers.pending': 'Pending',
+  'legal.hosting.title': 'Hosting',
+  'legal.hosting.description':
+    'The website, API gateway and portal database are hosted on infrastructure provided by FelCloud, a Tunisian cloud host.',
+  'legal.enquiries.title': 'Legal and data-protection enquiries',
+  'legal.enquiries.body1': 'For legal questions, send a message to the publisher at ',
+  'legal.enquiries.body2': '. Personal data is handled as described in the ',
+  'legal.enquiries.privacy': 'Privacy Policy',
+  'legal.enquiries.body3': '; the service terms are in the ',
+  'legal.enquiries.terms': 'Terms of Service',
+  'legal.enquiries.body4': '.',
+
+  'terms.meta.title': 'Terms of Service',
+  'terms.meta.description':
+    'The agreement between you and Zaino AI covering API access, prompt allowances, acceptable use, and payments arranged over WhatsApp.',
+  'terms.title': 'Terms of Service',
+  'terms.updated': 'October 17, 2026',
+  'terms.s1.title': '1. The service',
+  'terms.s1.body':
+    'Zaino AI provides an OpenAI- and Anthropic-compatible API gateway that routes requests to upstream model providers, enforces your monthly prompt allowance, and bills usage monthly. The gateway is not a model provider; upstream availability, latency, and output quality depend on third parties.',
+  'terms.s2.title': '2. Accounts and keys',
+  'terms.s2.body':
+    'You must provide accurate information when creating an account. Each API key is scoped to your organisation and subject to the budget ceiling set at creation. Keys are non-transferable. You are responsible for all usage under your keys, including usage by anyone who obtains them through your negligence.',
+  'terms.s3.title': '3. Token budgets and billing',
+  'terms.s3.body1':
+    'Every plan includes one shared pool of blended tokens per billing period, enforced at the gateway. The pool has no per-model ceiling: it may be spent on any model the plan unlocks, in any proportion. When the pool is spent, further inference calls on every model in that plan return a limit-reached error until the next billing period or until you upgrade. Usage is billed monthly in US dollars, with payment agreed over WhatsApp and the equivalent dinar price quoted at the published rate. Usage is non-refundable once consumed. Cancellation and refunds are governed by our ',
+  'terms.s3.refundLink': 'Refund & Cancellation Policy',
+  'terms.s3.body2': '.',
+  'terms.s4.title': '4. Acceptable use',
+  'terms.s4.intro': 'You may not use the service to:',
+  'terms.s4.li1': 'Violate any applicable law or regulation.',
+  'terms.s4.li2': 'Generate content that is illegal, abusive, or deceptive.',
+  'terms.s4.li3': 'Resell or sublicense API access without written agreement.',
+  'terms.s4.li4': 'Reverse-engineer the gateway or attempt to bypass your prompt allowance.',
+  'terms.s4.li5': "Interfere with the service's operation or other users' access.",
+  'terms.s4.outro':
+    'Violations result in immediate suspension without refund. We reserve the right to refuse service to anyone for any reason.',
+  'terms.s5.title': '5. Upstream dependencies',
+  'terms.s5.body':
+    'The gateway depends on upstream model providers. Outages, rate limits, pricing changes, or policy changes at those providers may affect availability and cost. We pass through upstream pricing changes with notice where possible but are not liable for upstream failures.',
+  'terms.s6.title': '6. Intellectual property',
+  'terms.s6.body':
+    "You retain ownership of the prompts you send and the outputs you receive, subject to the upstream provider's terms. Zaino AI retains ownership of the gateway software, branding, and documentation. No licence is granted beyond what is necessary to use the service.",
+  'terms.s7.title': '7. Disclaimers',
+  'terms.s7.body':
+    'The service is provided "as is" without warranty of any kind. We do not warrant that the service will be uninterrupted, error-free, or that outputs will be accurate or suitable for any purpose. Model outputs may be inaccurate, biased, or harmful; you are responsible for verifying and using them appropriately.',
+  'terms.s8.title': '8. Limitation of liability',
+  'terms.s8.body':
+    "To the maximum extent permitted by law, Zaino AI's total liability is limited to the amount you paid in the 12 months preceding the claim. We are not liable for indirect, incidental, consequential, or punitive damages, including lost profits or data loss.",
+  'terms.s9.title': '9. Termination',
+  'terms.s9.body':
+    'Either party may terminate at any time. On termination, outstanding balances remain due, unused credits are forfeited, and API keys are revoked immediately. Sections 4, 6–10 survive termination.',
+  'terms.s10.title': '10. Governing law',
+  'terms.s10.body':
+    'These terms are governed by Tunisian law. Disputes are resolved in the courts of Tunis. Where Tunisian law does not apply, the governing law is that of the jurisdiction where Zaino AI is incorporated.',
+  'terms.s11.title': '11. Changes',
+  'terms.s11.body':
+    'We may update these terms with notice via email or a portal banner. Continued use after the effective date constitutes acceptance. Material adverse changes take effect 30 days after notice.',
+  'terms.s12.title': '12. Contact',
+  'terms.s12.legal': 'Legal inquiries:',
+  'terms.s12.support': 'Support:',
+
+  'privacy.meta.title': 'Privacy Policy',
+  'privacy.meta.description':
+    'How Zaino AI collects, uses, and protects your data when you use our API gateway and portal.',
+  'privacy.title': 'Privacy Policy',
+  'privacy.updated': 'October 17, 2026',
+  'privacy.s1.title': '1. What we collect',
+  'privacy.s1.body1':
+    'We collect the minimum data needed to operate an API gateway: your email address and password hash for authentication, organisation name for billing, API key metadata (alias, model access, budget ceiling), and request-level usage records (model, token counts, cost) so your prompt allowance can be counted and your usage reported.',
+  'privacy.s1.body2':
+    'We do not store the prompts or completions that pass through the gateway. Request bodies are forwarded to the upstream provider and discarded; only the metadata above is retained.',
+  'privacy.s2.title': '2. How we use it',
+  'privacy.s2.li1': 'Authenticate you and scope keys to your organisation.',
+  'privacy.s2.li2':
+    'Enforce your monthly prompt allowance at the gateway before requests reach the upstream.',
+  'privacy.s2.li3':
+    'Generate usage reports and invoices for plan activations arranged over WhatsApp.',
+  'privacy.s2.li4':
+    'Send transactional email (verification, password reset, payment receipt).',
+  'privacy.s3.title': '3. Where it lives',
+  'privacy.s3.body':
+    'All data is stored in a self-hosted PostgreSQL database on our VPS. We do not use third-party analytics, tracking pixels, or advertising networks. Resend delivers transactional email under their own privacy policy; no marketing email is sent without explicit consent.',
+  'privacy.s4.title': '4. Sharing and disclosure',
+  'privacy.s4.body':
+    'We share data only when required to deliver the service: upstream providers receive the API requests you make (under their own policies), and Resend receives the transactional emails we send on your behalf. We do not sell, rent, or share personal data for advertising or profiling. Disclosure to authorities occurs only when required by law and with notice where legally permitted.',
+  'privacy.s5.title': '5. Retention',
+  'privacy.s5.body':
+    'Account data is retained while the account is active. Usage records are kept for 90 days for billing reconciliation and then aggregated; individual request logs are deleted after 30 days. On account deletion, all personal data is removed within 30 days except where retention is required by law or for unresolved billing disputes.',
+  'privacy.s6.title': '6. Your rights',
+  'privacy.s6.body1':
+    'You may request a copy of your data, correction of inaccuracies, or deletion of your account at any time by emailing ',
+  'privacy.s6.body2':
+    '. We respond within 30 days. Tunisian users have the same rights under local data protection law.',
+  'privacy.s7.title': '7. Security',
+  'privacy.s7.body':
+    'Passwords are hashed with bcrypt. API keys are stored as salted hashes; the raw key is shown only once at creation. All traffic is encrypted in transit via TLS. The VPS is hardened per CIS benchmarks and patched weekly. Breach notification follows applicable law.',
+  'privacy.s8.title': '8. Changes',
+  'privacy.s8.body':
+    'Material changes to this policy will be announced via email or a banner on the portal. Continued use after the effective date constitutes acceptance.',
+  'privacy.s9.title': '9. Contact',
+  'privacy.s9.body1': 'Questions about this policy: ',
+  'privacy.s9.body2': '. For general support, use the dashboard or email ',
+  'privacy.s9.body3': '.',
+
+  'refund.meta.title': 'Refund & Cancellation Policy',
+  'refund.meta.description':
+    'How to cancel a Zaino AI plan, what happens to access and your token pool at period end, and when a refund is available.',
+  'refund.title': 'Refund & Cancellation Policy',
+  'refund.updated': 'December 4, 2026',
+  'refund.s1.title': '1. Cancel anytime',
+  'refund.s1.body1': 'You can cancel your subscription at any time from ',
+  'refund.s1.billingLink': 'Dashboard → Billing',
+  'refund.s1.body2':
+    '. There is no cancellation fee and no minimum term. Cancellation is available to the account owner and takes effect as described below.',
+  'refund.s2.title': '2. When cancellation takes effect',
+  'refund.s2.body1':
+    'Cancelling sets your plan to end at the close of the period you have already paid for. Your access, token pool and API keys keep working until that date; nothing is cut early. On the period-end date the subscription expires and further inference calls return a limit-reached error until you subscribe again.',
+  'refund.s2.body2':
+    'If you ask us to cancel immediately instead, access is cut at once and the remaining days of the current period are forfeited — there is no partial refund for the unused balance. We default to end-of-period precisely so cancelling never costs you days you already paid for.',
+  'refund.s3.title': '3. What happens to your data and keys',
+  'refund.s3.body':
+    'Your API keys are not deleted on cancellation; they are cut to zero budget and stay in place so that re-subscribing restores access instantly. Your account, history and settings remain available read-only. Deleting your account is a separate action and is covered by the Privacy Policy.',
+  'refund.s4.title': '4. Refunds — usage is non-refundable',
+  'refund.s4.body1':
+    'Because inference costs are incurred the moment a request is served, token usage already consumed is not refundable. This is the rule in the Terms of Service, and it applies to both payment rails.',
+  'refund.s4.body2': 'A refund may be issued, at our discretion, in these cases:',
+  'refund.s4.li1.strong': 'A duplicate charge.',
+  'refund.s4.li1.body':
+    ' If you were billed more than once for the same period — a double submit, a retried payment, or a second subscription created in error — the duplicate is refunded in full.',
+  'refund.s4.li2.strong': 'Charged but not provisioned.',
+  'refund.s4.li2.body':
+    ' If a payment succeeded and your plan did not activate within 24 hours, and we cannot activate it, the payment is refunded in full.',
+  'refund.s4.li3.strong': 'First-period billing error.',
+  'refund.s4.li3.body':
+    ' If you were charged for a period you did not intend to start and have consumed no meaningful usage, contact us within 7 days; we will review and generally refund.',
+  'refund.s4.body3':
+    'Refunds are never issued for usage consumed, for periods already elapsed, or for a cancellation you chose to make effective immediately. Asking for a refund does not by itself cancel the subscription.',
+  'refund.s5.title': '5. How refunds are processed, by rail',
+  'refund.s5.strong': 'Payments arranged over WhatsApp.',
+  'refund.s5.body':
+    ' A plan is agreed and paid in the conversation, and activated by hand. An approved refund is sent back to the account the payment came from; because a person moves it, allow up to 14 days for it to land.',
+  'refund.s6.title': '6. How to request a refund',
+  'refund.s6.body1': 'Email ',
+  'refund.s6.body2':
+    ' with your account email, the plan, the approximate date of the charge, and the reference from your receipt. We reply within two business days. Approved refunds are issued to the original payment method only.',
+  'refund.s7.title': '7. Price changes and renewals',
+  'refund.s7.body':
+    'Subscriptions renew automatically at the price shown on your plan until you cancel. If we change a plan’s price, existing subscribers keep their current price until the end of the period already paid, and are told before the new price applies. You may cancel before a renewal at any time without penalty.',
+  'refund.s8.title': '8. Contact',
+  'refund.s8.body1': 'Questions about this policy? Email ',
+  'refund.s8.body2': '. This policy forms part of our ',
+  'refund.s8.terms': 'Terms of Service',
+  'refund.s8.body3': '.',
+
+  'accountDelete.meta.title': 'Delete your account',
+  'accountDelete.meta.description':
+    'How to permanently delete your Zaino AI account and the data associated with it, from the app or on the web.',
+  'accountDelete.title': 'Delete your account',
+  'accountDelete.lede':
+    'This page explains how to permanently delete your Zaino AI account and the data associated with it.',
+  'accountDelete.s1.title': 'From the mobile app',
+  'accountDelete.s1.body1': 'Open ',
+  'accountDelete.s1.settingsPath': 'Settings → Zaino Gateway',
+  'accountDelete.s1.body2': ' and tap ',
+  'accountDelete.s1.deleteAccount': 'Delete account',
+  'accountDelete.s1.body3':
+    '. You will be asked to confirm twice. The app deletes your account and its data immediately and signs you out.',
+  'accountDelete.s2.title': 'From the web',
+  'accountDelete.s2.body1': 'Sign in to your dashboard and open ',
+  'accountDelete.s2.settingsLink': 'Settings → Delete account',
+  'accountDelete.s2.body2':
+    '. You will be asked to type your account slug to confirm. Only the account owner can delete an account.',
+  'accountDelete.s2.body3':
+    'If you cannot sign in — for example because you no longer have the device you used — email ',
+  'accountDelete.s2.body4':
+    ' from the address on the account and we will delete it for you.',
+  'accountDelete.s3.title': 'What is deleted',
+  'accountDelete.s3.li1': 'Your account and sign-in credentials.',
+  'accountDelete.s3.li2': 'Every chat and message you created.',
+  'accountDelete.s3.li3': 'Memories, projects, custom instructions and scheduled prompts.',
+  'accountDelete.s3.li4': 'Files and images you uploaded as attachments.',
+  'accountDelete.s3.li5': 'Share links you created.',
+  'accountDelete.s3.li6':
+    'API keys issued to your account, which stop working immediately.',
+  'accountDelete.s4.title': 'What is kept',
+  'accountDelete.s4.body':
+    'Billing records — token counts, amounts and invoice history — are retained because tax and accounting rules require them. They contain no message content. An audit entry recording that the deletion happened is also kept.',
+  'accountDelete.s5.title': 'Subscriptions',
+  'accountDelete.s5.body':
+    'Deleting your account does not cancel a subscription bought through the App Store or Google Play. Cancel it in the store first, or billing will continue even though the account is gone.',
+  'accountDelete.s6.title': 'How long it takes',
+  'accountDelete.s6.body':
+    'Deletion from the app or the dashboard is immediate. A request sent by email is actioned within 30 days, and we will confirm when it is done.',
 };
 
 const fr: Dict = {
@@ -448,6 +715,8 @@ const fr: Dict = {
   'common.viewAll': 'Tout voir',
   'common.showMore': 'Afficher plus',
   'common.showLess': 'Afficher moins',
+  'common.home': 'Accueil',
+  'common.lastUpdated': 'Dernière mise à jour : {date}',
 
   // ── Navigation ──────────────────────────────────────────────────────
   'nav.dashboard': 'Tableau de bord',
@@ -801,6 +1070,272 @@ const fr: Dict = {
   'admin.search.placeholder': 'Rechercher une personne, un e-mail, un compte',
   'admin.empty': 'Rien à afficher.',
   'admin.forbidden': 'Votre niveau d’accès n’inclut pas cette page.',
+
+  // ── Juridique et entreprise ─────────────────────────────────────────
+  'about.meta.title': 'À propos',
+  'about.meta.description':
+    'Zaino AI est une passerelle API tunisienne pour les modèles d’IA de pointe, exploitée par son fondateur pendant que la constitution de la société est en cours. Fondateur, localisation, statut de la société et contact.',
+  'about.eyebrow': 'À propos',
+  'about.lede':
+    'Une passerelle API tunisienne qui donne aux développeurs d’ici les mêmes modèles d’IA de pointe que leurs pairs à l’étranger — payés localement, en dinars, avec une consommation qu’ils peuvent auditer.',
+  'about.badge.preIncorporation': 'Avant immatriculation',
+  'about.badge.founded': 'Fondée en Tunisie',
+  'about.fact.status.title': 'Statut de la société',
+  'about.fact.status.body':
+    'Zaino AI n’est pas encore une société constituée. La constitution de la société tunisienne (SUARL) est en cours ; il n’existe encore ni numéro de registre de commerce ni matricule fiscal.',
+  'about.fact.founder.title': 'Fondateur',
+  'about.fact.founder.body':
+    'Zaino AI est fondée et exploitée par Louay Rjili, qui dirige le produit et l’ingénierie. Une petite équipe impliquée soutient le design, le produit, le marketing, le business et la technique.',
+  'about.fact.location.title': 'Localisation',
+  'about.fact.location.body':
+    'Basée à Rades Meliane, Ben Arous, Tunisie. Nous servons les développeurs en Tunisie et dans le reste du Maghreb, à distance.',
+  'about.fact.what.title': 'Ce que nous faisons',
+  'about.fact.what.body':
+    'Zaino AI est une passerelle API compatible OpenAI et Anthropic : une clé, une enveloppe mensuelle de prompts par forfait et un tableau de bord de consommation. Les clients paient en dinars tunisiens et conviennent des forfaits payants sur WhatsApp.',
+  'about.status.heading': 'Le statut de la société, dit simplement',
+  'about.status.body1':
+    'Zaino AI est actuellement exploitée par son fondateur à titre individuel, avant immatriculation. La société tunisienne est en cours de constitution et n’est pas encore immatriculée : il n’existe à ce jour ni numéro de registre de commerce ni matricule fiscal pour Zaino AI. Une fois la société immatriculée, cette page et la ',
+  'about.status.legalNotice': 'Mentions légales',
+  'about.status.body2':
+    ' seront mises à jour avec la dénomination enregistrée, l’adresse, le numéro RC et le matricule fiscal.',
+  'about.status.body3':
+    'Si vous avez besoin d’une confirmation écrite de ce statut pour une procédure d’achat ou de subvention, écrivez-nous et nous vous la fournirons.',
+  'about.status.seePlans': 'Voir les forfaits',
+  'about.status.readLegal': 'Lire les mentions légales',
+  'about.contact.heading': 'Contact',
+  'about.contact.email': 'E-mail :',
+  'about.contact.whatsapp': 'WhatsApp :',
+  'about.contact.support': 'Questions support et facturation :',
+  'about.contact.contactPage': 'page de contact',
+
+  'legal.meta.title': 'Mentions légales',
+  'legal.meta.description':
+    'Mentions légales de Zaino AI : éditeur, statut de la société avant immatriculation, hébergeur et coordonnées.',
+  'legal.eyebrow': 'Juridique · Mentions légales',
+  'legal.title': 'Mentions légales',
+  'legal.lede':
+    'Qui publie ce site, le statut de la société qui le porte, où il est hébergé et comment joindre l’éditeur.',
+  'legal.updated': '24 décembre 2026',
+  'legal.publisher.title': 'Éditeur',
+  'legal.publisher.description':
+    'Zaino AI est éditée par son fondateur à titre individuel, avant l’immatriculation de la société tunisienne.',
+  'legal.publisher.directorLabel': 'Directeur de la publication',
+  'legal.publisher.directorValue': 'Louay Rjili, fondateur',
+  'legal.publisher.emailLabel': 'E-mail',
+  'legal.publisher.phoneLabel': 'Téléphone / WhatsApp',
+  'legal.publisher.locationLabel': 'Localisation',
+  'legal.publisher.locationValue': 'Rades Meliane, Ben Arous, Tunisie',
+  'legal.identifiers.title': 'Statut de la société et identifiants légaux',
+  'legal.identifiers.description':
+    'Zaino AI n’est pas encore une société constituée. Il n’existe à ce jour ni numéro de registre de commerce ni matricule fiscal ; les champs ci-dessous seront complétés après l’immatriculation.',
+  'legal.identifiers.legalName.label': 'Dénomination légale',
+  'legal.identifiers.legalName.value':
+    'Zaino AI (nom de projet ; dénomination réservée lors de l’immatriculation)',
+  'legal.identifiers.legalForm.label': 'Forme juridique',
+  'legal.identifiers.legalForm.value':
+    'Pas encore immatriculée — constitution d’une SUARL tunisienne en cours',
+  'legal.identifiers.rc.label': 'Registre de commerce (RC)',
+  'legal.identifiers.rc.value': 'En attente d’immatriculation',
+  'legal.identifiers.mf.label': 'Matricule fiscal',
+  'legal.identifiers.mf.value': 'En attente d’immatriculation',
+  'legal.identifiers.office.label': 'Siège social',
+  'legal.identifiers.office.value':
+    'En attente d’immatriculation — basée à Rades Meliane, Ben Arous, Tunisie',
+  'legal.identifiers.pending': 'En attente',
+  'legal.hosting.title': 'Hébergement',
+  'legal.hosting.description':
+    'Le site web, la passerelle API et la base de données du portail sont hébergés sur l’infrastructure fournie par FelCloud, un hébergeur cloud tunisien.',
+  'legal.enquiries.title': 'Demandes juridiques et protection des données',
+  'legal.enquiries.body1': 'Pour toute question juridique, écrivez à l’éditeur à ',
+  'legal.enquiries.body2': '. Les données personnelles sont traitées comme décrit dans la ',
+  'legal.enquiries.privacy': 'Politique de confidentialité',
+  'legal.enquiries.body3': ' ; les conditions de service figurent dans les ',
+  'legal.enquiries.terms': 'Conditions d’utilisation',
+  'legal.enquiries.body4': '.',
+
+  'terms.meta.title': 'Conditions d’utilisation',
+  'terms.meta.description':
+    'L’accord entre vous et Zaino AI couvrant l’accès à l’API, les enveloppes de prompts, l’usage acceptable et les paiements convenus sur WhatsApp.',
+  'terms.title': 'Conditions d’utilisation',
+  'terms.updated': '17 octobre 2026',
+  'terms.s1.title': '1. Le service',
+  'terms.s1.body':
+    'Zaino AI fournit une passerelle API compatible OpenAI et Anthropic qui achemine les requêtes vers des fournisseurs de modèles en amont, applique votre enveloppe mensuelle de prompts et facture la consommation au mois. La passerelle n’est pas un fournisseur de modèles ; la disponibilité, la latence et la qualité des réponses en amont dépendent de tiers.',
+  'terms.s2.title': '2. Comptes et clés',
+  'terms.s2.body':
+    'Vous devez fournir des informations exactes lors de la création d’un compte. Chaque clé API est rattachée à votre organisation et soumise au plafond défini à sa création. Les clés sont non transférables. Vous êtes responsable de toute utilisation effectuée avec vos clés, y compris par toute personne qui les obtiendrait par votre négligence.',
+  'terms.s3.title': '3. Enveloppes de jetons et facturation',
+  'terms.s3.body1':
+    'Chaque forfait comprend une enveloppe partagée de jetons pondérés par période de facturation, appliquée au niveau de la passerelle. L’enveloppe n’a pas de plafond par modèle : elle peut être dépensée sur n’importe quel modèle débloqué par le forfait, dans n’importe quelle proportion. Une fois l’enveloppe épuisée, les appels d’inférence sur tous les modèles du forfait renvoient une erreur de limite atteinte jusqu’à la période suivante ou jusqu’à votre passage à un forfait supérieur. La consommation est facturée mensuellement en dollars américains, le paiement étant convenu sur WhatsApp et le prix équivalent en dinars étant indiqué au taux publié. La consommation n’est pas remboursable une fois utilisée. L’annulation et les remboursements sont régis par notre ',
+  'terms.s3.refundLink': 'Politique de remboursement et d’annulation',
+  'terms.s3.body2': '.',
+  'terms.s4.title': '4. Usage acceptable',
+  'terms.s4.intro': 'Vous ne pouvez pas utiliser le service pour :',
+  'terms.s4.li1': 'Enfreindre une loi ou une réglementation applicable.',
+  'terms.s4.li2': 'Générer un contenu illégal, abusif ou trompeur.',
+  'terms.s4.li3': 'Revendre ou sous-licencier l’accès à l’API sans accord écrit.',
+  'terms.s4.li4': 'Rétro-concevoir la passerelle ou tenter de contourner votre enveloppe de prompts.',
+  'terms.s4.li5': 'Perturber le fonctionnement du service ou l’accès des autres utilisateurs.',
+  'terms.s4.outro':
+    'Toute violation entraîne une suspension immédiate sans remboursement. Nous nous réservons le droit de refuser le service à quiconque, pour quelque raison que ce soit.',
+  'terms.s5.title': '5. Dépendances en amont',
+  'terms.s5.body':
+    'La passerelle dépend de fournisseurs de modèles en amont. Des pannes, des limites de débit, des changements de tarifs ou de politique chez ces fournisseurs peuvent affecter la disponibilité et le coût. Nous répercutons les changements tarifaires en amont avec un préavis lorsque c’est possible, mais ne sommes pas responsables des défaillances en amont.',
+  'terms.s6.title': '6. Propriété intellectuelle',
+  'terms.s6.body':
+    'Vous conservez la propriété des prompts que vous envoyez et des réponses que vous recevez, sous réserve des conditions du fournisseur en amont. Zaino AI conserve la propriété du logiciel de la passerelle, de la marque et de la documentation. Aucune licence n’est accordée au-delà de ce qui est nécessaire à l’utilisation du service.',
+  'terms.s7.title': '7. Exclusions de garantie',
+  'terms.s7.body':
+    'Le service est fourni « en l’état », sans garantie d’aucune sorte. Nous ne garantissons pas que le service sera ininterrompu, exempt d’erreurs, ni que les réponses seront exactes ou adaptées à un usage particulier. Les réponses des modèles peuvent être inexactes, biaisées ou nuisibles ; il vous appartient de les vérifier et de les utiliser à bon escient.',
+  'terms.s8.title': '8. Limitation de responsabilité',
+  'terms.s8.body':
+    'Dans la limite maximale permise par la loi, la responsabilité totale de Zaino AI est limitée au montant que vous avez payé au cours des 12 mois précédant la réclamation. Nous ne sommes pas responsables des dommages indirects, accessoires, consécutifs ou punitifs, y compris les pertes de profits ou de données.',
+  'terms.s9.title': '9. Résiliation',
+  'terms.s9.body':
+    'Chaque partie peut résilier à tout moment. À la résiliation, les soldes impayés restent dus, les crédits non utilisés sont perdus et les clés API sont révoquées immédiatement. Les sections 4 et 6 à 10 survivent à la résiliation.',
+  'terms.s10.title': '10. Droit applicable',
+  'terms.s10.body':
+    'Les présentes conditions sont régies par le droit tunisien. Les litiges sont tranchés par les tribunaux de Tunis. Lorsque le droit tunisien ne s’applique pas, le droit applicable est celui de la juridiction où Zaino AI est immatriculée.',
+  'terms.s11.title': '11. Modifications',
+  'terms.s11.body':
+    'Nous pouvons mettre à jour ces conditions avec un préavis par e-mail ou par une bannière sur le portail. L’utilisation continue après la date d’effet vaut acceptation. Les modifications substantielles défavorables prennent effet 30 jours après le préavis.',
+  'terms.s12.title': '12. Contact',
+  'terms.s12.legal': 'Questions juridiques :',
+  'terms.s12.support': 'Support :',
+
+  'privacy.meta.title': 'Politique de confidentialité',
+  'privacy.meta.description':
+    'Comment Zaino AI collecte, utilise et protège vos données lorsque vous utilisez notre passerelle API et notre portail.',
+  'privacy.title': 'Politique de confidentialité',
+  'privacy.updated': '17 octobre 2026',
+  'privacy.s1.title': '1. Ce que nous collectons',
+  'privacy.s1.body1':
+    'Nous collectons le minimum de données nécessaires au fonctionnement d’une passerelle API : votre adresse e-mail et le hachage de votre mot de passe pour l’authentification, le nom de l’organisation pour la facturation, les métadonnées des clés API (alias, accès aux modèles, plafond) et les enregistrements d’usage par requête (modèle, nombre de jetons, coût) afin de compter votre enveloppe de prompts et de rapporter votre consommation.',
+  'privacy.s1.body2':
+    'Nous ne stockons pas les prompts ni les réponses qui transitent par la passerelle. Les corps de requête sont transmis au fournisseur en amont puis supprimés ; seules les métadonnées ci-dessus sont conservées.',
+  'privacy.s2.title': '2. Comment nous les utilisons',
+  'privacy.s2.li1': 'Vous authentifier et rattacher les clés à votre organisation.',
+  'privacy.s2.li2':
+    'Appliquer votre enveloppe mensuelle de prompts au niveau de la passerelle avant que les requêtes n’atteignent l’amont.',
+  'privacy.s2.li3':
+    'Générer des rapports d’usage et des factures pour les activations de forfait convenues sur WhatsApp.',
+  'privacy.s2.li4':
+    'Envoyer des e-mails transactionnels (vérification, réinitialisation du mot de passe, reçu de paiement).',
+  'privacy.s3.title': '3. Où elles sont stockées',
+  'privacy.s3.body':
+    'Toutes les données sont stockées dans une base PostgreSQL auto-hébergée sur notre VPS. Nous n’utilisons ni analytique tierce, ni pixel de suivi, ni réseau publicitaire. Resend livre les e-mails transactionnels selon sa propre politique de confidentialité ; aucun e-mail marketing n’est envoyé sans consentement explicite.',
+  'privacy.s4.title': '4. Partage et divulgation',
+  'privacy.s4.body':
+    'Nous ne partageons des données que lorsque c’est nécessaire à la fourniture du service : les fournisseurs en amont reçoivent les requêtes API que vous effectuez (selon leurs propres politiques) et Resend reçoit les e-mails transactionnels que nous envoyons pour votre compte. Nous ne vendons, ne louons ni ne partageons de données personnelles à des fins publicitaires ou de profilage. La divulgation aux autorités n’a lieu que lorsqu’elle est exigée par la loi et avec préavis lorsque la loi le permet.',
+  'privacy.s5.title': '5. Conservation',
+  'privacy.s5.body':
+    'Les données du compte sont conservées tant que le compte est actif. Les enregistrements d’usage sont conservés 90 jours pour le rapprochement de facturation puis agrégés ; les journaux de requêtes individuels sont supprimés après 30 jours. Lors de la suppression du compte, toutes les données personnelles sont effacées sous 30 jours, sauf lorsque la loi impose leur conservation ou en cas de litige de facturation non résolu.',
+  'privacy.s6.title': '6. Vos droits',
+  'privacy.s6.body1':
+    'Vous pouvez demander une copie de vos données, la correction d’inexactitudes ou la suppression de votre compte à tout moment en écrivant à ',
+  'privacy.s6.body2':
+    '. Nous répondons sous 30 jours. Les utilisateurs tunisiens disposent des mêmes droits au titre de la loi locale sur la protection des données.',
+  'privacy.s7.title': '7. Sécurité',
+  'privacy.s7.body':
+    'Les mots de passe sont hachés avec bcrypt. Les clés API sont stockées sous forme de hachages salés ; la clé brute n’est affichée qu’une seule fois, à sa création. Tout le trafic est chiffré en transit via TLS. Le VPS est durci selon les référentiels CIS et corrigé chaque semaine. La notification des violations suit la loi applicable.',
+  'privacy.s8.title': '8. Modifications',
+  'privacy.s8.body':
+    'Les modifications substantielles de cette politique seront annoncées par e-mail ou par une bannière sur le portail. L’utilisation continue après la date d’effet vaut acceptation.',
+  'privacy.s9.title': '9. Contact',
+  'privacy.s9.body1': 'Questions sur cette politique : ',
+  'privacy.s9.body2': '. Pour le support général, utilisez le tableau de bord ou écrivez à ',
+  'privacy.s9.body3': '.',
+
+  'refund.meta.title': 'Politique de remboursement et d’annulation',
+  'refund.meta.description':
+    'Comment annuler un forfait Zaino AI, ce qu’il advient de l’accès et de votre enveloppe de jetons en fin de période, et quand un remboursement est possible.',
+  'refund.title': 'Politique de remboursement et d’annulation',
+  'refund.updated': '4 décembre 2026',
+  'refund.s1.title': '1. Annuler à tout moment',
+  'refund.s1.body1': 'Vous pouvez annuler votre abonnement à tout moment depuis ',
+  'refund.s1.billingLink': 'Tableau de bord → Facturation',
+  'refund.s1.body2':
+    '. Il n’y a ni frais d’annulation ni engagement minimum. L’annulation est disponible pour le propriétaire du compte et prend effet comme décrit ci-dessous.',
+  'refund.s2.title': '2. Quand l’annulation prend effet',
+  'refund.s2.body1':
+    'L’annulation fait prendre fin à votre forfait à la clôture de la période déjà payée. Votre accès, votre enveloppe de jetons et vos clés API continuent de fonctionner jusqu’à cette date ; rien n’est coupé avant. À la date de fin de période, l’abonnement expire et les appels d’inférence renvoient une erreur de limite atteinte jusqu’à ce que vous vous abonniez de nouveau.',
+  'refund.s2.body2':
+    'Si vous nous demandez une annulation immédiate, l’accès est coupé sur-le-champ et les jours restants de la période en cours sont perdus — aucun remboursement partiel du solde non utilisé. Nous appliquons par défaut la fin de période précisément pour qu’une annulation ne vous coûte jamais des jours déjà payés.',
+  'refund.s3.title': '3. Ce qu’il advient de vos données et de vos clés',
+  'refund.s3.body':
+    'Vos clés API ne sont pas supprimées lors de l’annulation ; leur budget est ramené à zéro et elles restent en place afin qu’un réabonnement rétablisse l’accès instantanément. Votre compte, votre historique et vos paramètres restent accessibles en lecture seule. La suppression de votre compte est une action distincte, couverte par la Politique de confidentialité.',
+  'refund.s4.title': '4. Remboursements — la consommation n’est pas remboursable',
+  'refund.s4.body1':
+    'Les coûts d’inférence étant engagés dès qu’une requête est servie, la consommation de jetons déjà utilisée n’est pas remboursable. C’est la règle des Conditions d’utilisation, et elle s’applique aux deux moyens de paiement.',
+  'refund.s4.body2':
+    'Un remboursement peut être accordé, à notre discrétion, dans les cas suivants :',
+  'refund.s4.li1.strong': 'Un double prélèvement.',
+  'refund.s4.li1.body':
+    ' Si vous avez été facturé plus d’une fois pour la même période — double soumission, paiement réessayé ou second abonnement créé par erreur — le doublon est remboursé intégralement.',
+  'refund.s4.li2.strong': 'Payé mais non activé.',
+  'refund.s4.li2.body':
+    ' Si un paiement a réussi et que votre forfait ne s’est pas activé sous 24 heures, et que nous ne pouvons pas l’activer, le paiement est remboursé intégralement.',
+  'refund.s4.li3.strong': 'Erreur de facturation sur la première période.',
+  'refund.s4.li3.body':
+    ' Si vous avez été facturé pour une période que vous ne comptiez pas commencer et n’avez consommé aucun usage significatif, contactez-nous sous 7 jours ; nous examinerons et rembourserons généralement.',
+  'refund.s4.body3':
+    'Aucun remboursement n’est accordé pour la consommation utilisée, pour des périodes déjà écoulées, ni pour une annulation que vous avez choisie immédiate. Demander un remboursement n’annule pas l’abonnement en soi.',
+  'refund.s5.title': '5. Comment les remboursements sont traités, selon le moyen de paiement',
+  'refund.s5.strong': 'Paiements convenus sur WhatsApp.',
+  'refund.s5.body':
+    ' Un forfait est convenu et payé dans la conversation, puis activé manuellement. Un remboursement approuvé est renvoyé sur le compte d’où provient le paiement ; comme une personne l’effectue, comptez jusqu’à 14 jours pour qu’il arrive.',
+  'refund.s6.title': '6. Comment demander un remboursement',
+  'refund.s6.body1': 'Écrivez à ',
+  'refund.s6.body2':
+    ' avec l’e-mail de votre compte, le forfait, la date approximative du prélèvement et la référence de votre reçu. Nous répondons sous deux jours ouvrés. Les remboursements approuvés sont émis uniquement sur le moyen de paiement d’origine.',
+  'refund.s7.title': '7. Changements de prix et renouvellements',
+  'refund.s7.body':
+    'Les abonnements se renouvellent automatiquement au prix indiqué sur votre forfait jusqu’à votre annulation. Si nous modifions le prix d’un forfait, les abonnés existants conservent leur prix actuel jusqu’à la fin de la période déjà payée et sont prévenus avant l’application du nouveau prix. Vous pouvez annuler avant un renouvellement à tout moment sans pénalité.',
+  'refund.s8.title': '8. Contact',
+  'refund.s8.body1': 'Des questions sur cette politique ? Écrivez à ',
+  'refund.s8.body2': '. Cette politique fait partie de nos ',
+  'refund.s8.terms': 'Conditions d’utilisation',
+  'refund.s8.body3': '.',
+
+  'accountDelete.meta.title': 'Supprimer votre compte',
+  'accountDelete.meta.description':
+    'Comment supprimer définitivement votre compte Zaino AI et les données qui y sont associées, depuis l’application ou sur le web.',
+  'accountDelete.title': 'Supprimer votre compte',
+  'accountDelete.lede':
+    'Cette page explique comment supprimer définitivement votre compte Zaino AI et les données qui y sont associées.',
+  'accountDelete.s1.title': 'Depuis l’application mobile',
+  'accountDelete.s1.body1': 'Ouvrez ',
+  'accountDelete.s1.settingsPath': 'Paramètres → Zaino Gateway',
+  'accountDelete.s1.body2': ' et appuyez sur ',
+  'accountDelete.s1.deleteAccount': 'Supprimer le compte',
+  'accountDelete.s1.body3':
+    '. Il vous sera demandé de confirmer deux fois. L’application supprime immédiatement votre compte et ses données, puis vous déconnecte.',
+  'accountDelete.s2.title': 'Depuis le web',
+  'accountDelete.s2.body1': 'Connectez-vous à votre tableau de bord et ouvrez ',
+  'accountDelete.s2.settingsLink': 'Paramètres → Supprimer le compte',
+  'accountDelete.s2.body2':
+    '. Il vous sera demandé de saisir le slug de votre compte pour confirmer. Seul le propriétaire du compte peut le supprimer.',
+  'accountDelete.s2.body3':
+    'Si vous ne pouvez pas vous connecter — par exemple parce que vous n’avez plus l’appareil utilisé — écrivez à ',
+  'accountDelete.s2.body4':
+    ' depuis l’adresse du compte et nous le supprimerons pour vous.',
+  'accountDelete.s3.title': 'Ce qui est supprimé',
+  'accountDelete.s3.li1': 'Votre compte et vos identifiants de connexion.',
+  'accountDelete.s3.li2': 'Chaque conversation et message que vous avez créés.',
+  'accountDelete.s3.li3': 'Mémoires, projets, instructions personnalisées et prompts planifiés.',
+  'accountDelete.s3.li4': 'Fichiers et images que vous avez téléversés comme pièces jointes.',
+  'accountDelete.s3.li5': 'Liens de partage que vous avez créés.',
+  'accountDelete.s3.li6':
+    'Clés API émises pour votre compte, qui cessent de fonctionner immédiatement.',
+  'accountDelete.s4.title': 'Ce qui est conservé',
+  'accountDelete.s4.body':
+    'Les enregistrements de facturation — nombres de jetons, montants et historique des factures — sont conservés car les règles fiscales et comptables l’exigent. Ils ne contiennent aucun contenu de message. Une entrée d’audit attestant que la suppression a eu lieu est également conservée.',
+  'accountDelete.s5.title': 'Abonnements',
+  'accountDelete.s5.body':
+    'Supprimer votre compte n’annule pas un abonnement acheté via l’App Store ou Google Play. Annulez-le d’abord dans la boutique, sinon la facturation continuera alors même que le compte n’existe plus.',
+  'accountDelete.s6.title': 'Combien de temps cela prend',
+  'accountDelete.s6.body':
+    'La suppression depuis l’application ou le tableau de bord est immédiate. Une demande envoyée par e-mail est traitée sous 30 jours, et nous vous confirmerons lorsqu’elle est effectuée.',
 };
 
 const DICTIONARIES: Record<Locale, Dict> = { en, fr };

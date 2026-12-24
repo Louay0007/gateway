@@ -2,15 +2,20 @@ import type { Metadata } from "next";
 
 import SiteNav from '@/components/marketing/site-nav';
 import ZainoFooter from "@/components/marketing/zaino-footer";
+import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = {
-  title: "Privacy Policy",
-  description:
-    "How Zaino AI collects, uses, and protects your data when you use our API gateway and portal.",
-  alternates: { canonical: "/privacy" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return {
+    title: t("privacy.meta.title"),
+    description: t("privacy.meta.description"),
+    alternates: { canonical: "/privacy" },
+  };
+}
 
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
+  const { t } = await getT();
+
   return (
     <>
       <div className="light-surface">
@@ -19,102 +24,68 @@ export default function PrivacyPage() {
       <main className="bg-background py-16 sm:py-24">
         <article className="mx-auto max-w-3xl px-4 lg:px-8">
           <h1 className="text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
-            Privacy Policy
+            {t("privacy.title")}
           </h1>
-          <p className="mt-4 text-sm text-muted-foreground">Last updated: October 17, 2026</p>
+          <p className="mt-4 text-sm text-muted-foreground">
+            {t("common.lastUpdated", { date: t("privacy.updated") })}
+          </p>
 
           <div className="prose prose-gray mt-10 max-w-none text-muted-foreground">
-            <Section title="1. What we collect">
-              <p>
-                We collect the minimum data needed to operate an API gateway: your email address
-                and password hash for authentication, organisation name for billing, API key
-                metadata (alias, model access, budget ceiling), and request-level usage records
-                (model, token counts, cost) so your prompt allowance can be counted and your usage reported.
-              </p>
-              <p className="mt-3">
-                We do not store the prompts or completions that pass through the gateway. Request
-                bodies are forwarded to the upstream provider and discarded; only the metadata
-                above is retained.
-              </p>
+            <Section title={t("privacy.s1.title")}>
+              <p>{t("privacy.s1.body1")}</p>
+              <p className="mt-3">{t("privacy.s1.body2")}</p>
             </Section>
 
-            <Section title="2. How we use it">
+            <Section title={t("privacy.s2.title")}>
               <ul className="list-disc space-y-2 pl-5">
-                <li>Authenticate you and scope keys to your organisation.</li>
-                <li>Enforce your monthly prompt allowance at the gateway before requests reach the upstream.</li>
-                <li>Generate usage reports and invoices for plan activations arranged over WhatsApp.</li>
-                <li>Send transactional email (verification, password reset, payment receipt).</li>
+                <li>{t("privacy.s2.li1")}</li>
+                <li>{t("privacy.s2.li2")}</li>
+                <li>{t("privacy.s2.li3")}</li>
+                <li>{t("privacy.s2.li4")}</li>
               </ul>
             </Section>
 
-            <Section title="3. Where it lives">
-              <p>
-                All data is stored in a self-hosted PostgreSQL database on our VPS. We do not use
-                third-party analytics, tracking pixels, or advertising networks. Resend delivers
-                transactional email under their own privacy policy; no marketing email is sent
-                without explicit consent.
-              </p>
+            <Section title={t("privacy.s3.title")}>
+              <p>{t("privacy.s3.body")}</p>
             </Section>
 
-            <Section title="4. Sharing and disclosure">
-              <p>
-                We share data only when required to deliver the service: upstream providers
-                receive the API requests you make (under their own policies), and Resend receives
-                the transactional emails we send on your behalf. We do not sell, rent, or share
-                personal data for advertising or profiling. Disclosure to authorities occurs only
-                when required by law and with notice where legally permitted.
-              </p>
+            <Section title={t("privacy.s4.title")}>
+              <p>{t("privacy.s4.body")}</p>
             </Section>
 
-            <Section title="5. Retention">
-              <p>
-                Account data is retained while the account is active. Usage records are kept for
-                90 days for billing reconciliation and then aggregated; individual request logs
-                are deleted after 30 days. On account deletion, all personal data is removed
-                within 30 days except where retention is required by law or for unresolved
-                billing disputes.
-              </p>
+            <Section title={t("privacy.s5.title")}>
+              <p>{t("privacy.s5.body")}</p>
             </Section>
 
-            <Section title="6. Your rights">
+            <Section title={t("privacy.s6.title")}>
               <p>
-                You may request a copy of your data, correction of inaccuracies, or deletion of
-                your account at any time by emailing{" "}
+                {t("privacy.s6.body1")}
                 <a href="mailto:team@zaino-ai.com" className="text-foreground underline-offset-4 hover:underline">
                   team@zaino-ai.com
                 </a>
-                . We respond within 30 days. Tunisian users have the same rights under local data
-                protection law.
+                {t("privacy.s6.body2")}
               </p>
             </Section>
 
-            <Section title="7. Security">
-              <p>
-                Passwords are hashed with bcrypt. API keys are stored as salted hashes; the raw
-                key is shown only once at creation. All traffic is encrypted in transit via TLS.
-                The VPS is hardened per CIS benchmarks and patched weekly. Breach notification
-                follows applicable law.
-              </p>
+            <Section title={t("privacy.s7.title")}>
+              <p>{t("privacy.s7.body")}</p>
             </Section>
 
-            <Section title="8. Changes">
-              <p>
-                Material changes to this policy will be announced via email or a banner on the
-                portal. Continued use after the effective date constitutes acceptance.
-              </p>
+            <Section title={t("privacy.s8.title")}>
+              <p>{t("privacy.s8.body")}</p>
             </Section>
 
-            <Section title="9. Contact">
+            <Section title={t("privacy.s9.title")}>
               <p>
-                Questions about this policy:{" "}
+                {t("privacy.s9.body1")}
                 <a href="mailto:team@zaino-ai.com" className="text-foreground underline-offset-4 hover:underline">
                   team@zaino-ai.com
                 </a>
-                . For general support, use the dashboard or email{" "}
+                {t("privacy.s9.body2")}
                 <a href="mailto:team@zaino-ai.com" className="text-foreground underline-offset-4 hover:underline">
                   team@zaino-ai.com
                 </a>
-                .
+                {t("privacy.s9.body3")}
               </p>
             </Section>
           </div>

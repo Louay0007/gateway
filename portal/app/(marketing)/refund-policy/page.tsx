@@ -2,13 +2,16 @@ import type { Metadata } from "next";
 
 import SiteNav from '@/components/marketing/site-nav';
 import ZainoFooter from "@/components/marketing/zaino-footer";
+import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = {
-  title: "Refund & Cancellation Policy",
-  description:
-    "How to cancel a Zaino AI plan, what happens to access and your token pool at period end, and when a refund is available.",
-  alternates: { canonical: "/refund-policy" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return {
+    title: t("refund.meta.title"),
+    description: t("refund.meta.description"),
+    alternates: { canonical: "/refund-policy" },
+  };
+}
 
 /**
  * /refund-policy — the cancellation and refund terms.
@@ -23,7 +26,9 @@ export const metadata: Metadata = {
  * through the payment processor, or a transfer agreed with a person). A policy
  * the billing code contradicts is worse than none.
  */
-export default function RefundPolicyPage() {
+export default async function RefundPolicyPage() {
+  const { t } = await getT();
+
   return (
     <>
       <div className="light-surface">
@@ -32,120 +37,84 @@ export default function RefundPolicyPage() {
       <main className="bg-background py-16 sm:py-24">
         <article className="mx-auto max-w-3xl px-4 lg:px-8">
           <h1 className="text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
-            Refund &amp; Cancellation Policy
+            {t("refund.title")}
           </h1>
-          <p className="mt-4 text-sm text-muted-foreground">Last updated: December 4, 2026</p>
+          <p className="mt-4 text-sm text-muted-foreground">
+            {t("common.lastUpdated", { date: t("refund.updated") })}
+          </p>
 
           <div className="prose prose-gray mt-10 max-w-none text-muted-foreground">
-            <Section title="1. Cancel anytime">
+            <Section title={t("refund.s1.title")}>
               <p>
-                You can cancel your subscription at any time from{" "}
+                {t("refund.s1.body1")}
                 <a href="/dashboard/billing" className="text-foreground underline-offset-4 hover:underline">
-                  Dashboard → Billing
+                  {t("refund.s1.billingLink")}
                 </a>
-                . There is no cancellation fee and no minimum term. Cancellation is available to the
-                account owner and takes effect as described below.
+                {t("refund.s1.body2")}
               </p>
             </Section>
 
-            <Section title="2. When cancellation takes effect">
-              <p>
-                Cancelling sets your plan to end at the close of the period you have already paid
-                for. Your access, token pool and API keys keep working until that date; nothing is
-                cut early. On the period-end date the subscription expires and further inference
-                calls return a limit-reached error until you subscribe again.
-              </p>
-              <p>
-                If you ask us to cancel immediately instead, access is cut at once and the
-                remaining days of the current period are forfeited — there is no partial refund for
-                the unused balance. We default to end-of-period precisely so cancelling never costs
-                you days you already paid for.
-              </p>
+            <Section title={t("refund.s2.title")}>
+              <p>{t("refund.s2.body1")}</p>
+              <p>{t("refund.s2.body2")}</p>
             </Section>
 
-            <Section title="3. What happens to your data and keys">
-              <p>
-                Your API keys are not deleted on cancellation; they are cut to zero budget and stay
-                in place so that re-subscribing restores access instantly. Your account, history and
-                settings remain available read-only. Deleting your account is a separate action and
-                is covered by the Privacy Policy.
-              </p>
+            <Section title={t("refund.s3.title")}>
+              <p>{t("refund.s3.body")}</p>
             </Section>
 
-            <Section title="4. Refunds — usage is non-refundable">
-              <p>
-                Because inference costs are incurred the moment a request is served, token usage
-                already consumed is not refundable. This is the rule in the Terms of Service, and it
-                applies to both payment rails.
-              </p>
-              <p>
-                A refund may be issued, at our discretion, in these cases:
-              </p>
+            <Section title={t("refund.s4.title")}>
+              <p>{t("refund.s4.body1")}</p>
+              <p>{t("refund.s4.body2")}</p>
               <ul className="list-disc space-y-2 pl-5">
                 <li>
-                  <strong>A duplicate charge.</strong> If you were billed more than once for the
-                  same period — a double submit, a retried payment, or a second subscription created in
-                  error — the duplicate is refunded in full.
+                  <strong>{t("refund.s4.li1.strong")}</strong>
+                  {t("refund.s4.li1.body")}
                 </li>
                 <li>
-                  <strong>Charged but not provisioned.</strong> If a payment succeeded and your plan
-                  did not activate within 24 hours, and we cannot activate it, the payment is
-                  refunded in full.
+                  <strong>{t("refund.s4.li2.strong")}</strong>
+                  {t("refund.s4.li2.body")}
                 </li>
                 <li>
-                  <strong>First-period billing error.</strong> If you were charged for a period you
-                  did not intend to start and have consumed no meaningful usage, contact us within
-                  7 days; we will review and generally refund.
+                  <strong>{t("refund.s4.li3.strong")}</strong>
+                  {t("refund.s4.li3.body")}
                 </li>
               </ul>
+              <p>{t("refund.s4.body3")}</p>
+            </Section>
+
+            <Section title={t("refund.s5.title")}>
               <p>
-                Refunds are never issued for usage consumed, for periods already elapsed, or for a
-                cancellation you chose to make effective immediately. Asking for a refund does not
-                by itself cancel the subscription.
+                <strong>{t("refund.s5.strong")}</strong>
+                {t("refund.s5.body")}
               </p>
             </Section>
 
-            <Section title="5. How refunds are processed, by rail">
+            <Section title={t("refund.s6.title")}>
               <p>
-                <strong>Payments arranged over WhatsApp.</strong> A plan is agreed and paid
-                in the conversation, and activated by hand. An approved refund is sent back to
-                the account the payment came from; because a person moves it, allow up to 14 days
-                for it to land.
-              </p>
-            </Section>
-
-            <Section title="6. How to request a refund">
-              <p>
-                Email{" "}
-                <a href="mailto:team@zaino-ai.com" className="text-foreground underline-offset-4 hover:underline">
-                  team@zaino-ai.com
-                </a>{" "}
-                with your account email, the plan, the approximate date of the charge, and the
-                reference from your receipt. We reply within two business days. Approved refunds are
-                issued to the original payment method only.
-              </p>
-            </Section>
-
-            <Section title="7. Price changes and renewals">
-              <p>
-                Subscriptions renew automatically at the price shown on your plan until you cancel.
-                If we change a plan&apos;s price, existing subscribers keep their current price until
-                the end of the period already paid, and are told before the new price applies. You
-                may cancel before a renewal at any time without penalty.
-              </p>
-            </Section>
-
-            <Section title="8. Contact">
-              <p>
-                Questions about this policy? Email{" "}
+                {t("refund.s6.body1")}
                 <a href="mailto:team@zaino-ai.com" className="text-foreground underline-offset-4 hover:underline">
                   team@zaino-ai.com
                 </a>
-                . This policy forms part of our{" "}
+                {t("refund.s6.body2")}
+              </p>
+            </Section>
+
+            <Section title={t("refund.s7.title")}>
+              <p>{t("refund.s7.body")}</p>
+            </Section>
+
+            <Section title={t("refund.s8.title")}>
+              <p>
+                {t("refund.s8.body1")}
+                <a href="mailto:team@zaino-ai.com" className="text-foreground underline-offset-4 hover:underline">
+                  team@zaino-ai.com
+                </a>
+                {t("refund.s8.body2")}
                 <a href="/terms" className="text-foreground underline-offset-4 hover:underline">
-                  Terms of Service
+                  {t("refund.s8.terms")}
                 </a>
-                .
+                {t("refund.s8.body3")}
               </p>
             </Section>
           </div>

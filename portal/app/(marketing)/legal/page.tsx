@@ -15,14 +15,17 @@ import {
 import { PageHeader } from "@/components/ui/page-header";
 import { Separator } from "@/components/ui/separator";
 import { breadcrumbJsonLd, jsonLdScript } from "@/lib/seo/json-ld";
+import { getT } from "@/lib/i18n/server";
 import { WHATSAPP_DISPLAY, whatsappLink } from "@/lib/whatsapp";
 
-export const metadata: Metadata = {
-  title: "Legal Notice",
-  description:
-    "Legal notice (mentions légales) for Zaino AI: publisher, company status before incorporation, host, and contact details.",
-  alternates: { canonical: "/legal" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return {
+    title: t("legal.meta.title"),
+    description: t("legal.meta.description"),
+    alternates: { canonical: "/legal" },
+  };
+}
 
 /**
  * /legal — the legal notice (mentions légales).
@@ -33,24 +36,17 @@ export const metadata: Metadata = {
  * so the page is accurate today and has a fixed place to hold them once the
  * SUARL exists.
  */
-const IDENTIFIERS = [
-  {
-    label: "Legal name",
-    value: "Zaino AI (project name; company name reserved at incorporation)",
-  },
-  { label: "Legal form", value: "Not yet incorporated — formation of a Tunisian SUARL is in progress" },
-  { label: "Registre de commerce (RC)", value: "Pending incorporation" },
-  { label: "Matricule fiscal", value: "Pending incorporation" },
-  { label: "Registered office", value: "Pending incorporation — based in Rades Meliane, Ben Arous, Tunisia" },
+const IDENTIFIER_KEYS = [
+  { key: "legalName", pending: false },
+  { key: "legalForm", pending: false },
+  { key: "rc", pending: true },
+  { key: "mf", pending: true },
+  { key: "office", pending: true },
 ] as const;
 
-const PENDING = new Set([
-  "Registre de commerce (RC)",
-  "Matricule fiscal",
-  "Registered office",
-]);
+export default async function LegalPage() {
+  const { t } = await getT();
 
-export default function LegalPage() {
   return (
     <>
       <script
@@ -58,8 +54,8 @@ export default function LegalPage() {
         dangerouslySetInnerHTML={{
           __html: jsonLdScript(
             breadcrumbJsonLd([
-              { name: "Home", path: "/" },
-              { name: "Legal Notice", path: "/legal" },
+              { name: t("common.home"), path: "/" },
+              { name: t("legal.meta.title"), path: "/legal" },
             ]),
           ),
         }}
@@ -71,12 +67,12 @@ export default function LegalPage() {
         <section className="border-b border-border py-14 sm:py-20">
           <div className="mx-auto w-full max-w-4xl px-4 sm:px-6 lg:px-8">
             <PageHeader
-              eyebrow="Legal · Mentions légales"
-              title="Legal Notice"
-              lede="Who publishes this site, the status of the company behind it, where it is hosted, and how to reach the publisher."
+              eyebrow={t("legal.eyebrow")}
+              title={t("legal.title")}
+              lede={t("legal.lede")}
             />
             <p className="mt-4 text-sm text-muted-foreground">
-              Last updated: December 24, 2026
+              {t("common.lastUpdated", { date: t("legal.updated") })}
             </p>
           </div>
         </section>
@@ -87,22 +83,19 @@ export default function LegalPage() {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <UserRound className="size-4 text-muted-foreground" aria-hidden />
-                  Publisher
+                  {t("legal.publisher.title")}
                 </CardTitle>
-                <CardDescription>
-                  Zaino AI is published by its founder as an individual, before
-                  incorporation of the Tunisian company.
-                </CardDescription>
+                <CardDescription>{t("legal.publisher.description")}</CardDescription>
               </CardHeader>
               <CardContent>
                 <dl className="grid gap-3 text-sm">
                   <div className="flex flex-col gap-1 sm:flex-row sm:justify-between sm:gap-6">
-                    <dt className="text-muted-foreground">Publication director</dt>
-                    <dd className="font-medium text-foreground">Louay Rjili, Founder</dd>
+                    <dt className="text-muted-foreground">{t("legal.publisher.directorLabel")}</dt>
+                    <dd className="font-medium text-foreground">{t("legal.publisher.directorValue")}</dd>
                   </div>
                   <Separator />
                   <div className="flex flex-col gap-1 sm:flex-row sm:justify-between sm:gap-6">
-                    <dt className="text-muted-foreground">Email</dt>
+                    <dt className="text-muted-foreground">{t("legal.publisher.emailLabel")}</dt>
                     <dd>
                       <a
                         href="mailto:team@zaino-ai.com"
@@ -114,7 +107,7 @@ export default function LegalPage() {
                   </div>
                   <Separator />
                   <div className="flex flex-col gap-1 sm:flex-row sm:justify-between sm:gap-6">
-                    <dt className="text-muted-foreground">Phone / WhatsApp</dt>
+                    <dt className="text-muted-foreground">{t("legal.publisher.phoneLabel")}</dt>
                     <dd>
                       <a
                         href={whatsappLink()}
@@ -128,10 +121,10 @@ export default function LegalPage() {
                   <div className="flex flex-col gap-1 sm:flex-row sm:justify-between sm:gap-6">
                     <dt className="flex items-center gap-1.5 text-muted-foreground">
                       <MapPin className="size-3.5" aria-hidden />
-                      Location
+                      {t("legal.publisher.locationLabel")}
                     </dt>
                     <dd className="font-medium text-foreground">
-                      Rades Meliane, Ben Arous, Tunisia
+                      {t("legal.publisher.locationValue")}
                     </dd>
                   </div>
                 </dl>
@@ -142,25 +135,23 @@ export default function LegalPage() {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Wallet className="size-4 text-muted-foreground" aria-hidden />
-                  Company status and legal identifiers
+                  {t("legal.identifiers.title")}
                 </CardTitle>
-                <CardDescription>
-                  Zaino AI is not yet an incorporated company. No registre de
-                  commerce number or matricule fiscal exists at this time; the
-                  fields below will be completed after registration.
-                </CardDescription>
+                <CardDescription>{t("legal.identifiers.description")}</CardDescription>
               </CardHeader>
               <CardContent>
                 <dl className="grid gap-3 text-sm">
-                  {IDENTIFIERS.map(({ label, value }, index) => (
-                    <div key={label}>
+                  {IDENTIFIER_KEYS.map(({ key, pending }, index) => (
+                    <div key={key}>
                       {index > 0 ? <Separator className="mb-3" /> : null}
                       <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
-                        <dt className="text-muted-foreground">{label}</dt>
+                        <dt className="text-muted-foreground">
+                          {t(`legal.identifiers.${key}.label`)}
+                        </dt>
                         <dd className="flex items-center gap-2 font-medium text-foreground">
-                          {value}
-                          {PENDING.has(label) ? (
-                            <Badge variant="outline">Pending</Badge>
+                          {t(`legal.identifiers.${key}.value`)}
+                          {pending ? (
+                            <Badge variant="outline">{t("legal.identifiers.pending")}</Badge>
                           ) : null}
                         </dd>
                       </div>
@@ -174,12 +165,9 @@ export default function LegalPage() {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Server className="size-4 text-muted-foreground" aria-hidden />
-                  Hosting
+                  {t("legal.hosting.title")}
                 </CardTitle>
-                <CardDescription>
-                  The website, API gateway and portal database are hosted on
-                  infrastructure provided by FelCloud, a Tunisian cloud host.
-                </CardDescription>
+                <CardDescription>{t("legal.hosting.description")}</CardDescription>
               </CardHeader>
             </Card>
 
@@ -187,31 +175,31 @@ export default function LegalPage() {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Mail className="size-4 text-muted-foreground" aria-hidden />
-                  Legal and data-protection enquiries
+                  {t("legal.enquiries.title")}
                 </CardTitle>
                 <CardDescription>
-                  For legal questions, send a message to the publisher at{" "}
+                  {t("legal.enquiries.body1")}
                   <a
                     href="mailto:team@zaino-ai.com"
                     className="font-medium text-foreground underline underline-offset-4"
                   >
                     team@zaino-ai.com
                   </a>
-                  . Personal data is handled as described in the{" "}
+                  {t("legal.enquiries.body2")}
                   <Link
                     href="/privacy"
                     className="font-medium text-foreground underline underline-offset-4"
                   >
-                    Privacy Policy
+                    {t("legal.enquiries.privacy")}
                   </Link>
-                  ; the service terms are in the{" "}
+                  {t("legal.enquiries.body3")}
                   <Link
                     href="/terms"
                     className="font-medium text-foreground underline underline-offset-4"
                   >
-                    Terms of Service
+                    {t("legal.enquiries.terms")}
                   </Link>
-                  .
+                  {t("legal.enquiries.body4")}
                 </CardDescription>
               </CardHeader>
             </Card>
