@@ -801,22 +801,22 @@ const en: Dict = {
   'connect.group.sdks': 'SDKs',
   'connect.group.frameworks': 'Frameworks & apps',
   'connect.group.raw': 'Raw',
-  'connect.tool.claude-code': "Anthropic's terminal agent — verified against the Zaino edge.",
+  'connect.tool.claudeCode': "Anthropic's terminal agent — verified against the Zaino edge.",
   'connect.tool.codex': "OpenAI's CLI. Needs the Responses wire format, which we translate.",
   'connect.tool.cursor': 'OpenAI-compatible custom model provider.',
   'connect.tool.zed': 'Editor with an OpenAI-compatible assistant endpoint.',
   'connect.tool.continue': 'VS Code / JetBrains assistant, config in YAML.',
   'connect.tool.aider': 'Git-aware pair programmer, OpenAI-compatible.',
-  'connect.tool.openai-python': 'The official SDK, pointed at our base URL.',
-  'connect.tool.openai-node': 'The official SDK for TypeScript / JavaScript.',
-  'connect.tool.anthropic-python':
+  'connect.tool.openaiPython': 'The official SDK, pointed at our base URL.',
+  'connect.tool.openaiNode': 'The official SDK for TypeScript / JavaScript.',
+  'connect.tool.anthropicPython':
     'Native /v1/messages — the format that carries images as pixels.',
   'connect.tool.langchain': 'ChatOpenAI with a custom base URL.',
   'connect.tool.llamaindex': 'OpenAILike with api_base and is_chat_model.',
   'connect.tool.n8n': 'OpenAI node with a Base URL override.',
-  'connect.tool.open-webui': 'Self-hosted chat UI, OpenAI connection settings.',
+  'connect.tool.openWebui': 'Self-hosted chat UI, OpenAI connection settings.',
   'connect.tool.curl': 'No SDK at all — one HTTP request.',
-  'connect.trap.claude-code':
+  'connect.trap.claudeCode':
     'ANTHROPIC_API_KEY must be set to an empty string. If it still holds a value, Claude Code sends it instead of the auth token and you get a 401 that has nothing to do with your key.',
   'connect.trap.codex':
     'Codex speaks only the Responses API. We translate it to chat/completions inside the gateway so metering stays on the priced shape — set wire_api = "responses", not "chat".',
@@ -824,7 +824,7 @@ const en: Dict = {
     'Cursor sends its own model names first. Add the alias above as a custom model, or every request will name a model your plan does not include.',
   'connect.trap.zed':
     'Zed reads the API key from the OpenAI provider field, not from this file.',
-  'connect.trap.anthropic-python':
+  'connect.trap.anthropicPython':
     'Use the /v1/messages format for images — on chat/completions the pixels are stripped before the model sees them.',
 
   // ── Playground ──────────────────────────────────────────────────────
@@ -933,6 +933,90 @@ const en: Dict = {
   'models.tier.fable.bestFor.0': 'Whole-task runs',
   'models.tier.fable.bestFor.1': 'Long agents',
   'models.tier.fable.bestFor.2': 'Deepest reasoning',
+
+  // ── Pricing ─────────────────────────────────────────────────────────
+  'pricing.meta.title': 'Pricing',
+  'pricing.meta.description':
+    'A free tier plus three paid plans priced in Tunisian dinars. Free chats 30 messages a day, no card; paid plans add unlimited chat and API prompts. Paid plans arranged on WhatsApp.',
+  'pricing.eyebrow': 'Pricing',
+  'pricing.title': 'Start free, pay monthly in dinars.',
+  'pricing.lede':
+    'Chat free for {days} messages a day, no card. Paid plans add unlimited chat and a monthly API allowance — you buy prompts for the API, not tokens. Message us on WhatsApp and we activate your plan by hand.',
+  'pricing.anchor.free': 'Free',
+  'pricing.anchor.perDay': '{days}/day',
+  'pricing.anchor.perMonth': '/mo',
+  'pricing.anchor.talk': "Let's talk",
+  'pricing.cta.startFree': 'Start for free',
+  'pricing.cta.buyWhatsApp': 'Buy a plan on WhatsApp',
+  'pricing.cta.tryFirst': 'Try a prompt first',
+  'pricing.cta.noCard': 'No card for the free plan',
+  'pricing.closing.title': 'Still deciding?',
+  'pricing.closing.body':
+    'The free plan needs no card. Chat 30 messages a day and see whether Zaino fits how you work.',
+  'pricing.closing.ask': 'Ask a question',
+  'pricing.closing.whatsapp': 'Message us on WhatsApp',
+  'pricing.plans.band.title': 'Three plans',
+  'pricing.plans.band.blurb':
+    'What separates the tiers is which models a plan unlocks and how many prompts it grants — never a throttled model or a smaller context window.',
+  'pricing.plans.sale.badge': 'December',
+  'pricing.plans.sale.strong': '{percent}% off every plan',
+  'pricing.plans.sale.body':
+    ' — through 31 December, on new subscriptions. Message us on WhatsApp to arrange the plan and the discount is applied to your first month.',
+  'pricing.plans.free.badge': 'Free',
+  'pricing.plans.free.body':
+    '{days} chat messages a day on {models}, no card, no API keys. Resets at midnight, Tunis time. Upgrade any time for unlimited chat and the API.',
+  'pricing.plans.free.models': 'Fast and Smart',
+  'pricing.plans.free.cta': 'Start free',
+  'pricing.plans.featured': 'Best value',
+  'pricing.plans.perMonth': '/mo',
+  'pricing.plans.promoLine': '−{percent}% until 31 December · {usd} at today’s rate',
+  'pricing.plans.usdLine': '{usd} at today’s rate',
+  'pricing.plans.talk': 'Let’s talk',
+  'pricing.plans.talkSub': 'Priced to your volume, on a contract',
+  'pricing.plans.allowance': 'allowance',
+  'pricing.plans.perMonthWord': 'per month',
+  'pricing.plans.onePrompt': ' — one message you send is one prompt',
+  'pricing.plans.spendableOn': 'Spendable on',
+  'pricing.plans.apiKeys': '{count} API keys',
+  'pricing.plans.context': '1M context · 64k output',
+  'pricing.plans.talkCta': 'Talk to us about {name}',
+  'pricing.plans.buyCta': 'Buy {name} on WhatsApp',
+  'pricing.plans.replyDay': 'A reply within one working day',
+  'pricing.compare.title': 'What actually differs',
+  'pricing.compare.lede':
+    'Every plan counts prompts the same way, one message to one prompt. What changes is how many prompts you get, which models they can be spent on, and how many keys can use them.',
+  'pricing.compare.feature': 'Feature',
+  'pricing.compare.free': 'Free',
+  'pricing.compare.talk': 'Let’s talk',
+  'pricing.compare.included': 'included',
+  'pricing.compare.notIncluded': 'not included',
+  'pricing.rates.title': 'What a token costs',
+  'pricing.rates.lede':
+    'Per million blended tokens, in US dollars. Blended means input, output, cache writes and cache reads all draw from the same pool; the split below is what each component costs at list rate.',
+  'pricing.rates.model': 'Model',
+  'pricing.rates.input': 'Input',
+  'pricing.rates.output': 'Output',
+  'pricing.rates.cacheRead': 'Cache read',
+  'pricing.rates.footer':
+    'Failed requests are never billed. Only successful inference counts against the pool.',
+  'pricing.faq.title': 'Questions about pricing',
+  'pricing.proof.title': 'What you are actually buying',
+  'pricing.proof.lede':
+    'The models are rented. The meter, the quota and the invoice are the product — and they are the parts you can check before you pay.',
+  'pricing.proof.entry':
+    'Entry is {name} at {price} DT a month. Until then the free plan gives you 30 chat messages a day, no card.',
+  'pricing.proof.1.title': 'Only successful calls are metered',
+  'pricing.proof.1.body':
+    'A timeout, a 429 or a refusal writes no ledger row, so it cannot spend your pool.',
+  'pricing.proof.2.title': 'One pool, no per-model ceiling',
+  'pricing.proof.2.body':
+    'The allowance is a single total. Spend it all on one model without locking the others.',
+  'pricing.proof.3.title': 'You arrange payment over WhatsApp',
+  'pricing.proof.3.body':
+    'A plan is agreed in a WhatsApp conversation and activated by hand — no card details on our servers.',
+  'pricing.proof.4.title': 'Your prompts are not stored',
+  'pricing.proof.4.body':
+    'The spend ledger records token counts and cost. Prompt and response bodies are never written.',
 };
 
 const fr: Dict = {
@@ -1720,22 +1804,22 @@ const fr: Dict = {
   'connect.group.sdks': 'SDK',
   'connect.group.frameworks': 'Frameworks et applications',
   'connect.group.raw': 'Brut',
-  'connect.tool.claude-code': 'L’agent terminal d’Anthropic — vérifié contre l’edge Zaino.',
+  'connect.tool.claudeCode': 'L’agent terminal d’Anthropic — vérifié contre l’edge Zaino.',
   'connect.tool.codex': 'La CLI d’OpenAI. Nécessite le format Responses, que nous traduisons.',
   'connect.tool.cursor': 'Fournisseur de modèle personnalisé compatible OpenAI.',
   'connect.tool.zed': 'Éditeur avec un point d’accès assistant compatible OpenAI.',
   'connect.tool.continue': 'Assistant VS Code / JetBrains, configuration en YAML.',
   'connect.tool.aider': 'Programmation en binôme consciente de Git, compatible OpenAI.',
-  'connect.tool.openai-python': 'Le SDK officiel, pointé vers notre URL de base.',
-  'connect.tool.openai-node': 'Le SDK officiel pour TypeScript / JavaScript.',
-  'connect.tool.anthropic-python':
+  'connect.tool.openaiPython': 'Le SDK officiel, pointé vers notre URL de base.',
+  'connect.tool.openaiNode': 'Le SDK officiel pour TypeScript / JavaScript.',
+  'connect.tool.anthropicPython':
     'Natif /v1/messages — le format qui transmet les images en pixels.',
   'connect.tool.langchain': 'ChatOpenAI avec une URL de base personnalisée.',
   'connect.tool.llamaindex': 'OpenAILike avec api_base et is_chat_model.',
   'connect.tool.n8n': 'Nœud OpenAI avec une URL de base personnalisée.',
-  'connect.tool.open-webui': 'Interface de chat auto-hébergée, paramètres de connexion OpenAI.',
+  'connect.tool.openWebui': 'Interface de chat auto-hébergée, paramètres de connexion OpenAI.',
   'connect.tool.curl': 'Aucun SDK — une seule requête HTTP.',
-  'connect.trap.claude-code':
+  'connect.trap.claudeCode':
     'ANTHROPIC_API_KEY doit être défini sur une chaîne vide. S’il contient encore une valeur, Claude Code l’envoie à la place du jeton d’authentification et vous obtenez un 401 sans rapport avec votre clé.',
   'connect.trap.codex':
     'Codex ne parle que l’API Responses. Nous la traduisons en chat/completions dans la passerelle pour que le comptage reste sur la forme tarifée — définissez wire_api = "responses", pas "chat".',
@@ -1743,7 +1827,7 @@ const fr: Dict = {
     'Cursor envoie d’abord ses propres noms de modèles. Ajoutez l’alias ci-dessus comme modèle personnalisé, sinon chaque requête nommera un modèle que votre forfait n’inclut pas.',
   'connect.trap.zed':
     'Zed lit la clé API depuis le champ du fournisseur OpenAI, pas depuis ce fichier.',
-  'connect.trap.anthropic-python':
+  'connect.trap.anthropicPython':
     'Utilisez le format /v1/messages pour les images — sur chat/completions, les pixels sont retirés avant que le modèle ne les voie.',
 
   // ── Playground ──────────────────────────────────────────────────────
@@ -1852,6 +1936,90 @@ const fr: Dict = {
   'models.tier.fable.bestFor.0': 'Tâches entières',
   'models.tier.fable.bestFor.1': 'Agents longs',
   'models.tier.fable.bestFor.2': 'Raisonnement le plus profond',
+
+  // ── Tarifs ──────────────────────────────────────────────────────────
+  'pricing.meta.title': 'Tarifs',
+  'pricing.meta.description':
+    'Un forfait gratuit et trois forfaits payants tarifés en dinars tunisiens. Le chat gratuit donne 30 messages par jour, sans carte ; les forfaits payants ajoutent un chat illimité et des prompts API. Forfaits payants convenus sur WhatsApp.',
+  'pricing.eyebrow': 'Tarifs',
+  'pricing.title': 'Commencez gratuitement, payez au mois en dinars.',
+  'pricing.lede':
+    'Discutez gratuitement {days} messages par jour, sans carte. Les forfaits payants ajoutent un chat illimité et une enveloppe API mensuelle — vous achetez des prompts pour l’API, pas des jetons. Écrivez-nous sur WhatsApp et nous activons votre forfait manuellement.',
+  'pricing.anchor.free': 'Gratuit',
+  'pricing.anchor.perDay': '{days}/jour',
+  'pricing.anchor.perMonth': '/mois',
+  'pricing.anchor.talk': 'Parlons-en',
+  'pricing.cta.startFree': 'Commencer gratuitement',
+  'pricing.cta.buyWhatsApp': 'Acheter un forfait sur WhatsApp',
+  'pricing.cta.tryFirst': 'Essayer un prompt d’abord',
+  'pricing.cta.noCard': 'Aucune carte pour le forfait gratuit',
+  'pricing.closing.title': 'Vous hésitez encore ?',
+  'pricing.closing.body':
+    'Le forfait gratuit ne demande aucune carte. Discutez 30 messages par jour et voyez si Zaino correspond à votre façon de travailler.',
+  'pricing.closing.ask': 'Poser une question',
+  'pricing.closing.whatsapp': 'Écrivez-nous sur WhatsApp',
+  'pricing.plans.band.title': 'Trois forfaits',
+  'pricing.plans.band.blurb':
+    'Ce qui distingue les niveaux, c’est quels modèles un forfait débloque et combien de prompts il accorde — jamais un modèle bridé ni une fenêtre de contexte réduite.',
+  'pricing.plans.sale.badge': 'Décembre',
+  'pricing.plans.sale.strong': '−{percent} % sur tous les forfaits',
+  'pricing.plans.sale.body':
+    ' — jusqu’au 31 décembre, sur les nouveaux abonnements. Écrivez-nous sur WhatsApp pour convenir du forfait, la réduction est appliquée à votre premier mois.',
+  'pricing.plans.free.badge': 'Gratuit',
+  'pricing.plans.free.body':
+    '{days} messages de chat par jour sur {models}, sans carte, sans clés API. Réinitialisation à minuit, heure de Tunis. Passez à un forfait supérieur à tout moment pour un chat illimité et l’API.',
+  'pricing.plans.free.models': 'Fast et Smart',
+  'pricing.plans.free.cta': 'Commencer gratuitement',
+  'pricing.plans.featured': 'Meilleur rapport',
+  'pricing.plans.perMonth': '/mois',
+  'pricing.plans.promoLine': '−{percent} % jusqu’au 31 décembre · {usd} au taux du jour',
+  'pricing.plans.usdLine': '{usd} au taux du jour',
+  'pricing.plans.talk': 'Parlons-en',
+  'pricing.plans.talkSub': 'Tarifé selon votre volume, sur contrat',
+  'pricing.plans.allowance': 'enveloppe',
+  'pricing.plans.perMonthWord': 'par mois',
+  'pricing.plans.onePrompt': ' — un message que vous envoyez est un prompt',
+  'pricing.plans.spendableOn': 'Utilisable sur',
+  'pricing.plans.apiKeys': '{count} clés API',
+  'pricing.plans.context': '1M de contexte · 64k en sortie',
+  'pricing.plans.talkCta': 'Parlons de {name}',
+  'pricing.plans.buyCta': 'Acheter {name} sur WhatsApp',
+  'pricing.plans.replyDay': 'Réponse sous un jour ouvré',
+  'pricing.compare.title': 'Ce qui diffère réellement',
+  'pricing.compare.lede':
+    'Chaque forfait compte les prompts de la même façon, un message pour un prompt. Ce qui change, c’est combien de prompts vous obtenez, sur quels modèles ils peuvent être dépensés et combien de clés peuvent les utiliser.',
+  'pricing.compare.feature': 'Fonctionnalité',
+  'pricing.compare.free': 'Gratuit',
+  'pricing.compare.talk': 'Parlons-en',
+  'pricing.compare.included': 'inclus',
+  'pricing.compare.notIncluded': 'non inclus',
+  'pricing.rates.title': 'Combien coûte un jeton',
+  'pricing.rates.lede':
+    'Par million de jetons pondérés, en dollars américains. Pondérés signifie que l’entrée, la sortie, les écritures de cache et les lectures de cache puisent tous dans la même enveloppe ; la répartition ci-dessous est ce que chaque composant coûte au tarif catalogue.',
+  'pricing.rates.model': 'Modèle',
+  'pricing.rates.input': 'Entrée',
+  'pricing.rates.output': 'Sortie',
+  'pricing.rates.cacheRead': 'Lecture de cache',
+  'pricing.rates.footer':
+    'Les requêtes échouées ne sont jamais facturées. Seule l’inférence réussie est décomptée de l’enveloppe.',
+  'pricing.faq.title': 'Questions sur les tarifs',
+  'pricing.proof.title': 'Ce que vous achetez réellement',
+  'pricing.proof.lede':
+    'Les modèles sont loués. Le compteur, le quota et la facture sont le produit — et ce sont les parties que vous pouvez vérifier avant de payer.',
+  'pricing.proof.entry':
+    'L’entrée est {name} à {price} DT par mois. En attendant, le forfait gratuit vous donne 30 messages de chat par jour, sans carte.',
+  'pricing.proof.1.title': 'Seuls les appels réussis sont comptés',
+  'pricing.proof.1.body':
+    'Un délai dépassé, un 429 ou un refus n’écrit aucune ligne au registre et ne peut donc pas dépenser votre enveloppe.',
+  'pricing.proof.2.title': 'Une seule enveloppe, sans plafond par modèle',
+  'pricing.proof.2.body':
+    'L’enveloppe est un total unique. Dépensez-la entièrement sur un modèle sans bloquer les autres.',
+  'pricing.proof.3.title': 'Vous convenez du paiement sur WhatsApp',
+  'pricing.proof.3.body':
+    'Un forfait est convenu dans une conversation WhatsApp et activé manuellement — aucune donnée de carte sur nos serveurs.',
+  'pricing.proof.4.title': 'Vos prompts ne sont pas stockés',
+  'pricing.proof.4.body':
+    'Le registre de dépenses enregistre les nombres de jetons et le coût. Les corps des prompts et des réponses ne sont jamais écrits.',
 };
 
 const DICTIONARIES: Record<Locale, Dict> = { en, fr };

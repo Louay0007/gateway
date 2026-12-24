@@ -14,6 +14,14 @@
  */
 
 import { DECEMBER_PROMO, promoActive, promoPriceMillimes } from "@/lib/billing/promo";
+import {
+  PLAN_FACTS_FR,
+  FREE_TIER_FR,
+  FREE_LABEL_FR,
+  RATES_FR,
+  COMPARISON_FR,
+  PRICING_FAQ_FR,
+} from './facts.fr';
 
 /** The phrase the pricing surfaces print under a paid plan. */
 export const FREE_LABEL = "Free plan first, no card";
@@ -27,7 +35,8 @@ export const FREE_LABEL = "Free plan first, no card";
  * (`lib/chat/daily-quota.ts`), not this constant — but a page must never
  * quote a number the wall does not keep, so they are pinned together.
  */
-export const CHAT_DAILY_FREE = 30;
+export { CHAT_DAILY_FREE } from "./constants";
+import { CHAT_DAILY_FREE } from "./constants";
 
 /** Every plan a customer can buy. The hidden trial plan is not one. */
 export const PLAN_CODES = ["pro", "max", "enterprise"] as const;
@@ -452,3 +461,25 @@ export const PRICING_FAQ: { q: string; a: string }[] = [
     a: "Monthly is what the product charges today. For a company invoice with your details, or an annual arrangement, write to us — Enterprise exists for exactly that conversation.",
   },
 ];
+
+/** Locale-aware pricing copy. Numbers/codes are shared; only prose differs. */
+export function pricingFor(locale: 'en' | 'fr') {
+  if (locale === 'fr') {
+    return {
+      PLAN_FACTS: PLAN_FACTS_FR,
+      FREE_TIER: FREE_TIER_FR,
+      FREE_LABEL: FREE_LABEL_FR,
+      RATES: RATES_FR,
+      COMPARISON: COMPARISON_FR,
+      PRICING_FAQ: PRICING_FAQ_FR,
+    };
+  }
+  return {
+    PLAN_FACTS,
+    FREE_TIER,
+    FREE_LABEL,
+    RATES,
+    COMPARISON,
+    PRICING_FAQ,
+  };
+}

@@ -1,6 +1,9 @@
+"use client";
+
 import { Check } from "lucide-react";
 
-import { PLAN_FACTS } from "@/lib/pricing/facts";
+import { PLAN_FACTS, pricingFor } from "@/lib/pricing/facts";
+import { useLocale, useT } from "@/lib/i18n/client";
 
 /**
  * The four claims that answer "is this real".
@@ -56,6 +59,8 @@ export function entryPlan() {
 }
 
 export function PricingProof() {
+  const locale = useLocale();
+  const t = useT();
   const entry = entryPlan();
 
   return (
@@ -70,34 +75,31 @@ export function PricingProof() {
               id="proof-title"
               className="text-balance text-lg font-semibold tracking-tight text-foreground"
             >
-              What you are actually buying
+              {t("pricing.proof.title")}
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-              The models are rented. The meter, the quota and the invoice are
-              the product — and they are the parts you can check before you
-              pay.
+              {t("pricing.proof.lede")}
             </p>
             <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-              Entry is{" "}
-              <span className="font-medium tabular-nums text-foreground">
-                {entry.name} at {Math.round(entry.priceTndMillimes / 1000)} DT
-              </span>{" "}
-              a month. Until then the free plan gives you 30 chat messages a day, no card.
+              {t("pricing.proof.entry", {
+                name: entry.name,
+                price: String(Math.round(entry.priceTndMillimes / 1000)),
+              })}
             </p>
           </div>
 
           <ul className="grid min-w-0 gap-x-8 gap-y-6 sm:grid-cols-2">
-            {METERING_PROOF.map((item) => (
-              <li key={item.title} className="flex items-start gap-3">
+            {[1, 2, 3, 4].map((n) => (
+              <li key={n} className="flex items-start gap-3">
                 <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-background ring-1 ring-border">
                   <Check className="size-3 text-foreground" aria-hidden />
                 </span>
                 <div className="min-w-0">
                   <p className="text-[13px] font-medium text-foreground">
-                    {item.title}
+                    {t(`pricing.proof.${n}.title`)}
                   </p>
                   <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
-                    {item.body}
+                    {t(`pricing.proof.${n}.body`)}
                   </p>
                 </div>
               </li>

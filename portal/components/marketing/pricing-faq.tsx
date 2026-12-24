@@ -5,7 +5,8 @@ import { ChevronDown } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { PRICING_FAQ } from "@/lib/pricing/facts";
+import { pricingFor } from "@/lib/pricing/facts";
+import { useLocale, useT } from "@/lib/i18n/client";
 
 /**
  * PricingFaq — the nine questions under pricing.
@@ -21,6 +22,9 @@ import { PRICING_FAQ } from "@/lib/pricing/facts";
  * answer.
  */
 export function PricingFaq() {
+  const locale = useLocale();
+  const t = useT();
+  const { PRICING_FAQ } = pricingFor(locale);
   const [open, setOpen] = React.useState<number | null>(0);
 
   return (
@@ -29,7 +33,7 @@ export function PricingFaq() {
         id="pricing-faq-title"
         className="text-2xl font-semibold tracking-tight text-foreground"
       >
-        Questions about pricing
+        {t("pricing.faq.title")}
       </h2>
 
       <div className="mt-6 divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">

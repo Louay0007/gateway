@@ -9,18 +9,21 @@ import { whatsappPlanLink } from "@/lib/whatsapp";
 import { PricingFaq } from "@/components/marketing/pricing-faq";
 import { PricingProof } from "@/components/marketing/pricing-proof";
 import { PLAN_FACTS, planPromo, CHAT_DAILY_FREE } from "@/lib/pricing/facts";
+import { getT } from "@/lib/i18n/server";
 import { tndPrice } from "@/lib/dashboard/format";
 
-export const metadata: Metadata = {
-  title: "Pricing",
-  // "Prompts", not "tokens": the page sells prompts and the FAQ states that
-  // tokens never withhold a model. Promising a token pool in the search result
-  // and denying it in the body is the kind of drift this page's neighbours
-  // exist to prevent.
-  description:
-    "A free tier plus three paid plans priced in Tunisian dinars. Free chats 30 messages a day, no card; paid plans add unlimited chat and API prompts. Paid plans arranged on WhatsApp.",
-  alternates: { canonical: "/pricing" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return {
+    title: t("pricing.meta.title"),
+    // "Prompts", not "tokens": the page sells prompts and the FAQ states that
+    // tokens never withhold a model. Promising a token pool in the search result
+    // and denying it in the body is the kind of drift this page's neighbours
+    // exist to prevent.
+    description: t("pricing.meta.description"),
+    alternates: { canonical: "/pricing" },
+  };
+}
 
 /**
  * /pricing — the last screen before someone pays.
@@ -64,6 +67,7 @@ export const dynamic = "force-dynamic";
 const SHELL = "mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8";
 
 export default async function PricingPage() {
+  const { t } = await getT();
   // The three figures the hero shows. Derived from the catalog so the anchor
   // cannot disagree with the cards below it — the failure this repo has
   // shipped before (five prices on one page, two of them stale).
@@ -75,8 +79,8 @@ export default async function PricingPage() {
       price:
         plan.priceTndMillimes > 0
           ? tndPrice(promo?.priceMillimes ?? plan.priceTndMillimes)
-          : "Let's talk",
-      period: plan.priceTndMillimes > 0 ? "/mo" : "",
+          : t("pricing.anchor.talk"),
+      period: plan.priceTndMillimes > 0 ? t("pricing.anchor.perMonth") : "",
     };
   });
 
@@ -86,8 +90,8 @@ export default async function PricingPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLdScript(
           breadcrumbJsonLd([
-            { name: "Home", path: "/" },
-            { name: "Pricing", path: "/pricing" },
+            { name: t("common.home"), path: "/" },
+            { name: t("pricing.meta.title"), path: "/pricing" },
           ]),
         ) }}
       />
@@ -106,16 +110,13 @@ export default async function PricingPage() {
           <div className={SHELL}>
             <div className="py-16 sm:py-20">
               <p className="text-[11px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
-                Pricing
+                {t("pricing.eyebrow")}
               </p>
               <h1 className="mt-4 max-w-2xl text-balance text-4xl font-semibold leading-[1.05] tracking-[-0.03em] text-foreground sm:text-5xl">
-                Start free, pay monthly in dinars.
+                {t("pricing.title")}
               </h1>
               <p className="mt-5 max-w-[58ch] text-[15px] leading-relaxed text-muted-foreground">
-                Chat free for {CHAT_DAILY_FREE} messages a day, no card. Paid
-                plans add unlimited chat and a monthly API allowance — you buy
-                prompts for the API, not tokens. Message us on WhatsApp and we
-                activate your plan by hand.
+                {t("pricing.lede", { days: String(CHAT_DAILY_FREE) })}
               </p>
 
               {/*
@@ -129,10 +130,10 @@ export default async function PricingPage() {
               <ul className="mt-9 flex flex-wrap items-baseline gap-x-8 gap-y-4">
                 <li className="flex items-baseline gap-2">
                   <span className="text-[11px] font-medium tracking-[0.06em] text-muted-foreground uppercase">
-                    Free
+                    {t("pricing.anchor.free")}
                   </span>
                   <span className="text-xl font-semibold tracking-[-0.02em] tabular-nums text-foreground">
-                    {CHAT_DAILY_FREE}/day
+                    {t("pricing.anchor.perDay", { days: String(CHAT_DAILY_FREE) })}
                   </span>
                 </li>
                 {anchor.map((a) => (
@@ -155,7 +156,7 @@ export default async function PricingPage() {
                   href="/sign-up"
                   className="inline-flex h-11 items-center rounded-full bg-foreground px-5 text-sm font-medium text-background transition-opacity hover:opacity-90"
                 >
-                  Start for free
+                  {t("pricing.cta.startFree")}
                 </Link>
                 <a
                   href={whatsappPlanLink()}
@@ -163,19 +164,19 @@ export default async function PricingPage() {
                   rel="noopener noreferrer"
                   className="inline-flex h-11 items-center rounded-full border border-border bg-background px-5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
                 >
-                  Buy a plan on WhatsApp
+                  {t("pricing.cta.buyWhatsApp")}
                 </a>
                 <Link
                   href="/playground"
                   className="group inline-flex items-center gap-1.5 text-sm font-medium text-foreground"
                 >
-                  Try a prompt first
+                  {t("pricing.cta.tryFirst")}
                   <span className="text-muted-foreground transition-transform group-hover:translate-x-0.5">
                     →
                   </span>
                 </Link>
                 <span className="text-[13px] text-muted-foreground">
-                  No card for the free plan
+                  {t("pricing.cta.noCard")}
                 </span>
               </div>
             </div>
@@ -204,11 +205,10 @@ export default async function PricingPage() {
             <div className="flex flex-wrap items-center justify-between gap-5">
               <div className="max-w-md">
                 <p className="text-base font-semibold tracking-tight text-foreground">
-                  Still deciding?
+                  {t("pricing.closing.title")}
                 </p>
                 <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                  The free plan needs no card. Chat 30 messages a day and see
-                  whether Zaino fits how you work.
+                  {t("pricing.closing.body")}
                 </p>
               </div>
               <div className="flex flex-wrap gap-3 text-sm">
@@ -216,13 +216,13 @@ export default async function PricingPage() {
                   href="/sign-up"
                   className="inline-flex h-10 items-center rounded-full bg-foreground px-5 font-medium text-background transition-opacity hover:opacity-90"
                 >
-                  Start for free
+                  {t("pricing.cta.startFree")}
                 </Link>
                 <Link
                   href="/contact"
                   className="inline-flex h-10 items-center rounded-full border border-border bg-background px-5 font-medium text-foreground transition-colors hover:bg-muted"
                 >
-                  Ask a question
+                  {t("pricing.closing.ask")}
                 </Link>
                 <a
                   href={whatsappPlanLink()}
@@ -230,7 +230,7 @@ export default async function PricingPage() {
                   rel="noopener noreferrer"
                   className="inline-flex h-10 items-center rounded-full bg-foreground px-5 font-medium text-background transition-opacity hover:opacity-90"
                 >
-                  Message us on WhatsApp
+                  {t("pricing.closing.whatsapp")}
                 </a>
               </div>
             </div>

@@ -10,16 +10,13 @@ import { tndPrice, usdPrice } from "@/lib/dashboard/format";
 import { planPromo } from "@/lib/pricing/facts";
 import { whatsappPlanLink } from "@/lib/whatsapp";
 import {
-  COMPARISON,
   FEATURED_PLAN,
-  FREE_TIER,
   PLAN_CODES,
-  PLAN_FACTS,
   type PlanCode,
   type PlanFacts,
-  RATES,
-  FREE_LABEL,
+  pricingFor,
 } from "@/lib/pricing/facts";
+import { useLocale, useT } from "@/lib/i18n/client";
 
 /**
  * PricingPlans — the five-tier ladder, composed as two bands.
@@ -67,20 +64,19 @@ import {
  * them is the right reader — the card says "Let's talk" where a price would
  * be, which is the comparison answered rather than avoided.
  */
-const BANDS: { id: string; title: string; blurb: string; codes: PlanCode[] }[] = [
+const BANDS: { id: string; titleKey: string; blurbKey: string; codes: PlanCode[] }[] = [
   {
     id: "all",
-    title: "Three plans",
+    titleKey: "pricing.plans.band.title",
     // NOT the hero paragraph again. That sentence sat here and in the header,
     // ninety pixels apart, word for word. This one answers the question the
     // hero raises but does not settle: what actually separates the tiers.
-    blurb:
-      "What separates the tiers is which models a plan unlocks and how many prompts it grants — never a throttled model or a smaller context window.",
+    blurbKey: "pricing.plans.band.blurb",
     codes: ["pro", "max", "enterprise"],
   },
 ];
 
-const planFor = (code: PlanCode) => PLAN_FACTS.find((p) => p.code === code)!;
+const planFor = (plans: PlanFacts[], code: PlanCode) => plans.find((p) => p.code === code)!;
 
 /**
  * The sale banner, above the cards.
@@ -90,19 +86,19 @@ const planFor = (code: PlanCode) => PLAN_FACTS.find((p) => p.code === code)!;
  * clearance, and a single banner is also the only element that can stop
  * rendering when the window closes.
  */
-function SaleBanner() {
-  const live = planPromo(PLAN_FACTS.find((p) => p.code === 'pro')!);
+function SaleBanner({ plans }: { plans: PlanFacts[] }) {
+  const t = useT();
+  const live = planPromo(plans.find((p) => p.code === 'pro')!);
   if (!live) return null;
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-foreground/15 bg-foreground/[0.04] px-5 py-3.5">
       <span className="rounded-full bg-foreground px-2.5 py-1 text-[10px] font-semibold tracking-[0.08em] text-background uppercase">
-        December
+        {t("pricing.plans.sale.badge")}
       </span>
       <p className="text-sm text-foreground">
-        <strong className="font-semibold">{live.percentOff}% off every plan</strong>{" "}
+        <strong className="font-semibold">{t("pricing.plans.sale.strong", { percent: String(live.percentOff) })}</strong>{" "}
         <span className="text-muted-foreground">
-          — through 31 December, on new subscriptions. Message us on
-          WhatsApp to arrange the plan and the discount is applied to your first month.
+          {t("pricing.plans.sale.body")}
         </span>
       </p>
     </div>
@@ -110,19 +106,21 @@ function SaleBanner() {
 }
 
 export function PricingPlans() {
+  const locale = useLocale();
+  const { PLAN_FACTS: plans, FREE_TIER: free, FREE_LABEL: freeLabel, RATES: rates, COMPARISON: comparison } = pricingFor(locale);
   return (
     // One band now, not two: the old 64/80px gutter was sized for two
     // stacked audiences and reads as a hole when there is only one.
     <div className="grid min-w-0 gap-10 sm:gap-12">
-      <SaleBanner />
-      <FreeStrip />
+      <SaleBanner plans={plans} />
+      <FreeStrip free={free} />
       {BANDS.map((band) => (
-        <Band key={band.id} band={band} />
+        <Band key={band.id} band={band} plans={plans} freeLabel={freeLabel} />
       ))}
 
-      <Comparison />
+      <Comparison comparison={comparison} plans={plans} />
 
-      <Rates />
+      <Rates rates={rates} />
     </div>
   );
 }
@@ -140,7 +138,8 @@ export function PricingPlans() {
  * Every number comes from `FREE_TIER`, which is pinned to the migration, so
  * the strip cannot promise a quota the wall does not enforce.
  */
-function FreeStrip() {
+function FreeStrip({ free }: { free: PlanFacts & { dailyMessages: number } }) {
+  const t = useT();
   return (
     <section
       aria-labelledby="free-tier-title"
@@ -149,15 +148,15 @@ function FreeStrip() {
       <div className="min-w-0">
         <p className="flex items-center gap-2 text-[13px] font-semibold text-foreground">
           <span className="rounded-full bg-background px-2 py-0.5 text-[10px] tracking-[0.08em] text-muted-foreground uppercase ring-1 ring-border">
-            Free
+            {t("pricing.plans.free.badge")}
           </span>
-          <span id="free-tier-title">{FREE_TIER.headline}</span>
+          <span id="free-tier-title">{free.headline}</span>
         </p>
         <p className="mt-1.5 max-w-[60ch] text-[13.5px] leading-relaxed text-muted-foreground">
-          {FREE_TIER.dailyMessages} chat messages a day on{" "}
-          <strong className="font-medium text-foreground">Fast and Smart</strong>, no
-          card, no API keys. Resets at midnight, Tunis time. Upgrade any time for
-          unlimited chat and the API.
+          {t("pricing.plans.free.body", {
+            days: String(free.dailyMessages),
+            models: t("pricing.plans.free.models"),
+          })}
         </p>
       </div>
       <Button
@@ -166,7 +165,7 @@ function FreeStrip() {
         variant="outline"
         className="shrink-0 gap-1.5 rounded-full"
       >
-        Start free
+        {t("pricing.plans.free.cta")}
         <ArrowRight className="size-4" aria-hidden />
       </Button>
     </section>
@@ -175,9 +174,14 @@ function FreeStrip() {
 
 function Band({
   band,
+  plans,
+  freeLabel,
 }: {
   band: (typeof BANDS)[number];
+  plans: PlanFacts[];
+  freeLabel: string;
 }) {
+  const t = useT();
   // Every band fills the row. The page no longer caps at 6xl, so a fixed
   // three-up would leave the cards in a narrow strip with a dead gutter to
   // their right — the exact thing this change is fixing.
@@ -200,16 +204,16 @@ function Band({
           id={`band-${band.id}`}
           className="text-balance text-xl font-semibold tracking-tight text-foreground"
         >
-          {band.title}
+          {t(band.titleKey)}
         </h2>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          {band.blurb}
+          {t(band.blurbKey)}
         </p>
       </header>
 
       <div className={cn("mt-8 grid min-w-0 gap-5", cols)}>
         {band.codes.map((code) => (
-          <PlanCard key={code} plan={planFor(code)} />
+          <PlanCard key={code} plan={planFor(plans, code)} freeLabel={freeLabel} />
         ))}
         {/* A one-card band reserves its trailing column so the card keeps the
             two-thirds measure the grid asked for. */}
@@ -219,7 +223,8 @@ function Band({
   );
 }
 
-function PlanCard({ plan }: { plan: PlanFacts }) {
+function PlanCard({ plan, freeLabel }: { plan: PlanFacts; freeLabel: string }) {
+  const t = useT();
   const featured = plan.code === FEATURED_PLAN;
   // Null outside the sale window, so the card renders the list price and no
   // strikethrough — one branch, no date check scattered through the markup.
@@ -260,7 +265,7 @@ function PlanCard({ plan }: { plan: PlanFacts }) {
     >
       {featured ? (
         <span className="absolute -top-2.5 left-6 rounded-full bg-foreground px-2.5 py-1 text-[10px] font-semibold tracking-[0.08em] text-background uppercase">
-          Best value
+          {t("pricing.plans.featured")}
         </span>
       ) : null}
 
@@ -285,7 +290,7 @@ function PlanCard({ plan }: { plan: PlanFacts }) {
           <span className="text-[2rem] leading-none font-semibold tracking-[-0.03em] tabular-nums text-foreground">
             {tndPrice(promo?.priceMillimes ?? plan.priceTndMillimes)}
           </span>
-          <span className="text-sm font-medium text-muted-foreground">/mo</span>
+          <span className="text-sm font-medium text-muted-foreground">{t("pricing.plans.perMonth")}</span>
           {/* The list price stays visible, struck through: a sale a buyer
               cannot verify is a sale they do not believe. The dollar figure is
               the card-rail reference and is NOT discounted here — the dinar
@@ -298,17 +303,17 @@ function PlanCard({ plan }: { plan: PlanFacts }) {
           ) : null}
           <span className="w-full text-[13px] tabular-nums text-muted-foreground">
             {promo
-              ? `−${promo.percentOff}% until 31 December · ${usdPrice(plan.priceUsdCents)} at today's rate`
-              : `${usdPrice(plan.priceUsdCents)} at today's rate`}
+              ? t("pricing.plans.promoLine", { percent: String(promo.percentOff), usd: usdPrice(plan.priceUsdCents) })
+              : t("pricing.plans.usdLine", { usd: usdPrice(plan.priceUsdCents) })}
           </span>
         </p>
       ) : (
         <p className="mt-5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
           <span className="text-[2rem] leading-none font-semibold tracking-[-0.03em] text-foreground">
-            Let&rsquo;s talk
+            {t("pricing.plans.talk")}
           </span>
           <span className="w-full text-[13px] text-muted-foreground">
-            Priced to your volume, on a contract
+            {t("pricing.plans.talkSub")}
           </span>
         </p>
       )}
@@ -320,17 +325,16 @@ function PlanCard({ plan }: { plan: PlanFacts }) {
           <strong className="font-medium text-foreground">
             {plan.poolLabel}
           </strong>{" "}
-          {plan.prompts === null ? "allowance" : "per month"} — one message you
-          send is one prompt
+          {plan.prompts === null ? t("pricing.plans.allowance") : t("pricing.plans.perMonthWord")}{t("pricing.plans.onePrompt")}
         </Li>
         <Li>
-          Spendable on{" "}
+          {t("pricing.plans.spendableOn")}{" "}
           <strong className="font-medium text-foreground">
             {plan.models.join(", ")}
           </strong>
         </Li>
-        <Li>{plan.maxKeys} API keys</Li>
-        <Li>1M context · 64k output</Li>
+        <Li>{t("pricing.plans.apiKeys", { count: String(plan.maxKeys) })}</Li>
+        <Li>{t("pricing.plans.context")}</Li>
       </ul>
 
       <div className="mt-auto pt-6">
@@ -351,12 +355,12 @@ function PlanCard({ plan }: { plan: PlanFacts }) {
           variant={featured ? "default" : "outline"}
         >
           {plan.prompts === null
-            ? `Talk to us about ${plan.name}`
-            : `Buy ${plan.name} on WhatsApp`}
+            ? t("pricing.plans.talkCta", { name: plan.name })
+            : t("pricing.plans.buyCta", { name: plan.name })}
           <ArrowRight />
         </Button>
         <p className="mt-2.5 text-center text-[11px] text-muted-foreground">
-          {plan.prompts === null ? "A reply within one working day" : FREE_LABEL}
+          {plan.prompts === null ? t("pricing.plans.replyDay") : freeLabel}
         </p>
       </div>
     </article>
@@ -373,7 +377,8 @@ function PlanCard({ plan }: { plan: PlanFacts }) {
  * `overflow-x-auto` table inside one sets the COLUMN width instead of
  * scrolling, and pushes the whole page sideways on a phone.
  */
-function Comparison() {
+function Comparison({ comparison, plans }: { comparison: typeof import("@/lib/pricing/facts").COMPARISON; plans: PlanFacts[] }) {
+  const t = useT();
   return (
     <section aria-labelledby="compare-title" className="min-w-0">
       <div className="max-w-2xl">
@@ -381,12 +386,10 @@ function Comparison() {
           id="compare-title"
           className="text-balance text-xl font-semibold tracking-tight text-foreground"
         >
-          What actually differs
+          {t("pricing.compare.title")}
         </h2>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Every plan counts prompts the same way, one message to one prompt.
-          What changes is how many prompts you get, which models they can be
-          spent on, and how many keys can use them.
+          {t("pricing.compare.lede")}
         </p>
         {/* The scroll hint is attached to the SCROLLER, not to the section, so
             it only appears at widths where the table genuinely overflows.
@@ -403,7 +406,7 @@ function Comparison() {
                 scope="col"
                 className="sticky left-0 z-20 bg-muted px-4 py-3 text-left text-[11px] font-medium tracking-[0.08em] text-muted-foreground uppercase backdrop-blur"
               >
-                <span className="sr-only">Feature</span>
+                <span className="sr-only">{t("pricing.compare.feature")}</span>
               </th>
               {/* The free column, first and visually quieter: it is the
                   entry point, not a tier. Present because a rate a user can
@@ -412,12 +415,12 @@ function Comparison() {
                 scope="col"
                 className="px-4 py-3 text-left font-medium text-foreground/80"
               >
-                <span className="block text-[13px]">{FREE_TIER.name}</span>
+                <span className="block text-[13px]">{t("pricing.compare.free")}</span>
                 <span className="mt-0.5 block text-[11px] font-normal tabular-nums text-muted-foreground">
-                  Free
+                  {t("pricing.compare.free")}
                 </span>
               </th>
-              {PLAN_FACTS.map((plan) => (
+              {plans.map((plan) => (
                 <th
                   key={plan.code}
                   scope="col"
@@ -444,7 +447,7 @@ function Comparison() {
                         ) : null}
                       </>
                     ) : (
-                      "Let’s talk"
+                      t("pricing.compare.talk")
                     )}
                   </span>
                 </th>
@@ -452,7 +455,7 @@ function Comparison() {
             </tr>
           </thead>
           <tbody>
-            {COMPARISON.map((group) => (
+            {comparison.map((group) => (
               <React.Fragment key={group.group}>
                 {/* The group row is a caption, not a cell: no hover, no
                     border, and it spans the full width so the eye reads it
@@ -484,9 +487,9 @@ function Comparison() {
                     >
                       {row.label}
                     </th>
-                    <Cell value={row.free ?? "—"} />
+                    <Cell value={row.free ?? "—"} t={t} />
                     {PLAN_CODES.map((code) => (
-                      <Cell key={code} value={row.values[code]} />
+                      <Cell key={code} value={row.values[code]} t={t} />
                     ))}
                   </tr>
                 ))}
@@ -521,7 +524,8 @@ function Comparison() {
 
 /* ── 3. Rates ──────────────────────────────────────────────────────────── */
 
-function Rates() {
+function Rates({ rates }: { rates: typeof import("@/lib/pricing/facts").RATES }) {
+  const t = useT();
   return (
     <section aria-labelledby="rates-title" className="min-w-0">
       <div className="max-w-2xl">
@@ -529,12 +533,10 @@ function Rates() {
           id="rates-title"
           className="text-balance text-xl font-semibold tracking-tight text-foreground"
         >
-          What a token costs
+          {t("pricing.rates.title")}
         </h2>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Per million blended tokens, in US dollars. Blended means input,
-          output, cache writes and cache reads all draw from the same pool; the
-          split below is what each component costs at list rate.
+          {t("pricing.rates.lede")}
         </p>
       </div>
 
@@ -543,21 +545,21 @@ function Rates() {
           <thead>
             <tr className="border-b border-border bg-muted/60 text-left">
               <th scope="col" className="px-4 py-3 font-medium">
-                Model
+                {t("pricing.rates.model")}
               </th>
               <th scope="col" className="px-4 py-3 text-right font-medium">
-                Input
+                {t("pricing.rates.input")}
               </th>
               <th scope="col" className="px-4 py-3 text-right font-medium">
-                Output
+                {t("pricing.rates.output")}
               </th>
               <th scope="col" className="px-4 py-3 text-right font-medium">
-                Cache read
+                {t("pricing.rates.cacheRead")}
               </th>
             </tr>
           </thead>
           <tbody>
-            {RATES.map((r) => (
+            {rates.map((r) => (
               <tr
                 key={r.alias}
                 className="border-b border-border/60 transition-colors last:border-0 hover:bg-muted/30"
@@ -585,8 +587,7 @@ function Rates() {
         </table>
       </div>
       <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-        Failed requests are never billed. Only successful inference counts
-        against the pool.
+        {t("pricing.rates.footer")}
       </p>
     </section>
   );
@@ -604,17 +605,17 @@ function Li({ children }: { children: React.ReactNode }) {
 }
 
 /** A check, a dash, or the literal value. Never an empty cell. */
-function Cell({ value }: { value: string }) {
+function Cell({ value, t }: { value: string; t: (key: string) => string }) {
   const isDash = value === "—";
   return (
     <td className="px-4 py-3">
       {isDash ? (
         <Minus
           className="size-3.5 text-muted-foreground/40"
-          aria-label="not included"
+          aria-label={t("pricing.compare.notIncluded")}
         />
-      ) : value === "Yes" ? (
-        <Check className="size-3.5 text-foreground" aria-label="included" />
+      ) : value === "Yes" || value === "Oui" ? (
+        <Check className="size-3.5 text-foreground" aria-label={t("pricing.compare.included")} />
       ) : (
         <span className="text-[13px] tabular-nums text-foreground">
           {value}
