@@ -1017,6 +1017,96 @@ const en: Dict = {
   'pricing.proof.4.title': 'Your prompts are not stored',
   'pricing.proof.4.body':
     'The spend ledger records token counts and cost. Prompt and response bodies are never written.',
+
+  // ── Download ────────────────────────────────────────────────────────
+  'download.meta.title': 'Download Zaino AI — CLI and VS Code extension',
+  'download.meta.description':
+    'Install the Zaino AI CLI with npm, or the official Zaino extension for VS Code. One key, one plan, the same agent in your terminal and in your editor.',
+  'download.available': 'Available now',
+  'download.title': 'Download Zaino AI',
+  'download.lede':
+    'The CLI for your terminal, or the extension for VS Code. Both run the same agent against the same Zaino plan — you pick a tier and sign in once, and it reads your codebase, edits files and runs commands with your approval at every step.',
+  'download.cta.installCli': 'Install the CLI',
+  'download.cta.vsCode': 'VS Code extension',
+  'download.cli.heading': 'Zaino AI CLI',
+  'download.cli.body1': 'The agent in your shell, versioned with the gateway. It reads the repository you are in, proposes diffs and waits for approval before anything is written. The command is',
+  'download.cli.body2': '; the package is',
+  'download.cli.body3': '.',
+  'download.cli.meta': 'v{version} · Node {node}+ · no Bun',
+  'download.cli.step1.title': 'Install from npm',
+  'download.cli.step1.body':
+    'One package, {binary} on your PATH. Needs Node {node} or newer — no Bun, no separate agent download.',
+  'download.cli.step2.title': 'Sign in once',
+  'download.cli.step2.body':
+    'Prints a short code. Approve it in the browser and the CLI stores the key it minted for you — there is nothing to paste.',
+  'download.cli.step3.title': 'Prove the path',
+  'download.cli.step3.body':
+    'A one-shot against your own key. If this prints “ready”, the gateway, the key and the model alias all work.',
+  'download.cli.allowScripts1': 'npm may print an',
+  'download.cli.allowScripts2':
+    'notice about the postinstall step. It is harmless — the step only pre-caches the binary for a faster first start, and the launcher finds it without the script. To hide the notice:',
+  'download.cli.commandsHeading': 'The commands you will actually type',
+  'download.cli.cmd1': 'Interactive session in the current directory',
+  'download.cli.cmd2': 'One-shot; exits when the task is done',
+  'download.cli.cmd3': 'Plan mode — read-only reasoning, no edits',
+  'download.cli.cmd4': 'Act mode with an approval prompt per tool',
+  'download.cli.cmd5': 'NDJSON stream, for scripts and jq',
+  'download.cli.cmd6': 'Runs in a throwaway git worktree',
+  'download.cli.cmd7': 'Resume an earlier session',
+  'download.cli.cmd8': 'List past sessions; add --json to script it',
+  'download.cli.slash1': 'Inside a session, slash commands cover the rest:',
+  'download.cli.slash2': 'diagnoses local trouble and',
+  'download.cli.slash3': 'upgrades in place.',
+  'download.cli.beforeHeading': 'Before you install',
+  'download.cli.req.runtime': 'Runtime',
+  'download.cli.req.runtimeValue': 'Node.js {node} or newer (Bun is not needed)',
+  'download.cli.req.package': 'Package',
+  'download.cli.req.packageValue': 'npm: {package} · current v{version}',
+  'download.cli.req.platforms': 'Platforms',
+  'download.cli.req.platformsValue': 'macOS (Apple Silicon, Intel), Linux, Windows — arm64 and x64',
+  'download.cli.req.account': 'Account',
+  'download.cli.req.accountValue': 'Any active paid Zaino plan',
+  'download.cli.ciHeading': 'Signing in without a browser',
+  'download.cli.ciBody1': 'For CI or a remote box, export a key instead of running',
+  'download.cli.ciBody2': '— the CLI reads it and skips the device flow. Every Zaino key begins with',
+  'download.cli.ciBody3': '.',
+  'download.ext.heading': 'Or install the VS Code extension',
+  'download.ext.download': 'Download .vsix',
+  'download.ext.step1.title': 'Download the extension',
+  'download.ext.step1.body': 'A single .vsix file. No account is needed to download it.',
+  'download.ext.step2.title': 'Install it in VS Code',
+  'download.ext.step2.body':
+    'Open the Extensions view, choose “Install from VSIX…”, and pick the file you downloaded.',
+  'download.ext.step3.title': 'Sign in and start coding',
+  'download.ext.step3.body':
+    'Click “Sign in with Zaino AI”. Your browser opens the approval page, you confirm the code, and a key is created for you — no key to copy.',
+  'download.ext.terminalHint': 'Prefer the terminal? The same file installs with:',
+  'download.tiers.heading': 'Four tiers, one key',
+  'download.tiers.body1': 'The same four ids in the CLI (',
+  'download.tiers.body2':
+    '), in the extension’s picker and over the API. Switch any time; usage counts against your plan’s token pool.',
+  'download.tiers.fast': 'Quick edits and small questions',
+  'download.tiers.smart': 'Everyday coding — the default',
+  'download.tiers.frontier': 'Architecture and hard debugging',
+  'download.tiers.fable': 'Long-horizon and creative work',
+  'download.tiers.note': 'Per 1M tokens, USD. Cache reads bill at a tenth of the input rate.',
+  'download.req.heading': 'Before you install',
+  'download.req.editor': 'Editor',
+  'download.req.editorValue': 'VS Code {version}',
+  'download.req.platforms': 'Platforms',
+  'download.req.platformsValue': 'macOS, Windows, Linux',
+  'download.req.network': 'Network',
+  'download.req.networkValue': 'api.zaino-ai.com',
+  'download.req.account': 'Account',
+  'download.req.accountValue': 'Any active paid Zaino plan',
+  'download.req.unsigned':
+    'The download is unsigned, so VS Code may show an unverified-publisher prompt. Install only from this page.',
+  'download.verify.heading': 'Already installed?',
+  'download.verify.body':
+    'Confirm the extension is registered, then open the Zaino sidebar from the activity bar.',
+  'download.closing.body':
+    'No plan yet? Chat is free, 30 messages a day. These clients use an API key, which comes with a paid plan.',
+  'download.closing.cta': 'Create a free account',
 };
 
 const fr: Dict = {
@@ -2020,6 +2110,96 @@ const fr: Dict = {
   'pricing.proof.4.title': 'Vos prompts ne sont pas stockés',
   'pricing.proof.4.body':
     'Le registre de dépenses enregistre les nombres de jetons et le coût. Les corps des prompts et des réponses ne sont jamais écrits.',
+
+  // ── Téléchargement ──────────────────────────────────────────────────
+  'download.meta.title': 'Télécharger Zaino AI — CLI et extension VS Code',
+  'download.meta.description':
+    'Installez la CLI Zaino AI avec npm, ou l’extension officielle Zaino pour VS Code. Une clé, un forfait, le même agent dans votre terminal et dans votre éditeur.',
+  'download.available': 'Disponible maintenant',
+  'download.title': 'Télécharger Zaino AI',
+  'download.lede':
+    'La CLI pour votre terminal, ou l’extension pour VS Code. Les deux exécutent le même agent contre le même forfait Zaino — vous choisissez un niveau et vous connectez une fois, et il lit votre code, modifie des fichiers et lance des commandes avec votre approbation à chaque étape.',
+  'download.cta.installCli': 'Installer la CLI',
+  'download.cta.vsCode': 'Extension VS Code',
+  'download.cli.heading': 'Zaino AI CLI',
+  'download.cli.body1': 'L’agent dans votre shell, versionné avec la passerelle. Il lit le dépôt dans lequel vous êtes, propose des diffs et attend votre approbation avant toute écriture. La commande est',
+  'download.cli.body2': ' ; le paquet est',
+  'download.cli.body3': '.',
+  'download.cli.meta': 'v{version} · Node {node}+ · sans Bun',
+  'download.cli.step1.title': 'Installer depuis npm',
+  'download.cli.step1.body':
+    'Un seul paquet, {binary} sur votre PATH. Nécessite Node {node} ou plus récent — pas de Bun, pas de téléchargement d’agent séparé.',
+  'download.cli.step2.title': 'Se connecter une fois',
+  'download.cli.step2.body':
+    'Affiche un code court. Approuvez-le dans le navigateur et la CLI enregistre la clé qu’elle a générée pour vous — rien à coller.',
+  'download.cli.step3.title': 'Prouver le chemin',
+  'download.cli.step3.body':
+    'Un one-shot avec votre propre clé. Si cela affiche « ready », la passerelle, la clé et l’alias de modèle fonctionnent tous.',
+  'download.cli.allowScripts1': 'npm peut afficher un avis',
+  'download.cli.allowScripts2':
+    'concernant l’étape postinstall. Il est inoffensif — l’étape ne fait que pré-mettre en cache le binaire pour un premier démarrage plus rapide, et le lanceur le trouve sans le script. Pour masquer l’avis :',
+  'download.cli.commandsHeading': 'Les commandes que vous taperez vraiment',
+  'download.cli.cmd1': 'Session interactive dans le répertoire courant',
+  'download.cli.cmd2': 'One-shot ; se termine quand la tâche est finie',
+  'download.cli.cmd3': 'Mode plan — raisonnement en lecture seule, aucune modification',
+  'download.cli.cmd4': 'Mode act avec une demande d’approbation par outil',
+  'download.cli.cmd5': 'Flux NDJSON, pour les scripts et jq',
+  'download.cli.cmd6': 'S’exécute dans un worktree git jetable',
+  'download.cli.cmd7': 'Reprendre une session antérieure',
+  'download.cli.cmd8': 'Lister les sessions passées ; ajoutez --json pour le scripter',
+  'download.cli.slash1': 'Dans une session, les commandes slash couvrent le reste :',
+  'download.cli.slash2': 'diagnostique les problèmes locaux et',
+  'download.cli.slash3': 'met à jour sur place.',
+  'download.cli.beforeHeading': 'Avant d’installer',
+  'download.cli.req.runtime': 'Exécution',
+  'download.cli.req.runtimeValue': 'Node.js {node} ou plus récent (Bun n’est pas nécessaire)',
+  'download.cli.req.package': 'Paquet',
+  'download.cli.req.packageValue': 'npm : {package} · version actuelle v{version}',
+  'download.cli.req.platforms': 'Plateformes',
+  'download.cli.req.platformsValue': 'macOS (Apple Silicon, Intel), Linux, Windows — arm64 et x64',
+  'download.cli.req.account': 'Compte',
+  'download.cli.req.accountValue': 'Tout forfait Zaino payant actif',
+  'download.cli.ciHeading': 'Se connecter sans navigateur',
+  'download.cli.ciBody1': 'Pour la CI ou une machine distante, exportez une clé au lieu de lancer',
+  'download.cli.ciBody2': '— la CLI la lit et saute le flux d’appareil. Chaque clé Zaino commence par',
+  'download.cli.ciBody3': '.',
+  'download.ext.heading': 'Ou installez l’extension VS Code',
+  'download.ext.download': 'Télécharger le .vsix',
+  'download.ext.step1.title': 'Télécharger l’extension',
+  'download.ext.step1.body': 'Un seul fichier .vsix. Aucun compte n’est nécessaire pour le télécharger.',
+  'download.ext.step2.title': 'L’installer dans VS Code',
+  'download.ext.step2.body':
+    'Ouvrez la vue Extensions, choisissez « Installer depuis VSIX… » et sélectionnez le fichier téléchargé.',
+  'download.ext.step3.title': 'Se connecter et coder',
+  'download.ext.step3.body':
+    'Cliquez sur « Se connecter avec Zaino AI ». Votre navigateur ouvre la page d’approbation, vous confirmez le code et une clé est créée pour vous — aucune clé à copier.',
+  'download.ext.terminalHint': 'Vous préférez le terminal ? Le même fichier s’installe avec :',
+  'download.tiers.heading': 'Quatre niveaux, une clé',
+  'download.tiers.body1': 'Les mêmes quatre identifiants dans la CLI (',
+  'download.tiers.body2':
+    '), dans le sélecteur de l’extension et via l’API. Changez à tout moment ; la consommation est décomptée de l’enveloppe de jetons de votre forfait.',
+  'download.tiers.fast': 'Modifications rapides et petites questions',
+  'download.tiers.smart': 'Codage quotidien — le choix par défaut',
+  'download.tiers.frontier': 'Architecture et débogage difficile',
+  'download.tiers.fable': 'Travail à long horizon et créatif',
+  'download.tiers.note': 'Par million de jetons, USD. Les lectures de cache sont facturées au dixième du tarif d’entrée.',
+  'download.req.heading': 'Avant d’installer',
+  'download.req.editor': 'Éditeur',
+  'download.req.editorValue': 'VS Code {version}',
+  'download.req.platforms': 'Plateformes',
+  'download.req.platformsValue': 'macOS, Windows, Linux',
+  'download.req.network': 'Réseau',
+  'download.req.networkValue': 'api.zaino-ai.com',
+  'download.req.account': 'Compte',
+  'download.req.accountValue': 'Tout forfait Zaino payant actif',
+  'download.req.unsigned':
+    'Le téléchargement n’est pas signé, VS Code peut donc afficher un avertissement d’éditeur non vérifié. Installez uniquement depuis cette page.',
+  'download.verify.heading': 'Déjà installé ?',
+  'download.verify.body':
+    'Confirmez que l’extension est enregistrée, puis ouvrez la barre latérale Zaino depuis la barre d’activité.',
+  'download.closing.body':
+    'Pas encore de forfait ? Le chat est gratuit, 30 messages par jour. Ces clients utilisent une clé API, qui vient avec un forfait payant.',
+  'download.closing.cta': 'Créer un compte gratuit',
 };
 
 const DICTIONARIES: Record<Locale, Dict> = { en, fr };

@@ -9,13 +9,16 @@ import SiteNav from '@/components/marketing/site-nav';
 import ZainoFooter from '@/components/marketing/zaino-footer';
 import { CodeBlock } from '@/components/docs/code-block';
 import { CLI, EXTENSION_FILE, EXTENSION_VERSION } from '@/lib/content/clients';
+import { getT } from '@/lib/i18n/server';
 
-export const metadata: Metadata = {
-  title: 'Download Zaino AI — CLI and VS Code extension',
-  description:
-    'Install the Zaino AI CLI with npm, or the official Zaino extension for VS Code. One key, one plan, the same agent in your terminal and in your editor.',
-  alternates: { canonical: "/download" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return {
+    title: t('download.meta.title'),
+    description: t('download.meta.description'),
+    alternates: { canonical: "/download" },
+  };
+}
 
 /**
  * /download — the official clients, the CLI first.
@@ -75,28 +78,6 @@ async function sizeLabel(path: string): Promise<string | null> {
   return size > 0 ? `${(size / 1_000_000).toFixed(1)} MB` : null;
 }
 
-const INSTALL_STEPS = [
-  {
-    title: 'Download the extension',
-    body: 'A single .vsix file. No account is needed to download it.',
-  },
-  {
-    title: 'Install it in VS Code',
-    body: 'Open the Extensions view, choose “Install from VSIX…”, and pick the file you downloaded.',
-  },
-  {
-    title: 'Sign in and start coding',
-    body: 'Click “Sign in with Zaino AI”. Your browser opens the approval page, you confirm the code, and a key is created for you — no key to copy.',
-  },
-] as const;
-
-const REQUIREMENTS = [
-  { label: 'Editor', value: `VS Code ${VS_CODE_VERSION}` },
-  { label: 'Platforms', value: 'macOS, Windows, Linux' },
-  { label: 'Network', value: 'api.zaino-ai.com' },
-  { label: 'Account', value: 'Any active paid Zaino plan' },
-] as const;
-
 const INSTALL_COMMAND = `code --install-extension ~/Downloads/zaino-1.0.2.vsix`;
 
 const verifyCommand = `code --list-extensions | grep zaino`;
@@ -107,60 +88,50 @@ const verifyCommand = `code --list-extensions | grep zaino`;
  * second package manager — the launcher runs on Node and the agent binary
  * embeds Bun, which is the question this section exists to answer.
  */
-const CLI_STEPS = [
-  {
-    title: `Install from npm`,
-    body: `One package, ${CLI.binary} on your PATH. Needs Node ${CLI.node} or newer — no Bun, no separate agent download.`,
-    language: 'bash',
-    filename: 'terminal',
-    code: CLI.install,
-  },
-  {
-    title: 'Sign in once',
-    body: 'Prints a short code. Approve it in the browser and the CLI stores the key it minted for you — there is nothing to paste.',
-    language: 'bash',
-    filename: 'terminal',
-    code: CLI.signIn,
-  },
-  {
-    title: 'Prove the path',
-    body: 'A one-shot against your own key. If this prints “ready”, the gateway, the key and the model alias all work.',
-    language: 'bash',
-    filename: 'terminal',
-    code: CLI.smoke,
-  },
-] as const;
-
 /** The commands a reader actually types, at the width a page can show. */
-const CLI_COMMANDS = [
-  { command: 'zaino', what: 'Interactive session in the current directory' },
-  { command: 'zaino "refactor this function"', what: 'One-shot; exits when the task is done' },
-  { command: 'zaino -p "plan the migration"', what: 'Plan mode — read-only reasoning, no edits' },
-  { command: 'zaino --auto-approve false "fix the build"', what: 'Act mode with an approval prompt per tool' },
-  { command: 'zaino --json "find TODO comments"', what: 'NDJSON stream, for scripts and jq' },
-  { command: 'zaino --worktree "try a rewrite"', what: 'Runs in a throwaway git worktree' },
-  { command: 'zaino --id <session-id>', what: 'Resume an earlier session' },
-  { command: 'zaino history', what: 'List past sessions; add --json to script it' },
-] as const;
-
-const CLI_REQUIREMENTS = [
-  { label: 'Runtime', value: `Node.js ${CLI.node} or newer (Bun is not needed)` },
-  { label: 'Package', value: `npm: ${CLI.package} · current v${CLI.version}` },
-  { label: 'Platforms', value: 'macOS (Apple Silicon, Intel), Linux, Windows — arm64 and x64' },
-  { label: 'Account', value: 'Any active paid Zaino plan' },
-] as const;
-
 /** The four chat aliases. The alias IS the model id — never a vendor name. */
-const TIER_ROWS = [
-  { tier: 'fast', use: 'Quick edits and small questions', price: '$1.00 in · $5.00 out' },
-  { tier: 'smart', use: 'Everyday coding — the default', price: '$3.00 in · $15.00 out' },
-  { tier: 'frontier', use: 'Architecture and hard debugging', price: '$15.00 in · $75.00 out' },
-  { tier: 'fable', use: 'Long-horizon and creative work', price: '$15.00 in · $75.00 out' },
-] as const;
-
 export default async function DownloadPage() {
+  const { t } = await getT();
   const extensionPath = join(DOWNLOADS_DIR, 'zaino-1.0.2.vsix');
   const size = await sizeLabel(extensionPath);
+  const cliSteps = [
+    { title: t("download.cli.step1.title"), body: t("download.cli.step1.body", { binary: CLI.binary, node: CLI.node }), language: "bash", filename: "terminal", code: CLI.install },
+    { title: t("download.cli.step2.title"), body: t("download.cli.step2.body"), language: "bash", filename: "terminal", code: CLI.signIn },
+    { title: t("download.cli.step3.title"), body: t("download.cli.step3.body"), language: "bash", filename: "terminal", code: CLI.smoke },
+  ];
+  const cliCommands = [
+    { command: "zaino", what: t("download.cli.cmd1") },
+    { command: 'zaino "refactor this function"', what: t("download.cli.cmd2") },
+    { command: 'zaino -p "plan the migration"', what: t("download.cli.cmd3") },
+    { command: 'zaino --auto-approve false "fix the build"', what: t("download.cli.cmd4") },
+    { command: 'zaino --json "find TODO comments"', what: t("download.cli.cmd5") },
+    { command: 'zaino --worktree "try a rewrite"', what: t("download.cli.cmd6") },
+    { command: "zaino --id <session-id>", what: t("download.cli.cmd7") },
+    { command: "zaino history", what: t("download.cli.cmd8") },
+  ];
+  const cliRequirements = [
+    { label: t("download.cli.req.runtime"), value: t("download.cli.req.runtimeValue", { node: CLI.node }) },
+    { label: t("download.cli.req.package"), value: t("download.cli.req.packageValue", { package: CLI.package, version: CLI.version }) },
+    { label: t("download.cli.req.platforms"), value: t("download.cli.req.platformsValue") },
+    { label: t("download.cli.req.account"), value: t("download.cli.req.accountValue") },
+  ];
+  const tierRows = [
+    { tier: "fast", use: t("download.tiers.fast"), price: "$1.00 in · $5.00 out" },
+    { tier: "smart", use: t("download.tiers.smart"), price: "$3.00 in · $15.00 out" },
+    { tier: "frontier", use: t("download.tiers.frontier"), price: "$15.00 in · $75.00 out" },
+    { tier: "fable", use: t("download.tiers.fable"), price: "$15.00 in · $75.00 out" },
+  ];
+  const installSteps = [
+    { title: t("download.ext.step1.title"), body: t("download.ext.step1.body") },
+    { title: t("download.ext.step2.title"), body: t("download.ext.step2.body") },
+    { title: t("download.ext.step3.title"), body: t("download.ext.step3.body") },
+  ];
+  const requirements = [
+    { label: t("download.req.editor"), value: t("download.req.editorValue", { version: VS_CODE_VERSION }) },
+    { label: t("download.req.platforms"), value: t("download.req.platformsValue") },
+    { label: t("download.req.network"), value: t("download.req.networkValue") },
+    { label: t("download.req.account"), value: t("download.req.accountValue") },
+  ];
 
   return (
     <div className="flex min-h-screen flex-col bg-mkt-bg text-mkt-ink">
@@ -174,16 +145,13 @@ export default async function DownloadPage() {
                 test refuses palette-level status colours outside globals.css,
                 and this dot means exactly what "success" means. */}
             <span className="size-1.5 rounded-full bg-success" aria-hidden />
-            Available now
+            {t("download.available")}
           </span>
           <h1 className="mt-5 text-balance text-4xl font-semibold leading-[1.05] tracking-[-0.03em] text-mkt-ink sm:text-5xl">
-            Download Zaino AI
+            {t("download.title")}
           </h1>
           <p className="mt-4 text-base leading-relaxed text-mkt-muted">
-            The CLI for your terminal, or the extension for VS Code. Both run the
-            same agent against the same Zaino plan — you pick a tier and sign in
-            once, and it reads your codebase, edits files and runs commands with
-            your approval at every step.
+            {t("download.lede")}
           </p>
 
           <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -192,13 +160,13 @@ export default async function DownloadPage() {
               className="inline-flex h-11 items-center gap-2 rounded-xl bg-mkt-ink px-5 text-sm font-medium text-mkt-bg transition-opacity hover:opacity-90"
             >
               <Download className="size-4" aria-hidden />
-              Install the CLI
+              {t("download.cta.installCli")}
             </a>
             <a
               href="#vs-code"
               className="inline-flex h-11 items-center gap-2 rounded-xl border border-mkt-line-strong px-5 text-sm font-medium text-mkt-ink transition-colors hover:bg-mkt-surface"
             >
-              VS Code extension
+              {t("download.cta.vsCode")}
             </a>
           </div>
         </header>
@@ -209,20 +177,18 @@ export default async function DownloadPage() {
             id="cli-heading"
             className="border-b border-mkt-line pb-3 text-lg font-semibold tracking-tight text-mkt-ink"
           >
-            Zaino AI CLI
+            {t("download.cli.heading")}
           </h2>
           <p className="mt-4 max-w-[62ch] text-sm leading-relaxed text-mkt-muted">
-            The agent in your shell, versioned with the gateway. It reads the
-            repository you are in, proposes diffs and waits for approval before
-            anything is written. The command is{' '}
+            {t("download.cli.body1")}{' '}
             <code className="rounded bg-mkt-surface px-1.5 py-0.5 font-mono text-[12px] text-mkt-ink">
               {CLI.binary}
             </code>
-            ; the package is{' '}
+            {t("download.cli.body2")}{' '}
             <code className="rounded bg-mkt-surface px-1.5 py-0.5 font-mono text-[12px] text-mkt-ink">
               {CLI.package}
             </code>
-            .
+            {t("download.cli.body3")}
           </p>
 
           <div className="mt-5 flex flex-wrap items-center gap-3">
@@ -230,12 +196,12 @@ export default async function DownloadPage() {
               npm install -g {CLI.package}
             </span>
             <span className="text-[13px] text-mkt-muted">
-              v{CLI.version} · Node {CLI.node}+ · no Bun
+              {t("download.cli.meta", { version: CLI.version, node: CLI.node })}
             </span>
           </div>
 
           <ol className="mt-8 grid gap-7">
-            {CLI_STEPS.map((step, i) => (
+            {cliSteps.map((step, i) => (
               <li key={step.title} className="grid grid-cols-[1.75rem_1fr] gap-4">
                 <span className="mt-0.5 flex size-7 items-center justify-center rounded-full border border-mkt-line-strong text-xs font-semibold tabular-nums text-mkt-muted">
                   {i + 1}
@@ -262,10 +228,8 @@ export default async function DownloadPage() {
               {/* The allowScripts notice is the most common install scare, so it
                   is answered here rather than left to a support thread. */}
               <p>
-                npm may print an <code className="font-mono text-[12px] text-mkt-ink">allowScripts</code>{' '}
-                notice about the postinstall step. It is harmless — the step only
-                pre-caches the binary for a faster first start, and the launcher
-                finds it without the script. To hide the notice:{' '}
+                {t("download.cli.allowScripts1")} <code className="font-mono text-[12px] text-mkt-ink">allowScripts</code>{' '}
+                {t("download.cli.allowScripts2")}{' '}
                 <code className="font-mono text-[12px] text-mkt-ink">
                   npm config set allow-scripts={CLI.package} --location=user
                 </code>
@@ -275,10 +239,10 @@ export default async function DownloadPage() {
           </div>
 
           <h3 className="mt-10 text-sm font-semibold tracking-tight text-mkt-ink">
-            The commands you will actually type
+            {t("download.cli.commandsHeading")}
           </h3>
           <dl className="mt-4 grid gap-0 overflow-hidden rounded-xl border border-mkt-line">
-            {CLI_COMMANDS.map((row) => (
+            {cliCommands.map((row) => (
               <div
                 key={row.command}
                 className="grid gap-1 border-b border-mkt-line px-4 py-3 last:border-0 sm:grid-cols-[minmax(0,20rem)_1fr] sm:gap-4"
@@ -295,19 +259,19 @@ export default async function DownloadPage() {
             ))}
           </dl>
           <p className="mt-3 text-[12px] leading-relaxed text-mkt-muted">
-            Inside a session, slash commands cover the rest: <code className="font-mono">/model</code>,{' '}
+            {t("download.cli.slash1")} <code className="font-mono">/model</code>,{' '}
             <code className="font-mono">/settings</code>, <code className="font-mono">/mcp</code>,{' '}
             <code className="font-mono">/compact</code>, <code className="font-mono">/fork</code>,{' '}
             <code className="font-mono">/undo</code>, <code className="font-mono">/history</code>.{' '}
-            <code className="font-mono">zaino doctor</code> diagnoses local trouble and{' '}
-            <code className="font-mono">zaino update</code> upgrades in place.
+            <code className="font-mono">zaino doctor</code> {t("download.cli.slash2")}{' '}
+            <code className="font-mono">zaino update</code> {t("download.cli.slash3")}
           </p>
 
           <h3 className="mt-10 text-sm font-semibold tracking-tight text-mkt-ink">
-            Before you install
+            {t("download.cli.beforeHeading")}
           </h3>
           <dl className="mt-4 grid gap-0 overflow-hidden rounded-xl border border-mkt-line">
-            {CLI_REQUIREMENTS.map((row) => (
+            {cliRequirements.map((row) => (
               <div
                 key={row.label}
                 className="grid gap-1 border-b border-mkt-line px-4 py-3 last:border-0 sm:grid-cols-[9rem_1fr] sm:gap-4"
@@ -321,15 +285,14 @@ export default async function DownloadPage() {
           </dl>
 
           <h3 className="mt-10 text-sm font-semibold tracking-tight text-mkt-ink">
-            Signing in without a browser
+            {t("download.cli.ciHeading")}
           </h3>
           <p className="mt-3 max-w-[62ch] text-sm leading-relaxed text-mkt-muted">
-            For CI or a remote box, export a key instead of running{' '}
+            {t("download.cli.ciBody1")}{' '}
             <code className="rounded bg-mkt-surface px-1.5 py-0.5 font-mono text-[12px] text-mkt-ink">
               zaino auth
             </code>{' '}
-            — the CLI reads it and skips the device flow. Every Zaino key begins
-            with <code className="font-mono text-[12px] text-mkt-ink">zn-</code>.
+            {t("download.cli.ciBody2")} <code className="font-mono text-[12px] text-mkt-ink">zn-</code>{t("download.cli.ciBody3")}
           </p>
           <CodeBlock
             className="mt-3"
@@ -345,7 +308,7 @@ export default async function DownloadPage() {
             id="install"
             className="border-b border-mkt-line pb-3 text-lg font-semibold tracking-tight text-mkt-ink"
           >
-            Or install the VS Code extension
+            {t("download.ext.heading")}
           </h2>
           <div className="mt-5 flex flex-wrap items-center gap-3">
             <a
@@ -354,7 +317,7 @@ export default async function DownloadPage() {
               className="inline-flex h-10 items-center gap-2 rounded-xl bg-mkt-ink px-4 text-sm font-medium text-mkt-bg transition-opacity hover:opacity-90"
             >
               <Download className="size-4" aria-hidden />
-              Download .vsix
+              {t("download.ext.download")}
             </a>
             <span className="text-[13px] text-mkt-muted">
               v{EXTENSION_VERSION}
@@ -362,7 +325,7 @@ export default async function DownloadPage() {
             </span>
           </div>
           <ol className="mt-6 grid gap-6">
-            {INSTALL_STEPS.map((step, i) => (
+            {installSteps.map((step, i) => (
               <li key={step.title} className="grid grid-cols-[1.75rem_1fr] gap-4">
                 <span className="mt-0.5 flex size-7 items-center justify-center rounded-full border border-mkt-line-strong text-xs font-semibold tabular-nums text-mkt-muted">
                   {i + 1}
@@ -376,7 +339,7 @@ export default async function DownloadPage() {
                   {i === 1 ? (
                     <div className="mt-5 min-w-0">
                       <p className="text-[12px] text-mkt-muted">
-                        Prefer the terminal? The same file installs with:
+                        {t("download.ext.terminalHint")}
                       </p>
                       <CodeBlock
                         className="mt-2.5"
@@ -398,15 +361,13 @@ export default async function DownloadPage() {
             id="tiers"
             className="border-b border-mkt-line pb-3 text-lg font-semibold tracking-tight text-mkt-ink"
           >
-            Four tiers, one key
+            {t("download.tiers.heading")}
           </h2>
           <p className="mt-4 max-w-[62ch] text-sm leading-relaxed text-mkt-muted">
-            The same four ids in the CLI (<code className="font-mono text-[12px] text-mkt-ink">--model fast</code>),
-            in the extension&rsquo;s picker and over the API. Switch any time;
-            usage counts against your plan&rsquo;s token pool.
+            {t("download.tiers.body1")}<code className="font-mono text-[12px] text-mkt-ink">--model fast</code>{t("download.tiers.body2")}
           </p>
           <dl className="mt-6 grid gap-0 overflow-hidden rounded-xl border border-mkt-line">
-            {TIER_ROWS.map((row) => (
+            {tierRows.map((row) => (
               <div
                 key={row.tier}
                 className="grid grid-cols-[1fr_auto] items-baseline gap-x-4 gap-y-0.5 border-b border-mkt-line px-4 py-3 last:border-0 sm:grid-cols-[8rem_1fr_auto] sm:gap-x-4 sm:gap-y-0"
@@ -427,7 +388,7 @@ export default async function DownloadPage() {
             ))}
           </dl>
           <p className="mt-3 text-[11px] text-mkt-muted">
-            Per 1M tokens, USD. Cache reads bill at a tenth of the input rate.
+            {t("download.tiers.note")}
           </p>
         </section>
 
@@ -437,10 +398,10 @@ export default async function DownloadPage() {
             id="requirements"
             className="border-b border-mkt-line pb-3 text-lg font-semibold tracking-tight text-mkt-ink"
           >
-            Before you install
+            {t("download.req.heading")}
           </h2>
           <dl className="mt-6 grid gap-0 overflow-hidden rounded-xl border border-mkt-line">
-            {REQUIREMENTS.map((row) => (
+            {requirements.map((row) => (
               <div
                 key={row.label}
                 className="grid gap-1 border-b border-mkt-line px-4 py-3 last:border-0 sm:grid-cols-[9rem_1fr] sm:gap-4"
@@ -454,8 +415,7 @@ export default async function DownloadPage() {
           </dl>
           <p className="mt-4 flex items-start gap-2 text-[13px] leading-relaxed text-mkt-muted">
             <ShieldCheck className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-            The download is unsigned, so VS Code may show an unverified-publisher
-            prompt. Install only from this page.
+            {t("download.req.unsigned")}
           </p>
         </section>
 
@@ -465,11 +425,10 @@ export default async function DownloadPage() {
             id="verify"
             className="border-b border-mkt-line pb-3 text-lg font-semibold tracking-tight text-mkt-ink"
           >
-            Already installed?
+            {t("download.verify.heading")}
           </h2>
           <p className="mt-4 max-w-[62ch] text-sm leading-relaxed text-mkt-muted">
-            Confirm the extension is registered, then open the Zaino sidebar from
-            the activity bar.
+            {t("download.verify.body")}
           </p>
           <CodeBlock
             className="mt-4"
@@ -483,14 +442,13 @@ export default async function DownloadPage() {
         <section className="mt-16 border-t border-mkt-line pt-8">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <p className="max-w-[46ch] text-sm leading-relaxed text-mkt-muted">
-              No plan yet? Chat is free, 30 messages a day. These clients use an
-              API key, which comes with a paid plan.
+              {t("download.closing.body")}
             </p>
             <Link
               href="/sign-up"
               className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-mkt-ink px-4 text-sm font-medium text-mkt-bg transition-opacity hover:opacity-90"
             >
-              Create a free account
+              {t("download.closing.cta")}
               <ArrowRight className="size-4" aria-hidden />
             </Link>
           </div>
