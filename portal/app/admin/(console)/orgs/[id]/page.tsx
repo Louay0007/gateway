@@ -20,6 +20,7 @@ import { currentStaffRole, staffAtLeast } from "@/lib/auth/authorize";
 import { dateTime, formatCredit, relativeTime, usd } from "@/lib/dashboard/format";
 import { formatMillimes, formatDateFr, tunisDateIso } from "@/lib/invoices/format";
 import { barcodeTokenFor, invoiceVerifySecret } from "@/lib/invoices/verify";
+import { getT } from "@/lib/i18n/server";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -32,7 +33,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-export const metadata: Metadata = { title: "Organization Details" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return { title: t("admin.org.metaTitle") };
+}
 export const dynamic = "force-dynamic";
 
 /**
@@ -59,6 +63,7 @@ export default async function AdminOrgPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const { t, locale } = await getT();
   const { id } = await params;
   const [detail, plans, role] = await Promise.all([
     adminOrgDetail(id),
@@ -86,10 +91,13 @@ export default async function AdminOrgPage({
     <AdminPage>
       <AdminHeader
         title={org.name}
-        description={`${org.slug} · created ${dateTime(org.createdAt)}`}
+        description={t("admin.org.created", {
+          slug: org.slug,
+          when: dateTime(org.createdAt, locale),
+        })}
         actions={
           <Button variant="outline" size="sm" nativeButton={false} render={<Link href="/admin/orgs" />}>
-            All accounts
+            {t("admin.org.allAccounts")}
           </Button>
         }
       />
@@ -97,50 +105,62 @@ export default async function AdminOrgPage({
       {/* ── Money ───────────────────────────────────────────────────── */}
       <dl className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <AdminStat
-          label="Period revenue"
+          label={t("admin.org.periodRevenue")}
           value={usd(org.periodCostUsd)}
           hint={
             org.hardCapCents === null
-              ? "No hard cap on this plan"
-              : `Cap ${usd(org.hardCapCents / 100)}`
+              ? t("admin.org.noHardCap")
+              : t("admin.org.cap", { amount: usd(org.hardCapCents / 100) })
           }
           tone={overCap ? "danger" : "neutral"}
         />
         <AdminStat
-          label="Upstream cost"
+          label={t("admin.org.upstreamCost")}
           value={usd(org.periodCostUpstreamUsd)}
-          hint="What those tokens cost"
+          hint={t("admin.org.upstreamCostHint")}
         />
         <AdminStat
-          label="Margin"
+          label={t("admin.org.margin")}
           value={marginPct === null ? null : `${marginPct.toFixed(1)}%`}
           hint={
             marginPct === null
-              ? "No metered revenue in the period"
-              : `${usd(org.periodCostUsd - org.periodCostUpstreamUsd)} gross`
+              ? t("admin.org.noMeteredRevenue")
+              : t("admin.org.gross", {
+                  amount: usd(org.periodCostUsd - org.periodCostUpstreamUsd),
+                })
           }
           tone={marginPct === null ? "neutral" : marginPct > 0 ? "positive" : "danger"}
         />
         <AdminStat
-          label="Active keys"
+          label={t("admin.org.activeKeys")}
           value={org.keyCount}
-          hint={`${org.planCode ?? "no plan"} · ${org.subStatus ?? "no subscription"}`}
+          hint={t("admin.org.planSub", {
+            plan: org.planCode ?? t("admin.org.noPlan"),
+            status: org.subStatus ?? t("admin.org.noSubscription"),
+          })}
         />
       </dl>
 
       {/* ── Actions ─────────────────────────────────────────────────── */}
       <div className="mt-8">
         <AdminSection
-          title="Actions"
-          description="Suspension is enforced through the entitlement sync, so it is a real gateway cut rather than a flag."
+          title={t("admin.org.actions")}
+          description={t("admin.org.actionsDescription")}
         >
           <AdminOrgs orgs={[org]} canManage={canManage} plans={plans} showDetail={false} />
 
           {currentSub ? (
             <div className="mt-3 border-t border-border pt-3">
               <p className="mb-2 text-xs text-muted-foreground">
-                Subscription — {currentSub.planCode ?? "no plan"} · {currentSub.status}
-                {currentSub.currentPeriodEnd ? ` · ends ${dateTime(currentSub.currentPeriodEnd)}` : ""}
+                {t("admin.org.subscriptionLine", {
+                  plan: currentSub.planCode ?? t("admin.org.noPlan"),
+                  status: currentSub.status,
+                })}
+                {currentSub.currentPeriodEnd
+                  ? ` · ${t("admin.org.ends", {
+                      when: dateTime(currentSub.currentPeriodEnd, locale),
+                    })}`
+                  : ""}
               </p>
               <SubscriptionLifecycle
                 orgId={org.id}
@@ -151,9 +171,11 @@ export default async function AdminOrgPage({
               />
               {removal ? (
                 <p className="mt-2 rounded-md bg-muted px-2 py-1.5 text-xs text-muted-foreground">
-                  Removed by an operator on {dateTime(removal.at)}
-                  {removal.reason ? ` — “${removal.reason}”` : ""}. The row and its payment history
-                  are kept.
+                  {t("admin.org.removedBy", { when: dateTime(removal.at, locale) })}
+                  {removal.reason
+                    ? t("admin.org.removedReason", { reason: removal.reason })
+                    : ""}
+                  {t("admin.org.removedKept")}
                 </p>
               ) : null}
             </div>
@@ -163,21 +185,21 @@ export default async function AdminOrgPage({
 
       {/* ── Keys ────────────────────────────────────────────────────── */}
       <div className="mt-8">
-        <AdminSection title="API keys" description="Prefixes only — key material is never stored in readable form and never returned by this surface.">
+        <AdminSection title={t("admin.org.keys")} description={t("admin.org.keysDescription")}>
           {keys.length === 0 ? (
-            <AdminEmptyState>No keys have been created for this account.</AdminEmptyState>
+            <AdminEmptyState>{t("admin.org.noKeys")}</AdminEmptyState>
           ) : (
             <div className="overflow-x-auto rounded-xl border border-border bg-card">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="pl-4">Name</TableHead>
-                    <TableHead>Prefix</TableHead>
-                    <TableHead>Kind</TableHead>
-                    <TableHead>Last used</TableHead>
-                    <TableHead>Created</TableHead>
-                    <TableHead>State</TableHead>
-                    <TableHead className="pr-4 text-right">Actions</TableHead>
+                    <TableHead className="pl-4">{t("admin.org.colName")}</TableHead>
+                    <TableHead>{t("admin.org.colPrefix")}</TableHead>
+                    <TableHead>{t("admin.org.colKind")}</TableHead>
+                    <TableHead>{t("admin.org.colLastUsed")}</TableHead>
+                    <TableHead>{t("admin.org.colCreated")}</TableHead>
+                    <TableHead>{t("admin.org.colState")}</TableHead>
+                    <TableHead className="pr-4 text-right">{t("admin.org.colActions")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -189,12 +211,16 @@ export default async function AdminOrgPage({
                         <Badge variant="secondary">{k.kind}</Badge>
                       </TableCell>
                       <TableCell className="text-muted-foreground">
-                        {k.lastUsedAt ? relativeTime(k.lastUsedAt) : "never"}
+                        {k.lastUsedAt
+                          ? relativeTime(k.lastUsedAt, locale)
+                          : t("admin.org.never")}
                       </TableCell>
-                      <TableCell className="text-muted-foreground">{dateTime(k.createdAt)}</TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {dateTime(k.createdAt, locale)}
+                      </TableCell>
                       <TableCell>
                         <Badge variant={k.revokedAt ? "destructive" : "default"}>
-                          {k.revokedAt ? "revoked" : "active"}
+                          {k.revokedAt ? t("admin.org.revoked") : t("admin.org.active")}
                         </Badge>
                       </TableCell>
                       <TableCell className="pr-4 text-right">
@@ -217,13 +243,13 @@ export default async function AdminOrgPage({
 
       {/* ── Members + subscriptions ─────────────────────────────────── */}
       <div className="mt-8 grid gap-8 lg:grid-cols-2">
-        <AdminSection title="Members">
+        <AdminSection title={t("admin.org.members")}>
           <div className="overflow-x-auto rounded-xl border border-border bg-card">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="pl-4">Person</TableHead>
-                  <TableHead className="pr-4">Role</TableHead>
+                  <TableHead className="pl-4">{t("admin.org.colMember")}</TableHead>
+                  <TableHead className="pr-4">{t("admin.org.colRole")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -236,7 +262,7 @@ export default async function AdminOrgPage({
                       <span className="block text-xs text-muted-foreground">{m.email}</span>
                       {!m.emailVerifiedAt ? (
                         <Badge variant="outline" className="mt-1 text-[10px]">
-                          unverified
+                          {t("admin.org.unverified")}
                         </Badge>
                       ) : null}
                     </TableCell>
@@ -250,15 +276,15 @@ export default async function AdminOrgPage({
           </div>
         </AdminSection>
 
-        <AdminSection title="Subscriptions">
+        <AdminSection title={t("admin.org.subscriptions")}>
           <div className="overflow-x-auto rounded-xl border border-border bg-card">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="pl-4">Plan</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Period</TableHead>
-                  <TableHead className="pr-4">Ends</TableHead>
+                  <TableHead className="pl-4">{t("admin.org.colPlan")}</TableHead>
+                  <TableHead>{t("admin.org.colStatus")}</TableHead>
+                  <TableHead>{t("admin.org.colPeriod")}</TableHead>
+                  <TableHead className="pr-4">{t("admin.org.colEnds")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -271,15 +297,15 @@ export default async function AdminOrgPage({
                       <Badge variant={subStatusTone(s.status)}>{s.status}</Badge>
                       {s.cancelAtPeriodEnd ? (
                         <span className="mt-1 block text-xs text-muted-foreground">
-                          cancels at period end
+                          {t("admin.org.cancelsAtPeriodEnd")}
                         </span>
                       ) : null}
                     </TableCell>
                     <TableCell className="text-xs text-muted-foreground">
-                      {s.currentPeriodStart ? dateTime(s.currentPeriodStart) : "—"}
+                      {s.currentPeriodStart ? dateTime(s.currentPeriodStart, locale) : "—"}
                     </TableCell>
                     <TableCell className="pr-4 text-xs text-muted-foreground">
-                      {s.currentPeriodEnd ? dateTime(s.currentPeriodEnd) : "—"}
+                      {s.currentPeriodEnd ? dateTime(s.currentPeriodEnd, locale) : "—"}
                     </TableCell>
                   </TableRow>
                 ))}
@@ -292,8 +318,8 @@ export default async function AdminOrgPage({
       {/* ── Operator notes ──────────────────────────────────────────── */}
       <div className="mt-8">
         <AdminSection
-          title="Notes"
-          description="What the last operator learned. Append-and-pin only — a wrong note is corrected by a later one, never edited."
+          title={t("admin.org.notes")}
+          description={t("admin.org.notesDescription")}
         >
           <AccountNotes
             orgId={org.id}
@@ -313,28 +339,28 @@ export default async function AdminOrgPage({
       {/* ── Desktop sign-ins ────────────────────────────────────────── */}
       <div className="mt-8">
         <AdminSection
-          title="Devices"
-          description="Machines that signed in through the desktop flow. Revoking one revokes the key it was issued — the key is what authenticates."
+          title={t("admin.org.devices")}
+          description={t("admin.org.devicesDescription")}
         >
           {devices.length === 0 ? (
-            <AdminEmptyState>No desktop sign-ins for this account.</AdminEmptyState>
+            <AdminEmptyState>{t("admin.org.noDevices")}</AdminEmptyState>
           ) : (
             <div className="overflow-x-auto rounded-xl border border-border bg-card">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="pl-4">Machine</TableHead>
-                    <TableHead>Person</TableHead>
-                    <TableHead>Code</TableHead>
-                    <TableHead>State</TableHead>
-                    <TableHead className="pr-4 text-right">Created</TableHead>
+                    <TableHead className="pl-4">{t("admin.org.colMachine")}</TableHead>
+                    <TableHead>{t("admin.org.colPerson")}</TableHead>
+                    <TableHead>{t("admin.org.colCode")}</TableHead>
+                    <TableHead>{t("admin.org.colState")}</TableHead>
+                    <TableHead className="pr-4 text-right">{t("admin.org.colCreated")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {devices.map((d) => (
                     <TableRow key={d.id}>
                       <TableCell className="pl-4 font-medium">
-                        {d.deviceName ?? "unnamed"}
+                        {d.deviceName ?? t("admin.org.unnamed")}
                       </TableCell>
                       <TableCell className="text-xs">
                         {d.userEmail ?? <span className="text-muted-foreground">—</span>}
@@ -353,11 +379,13 @@ export default async function AdminOrgPage({
                           {d.status}
                         </Badge>
                         {d.keyRevoked ? (
-                          <span className="mt-1 block text-[10px] text-muted-foreground">key revoked</span>
+                          <span className="mt-1 block text-[10px] text-muted-foreground">
+                            {t("admin.org.keyRevoked")}
+                          </span>
                         ) : null}
                       </TableCell>
                       <TableCell className="pr-4 text-right text-xs text-muted-foreground">
-                        {dateTime(d.createdAt)}
+                        {dateTime(d.createdAt, locale)}
                       </TableCell>
                     </TableRow>
                   ))}
@@ -371,20 +399,20 @@ export default async function AdminOrgPage({
       {/* ── Credits ─────────────────────────────────────────────────── */}
       <div className="mt-8">
         <AdminSection
-          title="Credit notes"
-          description="Append-only. Negative refunded the customer; positive credited their next bill."
+          title={t("admin.org.credits")}
+          description={t("admin.org.creditsDescription")}
         >
           {credits.length === 0 ? (
-            <AdminEmptyState>No credits or refunds have been recorded.</AdminEmptyState>
+            <AdminEmptyState>{t("admin.org.noCredits")}</AdminEmptyState>
           ) : (
             <div className="overflow-x-auto rounded-xl border border-border bg-card">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="pl-4">Amount</TableHead>
-                    <TableHead>Reason</TableHead>
-                    <TableHead>Recorded by</TableHead>
-                    <TableHead className="pr-4">When</TableHead>
+                    <TableHead className="pl-4">{t("admin.org.colAmount")}</TableHead>
+                    <TableHead>{t("admin.org.colReason")}</TableHead>
+                    <TableHead>{t("admin.org.colRecordedBy")}</TableHead>
+                    <TableHead className="pr-4">{t("admin.org.colWhen")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -401,7 +429,7 @@ export default async function AdminOrgPage({
                         {c.createdBy}
                       </TableCell>
                       <TableCell className="pr-4 text-xs text-muted-foreground">
-                        {dateTime(c.createdAt)}
+                        {dateTime(c.createdAt, locale)}
                       </TableCell>
                     </TableRow>
                   ))}
@@ -415,20 +443,20 @@ export default async function AdminOrgPage({
       {/* ── Payments ────────────────────────────────────────────────── */}
       <div className="mt-8">
         <AdminSection
-          title="Plan activations"
-          description="Every subscription activation this account recorded. The matching numbered invoices are listed below; plans are arranged over WhatsApp and activated by hand."
+          title={t("admin.org.activations")}
+          description={t("admin.org.activationsDescription")}
         >
           {payments.length === 0 ? (
-            <AdminEmptyState>No activations have been recorded.</AdminEmptyState>
+            <AdminEmptyState>{t("admin.org.noActivations")}</AdminEmptyState>
           ) : (
             <div className="overflow-x-auto rounded-xl border border-border bg-card">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="pl-4">Plan</TableHead>
-                    <TableHead>Rail</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="pr-4 text-right">Activated</TableHead>
+                    <TableHead className="pl-4">{t("admin.org.colPlan")}</TableHead>
+                    <TableHead>{t("admin.org.colRail")}</TableHead>
+                    <TableHead>{t("admin.org.colStatus")}</TableHead>
+                    <TableHead className="pr-4 text-right">{t("admin.org.colActivated")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -440,7 +468,7 @@ export default async function AdminOrgPage({
                         <Badge variant={paymentTone(p.status)}>{p.status}</Badge>
                       </TableCell>
                       <TableCell className="pr-4 text-right text-xs text-muted-foreground">
-                        {dateTime(p.activatedAt)}
+                        {dateTime(p.activatedAt, locale)}
                       </TableCell>
                     </TableRow>
                   ))}
@@ -454,26 +482,26 @@ export default async function AdminOrgPage({
       {/* ── Invoices ───────────────────────────────────────────────── */}
       <div className="mt-8" id="invoices">
         <AdminSection
-          title="Invoices"
-          description="The numbered documents issued for this account. Each verify link recomputes the same seal printed on the paper; 'pending' means the PDF is still compiling."
+          title={t("admin.org.invoices")}
+          description={t("admin.org.invoicesDescription")}
           action={
             <Button variant="outline" size="sm" nativeButton={false} render={<Link href="/admin/invoices" />}>
-              All invoices
+              {t("admin.org.allInvoices")}
             </Button>
           }
         >
           {invoices.length === 0 ? (
-            <AdminEmptyState>No invoice has been issued for this account.</AdminEmptyState>
+            <AdminEmptyState>{t("admin.org.noInvoices")}</AdminEmptyState>
           ) : (
             <div className="overflow-x-auto rounded-xl border border-border bg-card">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="pl-4">Number</TableHead>
-                    <TableHead>Issued</TableHead>
-                    <TableHead className="text-right">Total</TableHead>
-                    <TableHead>PDF</TableHead>
-                    <TableHead className="pr-4 text-right">Verify</TableHead>
+                    <TableHead className="pl-4">{t("admin.org.colNumber")}</TableHead>
+                    <TableHead>{t("admin.org.colIssued")}</TableHead>
+                    <TableHead className="text-right">{t("admin.org.colTotal")}</TableHead>
+                    <TableHead>{t("admin.org.colPdf")}</TableHead>
+                    <TableHead className="pr-4 text-right">{t("admin.org.colVerify")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -503,10 +531,10 @@ export default async function AdminOrgPage({
                               rel="noopener noreferrer"
                               className="text-xs font-medium underline underline-offset-4"
                             >
-                              Open
+                              {t("admin.org.open")}
                             </a>
                           ) : (
-                            <Badge variant="outline">pending</Badge>
+                            <Badge variant="outline">{t("admin.org.pending")}</Badge>
                           )}
                         </TableCell>
                         <TableCell className="pr-4 text-right">
@@ -524,7 +552,7 @@ export default async function AdminOrgPage({
                               />
                             }
                           >
-                            Verify
+                            {t("admin.org.verify")}
                           </Button>
                         </TableCell>
                       </TableRow>
@@ -540,23 +568,24 @@ export default async function AdminOrgPage({
       {/* ── Audit ──────────────────────────────────────────────────── */}
       <div className="mt-8">
         <AdminSection
-          title="Recent history"
-          description="The last 25 recorded events for this account."
+          title={t("admin.org.recentHistory")}
+          description={t("admin.org.recentHistoryDescription")}
           action={
             <Button variant="outline" size="sm" nativeButton={false} render={<Link href={`/admin/audit?organization=${org.id}`} />}>
-              Full audit
+              {t("admin.org.fullAudit")}
             </Button>
           }
         >
           {recentAudit.length === 0 ? (
-            <AdminEmptyState>Nothing has been recorded against this account yet.</AdminEmptyState>
+            <AdminEmptyState>{t("admin.org.noHistory")}</AdminEmptyState>
           ) : (
             <ul className="divide-y divide-border rounded-xl border border-border bg-card">
               {recentAudit.map((a) => (
                 <li key={a.id} className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-3">
                   <span className="font-mono text-xs">{a.action}</span>
                   <span className="text-xs text-muted-foreground">
-                    {a.actorType === "user" ? "staff" : a.actorType} · {dateTime(a.createdAt)}
+                    {a.actorType === "user" ? t("admin.org.staffActor") : a.actorType} ·{" "}
+                    {dateTime(a.createdAt, locale)}
                   </span>
                 </li>
               ))}

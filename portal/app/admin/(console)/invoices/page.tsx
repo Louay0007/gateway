@@ -20,8 +20,12 @@ import { formatDateFr, formatMillimes } from "@/lib/invoices/format";
 import { listInvoicesForAdmin } from "@/lib/invoices/data";
 import { barcodeTokenFor, invoiceVerifySecret } from "@/lib/invoices/verify";
 import { tunisDateIso } from "@/lib/invoices/format";
+import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Invoices" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return { title: t("admin.invoices.metaTitle") };
+}
 export const dynamic = "force-dynamic";
 
 /**
@@ -39,29 +43,30 @@ export default async function AdminInvoicesPage() {
   // what keeps invoice data out of an unauthenticated response.
   if (!(await currentStaffSession())) redirect("/admin/login");
 
+  const { t } = await getT();
   const rows = await listInvoicesForAdmin();
   const secret = invoiceVerifySecret();
 
   return (
     <AdminPage>
       <AdminHeader
-        title="Invoices"
-        description="Every numbered invoice, newest first. Open one to verify its authenticity seal against the database."
+        title={t("admin.invoices.title")}
+        description={t("admin.invoices.description")}
       />
 
       <div className="mt-8 overflow-x-auto rounded-xl border border-border bg-card">
         {rows.length === 0 ? (
-          <AdminEmptyState>No invoice has been issued yet.</AdminEmptyState>
+          <AdminEmptyState>{t("admin.invoices.empty")}</AdminEmptyState>
         ) : (
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="pl-4">Number</TableHead>
-                <TableHead>Account</TableHead>
-                <TableHead>Issued</TableHead>
-                <TableHead className="text-right">Total</TableHead>
-                <TableHead>PDF</TableHead>
-                <TableHead className="pr-4 text-right">Verify</TableHead>
+                <TableHead className="pl-4">{t("admin.invoices.colNumber")}</TableHead>
+                <TableHead>{t("admin.invoices.colAccount")}</TableHead>
+                <TableHead>{t("admin.invoices.colIssued")}</TableHead>
+                <TableHead className="text-right">{t("admin.invoices.colTotal")}</TableHead>
+                <TableHead>{t("admin.invoices.colPdf")}</TableHead>
+                <TableHead className="pr-4 text-right">{t("admin.invoices.colVerify")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -86,9 +91,9 @@ export default async function AdminInvoicesPage() {
                     <TableCell className="text-right">{formatMillimes(row.totalMillimes)}</TableCell>
                     <TableCell>
                       {row.hasPdf ? (
-                        <Badge variant="secondary">ready</Badge>
+                        <Badge variant="secondary">{t("admin.invoices.ready")}</Badge>
                       ) : (
-                        <Badge variant="outline">pending</Badge>
+                        <Badge variant="outline">{t("admin.invoices.pending")}</Badge>
                       )}
                     </TableCell>
                     <TableCell className="pr-4 text-right">
@@ -99,7 +104,7 @@ export default async function AdminInvoicesPage() {
                         render={<Link href={href} />}
                       >
                         <FileText className="size-3.5" />
-                        Verify
+                        {t("admin.invoices.verify")}
                       </Button>
                     </TableCell>
                   </TableRow>

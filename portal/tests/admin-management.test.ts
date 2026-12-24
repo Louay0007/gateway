@@ -104,7 +104,7 @@ describe('payments ledger', () => {
   it('the page says where the money is, rather than inventing an amount', () => {
     // Payment is arranged over WhatsApp, so this page names that rather than
     // inventing card charge figures. Invoices are local and linked here.
-    expect(page).toMatch(/Payment is arranged over WhatsApp/i);
+    expect(page).toContain('t("admin.payments.whatsappStrong")');
     expect(page).toContain('/admin/invoices');
   });
 

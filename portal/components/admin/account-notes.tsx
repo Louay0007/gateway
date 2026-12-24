@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/lib/i18n/client";
 
 export interface NoteItem {
   id: string;
@@ -40,6 +41,7 @@ export function AccountNotes({
   notes: NoteItem[];
   canWrite: boolean;
 }) {
+  const t = useT();
   const router = useRouter();
   const [body, setBody] = React.useState("");
   const [kind, setKind] = React.useState<string>("note");
@@ -59,14 +61,14 @@ export function AccountNotes({
       const data = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
 
       if (!res.ok) {
-        toast.error(data?.error?.message ?? "That note could not be saved.");
+        toast.error(data?.error?.message ?? t("admin.notes.saveFailed"));
         return;
       }
       setBody("");
-      toast.success("Note saved.");
+      toast.success(t("admin.notes.saved"));
       router.refresh();
     } catch {
-      toast.error("The network request failed. Nothing was saved.");
+      toast.error(t("admin.notes.nothingSaved"));
     } finally {
       setBusy(null);
     }
@@ -83,12 +85,12 @@ export function AccountNotes({
       const data = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
 
       if (!res.ok) {
-        toast.error(data?.error?.message ?? "That change could not be applied.");
+        toast.error(data?.error?.message ?? t("admin.notes.changeFailed"));
         return;
       }
       router.refresh();
     } catch {
-      toast.error("The network request failed. Nothing was changed.");
+      toast.error(t("admin.notes.nothingChanged"));
     } finally {
       setBusy(null);
     }
@@ -99,13 +101,13 @@ export function AccountNotes({
       {canWrite ? (
         <div className="rounded-xl border border-border bg-card p-3">
           <label htmlFor="note-body" className="sr-only">
-            Note
+            {t("admin.notes.note")}
           </label>
           <textarea
             id="note-body"
             value={body}
             onChange={(e) => setBody(e.target.value)}
-            placeholder="Called the customer: they paid by cash at the post office, approving manually."
+            placeholder={t("admin.notes.placeholder")}
             rows={3}
             maxLength={4000}
             className="w-full resize-y rounded-md border border-input bg-transparent px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]"
@@ -115,7 +117,7 @@ export function AccountNotes({
               value={kind}
               onChange={(e) => setKind(e.target.value)}
               className="h-8 rounded-md border border-input bg-transparent px-2 text-xs"
-              aria-label="Note kind"
+              aria-label={t("admin.notes.kindAria")}
             >
               {KINDS.map((k) => (
                 <option key={k} value={k}>
@@ -124,7 +126,7 @@ export function AccountNotes({
               ))}
             </select>
             <Button size="sm" disabled={busy !== null || body.trim().length === 0} onClick={add}>
-              {busy === "new" ? "Saving…" : "Add note"}
+              {busy === "new" ? t("admin.notes.saving") : t("admin.notes.addNote")}
             </Button>
           </div>
         </div>
@@ -132,7 +134,7 @@ export function AccountNotes({
 
       {notes.length === 0 ? (
         <p className="rounded-xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
-          No notes on this account yet.
+          {t("admin.notes.empty")}
         </p>
       ) : (
         <ul className="grid gap-2">
@@ -144,7 +146,7 @@ export function AccountNotes({
               }`}
             >
               <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                {n.pinned ? <Pin className="size-3" aria-label="pinned" /> : null}
+                {n.pinned ? <Pin className="size-3" aria-label={t("admin.notes.pinned")} /> : null}
                 <Badge variant="outline" className="text-[10px]">
                   {n.kind}
                 </Badge>
@@ -157,7 +159,7 @@ export function AccountNotes({
                     className="ml-auto h-6 px-2"
                     disabled={busy !== null}
                     onClick={() => togglePin(n)}
-                    aria-label={n.pinned ? "Unpin note" : "Pin note"}
+                    aria-label={n.pinned ? t("admin.notes.unpin") : t("admin.notes.pin")}
                   >
                     {n.pinned ? <PinOff className="size-3" /> : <Pin className="size-3" />}
                   </Button>

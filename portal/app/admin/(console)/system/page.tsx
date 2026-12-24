@@ -14,8 +14,12 @@ import {
 } from "@/components/ui/table";
 import { listLockedIdentities, listUnverifiedCustomers } from "@/lib/admin/system";
 import { dateTime } from "@/lib/dashboard/format";
+import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Account Recovery" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return { title: t("admin.system.metaTitle") };
+}
 export const dynamic = "force-dynamic";
 
 /**
@@ -34,6 +38,7 @@ export const dynamic = "force-dynamic";
  * an account, never AS the person.
  */
 export default async function AdminSystemPage() {
+  const { t, locale } = await getT();
   const [lockouts, unverified] = await Promise.all([
     listLockedIdentities(),
     listUnverifiedCustomers(),
@@ -42,41 +47,41 @@ export default async function AdminSystemPage() {
   return (
     <AdminPage>
       <AdminHeader
-        title="Account recovery"
-        description="The two states a customer cannot resolve alone. Both are audited; neither can set a password."
+        title={t("admin.system.title")}
+        description={t("admin.system.description")}
       />
 
       <dl className="mt-6 grid gap-4 sm:grid-cols-2">
         <AdminStat
-          label="Locked out"
+          label={t("admin.system.lockedOut")}
           value={lockouts.length}
-          hint="Throttled by failed sign-ins, right now"
+          hint={t("admin.system.lockedOutHint")}
           tone={lockouts.length > 0 ? "danger" : "neutral"}
         />
         <AdminStat
-          label="Unverified"
+          label={t("admin.system.unverified")}
           value={unverified.length}
-          hint="Cannot check out until they confirm"
+          hint={t("admin.system.unverifiedHint")}
           tone={unverified.length > 0 ? "warning" : "neutral"}
         />
       </dl>
 
       <div className="mt-8 grid gap-8">
         <AdminSection
-          title="Locked logins"
-          description="Clearing a lock puts the identity in exactly the state a successful sign-in would — it is not a bypass, and the failure count is discarded deliberately."
+          title={t("admin.system.lockedLogins")}
+          description={t("admin.system.lockedLoginsDescription")}
         >
           {lockouts.length === 0 ? (
-            <AdminEmptyState>Nobody is currently throttled.</AdminEmptyState>
+            <AdminEmptyState>{t("admin.system.nobodyThrottled")}</AdminEmptyState>
           ) : (
             <div className="overflow-x-auto rounded-xl border border-border bg-card">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="pl-4">Identity</TableHead>
-                    <TableHead className="text-right">Failures</TableHead>
-                    <TableHead>Locked for</TableHead>
-                    <TableHead className="pr-4 text-right">Action</TableHead>
+                    <TableHead className="pl-4">{t("admin.system.colIdentity")}</TableHead>
+                    <TableHead className="text-right">{t("admin.system.colFailures")}</TableHead>
+                    <TableHead>{t("admin.system.colLockedFor")}</TableHead>
+                    <TableHead className="pr-4 text-right">{t("admin.system.colAction")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -86,11 +91,17 @@ export default async function AdminSystemPage() {
                       <TableCell className="text-right tabular-nums">{l.failures}</TableCell>
                       <TableCell className="text-xs text-muted-foreground">
                         <Badge variant="destructive" className="mr-2">
-                          {Math.ceil(l.lockedForSeconds / 60)} min left
+                          {t("admin.system.minLeft", {
+                            minutes: String(Math.ceil(l.lockedForSeconds / 60)),
+                          })}
                         </Badge>
                       </TableCell>
                       <TableCell className="pr-4 text-right">
-                        <RecoveryActions kind="unlock" email={l.identity} label="Unlock" />
+                        <RecoveryActions
+                          kind="unlock"
+                          email={l.identity}
+                          label={t("admin.system.unlock")}
+                        />
                       </TableCell>
                     </TableRow>
                   ))}
@@ -101,20 +112,20 @@ export default async function AdminSystemPage() {
         </AdminSection>
 
         <AdminSection
-          title="Unverified accounts"
-          description="Re-sending invalidates any earlier link — one active token per account, the same rule the signup flow follows."
+          title={t("admin.system.unverifiedAccounts")}
+          description={t("admin.system.unverifiedDescription")}
         >
           {unverified.length === 0 ? (
-            <AdminEmptyState>Every account has a confirmed address.</AdminEmptyState>
+            <AdminEmptyState>{t("admin.system.allVerified")}</AdminEmptyState>
           ) : (
             <div className="overflow-x-auto rounded-xl border border-border bg-card">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="pl-4">Person</TableHead>
-                    <TableHead>Account</TableHead>
-                    <TableHead>Joined</TableHead>
-                    <TableHead className="pr-4 text-right">Action</TableHead>
+                    <TableHead className="pl-4">{t("admin.system.colPerson")}</TableHead>
+                    <TableHead>{t("admin.system.colAccount")}</TableHead>
+                    <TableHead>{t("admin.system.colJoined")}</TableHead>
+                    <TableHead className="pr-4 text-right">{t("admin.system.colAction")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -132,17 +143,17 @@ export default async function AdminSystemPage() {
                             {u.orgName}
                           </Link>
                         ) : (
-                          <span className="text-muted-foreground">none</span>
+                          <span className="text-muted-foreground">{t("admin.system.none")}</span>
                         )}
                       </TableCell>
                       <TableCell className="text-xs text-muted-foreground">
-                        {dateTime(u.createdAt)}
+                        {dateTime(u.createdAt, locale)}
                       </TableCell>
                       <TableCell className="pr-4 text-right">
                         <RecoveryActions
                           kind="verification"
                           email={u.email}
-                          label="Re-send verification"
+                          label={t("admin.system.resendVerification")}
                         />
                       </TableCell>
                     </TableRow>

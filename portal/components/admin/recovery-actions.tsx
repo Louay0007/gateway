@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { useT } from "@/lib/i18n/client";
 
 /**
  * RecoveryActions — unlock a lockout, re-send a verification link.
@@ -27,6 +28,7 @@ export function RecoveryActions({
   email: string;
   label: string;
 }) {
+  const t = useT();
   const router = useRouter();
   const [busy, setBusy] = React.useState(false);
 
@@ -45,13 +47,13 @@ export function RecoveryActions({
         | null;
 
       if (!res.ok) {
-        toast.error(data?.error?.message ?? "That action could not be completed.");
+        toast.error(data?.error?.message ?? t("admin.recovery.actionFailed"));
         return;
       }
-      toast.success(data?.message ?? "Done.");
+      toast.success(data?.message ?? t("admin.recovery.done"));
       router.refresh();
     } catch {
-      toast.error("The network request failed. Nothing was changed.");
+      toast.error(t("admin.recovery.networkFailed"));
     } finally {
       setBusy(false);
     }
@@ -59,7 +61,7 @@ export function RecoveryActions({
 
   return (
     <Button size="sm" variant="outline" disabled={busy} onClick={run}>
-      {busy ? "Working…" : label}
+      {busy ? t("admin.recovery.working") : label}
     </Button>
   );
 }

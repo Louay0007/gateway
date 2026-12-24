@@ -143,7 +143,7 @@ export function AdminSidebar({
       <SidebarHeader className="h-16 justify-center border-b border-sidebar-border">
         <Link
           href="/admin/ops"
-          aria-label="Zaino operations console"
+          aria-label={t("admin.sidebar.consoleAria")}
           className="flex items-center rounded-md focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-none"
         >
           <span className="px-2 text-sm font-semibold tracking-tight">{t("admin.operations")}</span>
@@ -152,7 +152,7 @@ export function AdminSidebar({
 
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>Console</SidebarGroupLabel>
+          <SidebarGroupLabel>{t("admin.sidebar.console")}</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               {visible.map((item) => {
@@ -186,7 +186,7 @@ export function AdminSidebar({
             <div className="min-w-0">
               <p className="truncate text-xs font-medium">{username}</p>
               <Badge variant="outline" className="mt-1">
-                staff: {role}
+                {t("admin.sidebar.staffRole", { role })}
               </Badge>
             </div>
           ) : null}
@@ -204,12 +204,12 @@ export function AdminSidebar({
             nativeButton={false}
             render={<Link href="/dashboard" />}
           >
-            {t("nav.customerView")}
+            {t("admin.sidebar.customerView")}
           </Button>
           <form action={adminSignOutAction}>
             <Button variant="ghost" size="sm" type="submit" className="w-full">
               <LogOut />
-              {t("nav.signOut")}
+              {t("admin.sidebar.signOut")}
             </Button>
           </form>
         </div>

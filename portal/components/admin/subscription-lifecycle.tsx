@@ -16,6 +16,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { useT } from "@/lib/i18n/client";
 
 /**
  * SubscriptionLifecycle — cancel, resume, remove, extend.
@@ -47,6 +48,7 @@ export function SubscriptionLifecycle({
   canAdmin: boolean;
   canOwner: boolean;
 }) {
+  const t = useT();
   const router = useRouter();
   const [busy, setBusy] = React.useState<string | null>(null);
 
@@ -72,7 +74,7 @@ export function SubscriptionLifecycle({
         | null;
 
       if (!res.ok) {
-        toast.error(data?.error?.message ?? "That change could not be applied.");
+        toast.error(data?.error?.message ?? t("admin.lifecycle.changeFailed"));
         return false;
       }
 
@@ -82,14 +84,14 @@ export function SubscriptionLifecycle({
       const syncFailed = data?.syncOk === false && !noSubscription;
 
       if (syncFailed) {
-        toast.success(`${okMessage} But the gateway push failed — use Retry sync.`);
+        toast.success(`${okMessage}${t("admin.lifecycle.pushFailedSuffix")}`);
       } else {
         toast.success(okMessage);
       }
       router.refresh();
       return true;
     } catch {
-      toast.error("The network request failed. Nothing was changed.");
+      toast.error(t("admin.lifecycle.networkFailed"));
       return false;
     } finally {
       setBusy(null);
@@ -104,9 +106,15 @@ export function SubscriptionLifecycle({
             size="sm"
             variant="outline"
             disabled={!canAdmin || busy !== null}
-            onClick={() => post(`/api/admin/orgs/${orgId}/subscription/resume`, {}, "Renewal restored.")}
+            onClick={() =>
+              post(
+                `/api/admin/orgs/${orgId}/subscription/resume`,
+                {},
+                t("admin.lifecycle.renewalRestored"),
+              )
+            }
           >
-            {busy ? "Working…" : "Resume renewal"}
+            {busy ? t("admin.lifecycle.working") : t("admin.lifecycle.resumeRenewal")}
           </Button>
         ) : (
           <Button
@@ -117,18 +125,18 @@ export function SubscriptionLifecycle({
               post(
                 `/api/admin/orgs/${orgId}/subscription/cancel`,
                 {},
-                "Set to cancel at the end of the paid period.",
+                t("admin.lifecycle.cancelAtEnd"),
               )
             }
           >
-            {busy ? "Working…" : "Cancel at period end"}
+            {busy ? t("admin.lifecycle.working") : t("admin.lifecycle.cancelAtPeriodEnd")}
           </Button>
         )
       ) : null}
 
       {live ? (
         <Button size="sm" variant="outline" disabled={!canAdmin || busy !== null} onClick={() => setExtendOpen(true)}>
-          Extend period
+          {t("admin.lifecycle.extendPeriod")}
         </Button>
       ) : null}
 
@@ -142,13 +150,13 @@ export function SubscriptionLifecycle({
             setRemoveOpen(true);
           }}
         >
-          Remove…
+          {t("admin.lifecycle.remove")}
         </Button>
       ) : null}
 
       {scheduled ? (
         <Badge variant="secondary" className="ml-1">
-          cancels at period end
+          {t("admin.lifecycle.cancelsAtPeriodEnd")}
         </Badge>
       ) : null}
 
@@ -156,33 +164,34 @@ export function SubscriptionLifecycle({
       <Dialog open={removeOpen} onOpenChange={setRemoveOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Remove this subscription?</DialogTitle>
+            <DialogTitle>{t("admin.lifecycle.removeTitle")}</DialogTitle>
             <DialogDescription>
-              The customer loses access now, before the period they paid for has finished. The
-              subscription row and its payment history are kept — this is recorded as
-              <code className="mx-1 rounded bg-muted px-1">canceled</code>, not deleted, so a
-              later dispute can still be answered.
+              {t("admin.lifecycle.removeDescription")}{" "}
+              <code className="mx-1 rounded bg-muted px-1">canceled</code>
+              {t("admin.lifecycle.removeDescriptionEnd")}
             </DialogDescription>
           </DialogHeader>
 
           <div className="grid gap-2">
             <label htmlFor="removal-reason" className="text-sm font-medium">
-              Reason
+              {t("admin.lifecycle.reason")}
             </label>
             <Input
               id="removal-reason"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder="Chargeback, fraud, duplicate charge…"
+              placeholder={t("admin.lifecycle.reasonPlaceholder")}
               maxLength={500}
             />
             <p className="text-xs text-muted-foreground">
-              Required. It is written to the subscription and the audit trail.
+              {t("admin.lifecycle.reasonRequired")}
             </p>
           </div>
 
           <DialogFooter>
-            <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
+            <DialogClose render={<Button variant="outline" />}>
+              {t("admin.lifecycle.cancel")}
+            </DialogClose>
             <Button
               variant="destructive"
               disabled={reason.trim().length < 3 || busy !== null}
@@ -190,12 +199,12 @@ export function SubscriptionLifecycle({
                 const ok = await post(
                   `/api/admin/orgs/${orgId}/subscription/remove`,
                   { reason: reason.trim() },
-                  "Subscription removed. The gateway has been cut.",
+                  t("admin.lifecycle.removedOk"),
                 );
                 if (ok) setRemoveOpen(false);
               }}
             >
-              {busy ? "Removing…" : "Remove subscription"}
+              {busy ? t("admin.lifecycle.removing") : t("admin.lifecycle.removeSubscription")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -205,17 +214,16 @@ export function SubscriptionLifecycle({
       <Dialog open={extendOpen} onOpenChange={setExtendOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Extend the current period</DialogTitle>
+            <DialogTitle>{t("admin.lifecycle.extendTitle")}</DialogTitle>
             <DialogDescription>
-              Adds days to the period the customer already has, rather than starting a new one —
-              the unused remainder is not swallowed. Use Grant plan to comp a fresh window.
+              {t("admin.lifecycle.extendDescription")}
             </DialogDescription>
           </DialogHeader>
 
           <div className="grid gap-3">
             <div className="grid gap-2">
               <label htmlFor="extend-days" className="text-sm font-medium">
-                Days
+                {t("admin.lifecycle.days")}
               </label>
               <Input
                 id="extend-days"
@@ -225,36 +233,38 @@ export function SubscriptionLifecycle({
                 value={days}
                 onChange={(e) => setDays(e.target.value)}
               />
-              <p className="text-xs text-muted-foreground">Between 1 and 90.</p>
+              <p className="text-xs text-muted-foreground">{t("admin.lifecycle.daysHint")}</p>
             </div>
             <div className="grid gap-2">
               <label htmlFor="extend-reason" className="text-sm font-medium">
-                Reason
+                {t("admin.lifecycle.reason")}
               </label>
               <Input
                 id="extend-reason"
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
-                placeholder="Two days of gateway downtime"
+                placeholder={t("admin.lifecycle.extendReasonPlaceholder")}
                 maxLength={500}
               />
             </div>
           </div>
 
           <DialogFooter>
-            <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
+            <DialogClose render={<Button variant="outline" />}>
+              {t("admin.lifecycle.cancel")}
+            </DialogClose>
             <Button
               disabled={reason.trim().length < 3 || busy !== null}
               onClick={async () => {
                 const ok = await post(
                   `/api/admin/orgs/${orgId}/subscription/extend`,
                   { days: Number(days), reason: reason.trim() },
-                  `Period extended by ${days} day(s).`,
+                  t("admin.lifecycle.extendedOk", { days }),
                 );
                 if (ok) setExtendOpen(false);
               }}
             >
-              {busy ? "Extending…" : "Extend"}
+              {busy ? t("admin.lifecycle.extending") : t("admin.lifecycle.extend")}
             </Button>
           </DialogFooter>
         </DialogContent>

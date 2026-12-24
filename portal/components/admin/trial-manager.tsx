@@ -17,6 +17,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { useLocale, useT } from "@/lib/i18n/client";
 
 export interface TrialCodeItem {
   id: string;
@@ -52,6 +53,8 @@ export function TrialManager({
   codes: TrialCodeItem[];
   canManage: boolean;
 }) {
+  const t = useT();
+  const locale = useLocale();
   const router = useRouter();
   const [busy, setBusy] = React.useState<string | null>(null);
   const [creating, setCreating] = React.useState(false);
@@ -72,13 +75,17 @@ export function TrialManager({
       const data = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
 
       if (!res.ok) {
-        toast.error(data?.error?.message ?? "That change could not be applied.");
+        toast.error(data?.error?.message ?? t("admin.trialMgr.changeFailed"));
         return;
       }
-      toast.success(item.active ? `${item.code} deactivated.` : `${item.code} is live again.`);
+      toast.success(
+        item.active
+          ? t("admin.trialMgr.deactivated", { code: item.code })
+          : t("admin.trialMgr.liveAgain", { code: item.code }),
+      );
       router.refresh();
     } catch {
-      toast.error("The network request failed. Nothing was changed.");
+      toast.error(t("admin.trialMgr.networkFailed"));
     } finally {
       setBusy(null);
     }
@@ -103,15 +110,15 @@ export function TrialManager({
       const data = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
 
       if (!res.ok) {
-        toast.error(data?.error?.message ?? "That code could not be created.");
+        toast.error(data?.error?.message ?? t("admin.trialMgr.createFailed"));
         return;
       }
-      toast.success(`${code.trim().toUpperCase()} created.`);
+      toast.success(t("admin.trialMgr.created", { code: code.trim().toUpperCase() }));
       setCreating(false);
       setCode("");
       router.refresh();
     } catch {
-      toast.error("The network request failed. Nothing was created.");
+      toast.error(t("admin.trialMgr.nothingCreated"));
     } finally {
       setBusy(null);
     }
@@ -123,12 +130,11 @@ export function TrialManager({
         {canManage ? (
           <Button size="sm" onClick={() => setCreating(true)}>
             <Plus />
-            New code
+            {t("admin.trialMgr.newCode")}
           </Button>
         ) : (
           <p className="text-xs text-muted-foreground">
-            Viewing only. Creating and retiring a code requires the owner role — a code is money
-            with no customer attached.
+            {t("admin.trialMgr.viewingOnly")}
           </p>
         )}
       </div>
@@ -137,19 +143,19 @@ export function TrialManager({
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-border text-left text-xs text-muted-foreground">
-              <th className="p-3 pl-4 font-medium">Code</th>
-              <th className="p-3 font-medium">Trial</th>
-              <th className="p-3 font-medium">Used</th>
-              <th className="p-3 font-medium">Models</th>
-              <th className="p-3 font-medium">Valid until</th>
-              <th className="p-3 pr-4 text-right font-medium">State</th>
+              <th className="p-3 pl-4 font-medium">{t("admin.trialMgr.colCode")}</th>
+              <th className="p-3 font-medium">{t("admin.trialMgr.colTrial")}</th>
+              <th className="p-3 font-medium">{t("admin.trialMgr.colUsed")}</th>
+              <th className="p-3 font-medium">{t("admin.trialMgr.colModels")}</th>
+              <th className="p-3 font-medium">{t("admin.trialMgr.colValidUntil")}</th>
+              <th className="p-3 pr-4 text-right font-medium">{t("admin.trialMgr.colState")}</th>
             </tr>
           </thead>
           <tbody>
             {codes.map((c) => (
               <tr key={c.id} className="border-b border-border/60 last:border-0">
                 <td className="p-3 pl-4 font-mono font-medium">{c.code}</td>
-                <td className="p-3">{c.trialDays}d</td>
+                <td className="p-3">{t("admin.trialMgr.daysShort", { days: String(c.trialDays) })}</td>
                 <td className="p-3 tabular-nums">
                   {c.liveRedemptions}
                   <span className="text-muted-foreground">
@@ -159,10 +165,12 @@ export function TrialManager({
                 </td>
                 <td className="p-3 text-xs text-muted-foreground">{c.models.join(", ")}</td>
                 <td className="p-3 text-xs text-muted-foreground">
-                  {new Date(c.validUntil).toLocaleDateString()}
+                  {new Date(c.validUntil).toLocaleDateString(locale === "fr" ? "fr-FR" : "en-US")}
                 </td>
                 <td className="p-3 pr-4 text-right">
-                  <Badge variant={c.active ? "default" : "outline"}>{c.active ? "live" : "off"}</Badge>
+                  <Badge variant={c.active ? "default" : "outline"}>
+                    {c.active ? t("admin.trialMgr.live") : t("admin.trialMgr.off")}
+                  </Badge>
                   {canManage ? (
                     <Button
                       size="sm"
@@ -171,7 +179,11 @@ export function TrialManager({
                       disabled={busy !== null}
                       onClick={() => toggle(c)}
                     >
-                      {busy === c.id ? "…" : c.active ? "Deactivate" : "Activate"}
+                      {busy === c.id
+                        ? "…"
+                        : c.active
+                          ? t("admin.trialMgr.deactivate")
+                          : t("admin.trialMgr.activate")}
                     </Button>
                   ) : null}
                 </td>
@@ -181,7 +193,7 @@ export function TrialManager({
         </table>
         {codes.length === 0 ? (
           <p className="px-4 py-10 text-center text-sm text-muted-foreground">
-            No campaign codes yet.
+            {t("admin.trialMgr.empty")}
           </p>
         ) : null}
       </div>
@@ -189,18 +201,16 @@ export function TrialManager({
       <Dialog open={creating} onOpenChange={setCreating}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Create a trial code</DialogTitle>
+            <DialogTitle>{t("admin.trialMgr.createTitle")}</DialogTitle>
             <DialogDescription>
-              Redeeming a code attaches the account to the hidden trial plan for the number of days
-              below. The code stops accepting redemptions when it is deactivated or its window
-              closes.
+              {t("admin.trialMgr.createDescription")}
             </DialogDescription>
           </DialogHeader>
 
           <div className="grid gap-3">
             <div className="grid gap-2">
               <label htmlFor="trial-code" className="text-sm font-medium">
-                Code
+                {t("admin.trialMgr.code")}
               </label>
               <Input
                 id="trial-code"
@@ -213,7 +223,7 @@ export function TrialManager({
             <div className="grid grid-cols-2 gap-3">
               <div className="grid gap-2">
                 <label htmlFor="trial-days" className="text-sm font-medium">
-                  Days
+                  {t("admin.trialMgr.days")}
                 </label>
                 <Input
                   id="trial-days"
@@ -226,7 +236,7 @@ export function TrialManager({
               </div>
               <div className="grid gap-2">
                 <label htmlFor="trial-max" className="text-sm font-medium">
-                  Max redemptions
+                  {t("admin.trialMgr.maxRedemptions")}
                 </label>
                 <Input
                   id="trial-max"
@@ -235,12 +245,12 @@ export function TrialManager({
                   value={maxRedemptions}
                   onChange={(e) => setMaxRedemptions(e.target.value)}
                 />
-                <p className="text-xs text-muted-foreground">0 = unlimited</p>
+                <p className="text-xs text-muted-foreground">{t("admin.trialMgr.unlimited")}</p>
               </div>
             </div>
             <div className="grid gap-2">
               <label htmlFor="trial-models" className="text-sm font-medium">
-                Models
+                {t("admin.trialMgr.models")}
               </label>
               <Input
                 id="trial-models"
@@ -248,14 +258,16 @@ export function TrialManager({
                 onChange={(e) => setModels(e.target.value)}
                 placeholder="fast,smart"
               />
-              <p className="text-xs text-muted-foreground">Comma-separated aliases.</p>
+              <p className="text-xs text-muted-foreground">{t("admin.trialMgr.modelsHint")}</p>
             </div>
           </div>
 
           <DialogFooter>
-            <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
+            <DialogClose render={<Button variant="outline" />}>
+              {t("admin.trialMgr.cancel")}
+            </DialogClose>
             <Button disabled={busy !== null || code.trim().length < 3} onClick={create}>
-              {busy ? "Creating…" : "Create code"}
+              {busy ? t("admin.trialMgr.creating") : t("admin.trialMgr.createCode")}
             </Button>
           </DialogFooter>
         </DialogContent>

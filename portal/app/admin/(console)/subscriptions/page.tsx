@@ -19,8 +19,12 @@ import {
 import { currentStaffRole, staffAtLeast } from "@/lib/auth/authorize";
 import { listSubscriptionLifecycle } from "@/lib/admin/lifecycle";
 import { dateTime, rangeLabel } from "@/lib/dashboard/format";
+import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Subscriptions" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return { title: t("admin.subscriptions.metaTitle") };
+}
 export const dynamic = "force-dynamic";
 
 /**
@@ -39,6 +43,7 @@ export default async function AdminSubscriptionsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const { t, locale } = await getT();
   const sp = await searchParams;
   const one = (k: string) => {
     const v = sp[k];
@@ -71,22 +76,26 @@ export default async function AdminSubscriptionsPage({
   return (
     <AdminPage>
       <AdminHeader
-        title="Subscriptions"
-        description="The lifecycle queue: what expires next, what has lapsed, and what an operator has already ended."
+        title={t("admin.subscriptions.title")}
+        description={t("admin.subscriptions.description")}
       />
 
       <dl className="mt-6 grid gap-4 sm:grid-cols-3">
-        <AdminStat label="Shown" value={rows.total} hint="Matching the filter" />
         <AdminStat
-          label="Past due"
+          label={t("admin.subscriptions.shown")}
+          value={rows.total}
+          hint={t("admin.subscriptions.matchingFilter")}
+        />
+        <AdminStat
+          label={t("admin.subscriptions.pastDue")}
           value={pastDue}
-          hint="Cut at the gateway — the customer cannot use what they owe for"
+          hint={t("admin.subscriptions.pastDueHint")}
           tone={pastDue > 0 ? "warning" : "neutral"}
         />
         <AdminStat
-          label="Scheduled to end"
+          label={t("admin.subscriptions.scheduledEnd")}
           value={scheduled}
-          hint="Cancelled but still inside a paid period"
+          hint={t("admin.subscriptions.scheduledEndHint")}
           tone={scheduled > 0 ? "warning" : "neutral"}
         />
       </dl>
@@ -96,9 +105,9 @@ export default async function AdminSubscriptionsPage({
           name="status"
           defaultValue={status}
           className="h-9 rounded-md border border-input bg-transparent px-2 text-sm"
-          aria-label="Status"
+          aria-label={t("admin.subscriptions.colStatus")}
         >
-          <option value="">Any status</option>
+          <option value="">{t("admin.subscriptions.anyStatus")}</option>
           {STATUSES.map((s) => (
             <option key={s} value={s}>
               {s}
@@ -106,16 +115,16 @@ export default async function AdminSubscriptionsPage({
           ))}
         </select>
         <Button type="submit" size="sm" variant="outline">
-          Filter
+          {t("admin.subscriptions.filter")}
         </Button>
         {status ? (
           <Link href="/admin/subscriptions" className="text-xs text-muted-foreground underline">
-            Clear
+            {t("admin.subscriptions.clear")}
           </Link>
         ) : null}
         {removed > 0 ? (
           <span className="text-xs text-muted-foreground">
-            {removed} removed by an operator on this page
+            {t("admin.subscriptions.removedOnPage", { count: String(removed) })}
           </span>
         ) : null}
       </form>
@@ -123,17 +132,19 @@ export default async function AdminSubscriptionsPage({
       <div className="mt-4 overflow-x-auto rounded-xl border border-border bg-card">
         {rows.rows.length === 0 ? (
           <AdminEmptyState>
-            {status ? "No subscriptions with that status." : "No subscriptions yet."}
+            {status
+              ? t("admin.subscriptions.emptyFiltered")
+              : t("admin.subscriptions.empty")}
           </AdminEmptyState>
         ) : (
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="pl-4">Account</TableHead>
-                <TableHead>Plan</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Period</TableHead>
-                <TableHead className="pr-4">Manage</TableHead>
+                <TableHead className="pl-4">{t("admin.subscriptions.colAccount")}</TableHead>
+                <TableHead>{t("admin.subscriptions.colPlan")}</TableHead>
+                <TableHead>{t("admin.subscriptions.colStatus")}</TableHead>
+                <TableHead>{t("admin.subscriptions.colPeriod")}</TableHead>
+                <TableHead className="pr-4">{t("admin.subscriptions.colManage")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -146,7 +157,9 @@ export default async function AdminSubscriptionsPage({
                     <span className="block font-mono text-xs text-muted-foreground">{s.organizationSlug}</span>
                     {s.removedAt ? (
                       <span className="mt-1 block text-[10px] text-muted-foreground">
-                        removed {dateTime(s.removedAt)}
+                        {t("admin.subscriptions.removed", {
+                          when: dateTime(s.removedAt, locale),
+                        })}
                         {s.removalReason ? ` · ${s.removalReason}` : ""}
                       </span>
                     ) : null}
@@ -155,13 +168,17 @@ export default async function AdminSubscriptionsPage({
                   <TableCell>
                     <Badge variant={subStatusTone(s.status)}>{s.status}</Badge>
                     {s.cancelAtPeriodEnd ? (
-                      <span className="mt-1 block text-[10px] text-muted-foreground">cancels at end</span>
+                      <span className="mt-1 block text-[10px] text-muted-foreground">
+                        {t("admin.subscriptions.cancelsAtEnd")}
+                      </span>
                     ) : null}
                   </TableCell>
                   <TableCell className="text-xs text-muted-foreground">
-                    {rangeLabel(s.currentPeriodStart, s.currentPeriodEnd) ?? "—"}
+                    {rangeLabel(s.currentPeriodStart, s.currentPeriodEnd, locale) ?? "—"}
                     {s.currentPeriodEnd ? (
-                      <span className="mt-0.5 block">{dateTime(s.currentPeriodEnd)}</span>
+                      <span className="mt-0.5 block">
+                        {dateTime(s.currentPeriodEnd, locale)}
+                      </span>
                     ) : null}
                   </TableCell>
                   <TableCell className="pr-4">
@@ -182,15 +199,14 @@ export default async function AdminSubscriptionsPage({
 
       {!canAdmin ? (
         <p className="mt-4 text-xs text-muted-foreground">
-          Viewing only. Cancelling, resuming and extending require the admin role; removing a
-          subscription requires the owner role.
+          {t("admin.subscriptions.viewingOnly")}
         </p>
       ) : null}
 
       <div className="mt-10">
         <AdminSection
-          title="Activation codes"
-          description="Single-use codes for one month of Zaino Pro or Zaino Max. Sold over WhatsApp; the customer applies the code at Redeem a code. Creating and voiding requires the owner role."
+          title={t("admin.subscriptions.activationCodes")}
+          description={t("admin.subscriptions.activationCodesDescription")}
         >
           <ActivationCodeManager
             codes={codes}

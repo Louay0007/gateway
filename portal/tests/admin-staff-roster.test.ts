@@ -49,6 +49,6 @@ describe('staff roster credential state', () => {
     expect(ui).toContain('s.username');
     // The old copy ("no sign-in account yet") was true of the portal
     // credential and misleading for the console one.
-    expect(ui).toContain('no console password');
+    expect(ui).toContain('t("admin.staffMgr.noConsolePassword")');
   });
 });

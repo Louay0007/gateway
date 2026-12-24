@@ -15,8 +15,12 @@ import {
 } from "@/components/ui/table";
 import { searchCustomers } from "@/lib/admin/customers";
 import { dateTime } from "@/lib/dashboard/format";
+import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Customers" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return { title: t("admin.customers.metaTitle") };
+}
 export const dynamic = "force-dynamic";
 
 /**
@@ -38,6 +42,7 @@ export default async function AdminCustomersPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const { t, locale } = await getT();
   const sp = await searchParams;
   const one = (k: string) => {
     const v = sp[k];
@@ -76,26 +81,26 @@ export default async function AdminCustomersPage({
   return (
     <AdminPage>
       <AdminHeader
-        title="Customers"
-        description="People, not accounts. Search by email or name; every organization a person belongs to is listed inline."
+        title={t("admin.customers.title")}
+        description={t("admin.customers.description")}
       />
 
       <dl className="mt-6 grid gap-4 sm:grid-cols-3">
         <AdminStat
-          label="Matching"
+          label={t("admin.customers.matching")}
           value={result.total}
-          hint={q ? `Search: “${q}”` : "All people with a login"}
+          hint={q ? t("admin.customers.searchHint", { q }) : t("admin.customers.allPeople")}
         />
         <AdminStat
-          label="Unverified"
+          label={t("admin.customers.unverified")}
           value={unverifiedOnPage}
-          hint="Cannot check out until they confirm — on this page"
+          hint={t("admin.customers.unverifiedHint")}
           tone={unverifiedOnPage > 0 ? "warning" : "neutral"}
         />
         <AdminStat
-          label="Locked out"
+          label={t("admin.customers.lockedOut")}
           value={lockedOnPage}
-          hint="Throttled by failed sign-ins — on this page"
+          hint={t("admin.customers.lockedOutHint")}
           tone={lockedOnPage > 0 ? "danger" : "neutral"}
         />
       </dl>
@@ -106,9 +111,9 @@ export default async function AdminCustomersPage({
         <Input
           name="q"
           defaultValue={q}
-          placeholder="Email or name"
+          placeholder={t("admin.customers.searchPlaceholder")}
           className="h-9 w-64"
-          aria-label="Search customers"
+          aria-label={t("admin.customers.searchAria")}
         />
         <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <input
@@ -118,7 +123,7 @@ export default async function AdminCustomersPage({
             defaultChecked={unverified}
             className="size-3.5 accent-foreground"
           />
-          Unverified only
+          {t("admin.customers.unverifiedOnly")}
         </label>
         <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <input
@@ -128,14 +133,14 @@ export default async function AdminCustomersPage({
             defaultChecked={noOrg}
             className="size-3.5 accent-foreground"
           />
-          No organization
+          {t("admin.customers.noOrg")}
         </label>
         <Button type="submit" size="sm" variant="outline">
-          Filter
+          {t("admin.customers.filter")}
         </Button>
         {q || unverified || noOrg ? (
           <Link href="/admin/customers" className="text-xs text-muted-foreground underline">
-            Clear
+            {t("admin.customers.clear")}
           </Link>
         ) : null}
       </form>
@@ -144,18 +149,18 @@ export default async function AdminCustomersPage({
         {result.rows.length === 0 ? (
           <AdminEmptyState>
             {q || unverified || noOrg
-              ? "No one matches those filters. There may still be customers — try clearing the search."
-              : "No customers yet."}
+              ? t("admin.customers.emptyFiltered")
+              : t("admin.customers.empty")}
           </AdminEmptyState>
         ) : (
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="pl-4">Person</TableHead>
-                <TableHead>Verified</TableHead>
-                <TableHead>Organizations</TableHead>
-                <TableHead>Joined</TableHead>
-                <TableHead className="pr-4 text-right">Open</TableHead>
+                <TableHead className="pl-4">{t("admin.customers.colPerson")}</TableHead>
+                <TableHead>{t("admin.customers.colVerified")}</TableHead>
+                <TableHead>{t("admin.customers.colOrgs")}</TableHead>
+                <TableHead>{t("admin.customers.colJoined")}</TableHead>
+                <TableHead className="pr-4 text-right">{t("admin.customers.colOpen")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -173,12 +178,12 @@ export default async function AdminCustomersPage({
                       <span className="mt-1 flex gap-1">
                         {c.isStaff ? (
                           <Badge variant="outline" className="text-[10px]">
-                            staff
+                            {t("admin.customers.staff")}
                           </Badge>
                         ) : null}
                         {c.lockedOut ? (
                           <Badge variant="destructive" className="text-[10px]">
-                            locked out
+                            {t("admin.customers.lockedOutBadge")}
                           </Badge>
                         ) : null}
                       </span>
@@ -186,14 +191,14 @@ export default async function AdminCustomersPage({
                   </TableCell>
                   <TableCell>
                     {c.emailVerifiedAt ? (
-                      <Badge variant="secondary">verified</Badge>
+                      <Badge variant="secondary">{t("admin.customers.verified")}</Badge>
                     ) : (
-                      <Badge variant="outline">unverified</Badge>
+                      <Badge variant="outline">{t("admin.customers.unverifiedBadge")}</Badge>
                     )}
                   </TableCell>
                   <TableCell className="text-sm">
                     {c.orgs.length === 0 ? (
-                      <span className="text-muted-foreground">none</span>
+                      <span className="text-muted-foreground">{t("admin.customers.none")}</span>
                     ) : (
                       <span className="flex flex-col gap-0.5">
                         {c.orgs.map((o) => (
@@ -206,7 +211,7 @@ export default async function AdminCustomersPage({
                             </Link>
                             <span className="text-xs text-muted-foreground">
                               {" "}
-                              · {o.role} · {o.planCode ?? "no plan"}
+                              · {o.role} · {o.planCode ?? t("admin.customers.noPlan")}
                               {o.status !== "active" ? ` · ${o.status}` : ""}
                             </span>
                           </span>
@@ -215,14 +220,14 @@ export default async function AdminCustomersPage({
                     )}
                   </TableCell>
                   <TableCell className="text-xs text-muted-foreground">
-                    {dateTime(c.createdAt)}
+                    {dateTime(c.createdAt, locale)}
                   </TableCell>
                   <TableCell className="pr-4 text-right">
                     <Link
                       href={`/admin/customers/${c.userId}`}
                       className="text-sm underline"
                     >
-                      Open
+                      {t("admin.customers.open")}
                     </Link>
                   </TableCell>
                 </TableRow>
@@ -233,19 +238,23 @@ export default async function AdminCustomersPage({
       </div>
 
       {totalPages > 1 ? (
-        <nav className="mt-4 flex items-center justify-between" aria-label="Pagination">
+        <nav className="mt-4 flex items-center justify-between" aria-label={t("admin.customers.paginationAria")}>
           <p className="text-xs text-muted-foreground">
-            Page {page} of {totalPages} · {result.total} people
+            {t("admin.customers.pageOf", {
+              page: String(page),
+              pages: String(totalPages),
+              total: String(result.total),
+            })}
           </p>
           <div className="flex gap-2">
             {page > 1 ? (
               <Link className="text-sm underline" href={withParams({ page: String(page - 1) })}>
-                Previous
+                {t("admin.customers.previous")}
               </Link>
             ) : null}
             {page < totalPages ? (
               <Link className="text-sm underline" href={withParams({ page: String(page + 1) })}>
-                Next
+                {t("admin.customers.next")}
               </Link>
             ) : null}
           </div>

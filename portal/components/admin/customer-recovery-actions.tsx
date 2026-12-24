@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { useT } from "@/lib/i18n/client";
 
 /**
  * The two recoverability actions, as a client island.
@@ -28,6 +29,7 @@ export function CustomerRecoveryActions({
   lockedOut: boolean;
   verified: boolean;
 }) {
+  const t = useT();
   const router = useRouter();
   const [busy, setBusy] = React.useState<"unlock" | "verify" | null>(null);
 
@@ -44,13 +46,13 @@ export function CustomerRecoveryActions({
         | null;
 
       if (!res.ok) {
-        toast.error(data?.error?.message ?? "That action could not be completed.");
+        toast.error(data?.error?.message ?? t("admin.customerRecovery.actionFailed"));
         return;
       }
-      toast.success(data?.message ?? "Done.");
+      toast.success(data?.message ?? t("admin.customerRecovery.done"));
       router.refresh();
     } catch {
-      toast.error("The network request failed. Nothing was changed.");
+      toast.error(t("admin.customerRecovery.networkFailed"));
     } finally {
       setBusy(null);
     }
@@ -64,7 +66,11 @@ export function CustomerRecoveryActions({
         disabled={busy !== null || !lockedOut}
         onClick={() => post("/api/admin/system/unlock", "unlock")}
       >
-        {busy === "unlock" ? "Unlocking…" : lockedOut ? "Unlock sign-in" : "Not locked out"}
+        {busy === "unlock"
+          ? t("admin.customerRecovery.unlocking")
+          : lockedOut
+            ? t("admin.customerRecovery.unlock")
+            : t("admin.customerRecovery.notLockedOut")}
       </Button>
       <Button
         size="sm"
@@ -72,7 +78,11 @@ export function CustomerRecoveryActions({
         disabled={busy !== null || verified}
         onClick={() => post("/api/admin/system/resend-verification", "verify")}
       >
-        {busy === "verify" ? "Sending…" : verified ? "Already verified" : "Re-send verification"}
+        {busy === "verify"
+          ? t("admin.customerRecovery.sending")
+          : verified
+            ? t("admin.customerRecovery.alreadyVerified")
+            : t("admin.customerRecovery.resendVerification")}
       </Button>
     </div>
   );

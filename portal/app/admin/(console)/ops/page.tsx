@@ -9,6 +9,7 @@ import {
 } from "@/components/admin/stat-card";
 import { jobHealth, ledgerFreshness, standingAlerts } from "@/lib/admin/ops";
 import { dateTime, relativeTime } from "@/lib/dashboard/format";
+import { getT } from "@/lib/i18n/server";
 
 import { Badge } from "@/components/ui/badge";
 import {
@@ -20,7 +21,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-export const metadata: Metadata = { title: "Operations Pipeline" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return { title: t("admin.ops.metaTitle") };
+}
 export const dynamic = "force-dynamic";
 
 /**
@@ -46,6 +50,7 @@ export const dynamic = "force-dynamic";
  *     rather than "nothing has ever happened".
  */
 export default async function AdminOpsPage() {
+  const { t, locale } = await getT();
   const [jobs, alerts, freshness] = await Promise.all([
     jobHealth(),
     standingAlerts(),
@@ -57,61 +62,67 @@ export default async function AdminOpsPage() {
   return (
     <AdminPage>
       <AdminHeader
-        title="Pipeline"
-        description="Job health and ledger freshness. Usage is collected on a schedule, not streamed — if the collector has stopped, the money numbers are stale."
+        title={t("admin.ops.title")}
+        description={t("admin.ops.description")}
       />
 
       <dl className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <AdminStat
-          label="Ledger freshness"
-          value={freshness.newestUsageAt === null ? null : relativeTime(freshness.newestUsageAt)}
+          label={t("admin.ops.ledgerFreshness")}
+          value={
+            freshness.newestUsageAt === null
+              ? null
+              : relativeTime(freshness.newestUsageAt, locale)
+          }
           hint={
             freshness.newestUsageAt === null
-              ? "No usage collected yet"
-              : `Newest row ${dateTime(freshness.newestUsageAt)}`
+              ? t("admin.ops.noUsageYet")
+              : t("admin.ops.newestRow", { when: dateTime(freshness.newestUsageAt, locale) })
           }
           tone={freshness.fresh ? "positive" : "danger"}
         />
         <AdminStat
-          label="Jobs needing attention"
+          label={t("admin.ops.jobsAttention")}
           value={stale.length}
           hint={
             stale.length === 0
-              ? "Every job is current"
+              ? t("admin.ops.allCurrent")
               : `${stale.slice(0, 2).map((j) => j.name).join(", ")}${
-                  stale.length > 2 ? ` +${stale.length - 2} more` : ""
+                  stale.length > 2
+                    ? ` ${t("admin.ops.more", { count: String(stale.length - 2) })}`
+                    : ""
                 }`
           }
           tone={stale.length === 0 ? "positive" : "warning"}
         />
         <AdminStat
-          label="Money-risk alerts"
+          label={t("admin.ops.moneyRisk")}
           value={alerts.filter((a) => a.kind === "anomaly").length}
-          hint="Multi-org phones, proof bursts, cap breaches"
+          hint={t("admin.ops.moneyRiskHint")}
           tone={alerts.some((a) => a.kind === "anomaly") ? "danger" : "positive"}
         />
         <AdminStat
-          label="Ops alerts"
+          label={t("admin.ops.opsAlerts")}
           value={alerts.filter((a) => a.kind === "ops").length}
-          hint="Collector lag, failed syncs, job errors"
+          hint={t("admin.ops.opsAlertsHint")}
           tone={alerts.some((a) => a.kind === "ops") ? "warning" : "positive"}
         />
       </dl>
 
       <div className="mt-8">
         <AdminSection
-          title="Jobs"
-          description="A lock older than 15 minutes is a crashed runner holding the claim, not a running job."
+          title={t("admin.ops.jobsTitle")}
+          description={t("admin.ops.jobsDescription")}
         >
           <div className="overflow-x-auto rounded-xl border border-border bg-card">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="pl-4">Job</TableHead>
-                  <TableHead>State</TableHead>
-                  <TableHead>Last run</TableHead>
-                  <TableHead>Attempts</TableHead>
-                  <TableHead className="pr-4">Last error</TableHead>
+                  <TableHead className="pl-4">{t("admin.ops.colJob")}</TableHead>
+                  <TableHead>{t("admin.ops.colState")}</TableHead>
+                  <TableHead>{t("admin.ops.colLastRun")}</TableHead>
+                  <TableHead>{t("admin.ops.colAttempts")}</TableHead>
+                  <TableHead className="pr-4">{t("admin.ops.colLastError")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -120,21 +131,21 @@ export default async function AdminOpsPage() {
                     <TableCell className="pl-4 font-mono text-xs">{j.name}</TableCell>
                     <TableCell>
                       {j.locked && !j.stale ? (
-                        <Badge variant="default">running</Badge>
+                        <Badge variant="default">{t("admin.ops.running")}</Badge>
                       ) : j.stale ? (
-                        <Badge variant="outline">stale</Badge>
+                        <Badge variant="outline">{t("admin.ops.stale")}</Badge>
                       ) : (
-                        <Badge variant="secondary">ok</Badge>
+                        <Badge variant="secondary">{t("admin.ops.ok")}</Badge>
                       )}
                     </TableCell>
                     <TableCell className="text-xs text-muted-foreground">
                       {j.lastRunAt ? (
                         <>
-                          {relativeTime(j.lastRunAt)}
-                          <span className="block">{dateTime(j.lastRunAt)}</span>
+                          {relativeTime(j.lastRunAt, locale)}
+                          <span className="block">{dateTime(j.lastRunAt, locale)}</span>
                         </>
                       ) : (
-                        "never"
+                        t("admin.ops.never")
                       )}
                     </TableCell>
                     <TableCell className="tabular-nums">{j.attempts}</TableCell>
@@ -157,12 +168,12 @@ export default async function AdminOpsPage() {
 
       <div className="mt-8">
         <AdminSection
-          title="Standing alerts"
-          description="One row per condition. A cleared anomaly deletes its row, so an empty list means nothing is standing — not that nothing ever happened."
+          title={t("admin.ops.alertsTitle")}
+          description={t("admin.ops.alertsDescription")}
         >
           {alerts.length === 0 ? (
             <AdminEmptyState>
-              Nothing standing. No alerts are active.
+              {t("admin.ops.noAlerts")}
             </AdminEmptyState>
           ) : (
             <ul className="divide-y divide-border rounded-xl border border-border bg-card">
@@ -177,7 +188,9 @@ export default async function AdminOpsPage() {
                       {a.kind}
                     </Badge>
                     <span className="text-xs text-muted-foreground">
-                      {a.lastSentAt ? relativeTime(a.lastSentAt) : "not mailed"}
+                      {a.lastSentAt
+                        ? relativeTime(a.lastSentAt, locale)
+                        : t("admin.ops.notMailed")}
                     </span>
                   </div>
                 </li>

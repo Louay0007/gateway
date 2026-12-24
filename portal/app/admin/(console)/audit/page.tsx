@@ -9,6 +9,7 @@ import {
 } from "@/components/admin/stat-card";
 import { listAudit } from "@/lib/admin/orgs";
 import { dateTime } from "@/lib/dashboard/format";
+import { getT } from "@/lib/i18n/server";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -22,7 +23,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-export const metadata: Metadata = { title: "Audit Trail" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return { title: t("admin.audit.metaTitle") };
+}
 export const dynamic = "force-dynamic";
 
 /**
@@ -47,6 +51,7 @@ export default async function AdminAuditPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const { t, locale } = await getT();
   const sp = await searchParams;
   const one = (k: string) => {
     const v = sp[k];
@@ -71,70 +76,82 @@ export default async function AdminAuditPage({
   return (
     <AdminPage>
       <AdminHeader
-        title="Audit"
-        description="Every recorded event, newest first. This is the record of who changed what — it is append-only and nothing here can be edited."
+        title={t("admin.audit.title")}
+        description={t("admin.audit.description")}
       />
 
       <form method="get" action="/admin/audit" className="mt-6 flex flex-wrap items-end gap-3 rounded-xl border border-border bg-card p-4">
         <label className="grid gap-1.5 text-xs font-medium">
-          Action prefix
-          <Input name="action" defaultValue={action} placeholder="e.g. organization. or subscription." className="h-9 w-56" />
+          {t("admin.audit.actionPrefix")}
+          <Input
+            name="action"
+            defaultValue={action}
+            placeholder={t("admin.audit.actionPlaceholder")}
+            className="h-9 w-56"
+          />
         </label>
         <label className="grid gap-1.5 text-xs font-medium">
-          Actor
+          {t("admin.audit.actor")}
           <select
             name="actor"
             defaultValue={actor}
             className="h-9 rounded-md border border-input bg-transparent px-2 text-sm"
           >
-            <option value="">Any</option>
-            <option value="user">staff / user</option>
-            <option value="system">system</option>
-            <option value="provider">provider</option>
+            <option value="">{t("admin.audit.any")}</option>
+            <option value="user">{t("admin.audit.actorUser")}</option>
+            <option value="system">{t("admin.audit.actorSystem")}</option>
+            <option value="provider">{t("admin.audit.actorProvider")}</option>
           </select>
         </label>
         <div className="flex gap-2">
-          <Button type="submit" size="sm">Apply</Button>
+          <Button type="submit" size="sm">{t("admin.audit.apply")}</Button>
           <Button variant="outline" size="sm" nativeButton={false} render={<Link href="/admin/audit" />}>
-            Reset
+            {t("admin.audit.reset")}
           </Button>
         </div>
       </form>
 
       <dl className="mt-6 grid gap-4 sm:grid-cols-3">
-        <AdminStat label="Matching events" value={result.total} hint={`Page ${result.page} of ${totalPages}`} />
         <AdminStat
-          label="Staff actions"
-          value={result.rows.filter((r) => r.actorType === "user").length}
-          hint="on this page"
+          label={t("admin.audit.matchingEvents")}
+          value={result.total}
+          hint={t("admin.audit.pageOf", {
+            page: String(result.page),
+            pages: String(totalPages),
+          })}
         />
         <AdminStat
-          label="System actions"
+          label={t("admin.audit.staffActions")}
+          value={result.rows.filter((r) => r.actorType === "user").length}
+          hint={t("admin.audit.onThisPage")}
+        />
+        <AdminStat
+          label={t("admin.audit.systemActions")}
           value={result.rows.filter((r) => r.actorType === "system").length}
-          hint="on this page"
+          hint={t("admin.audit.onThisPage")}
         />
       </dl>
 
       <div className="mt-8 overflow-x-auto rounded-xl border border-border bg-card">
         {result.rows.length === 0 ? (
-          <AdminEmptyState>No events match these filters.</AdminEmptyState>
+          <AdminEmptyState>{t("admin.audit.empty")}</AdminEmptyState>
         ) : (
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="pl-4">When</TableHead>
-                <TableHead>Action</TableHead>
-                <TableHead>Actor</TableHead>
-                <TableHead>Account</TableHead>
-                <TableHead>Target</TableHead>
-                <TableHead className="pr-4">Change</TableHead>
+                <TableHead className="pl-4">{t("admin.audit.colWhen")}</TableHead>
+                <TableHead>{t("admin.audit.colAction")}</TableHead>
+                <TableHead>{t("admin.audit.colActor")}</TableHead>
+                <TableHead>{t("admin.audit.colAccount")}</TableHead>
+                <TableHead>{t("admin.audit.colTarget")}</TableHead>
+                <TableHead className="pr-4">{t("admin.audit.colChange")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {result.rows.map((r) => (
                 <TableRow key={r.id}>
                   <TableCell className="pl-4 whitespace-nowrap text-xs text-muted-foreground">
-                    {dateTime(r.createdAt)}
+                    {dateTime(r.createdAt, locale)}
                   </TableCell>
                   <TableCell className="font-mono text-xs">{r.action}</TableCell>
                   <TableCell>
@@ -148,7 +165,7 @@ export default async function AdminAuditPage({
                         {r.organizationName ?? r.organizationId.slice(0, 8)}
                       </a>
                     ) : (
-                      <span className="text-muted-foreground">platform</span>
+                      <span className="text-muted-foreground">{t("admin.audit.platform")}</span>
                     )}
                   </TableCell>
                   <TableCell className="font-mono text-xs text-muted-foreground">
@@ -157,7 +174,7 @@ export default async function AdminAuditPage({
                   <TableCell className="pr-4">
                     <details className="min-w-40 max-w-md">
                       <summary className="cursor-pointer text-xs text-muted-foreground hover:text-foreground">
-                        {r.before || r.after ? "view" : "—"}
+                        {r.before || r.after ? t("admin.audit.view") : "—"}
                       </summary>
                       <pre className="mt-2 max-h-64 max-w-md overflow-auto rounded-md bg-muted p-2 text-xs leading-relaxed">
 {JSON.stringify({ before: r.before, after: r.after }, null, 2)}
@@ -172,9 +189,13 @@ export default async function AdminAuditPage({
       </div>
 
       {totalPages > 1 ? (
-        <nav className="mt-4 flex items-center justify-between" aria-label="Pagination">
+        <nav className="mt-4 flex items-center justify-between" aria-label={t("admin.audit.paginationAria")}>
           <p className="text-xs text-muted-foreground">
-            Page {result.page} of {totalPages} · {result.total} events
+            {t("admin.audit.eventsCount", {
+              page: String(result.page),
+              pages: String(totalPages),
+              total: String(result.total),
+            })}
           </p>
           <div className="flex gap-2">
             {result.page > 1 ? (
@@ -188,7 +209,7 @@ export default async function AdminAuditPage({
                   />
                 }
               >
-                Previous
+                {t("admin.audit.previous")}
               </Button>
             ) : null}
             {result.page < totalPages ? (
@@ -202,7 +223,7 @@ export default async function AdminAuditPage({
                   />
                 }
               >
-                Next
+                {t("admin.audit.next")}
               </Button>
             ) : null}
           </div>

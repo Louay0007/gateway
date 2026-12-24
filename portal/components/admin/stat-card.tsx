@@ -23,7 +23,10 @@
  * rare or it stops being read.
  */
 
+"use client";
+
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n/client";
 
 type Tone = "neutral" | "positive" | "warning" | "danger";
 
@@ -99,6 +102,7 @@ export function AdminStat({
   tone?: Tone;
   className?: string;
 }) {
+  const t = useT();
   const absent = value === null || value === undefined;
 
   return (
@@ -119,7 +123,7 @@ export function AdminStat({
         {absent ? "—" : value}
         {absent ? (
           <span className="ml-2 align-middle text-xs font-normal text-muted-foreground">
-            no data
+            {t("admin.stat.noData")}
           </span>
         ) : null}
       </dd>

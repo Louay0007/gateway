@@ -14,8 +14,12 @@ import { auth } from "@/auth";
 import { db } from "@/db";
 import { staffUsers } from "@/db/schema";
 import { eq } from "drizzle-orm";
+import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Staff Management" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return { title: t("admin.staff.metaTitle") };
+}
 export const dynamic = "force-dynamic";
 
 /**
@@ -31,6 +35,7 @@ export const dynamic = "force-dynamic";
  * guessing from the word.
  */
 export default async function AdminStaffPage() {
+  const { t } = await getT();
   const role = await currentStaffRole();
   const canManage = role !== null && staffAtLeast(role, "owner");
   const [staff, session] = await Promise.all([listStaff(), auth()]);
@@ -53,42 +58,46 @@ export default async function AdminStaffPage() {
   return (
     <AdminPage>
       <AdminHeader
-        title="Staff"
-        description="Who can reach the operations console, and what each role is allowed to do."
+        title={t("admin.staff.title")}
+        description={t("admin.staff.description")}
       />
 
       <dl className="mt-6 grid gap-4 sm:grid-cols-4">
-        <AdminStat label="Active" value={active.length} hint={`${staff.length} total on record`} />
         <AdminStat
-          label="Owners"
+          label={t("admin.staff.active")}
+          value={active.length}
+          hint={t("admin.staff.totalOnRecord", { count: String(staff.length) })}
+        />
+        <AdminStat
+          label={t("admin.staff.owners")}
           value={owners.length}
           hint={
             owners.length <= 1
-              ? "Only one owner — promote another before changing anything"
-              : "Can grant and revoke"
+              ? t("admin.staff.onlyOneOwner")
+              : t("admin.staff.canGrantRevoke")
           }
           tone={owners.length <= 1 ? "warning" : "neutral"}
         />
         <AdminStat
-          label="Revoked"
+          label={t("admin.staff.revoked")}
           value={revoked.length}
-          hint="Rows retained so the audit trail survives"
+          hint={t("admin.staff.revokedHint")}
         />
         <AdminStat
-          label="Cannot sign in"
+          label={t("admin.staff.cannotSignIn")}
           value={missingCredential.length}
           // 0053: this counts rows with no CONSOLE credential (a username plus
           // a staff_credentials row), not rows with no portal `users` mirror —
           // which is what it counted before the console login existed.
-          hint="Granted access, but no console password yet"
+          hint={t("admin.staff.cannotSignInHint")}
           tone={missingCredential.length > 0 ? "warning" : "positive"}
         />
       </dl>
 
       <div className="mt-8">
         <AdminSection
-          title="Roster"
-          description="Revocation takes effect on the operator's next request — there is no session to wait out. The row is never deleted."
+          title={t("admin.staff.roster")}
+          description={t("admin.staff.rosterDescription")}
         >
           <StaffManager
             staff={staff}

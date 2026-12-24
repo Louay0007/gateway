@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { useT } from "@/lib/i18n/client";
 
 /**
  * KeyRevoke — kill a leaked credential from the console.
@@ -43,6 +44,7 @@ export function KeyRevoke({
   keyPrefix: string;
   disabled?: boolean;
 }) {
+  const t = useT();
   const router = useRouter();
   const [open, setOpen] = React.useState(false);
   const [reason, setReason] = React.useState("");
@@ -59,14 +61,14 @@ export function KeyRevoke({
       const data = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
 
       if (!res.ok) {
-        toast.error(data?.error?.message ?? "That key could not be revoked.");
+        toast.error(data?.error?.message ?? t("admin.keyRevoke.failed"));
         return;
       }
-      toast.success(`${keyName} revoked. It stops working immediately.`);
+      toast.success(t("admin.keyRevoke.revoked", { name: keyName }));
       setOpen(false);
       router.refresh();
     } catch {
-      toast.error("The network request failed. Nothing was changed.");
+      toast.error(t("admin.keyRevoke.networkFailed"));
     } finally {
       setBusy(false);
     }
@@ -75,36 +77,37 @@ export function KeyRevoke({
   return (
     <>
       <Button size="sm" variant="ghost" disabled={disabled} onClick={() => setOpen(true)}>
-        Revoke
+        {t("admin.keyRevoke.revoke")}
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Revoke this key?</DialogTitle>
+            <DialogTitle>{t("admin.keyRevoke.title")}</DialogTitle>
             <DialogDescription>
-              <span className="font-mono">{keyPrefix}…</span> stops working immediately, including
-              for anything already using it. This cannot be undone — the customer creates a new key.
+              <span className="font-mono">{keyPrefix}…</span> {t("admin.keyRevoke.description")}
             </DialogDescription>
           </DialogHeader>
 
           <div className="grid gap-2">
             <label htmlFor="key-reason" className="text-sm font-medium">
-              Reason (optional)
+              {t("admin.keyRevoke.reason")}
             </label>
             <Input
               id="key-reason"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder="Leaked in a public repository"
+              placeholder={t("admin.keyRevoke.reasonPlaceholder")}
               maxLength={500}
             />
           </div>
 
           <DialogFooter>
-            <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
+            <DialogClose render={<Button variant="outline" />}>
+              {t("admin.keyRevoke.cancel")}
+            </DialogClose>
             <Button variant="destructive" disabled={busy} onClick={revoke}>
-              {busy ? "Revoking…" : "Revoke key"}
+              {busy ? t("admin.keyRevoke.revoking") : t("admin.keyRevoke.revokeKey")}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -4,8 +4,12 @@ import { AdminHeader, AdminPage, AdminSection, AdminStat } from "@/components/ad
 import { TrialManager } from "@/components/admin/trial-manager";
 import { currentStaffRole, staffAtLeast } from "@/lib/auth/authorize";
 import { listTrialCodes } from "@/lib/admin/trials";
+import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Trial Campaigns" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return { title: t("admin.trials.metaTitle") };
+}
 export const dynamic = "force-dynamic";
 
 /**
@@ -19,6 +23,7 @@ export const dynamic = "force-dynamic";
  * is a campaign to stop, and that question could not be asked before.
  */
 export default async function AdminTrialsPage() {
+  const { t } = await getT();
   const [codes, role] = await Promise.all([listTrialCodes(), currentStaffRole()]);
   const canManage = role !== null && staffAtLeast(role, "owner");
 
@@ -28,25 +33,33 @@ export default async function AdminTrialsPage() {
   return (
     <AdminPage>
       <AdminHeader
-        title="Trials"
-        description="Promotional codes. Redeeming one attaches the account to the hidden trial plan for the code's window."
+        title={t("admin.trials.title")}
+        description={t("admin.trials.description")}
       />
 
       <dl className="mt-6 grid gap-4 sm:grid-cols-3">
-        <AdminStat label="Codes" value={codes.length} hint="All time, including retired" />
-        <AdminStat label="Live" value={live} hint="Currently accepting redemptions" />
         <AdminStat
-          label="Redemptions"
+          label={t("admin.trials.codes")}
+          value={codes.length}
+          hint={t("admin.trials.codesHint")}
+        />
+        <AdminStat
+          label={t("admin.trials.live")}
+          value={live}
+          hint={t("admin.trials.liveHint")}
+        />
+        <AdminStat
+          label={t("admin.trials.redemptions")}
           value={totalRedemptions}
-          hint="Counted from the redemption rows, not the cached column"
+          hint={t("admin.trials.redemptionsHint")}
           tone={totalRedemptions > 0 ? "positive" : "neutral"}
         />
       </dl>
 
       <div className="mt-8">
         <AdminSection
-          title="Codes"
-          description="Deactivating refuses new redemptions and keeps the history — a code is never deleted, because its redemptions reference it."
+          title={t("admin.trials.codesTitle")}
+          description={t("admin.trials.codesDescription")}
         >
           <TrialManager
             codes={codes.map((c) => ({

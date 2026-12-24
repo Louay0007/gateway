@@ -61,7 +61,7 @@ export function AdminSignInForm({
           <AuthField
             id="username"
             name="username"
-            label="Username"
+            label={t("admin.signIn.username")}
             type="text"
             autoComplete="username"
             error={state.fieldErrors?.username}
@@ -70,7 +70,7 @@ export function AdminSignInForm({
           <AuthField
             id="password"
             name="password"
-            label="Password"
+            label={t("admin.signIn.password")}
             type="password"
             autoComplete="current-password"
             error={state.fieldErrors?.password}
@@ -82,11 +82,14 @@ export function AdminSignInForm({
             </p>
           ) : null}
 
-          <AuthSubmitButton label="Sign in" pendingLabel="Signing in…" />
+          <AuthSubmitButton
+            label={t("admin.signIn.submit")}
+            pendingLabel={t("admin.signIn.signingIn")}
+          />
         </form>
 
         <p className="mt-6 text-center text-xs text-muted-foreground">
-          No console access? Ask an owner to grant it under Staff.
+          {t("admin.signIn.noAccess")}
         </p>
       </div>
     </div>

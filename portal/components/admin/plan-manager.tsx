@@ -28,6 +28,7 @@ import { Input } from "@/components/ui/input";
 import { compact, usd, usdPrecise } from "@/lib/dashboard/format";
 
 import type { PlanAdminRow } from "@/lib/admin/plans";
+import { useT } from "@/lib/i18n/client";
 
 const FIELD =
   "h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]";
@@ -58,6 +59,7 @@ export function PlanManager({
   plans: PlanAdminRow[];
   canEdit: boolean;
 }) {
+  const t = useT();
   const router = useRouter();
   const [editing, setEditing] = React.useState<PlanAdminRow | null>(null);
   const [creating, setCreating] = React.useState(false);
@@ -72,13 +74,17 @@ export function PlanManager({
       });
       const data = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
       if (!res.ok) {
-        toast.error(data?.error?.message ?? "That plan could not be changed.");
+        toast.error(data?.error?.message ?? t("admin.planMgr.changeFailed"));
         return;
       }
-      toast.success(restore ? `${plan.name} is published again.` : `${plan.name} is retired.`);
+      toast.success(
+        restore
+          ? t("admin.planMgr.publishedAgain", { name: plan.name })
+          : t("admin.planMgr.retiredToast", { name: plan.name }),
+      );
       router.refresh();
     } catch {
-      toast.error("The network request failed. Nothing was changed.");
+      toast.error(t("admin.planMgr.networkFailed"));
     } finally {
       setBusy(null);
     }
@@ -90,12 +96,11 @@ export function PlanManager({
         {canEdit ? (
           <Button size="sm" onClick={() => setCreating(true)}>
             <Plus />
-            New plan
+            {t("admin.planMgr.newPlan")}
           </Button>
         ) : (
           <p className="text-xs text-muted-foreground">
-            Viewing only. Editing plans requires the owner role — a plan
-            decides what every customer on it pays.
+            {t("admin.planMgr.viewingOnly")}
           </p>
         )}
       </div>
@@ -104,15 +109,15 @@ export function PlanManager({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="pl-4">Plan</TableHead>
-              <TableHead className="text-right">Price</TableHead>
-              <TableHead className="text-right">Included</TableHead>
-              <TableHead className="text-right">Hard cap</TableHead>
-              <TableHead className="text-right">Multiplier</TableHead>
-              <TableHead className="text-right">Markup</TableHead>
-              <TableHead>Limits</TableHead>
-              <TableHead className="text-right">Subscribers</TableHead>
-              <TableHead className="pr-4 text-right">Actions</TableHead>
+              <TableHead className="pl-4">{t("admin.planMgr.colPlan")}</TableHead>
+              <TableHead className="text-right">{t("admin.planMgr.colPrice")}</TableHead>
+              <TableHead className="text-right">{t("admin.planMgr.colIncluded")}</TableHead>
+              <TableHead className="text-right">{t("admin.planMgr.colHardCap")}</TableHead>
+              <TableHead className="text-right">{t("admin.planMgr.colMultiplier")}</TableHead>
+              <TableHead className="text-right">{t("admin.planMgr.colMarkup")}</TableHead>
+              <TableHead>{t("admin.planMgr.colLimits")}</TableHead>
+              <TableHead className="text-right">{t("admin.planMgr.colSubscribers")}</TableHead>
+              <TableHead className="pr-4 text-right">{t("admin.planMgr.colActions")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -122,17 +127,21 @@ export function PlanManager({
                   {p.name}
                   <span className="block font-mono text-xs text-muted-foreground">
                     {p.code}
-                    {p.trialDays > 0 ? ` · ${p.trialDays}d trial` : ""}
+                    {p.trialDays > 0
+                      ? ` · ${t("admin.planMgr.trialDays", { days: String(p.trialDays) })}`
+                      : ""}
                   </span>
                   {!p.public ? (
                     <Badge variant="secondary" className="mt-1">
-                      retired
+                      {t("admin.planMgr.retired")}
                     </Badge>
                   ) : null}
                 </TableCell>
                 <TableCell className="text-right tabular-nums">
                   {usd(p.priceCents / 100)}
-                  <span className="block text-xs text-muted-foreground">/{p.interval}</span>
+                  <span className="block text-xs text-muted-foreground">
+                    {t("admin.planMgr.perInterval", { interval: p.interval })}
+                  </span>
                 </TableCell>
                 <TableCell className="text-right tabular-nums">
                   {usdPrecise(p.includedSpendCents / 100)}
@@ -147,7 +156,13 @@ export function PlanManager({
                   {(p.overageMarkupBps / 10000).toFixed(2)}×
                 </TableCell>
                 <TableCell className="text-xs text-muted-foreground">
-                  {p.rpmLimit ?? "∞"} rpm · {p.tpmLimit ? `${(p.tpmLimit / 1000).toFixed(0)}k` : "∞"} tpm
+                  {p.rpmLimit
+                    ? t("admin.planMgr.rpm", { rpm: String(p.rpmLimit) })
+                    : "∞ rpm"}{" "}
+                  ·{" "}
+                  {p.tpmLimit
+                    ? t("admin.planMgr.tpm", { tpm: `${(p.tpmLimit / 1000).toFixed(0)}k` })
+                    : "∞ tpm"}
                   <span className="block">{p.models.join(", ")}</span>
                   <span className="block">
                     {/* 0039: the pool is the sum — showing per-key figures
@@ -156,13 +171,15 @@ export function PlanManager({
                       (sum, n) => sum + (Number(n) > 0 ? Number(n) : 0),
                       0,
                     ) > 0
-                      ? `${compact(
-                          Object.values(p.tokenLimits ?? {}).reduce(
-                            (sum, n) => sum + (Number(n) > 0 ? Number(n) : 0),
-                            0,
+                      ? t("admin.planMgr.sharedPerPeriod", {
+                          count: compact(
+                            Object.values(p.tokenLimits ?? {}).reduce(
+                              (sum, n) => sum + (Number(n) > 0 ? Number(n) : 0),
+                              0,
+                            ),
                           ),
-                        )} shared / period`
-                      : "no token cap")}
+                        })
+                      : t("admin.planMgr.noTokenCap"))}
                   </span>
                 </TableCell>
                 <TableCell className="text-right tabular-nums">{p.subscriberCount}</TableCell>
@@ -177,7 +194,7 @@ export function PlanManager({
                           onClick={() => setEditing(p)}
                         >
                           <Pencil />
-                          Edit
+                          {t("admin.planMgr.edit")}
                         </Button>
                         <Button
                           variant="ghost"
@@ -186,7 +203,7 @@ export function PlanManager({
                           onClick={() => void toggleArchive(p)}
                         >
                           {p.public ? <Archive /> : <ArchiveRestore />}
-                          {p.public ? "Retire" : "Restore"}
+                          {p.public ? t("admin.planMgr.retire") : t("admin.planMgr.restore")}
                         </Button>
                       </>
                     ) : null}
@@ -226,6 +243,7 @@ function PlanDialog({
   onClose: () => void;
   onDone: () => void;
 }) {
+  const t = useT();
   const [code, setCode] = React.useState("");
   const [name, setName] = React.useState("");
   const [priceCents, setPriceCents] = React.useState("");
@@ -316,13 +334,17 @@ function PlanDialog({
       });
       const data = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
       if (!res.ok) {
-        toast.error(data?.error?.message ?? "The plan could not be saved.");
+        toast.error(data?.error?.message ?? t("admin.planMgr.saveFailed"));
         return;
       }
-      toast.success(plan ? `${body.name} updated.` : `${body.name} created.`);
+      toast.success(
+        plan
+          ? t("admin.planMgr.updated", { name: body.name })
+          : t("admin.planMgr.created", { name: body.name }),
+      );
       onDone();
     } catch {
-      toast.error("The network request failed. Nothing was saved.");
+      toast.error(t("admin.planMgr.nothingSaved"));
     } finally {
       setBusy(false);
     }
@@ -332,51 +354,53 @@ function PlanDialog({
     <Dialog open={open} onOpenChange={(o) => (!o ? onClose() : null)}>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{plan ? `Edit ${plan.name}` : "New plan"}</DialogTitle>
+          <DialogTitle>
+            {plan
+              ? t("admin.planMgr.editTitle", { name: plan.name })
+              : t("admin.planMgr.newTitle")}
+          </DialogTitle>
           <DialogDescription>
-            Price is in cents. The overage markup is derived from the
-            multiplier and cannot be set independently — the two must
-            agree or every invoice is wrong.
+            {t("admin.planMgr.dialogDescription")}
           </DialogDescription>
         </DialogHeader>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="grid gap-1.5 text-sm">
-            <span className="font-medium">Code</span>
+            <span className="font-medium">{t("admin.planMgr.code")}</span>
             <input value={code} onChange={(e) => setCode(e.target.value)} className={FIELD} placeholder="starter" />
           </label>
           <label className="grid gap-1.5 text-sm">
-            <span className="font-medium">Name</span>
+            <span className="font-medium">{t("admin.planMgr.name")}</span>
             <input value={name} onChange={(e) => setName(e.target.value)} className={FIELD} placeholder="Starter" />
           </label>
 
           <label className="grid gap-1.5 text-sm">
-            <span className="font-medium">Price (cents / month)</span>
+            <span className="font-medium">{t("admin.planMgr.priceCents")}</span>
             <input type="number" value={priceCents} onChange={(e) => setPriceCents(e.target.value)} className={FIELD} placeholder="1613" />
           </label>
           <label className="grid gap-1.5 text-sm">
-            <span className="font-medium">Included spend (cents)</span>
+            <span className="font-medium">{t("admin.planMgr.includedCents")}</span>
             <input type="number" value={includedCents} onChange={(e) => setIncludedCents(e.target.value)} className={FIELD} />
           </label>
 
           <label className="grid gap-1.5 text-sm">
-            <span className="font-medium">Hard cap (cents, blank = none)</span>
+            <span className="font-medium">{t("admin.planMgr.hardCapCents")}</span>
             <input type="number" value={hardCapCents} onChange={(e) => setHardCapCents(e.target.value)} className={FIELD} />
           </label>
 
           <label className="grid gap-1.5 text-sm">
-            <span className="font-medium">Rate multiplier</span>
+            <span className="font-medium">{t("admin.planMgr.rateMultiplier")}</span>
             <input value={multiplier} onChange={(e) => setMultiplier(e.target.value)} className={FIELD} />
             <span className="text-xs text-muted-foreground">
               {derivedMarkup === null ? (
-                "Enter a number."
+                t("admin.planMgr.enterNumber")
               ) : (
                 <>
-                  → markup{" "}
+                  {t("admin.planMgr.markupDerived")}{" "}
                   <strong>
                     {((derivedMarkup / 100)).toFixed(2)}×
                   </strong>{" "}
-                  (derived, not editable)
+                  {t("admin.planMgr.derivedNotEditable")}
                 </>
               )}
             </span>
@@ -389,61 +413,67 @@ function PlanDialog({
                 here is recorded and can be quoted, but nothing enforces it —
                 and a customer who read it as a promise would be right to. The
                 label says so, because the field looked enforceable. */}
-            <span className="font-medium">RPM (recorded, not enforced)</span>
+            <span className="font-medium">{t("admin.planMgr.rpmLabel")}</span>
             <input type="number" value={rpm} onChange={(e) => setRpm(e.target.value)} className={FIELD} />
           </label>
           <label className="grid gap-1.5 text-sm">
-            <span className="font-medium">TPM (recorded, not enforced)</span>
+            <span className="font-medium">{t("admin.planMgr.tpmLabel")}</span>
             <input type="number" value={tpm} onChange={(e) => setTpm(e.target.value)} className={FIELD} />
           </label>
 
           <label className="grid gap-1.5 text-sm">
-            <span className="font-medium">Max keys</span>
+            <span className="font-medium">{t("admin.planMgr.maxKeys")}</span>
             <input type="number" value={maxKeys} onChange={(e) => setMaxKeys(e.target.value)} className={FIELD} />
           </label>
           <label className="grid gap-1.5 text-sm">
-            <span className="font-medium">Trial days (0 = none)</span>
+            <span className="font-medium">{t("admin.planMgr.trialDaysLabel")}</span>
             <input type="number" value={trialDays} onChange={(e) => setTrialDays(e.target.value)} className={FIELD} />
           </label>
 
           <label className="grid gap-1.5 text-sm sm:col-span-2">
             <span className="font-medium">
-              Shared token pool (raw tokens — blank = unlimited)
+              {t("admin.planMgr.sharedPool")}
             </span>
             <input value={tokenLimits} onChange={(e) => setTokenLimits(e.target.value)} className={FIELD} placeholder="50000000" />
             <span className="text-xs text-muted-foreground">
-              Blended tokens = input + output + cache writes + cache reads. Raw tokens, not millions (50M = 50000000).
-              The plan gets ONE pool spendable on any of its models, so put the TOTAL here — never a figure per model.
-              Accepted forms: <code>50000000</code> (recommended), or <code>fast:50000000</code>;
-              if you enter several, they are SUMMED and the total is the pool.
+              {t("admin.planMgr.sharedPoolHint")} <code>50000000</code>{" "}
+              {t("admin.planMgr.sharedPoolHint2")} <code>fast:50000000</code>
+              {t("admin.planMgr.sharedPoolHint3")}
             </span>
             <span className="text-xs font-medium">
-              Pool: {(() => {
+              {t("admin.planMgr.pool")} {(() => {
                 const total = tokenLimits
                   .split(",")
                   .map((s) => s.trim())
                   .filter(Boolean)
                   .map((pair) => Number(pair.includes(":") ? pair.split(":")[1]?.trim() : pair))
                   .reduce((sum, n) => sum + (Number.isFinite(n) && n > 0 ? n : 0), 0);
-                return total > 0 ? `${compact(total)} tokens per period` : "unlimited";
+                return total > 0
+                  ? t("admin.planMgr.tokensPerPeriod", { count: compact(total) })
+                  : t("admin.planMgr.unlimited");
               })()}
             </span>
           </label>
 
           <label className="grid gap-1.5 text-sm sm:col-span-2">
-            <span className="font-medium">Models (comma separated aliases)</span>
+            <span className="font-medium">{t("admin.planMgr.models")}</span>
             <input value={models} onChange={(e) => setModels(e.target.value)} className={FIELD} placeholder="fast, smart" />
             <span className="text-xs text-muted-foreground">
-              Aliases only — <code>fast</code>, <code>smart</code>, <code>frontier</code>.
-              Upstream model names are never shown to customers.
+              {t("admin.planMgr.modelsHint")}
             </span>
           </label>
         </div>
 
         <DialogFooter>
-          <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
+          <DialogClose render={<Button variant="outline" />}>
+            {t("admin.planMgr.cancel")}
+          </DialogClose>
           <Button onClick={() => void submit()} disabled={busy}>
-            {busy ? "Saving…" : plan ? "Save changes" : "Create plan"}
+            {busy
+              ? t("admin.planMgr.saving")
+              : plan
+                ? t("admin.planMgr.saveChanges")
+                : t("admin.planMgr.createPlan")}
           </Button>
         </DialogFooter>
       </DialogContent>

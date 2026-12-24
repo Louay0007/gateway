@@ -10,8 +10,12 @@ import { Button } from "@/components/ui/button";
 import { invoiceVerifySecret, parseBarcodeToken, verifyBarcodeToken } from "@/lib/invoices/verify";
 import { formatDateFr, formatMillimes, tunisDateIso } from "@/lib/invoices/format";
 import { invoiceForVerification } from "@/lib/invoices/data";
+import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Invoice verification" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return { title: t("admin.verify.metaTitle") };
+}
 export const dynamic = "force-dynamic";
 
 /**
@@ -39,6 +43,7 @@ export default async function VerifyInvoicePage({
   // streamed. Nothing is read or rendered before the session exists.
   if (!(await currentStaffSession())) redirect("/admin/login");
 
+  const { t } = await getT();
   const raw = Array.isArray(sp.code) ? sp.code[0] : sp.code;
   const parsed = raw ? parseBarcodeToken(raw) : null;
   const secret = invoiceVerifySecret();
@@ -47,14 +52,12 @@ export default async function VerifyInvoicePage({
     return (
       <AdminPage>
         <AdminHeader
-          title="Invoice verification"
-          description="Scan the barcode under an invoice, or paste the code printed beneath it."
+          title={t("admin.verify.title")}
+          description={t("admin.verify.description")}
         />
-        <VerifyForm />
+        <VerifyForm t={t} />
         <div className="mt-6 rounded-xl border border-border bg-card p-6 text-sm text-muted-foreground">
-          {secret
-            ? "This code is incomplete or malformed. Scan the barcode again, or paste the full code."
-            : "INVOICE_VERIFY_SECRET is not set on this deployment, so no code can be checked."}
+          {secret ? t("admin.verify.malformed") : t("admin.verify.noSecret")}
         </div>
       </AdminPage>
     );
@@ -81,24 +84,28 @@ export default async function VerifyInvoicePage({
         <p className="text-sm font-medium">{label}</p>
         <p className="mt-0.5 text-xs text-muted-foreground">{detail}</p>
       </div>
-      {ok ? <Badge variant="secondary">match</Badge> : <Badge variant="destructive">mismatch</Badge>}
+      {ok ? (
+        <Badge variant="secondary">{t("admin.verify.match")}</Badge>
+      ) : (
+        <Badge variant="destructive">{t("admin.verify.mismatch")}</Badge>
+      )}
     </div>
   );
 
   return (
     <AdminPage>
       <AdminHeader
-        title="Invoice verification"
-        description="One code authenticates one invoice: the nonce is bound to the row, and the signature covers its number, total and date."
+        title={t("admin.verify.title")}
+        description={t("admin.verify.descriptionAuthentic")}
         actions={
           <Button variant="outline" size="sm" nativeButton={false} render={<Link href="/admin/invoices" />}>
-            All invoices
+            {t("admin.verify.allInvoices")}
           </Button>
         }
       />
 
       <div className="mt-6">
-        <VerifyForm defaultValue={raw} />
+        <VerifyForm defaultValue={raw} t={t} />
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
@@ -111,7 +118,7 @@ export default async function VerifyInvoicePage({
             )}
             <div>
               <p className="text-lg font-semibold tracking-tight">
-                {authentic ? "Authentic invoice" : "Not authenticated"}
+                {authentic ? t("admin.verify.authentic") : t("admin.verify.notAuthenticated")}
               </p>
               <p className="font-mono text-sm text-muted-foreground">{parsed.number}</p>
             </div>
@@ -120,53 +127,56 @@ export default async function VerifyInvoicePage({
           <div className="mt-6">
             {check(
               verdict.nonceOk,
-              "Code belongs to this invoice",
-              "The nonce matches this invoice's identifier, and no other's.",
+              t("admin.verify.checkNonce"),
+              t("admin.verify.checkNonceDetail"),
             )}
             {check(
               verdict.signatureOk,
-              "Signature",
-              "The number, total and issue date carry a valid HMAC from this deployment.",
+              t("admin.verify.checkSignature"),
+              t("admin.verify.checkSignatureDetail"),
             )}
             {check(
               statusOk,
-              "Status",
-              row ? `The stored invoice is "${row.status}".` : "No invoice with this number exists.",
+              t("admin.verify.checkStatus"),
+              row
+                ? t("admin.verify.checkStatusDetail", { status: row.status })
+                : t("admin.verify.checkStatusMissing"),
             )}
           </div>
         </div>
 
         <div className="rounded-xl border border-border bg-card p-6 text-sm">
           <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            Stored record
+            {t("admin.verify.storedRecord")}
           </p>
           {row ? (
             <dl className="mt-3 grid gap-2">
               <div className="flex justify-between gap-4">
-                <dt className="text-muted-foreground">Account</dt>
+                <dt className="text-muted-foreground">{t("admin.verify.account")}</dt>
                 <dd className="text-right font-medium">{row.orgName}</dd>
               </div>
               <div className="flex justify-between gap-4">
-                <dt className="text-muted-foreground">Issued</dt>
+                <dt className="text-muted-foreground">{t("admin.verify.issued")}</dt>
                 <dd className="text-right">{formatDateFr(row.issuedAt)}</dd>
               </div>
               <div className="flex justify-between gap-4">
-                <dt className="text-muted-foreground">Total</dt>
+                <dt className="text-muted-foreground">{t("admin.verify.total")}</dt>
                 <dd className="text-right">{formatMillimes(row.totalMillimes)}</dd>
               </div>
               <div className="flex justify-between gap-4">
-                <dt className="text-muted-foreground">PDF</dt>
-                <dd className="text-right">{row.hasPdf ? "ready" : "pending"}</dd>
+                <dt className="text-muted-foreground">{t("admin.verify.pdf")}</dt>
+                <dd className="text-right">
+                  {row.hasPdf ? t("admin.verify.ready") : t("admin.verify.pending")}
+                </dd>
               </div>
             </dl>
           ) : (
             <p className="mt-3 text-muted-foreground">
-              No invoice with this number exists in the database.
+              {t("admin.verify.noInvoice")}
             </p>
           )}
           <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
-            Compare the total above with the paper: the signature proves the code, not the printed
-            amount.
+            {t("admin.verify.compareNote")}
           </p>
         </div>
       </div>
@@ -178,11 +188,17 @@ export default async function VerifyInvoicePage({
  * A plain GET form: a USB barcode scanner is a keyboard that types the code
  * and presses Enter, so no client JavaScript is needed.
  */
-function VerifyForm({ defaultValue }: { defaultValue?: string }) {
+function VerifyForm({
+  defaultValue,
+  t,
+}: {
+  defaultValue?: string;
+  t: (key: string) => string;
+}) {
   return (
     <form method="get" action="/admin/invoices/verify" className="flex flex-wrap items-end gap-3 rounded-xl border border-border bg-card p-4">
       <label className="grid min-w-0 flex-1 gap-1.5 text-xs font-medium">
-        Invoice code
+        {t("admin.verify.codeLabel")}
         <input
           name="code"
           defaultValue={defaultValue}
@@ -192,7 +208,7 @@ function VerifyForm({ defaultValue }: { defaultValue?: string }) {
           className="h-9 w-full min-w-0 rounded-lg border border-input bg-transparent px-3 font-mono text-sm outline-none focus-visible:border-ring"
         />
       </label>
-      <Button type="submit" size="sm">Verify</Button>
+      <Button type="submit" size="sm">{t("admin.verify.verify")}</Button>
     </form>
   );
 }

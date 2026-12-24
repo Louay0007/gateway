@@ -87,7 +87,7 @@ describe("invoice integration — admin detail surfaces", () => {
 
   it("the org drill-down loads and renders invoices", () => {
     expect(orgDetail).toContain("payments, invoices, recentAudit");
-    expect(orgDetail).toContain("title=\"Invoices\"");
+    expect(orgDetail).toContain('t("admin.org.invoices")');
     expect(orgDetail).toContain('id="invoices"');
   });
 

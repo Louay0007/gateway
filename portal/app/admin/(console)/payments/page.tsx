@@ -7,8 +7,12 @@ import { PaymentHistoryTable } from "@/components/admin/payment-history-table";
 import { listFailedEvents } from "@/lib/admin/payments";
 import { listCardPaymentHistory } from "@/lib/admin/payments";
 import { adminInvoicesForPayments, listInvoicesForAdmin } from "@/lib/invoices/data";
+import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Payments" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return { title: t("admin.payments.metaTitle") };
+}
 export const dynamic = "force-dynamic";
 
 /**
@@ -20,6 +24,7 @@ export const dynamic = "force-dynamic";
  * webhook events kept for reference.
  */
 export default async function AdminPaymentsPage() {
+  const { t } = await getT();
   const [activations, failed, invoiceRows] = await Promise.all([
     listCardPaymentHistory({ limit: 50 }),
     // A bounded read: this is a "look at the problem" list, not an export.
@@ -31,39 +36,38 @@ export default async function AdminPaymentsPage() {
   return (
     <AdminPage>
       <AdminHeader
-        title="Payments"
-        description="Plan activations across all accounts, the invoice issued for each, and any historical webhook events that never completed."
+        title={t("admin.payments.title")}
+        description={t("admin.payments.description")}
       />
 
       <dl className="mt-6 grid gap-4 sm:grid-cols-3">
         <AdminStat
-          label="Activations"
+          label={t("admin.payments.activations")}
           value={activations.length}
-          hint="Recorded subscription activations"
+          hint={t("admin.payments.activationsHint")}
         />
         <AdminStat
-          label="Failed webhooks"
+          label={t("admin.payments.failedWebhooks")}
           value={failed.length}
           hint={
             failed.length > 0
-              ? "Unprocessed events — a subscription may not have activated"
-              : "Nothing stuck"
+              ? t("admin.payments.failedHint")
+              : t("admin.payments.nothingStuck")
           }
           tone={failed.length > 0 ? "danger" : "neutral"}
         />
         <AdminStat
-          label="Rail"
-          value="WhatsApp"
-          hint="Manual activation — no self-serve checkout"
+          label={t("admin.payments.rail")}
+          value={t("admin.payments.railValue")}
+          hint={t("admin.payments.railHint")}
         />
       </dl>
 
       {failed.length > 0 ? (
         <div className="mt-6 rounded-xl border border-destructive/40 bg-destructive/5 p-4">
-          <h2 className="text-sm font-medium">Historical webhooks that never completed</h2>
+          <h2 className="text-sm font-medium">{t("admin.payments.historicalTitle")}</h2>
           <p className="mt-1 text-xs text-muted-foreground">
-            These arrived from a retired payment provider and were never processed. They are
-            shown for history only; no webhook rail is active now.
+            {t("admin.payments.historicalBody")}
           </p>
           <ul className="mt-3 grid gap-2">
             {failed.map((e) => (
@@ -71,7 +75,13 @@ export default async function AdminPaymentsPage() {
                 <Badge variant="outline">{e.provider}</Badge>
                 <span className="font-mono">{e.id}</span>
                 <span className="text-muted-foreground">
-                  {e.attempts} attempt{e.attempts === 1 ? "" : "s"} · {e.ageHours}h old
+                  {t(
+                    e.attempts === 1
+                      ? "admin.payments.attemptsOne"
+                      : "admin.payments.attemptsMany",
+                    { count: String(e.attempts) },
+                  )}{" "}
+                  · {t("admin.payments.ageHours", { hours: String(e.ageHours) })}
                   {e.lastError ? ` · ${e.lastError}` : ""}
                 </span>
               </li>
@@ -82,27 +92,26 @@ export default async function AdminPaymentsPage() {
 
       <div className="mt-6">
         {activations.length === 0 ? (
-          <AdminEmptyState>No plan activations have been recorded yet.</AdminEmptyState>
+          <AdminEmptyState>{t("admin.payments.noActivations")}</AdminEmptyState>
         ) : (
           <PaymentHistoryTable rows={activations} invoices={invoices} />
         )}
       </div>
 
       <p className="mt-4 rounded-lg border border-border bg-muted/40 px-4 py-3 text-xs text-muted-foreground">
-        <strong className="font-medium text-foreground">Payment is arranged over WhatsApp.</strong>{" "}
-        Plans are activated by staff after the conversation, so no card charge is stored here.
-        The invoice issued for each activation is linked in the table above and listed on the{" "}
+        <strong className="font-medium text-foreground">{t("admin.payments.whatsappStrong")}</strong>{" "}
+        {t("admin.payments.whatsappBody")}{" "}
         <Link href="/admin/invoices" className="underline">
-          invoices page
+          {t("admin.payments.invoicesPage")}
         </Link>
         .
       </p>
 
       <p className="mt-3 text-xs text-muted-foreground">
         <Link href="/admin/usage" className="underline">
-          Per-account revenue and upstream cost
+          {t("admin.payments.usageLink")}
         </Link>{" "}
-        is on the usage page, computed from the ledger rather than from payment rows.
+        {t("admin.payments.usageBody")}
       </p>
     </AdminPage>
   );

@@ -16,8 +16,12 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
+import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Usage & Margin Analytics" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return { title: t("admin.usage.metaTitle") };
+}
 export const dynamic = "force-dynamic";
 
 /**
@@ -41,6 +45,7 @@ export default async function AdminUsagePage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const { t, locale } = await getT();
   const sp = await searchParams;
   const one = (k: string) => {
     const v = sp[k];
@@ -59,13 +64,13 @@ export default async function AdminUsagePage({
   return (
     <AdminPage>
       <AdminHeader
-        title="Usage & margin"
-        description="Who is spending, and what it costs us to serve them. Every figure is a model alias — no upstream model name is ever exposed."
+        title={t("admin.usage.title")}
+        description={t("admin.usage.description")}
       />
 
       <form method="get" action="/admin/usage" className="mt-6 flex flex-wrap items-end gap-3 rounded-xl border border-border bg-card p-4">
         <label className="grid gap-1.5 text-xs font-medium">
-          Window (days)
+          {t("admin.usage.window")}
           <Input
             type="number"
             name="window"
@@ -75,7 +80,7 @@ export default async function AdminUsagePage({
             className="h-9 w-28"
           />
         </label>
-        <Button type="submit" size="sm">Apply</Button>
+        <Button type="submit" size="sm">{t("admin.usage.apply")}</Button>
         {[7, 30, 90].map((d) => (
           <Button
             key={d}
@@ -90,35 +95,55 @@ export default async function AdminUsagePage({
       </form>
 
       <dl className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        <AdminStat label="Revenue (listed)" value={usd(totalRevenue)} hint={`Top ${rows.length} accounts by revenue`} />
-        <AdminStat label="Upstream cost" value={usd(totalUpstream)} hint="At published list rates, not invoiced" />
         <AdminStat
-          label="Margin"
+          label={t("admin.usage.revenue")}
+          value={usd(totalRevenue)}
+          hint={t("admin.usage.revenueHint", { count: String(rows.length) })}
+        />
+        <AdminStat
+          label={t("admin.usage.upstreamCost")}
+          value={usd(totalUpstream)}
+          hint={t("admin.usage.upstreamHint")}
+        />
+        <AdminStat
+          label={t("admin.usage.margin")}
           value={marginPct === null ? null : `${marginPct.toFixed(1)}%`}
-          hint={marginPct === null ? "No metered revenue in the window" : `${usd(totalRevenue - totalUpstream)} at list rates`}
+          hint={
+            marginPct === null
+              ? t("admin.usage.noRevenue")
+              : t("admin.usage.atListRates", { amount: usd(totalRevenue - totalUpstream) })
+          }
           tone={marginPct === null ? "neutral" : marginPct > 0 ? "positive" : "danger"}
         />
-        <AdminStat label="Prompts" value={compact(totalPrompts)} hint={`Last ${windowDays} days · quota`} />
-        <AdminStat label="Requests" value={compact(totalRequests)} hint={`Last ${windowDays} days · incl. failures`} />
+        <AdminStat
+          label={t("admin.usage.prompts")}
+          value={compact(totalPrompts)}
+          hint={t("admin.usage.promptsHint", { days: String(windowDays) })}
+        />
+        <AdminStat
+          label={t("admin.usage.requests")}
+          value={compact(totalRequests)}
+          hint={t("admin.usage.requestsHint", { days: String(windowDays) })}
+        />
       </dl>
 
       <div className="mt-8 overflow-x-auto rounded-xl border border-border bg-card">
         {rows.length === 0 ? (
-          <AdminEmptyState>No usage has been recorded in this window.</AdminEmptyState>
+          <AdminEmptyState>{t("admin.usage.empty")}</AdminEmptyState>
         ) : (
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="pl-4">Account</TableHead>
-                <TableHead>Plan</TableHead>
-                <TableHead className="text-right">Prompts</TableHead>
-                <TableHead className="text-right">Requests</TableHead>
-                <TableHead className="text-right">Input</TableHead>
-                <TableHead className="text-right">Output</TableHead>
-                <TableHead className="text-right">Cache read</TableHead>
-                <TableHead className="text-right">Revenue</TableHead>
-                <TableHead className="text-right">Upstream</TableHead>
-                <TableHead className="pr-4 text-right">Margin</TableHead>
+                <TableHead className="pl-4">{t("admin.usage.colAccount")}</TableHead>
+                <TableHead>{t("admin.usage.colPlan")}</TableHead>
+                <TableHead className="text-right">{t("admin.usage.colPrompts")}</TableHead>
+                <TableHead className="text-right">{t("admin.usage.colRequests")}</TableHead>
+                <TableHead className="text-right">{t("admin.usage.colInput")}</TableHead>
+                <TableHead className="text-right">{t("admin.usage.colOutput")}</TableHead>
+                <TableHead className="text-right">{t("admin.usage.colCacheRead")}</TableHead>
+                <TableHead className="text-right">{t("admin.usage.colRevenue")}</TableHead>
+                <TableHead className="text-right">{t("admin.usage.colUpstream")}</TableHead>
+                <TableHead className="pr-4 text-right">{t("admin.usage.colMargin")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -135,10 +160,10 @@ export default async function AdminUsagePage({
                       <span className="block font-mono text-xs text-muted-foreground">{r.slug}</span>
                     </TableCell>
                     <TableCell>
-                      <Badge variant="secondary">{r.planCode ?? "no plan"}</Badge>
+                      <Badge variant="secondary">{r.planCode ?? t("admin.usage.noPlan")}</Badge>
                     </TableCell>
-                    <TableCell className="text-right tabular-nums font-medium">{r.prompts.toLocaleString()}</TableCell>
-                    <TableCell className="text-right tabular-nums text-muted-foreground">{r.requests.toLocaleString()}</TableCell>
+                    <TableCell className="text-right tabular-nums font-medium">{r.prompts.toLocaleString(locale === "fr" ? "fr-FR" : "en-US")}</TableCell>
+                    <TableCell className="text-right tabular-nums text-muted-foreground">{r.requests.toLocaleString(locale === "fr" ? "fr-FR" : "en-US")}</TableCell>
                     <TableCell className="text-right tabular-nums text-muted-foreground">{compact(r.inputTokens)}</TableCell>
                     <TableCell className="text-right tabular-nums text-muted-foreground">{compact(r.outputTokens)}</TableCell>
                     <TableCell className="text-right tabular-nums text-muted-foreground">{compact(r.cacheReadTokens)}</TableCell>

@@ -10,8 +10,12 @@ import { PlanManager } from "@/components/admin/plan-manager";
 import { listPlansAdmin } from "@/lib/admin/plans";
 import { staffAtLeast, type StaffRole } from "@/lib/auth/authorize";
 import { currentStaffRole } from "@/lib/auth/authorize";
+import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Subscription Plans" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return { title: t("admin.plans.metaTitle") };
+}
 export const dynamic = "force-dynamic";
 
 /**
@@ -29,6 +33,7 @@ export const dynamic = "force-dynamic";
  * deliberately.
  */
 export default async function AdminPlansPage() {
+  const { t } = await getT();
   const role = (await currentStaffRole()) as StaffRole;
   const plans = await listPlansAdmin();
   const canEdit = role !== null && staffAtLeast(role, "owner");
@@ -40,33 +45,37 @@ export default async function AdminPlansPage() {
   return (
     <AdminPage>
       <AdminHeader
-        title="Plans"
-        description="The catalog. These rows are the only entitlement truth — a key's limits and budget come from the plan it is on."
+        title={t("admin.plans.title")}
+        description={t("admin.plans.description")}
       />
 
       <dl className="mt-6 grid gap-4 sm:grid-cols-3">
-        <AdminStat label="Plans" value={plans.length} hint={`${live.length} published`} />
         <AdminStat
-          label="Lowest multiplier"
+          label={t("admin.plans.plans")}
+          value={plans.length}
+          hint={t("admin.plans.published", { count: String(live.length) })}
+        />
+        <AdminStat
+          label={t("admin.plans.lowestMultiplier")}
           value={cheapest === null ? null : `${(cheapest / 10000).toFixed(2)}×`}
           hint={
             cheapest !== null && cheapest < 12000
-              ? "Below 1.20 — you are subsidising your heaviest users"
-              : "Margin-safe"
+              ? t("admin.plans.subsidising")
+              : t("admin.plans.marginSafe")
           }
           tone={cheapest !== null && cheapest < 12000 ? "warning" : "positive"}
         />
         <AdminStat
-          label="Subscriptions"
+          label={t("admin.plans.subscriptions")}
           value={subscribers}
-          hint="Live across every plan"
+          hint={t("admin.plans.subscriptionsHint")}
         />
       </dl>
 
       <div className="mt-8">
         <AdminSection
-          title="Catalog"
-          description="Retiring hides a plan from the pricing page without touching live subscriptions. A plan with subscribers cannot be retired."
+          title={t("admin.plans.catalog")}
+          description={t("admin.plans.catalogDescription")}
         >
           <PlanManager plans={plans} canEdit={canEdit} />
         </AdminSection>

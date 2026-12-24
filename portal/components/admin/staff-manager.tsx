@@ -32,6 +32,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { dateTime } from "@/lib/dashboard/format";
+import { useLocale, useT } from "@/lib/i18n/client";
 
 import type { StaffRow } from "@/lib/admin/staff";
 import type { StaffRole } from "@/lib/auth/staff-roles";
@@ -69,6 +70,8 @@ export function StaffManager({
   canManage: boolean;
   selfId: string | null;
 }) {
+  const t = useT();
+  const locale = useLocale();
   const router = useRouter();
   const [busy, setBusy] = React.useState<string | null>(null);
   const [granting, setGranting] = React.useState(false);
@@ -85,15 +88,17 @@ export function StaffManager({
       });
       const data = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
       if (!res.ok) {
-        toast.error(data?.error?.message ?? "That change could not be applied.");
+        toast.error(data?.error?.message ?? t("admin.staffMgr.changeFailed"));
         return;
       }
       toast.success(
-        kind === "revoke" ? "Access revoked. It takes effect on their next request." : `Role changed to ${role}.`,
+        kind === "revoke"
+          ? t("admin.staffMgr.revokedToast")
+          : t("admin.staffMgr.roleChanged", { role: role ?? "" }),
       );
       router.refresh();
     } catch {
-      toast.error("The network request failed. Nothing was changed.");
+      toast.error(t("admin.staffMgr.networkFailed"));
     } finally {
       setBusy(null);
     }
@@ -105,14 +110,12 @@ export function StaffManager({
         <div className="flex items-center justify-end">
           <Button size="sm" onClick={() => setGranting(true)}>
             <UserPlus />
-            Grant access
+            {t("admin.staffMgr.grantAccess")}
           </Button>
         </div>
       ) : (
         <p className="text-right text-xs text-muted-foreground">
-          Granting, changing and revoking staff access requires the owner
-          role — `read_only` can already see every customer and payment in
-          the product.
+          {t("admin.staffMgr.viewingOnly")}
         </p>
       )}
 
@@ -120,11 +123,11 @@ export function StaffManager({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="pl-4">Operator</TableHead>
-              <TableHead>Role</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Granted by</TableHead>
-              <TableHead className="pr-4">Created</TableHead>
+              <TableHead className="pl-4">{t("admin.staffMgr.colOperator")}</TableHead>
+              <TableHead>{t("admin.staffMgr.colRole")}</TableHead>
+              <TableHead>{t("admin.staffMgr.colStatus")}</TableHead>
+              <TableHead>{t("admin.staffMgr.colGrantedBy")}</TableHead>
+              <TableHead className="pr-4">{t("admin.staffMgr.colCreated")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -139,7 +142,7 @@ export function StaffManager({
                     {/* The CONSOLE login (0053) — what they type at
                         /admin/login, which is not their email. */}
                     <span className="mt-0.5 block font-mono text-xs text-muted-foreground">
-                      {s.username ? `@${s.username}` : "no username"}
+                      {s.username ? `@${s.username}` : t("admin.staffMgr.noUsername")}
                     </span>
                   </TableCell>
                   <TableCell>
@@ -149,7 +152,11 @@ export function StaffManager({
                         onValueChange={(v) => void act(s.id, "role", v as StaffRole)}
                         disabled={busy !== null}
                       >
-                        <SelectTrigger size="sm" className="w-32" aria-label={`Role for ${s.email}`}>
+                        <SelectTrigger
+                          size="sm"
+                          className="w-32"
+                          aria-label={t("admin.staffMgr.roleFor", { email: s.email })}
+                        >
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -165,31 +172,31 @@ export function StaffManager({
                     )}
                     {isSelf ? (
                       <span className="mt-1 block text-xs text-muted-foreground">
-                        you · cannot change your own role
+                        {t("admin.staffMgr.you")}
                       </span>
                     ) : isLastOwner ? (
                       <span className="mt-1 block text-xs text-warning">
-                        only owner
+                        {t("admin.staffMgr.onlyOwner")}
                       </span>
                     ) : null}
                   </TableCell>
                   <TableCell>
                     <Badge variant={s.revokedAt ? "destructive" : "default"}>
-                      {s.revokedAt ? "revoked" : "active"}
+                      {s.revokedAt ? t("admin.staffMgr.revoked") : t("admin.staffMgr.active")}
                     </Badge>
                     {!s.hasCredential && !s.revokedAt ? (
                       <p className="mt-1 max-w-44 text-xs text-warning">
-                        cannot sign in — no console password
+                        {t("admin.staffMgr.noConsolePassword")}
                       </p>
                     ) : null}
                   </TableCell>
                   <TableCell className="font-mono text-xs text-muted-foreground">
-                    {s.createdBy ?? "seeded"}
+                    {s.createdBy ?? t("admin.staffMgr.seeded")}
                   </TableCell>
                   <TableCell className="pr-4">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs text-muted-foreground">
-                        {dateTime(s.createdAt)}
+                        {dateTime(s.createdAt, locale)}
                       </span>
                       {canManage && !isSelf && !s.revokedAt ? (
                         <Button
@@ -200,7 +207,7 @@ export function StaffManager({
                           onClick={() => void act(s.id, "revoke")}
                         >
                           <ShieldOff />
-                          Revoke
+                          {t("admin.staffMgr.revoke")}
                         </Button>
                       ) : null}
                     </div>
@@ -244,6 +251,7 @@ function GrantDialog({
   onClose: () => void;
   onDone: () => void;
 }) {
+  const t = useT();
   const [email, setEmail] = React.useState("");
   const [name, setName] = React.useState("");
   const [role, setRole] = React.useState<StaffRole>("support");
@@ -267,13 +275,13 @@ function GrantDialog({
       });
       const data = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
       if (!res.ok) {
-        toast.error(data?.error?.message ?? "Access could not be granted.");
+        toast.error(data?.error?.message ?? t("admin.staffMgr.grantFailed"));
         return;
       }
-      toast.success(`Access granted to ${email.trim()}.`);
+      toast.success(t("admin.staffMgr.granted", { email: email.trim() }));
       onDone();
     } catch {
-      toast.error("The network request failed. Nothing was changed.");
+      toast.error(t("admin.staffMgr.networkFailed"));
     } finally {
       setBusy(false);
     }
@@ -283,26 +291,26 @@ function GrantDialog({
     <Dialog open={open} onOpenChange={(o) => (!o ? onClose() : null)}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Grant staff access</DialogTitle>
+          <DialogTitle>{t("admin.staffMgr.grantTitle")}</DialogTitle>
           <DialogDescription>
-            Grants access to an account that already exists. It does not
-            create a sign-in — run <code>scripts/create-accounts.ts</code>
-            if the person has no password yet.
+            {t("admin.staffMgr.grantDescription")}{" "}
+            <code>scripts/create-accounts.ts</code>{" "}
+            {t("admin.staffMgr.grantDescriptionEnd")}
           </DialogDescription>
         </DialogHeader>
 
         <div className="grid gap-4">
           <label className="grid gap-1.5 text-sm">
-            <span className="font-medium">Email</span>
+            <span className="font-medium">{t("admin.staffMgr.email")}</span>
             <input
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="operator@example.com"
+              placeholder={t("admin.staffMgr.emailPlaceholder")}
               className="h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]"
             />
           </label>
           <label className="grid gap-1.5 text-sm">
-            <span className="font-medium">Name (optional)</span>
+            <span className="font-medium">{t("admin.staffMgr.nameOptional")}</span>
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -310,7 +318,7 @@ function GrantDialog({
             />
           </label>
           <label className="grid gap-1.5 text-sm">
-            <span className="font-medium">Role</span>
+            <span className="font-medium">{t("admin.staffMgr.role")}</span>
             <select
               value={role}
               onChange={(e) => setRole(e.target.value as StaffRole)}
@@ -326,9 +334,11 @@ function GrantDialog({
         </div>
 
         <DialogFooter>
-          <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
+          <DialogClose render={<Button variant="outline" />}>
+            {t("admin.staffMgr.cancel")}
+          </DialogClose>
           <Button onClick={() => void submit()} disabled={busy || !email.trim()}>
-            {busy ? "Granting…" : "Grant access"}
+            {busy ? t("admin.staffMgr.granting") : t("admin.staffMgr.grantAccess")}
           </Button>
         </DialogFooter>
       </DialogContent>

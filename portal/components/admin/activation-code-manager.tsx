@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { dateTime } from "@/lib/dashboard/format";
+import { useLocale, useT } from "@/lib/i18n/client";
 
 export interface ActivationCodeItem {
   id: string;
@@ -67,6 +68,8 @@ export function ActivationCodeManager({
   organizations: ActivationCodeOrgOption[];
   canManage: boolean;
 }) {
+  const t = useT();
+  const locale = useLocale();
   const router = useRouter();
   const [busy, setBusy] = React.useState<string | null>(null);
   const [creating, setCreating] = React.useState(false);
@@ -86,13 +89,17 @@ export function ActivationCodeManager({
       });
       const data = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
       if (!res.ok) {
-        toast.error(data?.error?.message ?? "That change could not be applied.");
+        toast.error(data?.error?.message ?? t("admin.activation.changeFailed"));
         return;
       }
-      toast.success(item.status === "void" ? `Code …${item.hint} is live again.` : `Code …${item.hint} voided.`);
+      toast.success(
+        item.status === "void"
+          ? t("admin.activation.liveAgain", { hint: item.hint })
+          : t("admin.activation.voided", { hint: item.hint }),
+      );
       router.refresh();
     } catch {
-      toast.error("The network request failed. Nothing was changed.");
+      toast.error(t("admin.activation.networkFailed"));
     } finally {
       setBusy(null);
     }
@@ -115,7 +122,7 @@ export function ActivationCodeManager({
         | null;
 
       if (!res.ok || !data?.codes) {
-        toast.error(data?.error?.message ?? "That code could not be created.");
+        toast.error(data?.error?.message ?? t("admin.activation.createFailed"));
         return;
       }
       setCreating(false);
@@ -124,7 +131,7 @@ export function ActivationCodeManager({
       setAssignOrg("");
       router.refresh();
     } catch {
-      toast.error("The network request failed. Nothing was created.");
+      toast.error(t("admin.activation.nothingCreated"));
     } finally {
       setBusy(null);
     }
@@ -133,9 +140,9 @@ export function ActivationCodeManager({
   async function copyAll() {
     try {
       await navigator.clipboard.writeText(revealed.join("\n"));
-      toast.success("Copied.");
+      toast.success(t("admin.activation.copied"));
     } catch {
-      toast.error("Could not copy — select the code and copy it manually.");
+      toast.error(t("admin.activation.copyFailed"));
     }
   }
 
@@ -145,12 +152,11 @@ export function ActivationCodeManager({
         {canManage ? (
           <Button size="sm" onClick={() => setCreating(true)} disabled={plans.length === 0}>
             <Plus />
-            New code
+            {t("admin.activation.newCode")}
           </Button>
         ) : (
           <p className="text-xs text-muted-foreground">
-            Viewing only. Creating and voiding a code requires the owner role — a code is money
-            with no customer attached.
+            {t("admin.activation.viewingOnly")}
           </p>
         )}
       </div>
@@ -159,13 +165,13 @@ export function ActivationCodeManager({
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-border text-left text-xs text-muted-foreground">
-              <th className="p-3 pl-4 font-medium">Code</th>
-              <th className="p-3 font-medium">Plan</th>
-              <th className="p-3 font-medium">Status</th>
-              <th className="p-3 font-medium">Created by</th>
-              <th className="p-3 font-medium">Redeemed by</th>
-              <th className="p-3 font-medium">Month</th>
-              <th className="p-3 pr-4 text-right font-medium">State</th>
+              <th className="p-3 pl-4 font-medium">{t("admin.activation.colCode")}</th>
+              <th className="p-3 font-medium">{t("admin.activation.colPlan")}</th>
+              <th className="p-3 font-medium">{t("admin.activation.colStatus")}</th>
+              <th className="p-3 font-medium">{t("admin.activation.colCreatedBy")}</th>
+              <th className="p-3 font-medium">{t("admin.activation.colRedeemedBy")}</th>
+              <th className="p-3 font-medium">{t("admin.activation.colMonth")}</th>
+              <th className="p-3 pr-4 text-right font-medium">{t("admin.activation.colState")}</th>
             </tr>
           </thead>
           <tbody>
@@ -182,17 +188,19 @@ export function ActivationCodeManager({
                   </Badge>
                   {c.assignedOrganizationName ? (
                     <span className="mt-1 block text-[10px] text-muted-foreground">
-                      for {c.assignedOrganizationName}
+                      {t("admin.activation.forOrg", { name: c.assignedOrganizationName })}
                     </span>
                   ) : null}
                 </td>
                 <td className="p-3 text-xs text-muted-foreground">
                   {c.createdByUsername ?? "—"}
-                  <span className="mt-0.5 block">{dateTime(c.createdAt)}</span>
+                  <span className="mt-0.5 block">{dateTime(c.createdAt, locale)}</span>
                 </td>
                 <td className="p-3 text-xs text-muted-foreground">
                   {c.redeemedByOrganizationName ?? "—"}
-                  {c.redeemedAt ? <span className="mt-0.5 block">{dateTime(c.redeemedAt)}</span> : null}
+                  {c.redeemedAt ? (
+                    <span className="mt-0.5 block">{dateTime(c.redeemedAt, locale)}</span>
+                  ) : null}
                 </td>
                 <td className="p-3 text-xs text-muted-foreground">
                   {c.periodStart && c.periodEnd
@@ -209,7 +217,7 @@ export function ActivationCodeManager({
                       disabled={busy !== null}
                       onClick={() => voidCode(c)}
                     >
-                      {busy === c.id ? "…" : "Void"}
+                      {busy === c.id ? "…" : t("admin.activation.void")}
                     </Button>
                   ) : c.status === "void" && canManage ? (
                     <Button
@@ -218,7 +226,7 @@ export function ActivationCodeManager({
                       disabled={busy !== null}
                       onClick={() => voidCode(c)}
                     >
-                      {busy === c.id ? "…" : "Reactivate"}
+                      {busy === c.id ? "…" : t("admin.activation.reactivate")}
                     </Button>
                   ) : null}
                 </td>
@@ -228,8 +236,7 @@ export function ActivationCodeManager({
         </table>
         {codes.length === 0 ? (
           <p className="px-4 py-10 text-center text-sm text-muted-foreground">
-            No activation codes yet. Create one after a sale, send it to the customer on WhatsApp,
-            and they apply it at Redeem a code.
+            {t("admin.activation.empty")}
           </p>
         ) : null}
       </div>
@@ -238,18 +245,16 @@ export function ActivationCodeManager({
       <Dialog open={creating} onOpenChange={setCreating}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Create an activation code</DialogTitle>
+            <DialogTitle>{t("admin.activation.createTitle")}</DialogTitle>
             <DialogDescription>
-              A single-use code for one month of Zaino Pro or Zaino Max. The month starts when the
-              customer applies the code — not now — and lasts one month from that moment. The code
-              is shown once, here; copy it into your WhatsApp chat.
+              {t("admin.activation.createDescription")}
             </DialogDescription>
           </DialogHeader>
 
           <div className="grid gap-3">
             <div className="grid gap-2">
               <label htmlFor="activation-plan" className="text-sm font-medium">
-                Plan
+                {t("admin.activation.plan")}
               </label>
               <select
                 id="activation-plan"
@@ -259,7 +264,7 @@ export function ActivationCodeManager({
               >
                 {plans.map((p) => (
                   <option key={p.code} value={p.code}>
-                    {p.name} — monthly
+                    {t("admin.activation.monthly", { name: p.name })}
                   </option>
                 ))}
               </select>
@@ -267,7 +272,7 @@ export function ActivationCodeManager({
             <div className="grid grid-cols-2 gap-3">
               <div className="grid gap-2">
                 <label htmlFor="activation-count" className="text-sm font-medium">
-                  How many
+                  {t("admin.activation.howMany")}
                 </label>
                 <Input
                   id="activation-count"
@@ -280,7 +285,7 @@ export function ActivationCodeManager({
               </div>
               <div className="grid gap-2">
                 <label htmlFor="activation-assign" className="text-sm font-medium">
-                  Reserved for (optional)
+                  {t("admin.activation.reservedFor")}
                 </label>
                 <select
                   id="activation-assign"
@@ -288,7 +293,7 @@ export function ActivationCodeManager({
                   onChange={(e) => setAssignOrg(e.target.value)}
                   className="h-9 w-full rounded-md border border-input bg-transparent px-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]"
                 >
-                  <option value="">Any account</option>
+                  <option value="">{t("admin.activation.anyAccount")}</option>
                   {organizations.map((o) => (
                     <option key={o.id} value={o.id}>
                       {o.name}
@@ -298,15 +303,16 @@ export function ActivationCodeManager({
               </div>
             </div>
             <p className="text-xs text-muted-foreground">
-              One code = one month, used once. If the customer pays while a month is still running,
-              the code is refused then and stays valid for the next month.
+              {t("admin.activation.note")}
             </p>
           </div>
 
           <DialogFooter>
-            <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
+            <DialogClose render={<Button variant="outline" />}>
+              {t("admin.activation.cancel")}
+            </DialogClose>
             <Button disabled={busy !== null || !planCode} onClick={create}>
-              {busy === "new" ? "Creating…" : "Create code"}
+              {busy === "new" ? t("admin.activation.creating") : t("admin.activation.createCode")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -316,10 +322,9 @@ export function ActivationCodeManager({
       <Dialog open={revealed.length > 0} onOpenChange={(open) => (!open ? setRevealed([]) : null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Copy the code now — it is not shown again</DialogTitle>
+            <DialogTitle>{t("admin.activation.revealTitle")}</DialogTitle>
             <DialogDescription>
-              Only this dialog contains the full code. After you close it, the console keeps only
-              the last four characters.
+              {t("admin.activation.revealDescription")}
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-2">
@@ -333,10 +338,12 @@ export function ActivationCodeManager({
             ))}
           </div>
           <DialogFooter>
-            <DialogClose render={<Button variant="outline" />}>Close</DialogClose>
+            <DialogClose render={<Button variant="outline" />}>
+              {t("admin.activation.close")}
+            </DialogClose>
             <Button onClick={copyAll}>
               <Copy />
-              Copy
+              {t("admin.activation.copy")}
             </Button>
           </DialogFooter>
         </DialogContent>

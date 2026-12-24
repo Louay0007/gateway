@@ -15,6 +15,7 @@ import { dateTime } from "@/lib/dashboard/format";
 import { formatMillimes } from "@/lib/invoices/format";
 import type { CardPaymentRow } from "@/lib/admin/payments";
 import type { InvoiceListRow } from "@/lib/invoices/data";
+import { useLocale, useT } from "@/lib/i18n/client";
 
 /**
  * The activation list on /admin/payments.
@@ -31,6 +32,8 @@ export function PaymentHistoryTable({
   rows: CardPaymentRow[];
   invoices?: InvoiceListRow[];
 }) {
+  const t = useT();
+  const locale = useLocale();
   const invoiceFor = new Map(
     invoices
       .filter((i) => i.activationEventId)
@@ -41,12 +44,12 @@ export function PaymentHistoryTable({
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead className="pl-4">Account</TableHead>
-            <TableHead>Plan</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead>Rail</TableHead>
-            <TableHead>Invoice</TableHead>
-            <TableHead className="pr-4 text-right">When</TableHead>
+            <TableHead className="pl-4">{t("admin.paymentTable.colAccount")}</TableHead>
+            <TableHead>{t("admin.paymentTable.colPlan")}</TableHead>
+            <TableHead>{t("admin.paymentTable.colStatus")}</TableHead>
+            <TableHead>{t("admin.paymentTable.colRail")}</TableHead>
+            <TableHead>{t("admin.paymentTable.colInvoice")}</TableHead>
+            <TableHead className="pr-4 text-right">{t("admin.paymentTable.colWhen")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -64,7 +67,9 @@ export function PaymentHistoryTable({
                   <span className="text-muted-foreground">—</span>
                 )}
               </TableCell>
-              <TableCell className="text-xs">{p.planCode ?? "no plan"}</TableCell>
+              <TableCell className="text-xs">
+                {p.planCode ?? t("admin.paymentTable.noPlan")}
+              </TableCell>
               <TableCell>
                 <Badge variant="outline">{p.status}</Badge>
               </TableCell>
@@ -84,14 +89,17 @@ export function PaymentHistoryTable({
                         {invoice.number}
                       </Link>
                       <span className="text-xs text-muted-foreground tabular-nums">
-                        {formatMillimes(invoice.totalMillimes)} · {invoice.hasPdf ? "ready" : "pending"}
+                        {formatMillimes(invoice.totalMillimes)} ·{" "}
+                        {invoice.hasPdf
+                          ? t("admin.paymentTable.ready")
+                          : t("admin.paymentTable.pending")}
                       </span>
                     </span>
                   );
                 })()}
               </TableCell>
               <TableCell className="pr-4 text-right text-xs text-muted-foreground">
-                {dateTime(p.activatedAt)}
+                {dateTime(p.activatedAt, locale)}
               </TableCell>
             </TableRow>
           ))}

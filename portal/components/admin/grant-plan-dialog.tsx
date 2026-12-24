@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dialog";
 import { shortDate, usd } from "@/lib/dashboard/format";
 import { periodFor, type PlanInterval } from "@/lib/admin/grant-schema";
+import { useLocale, useT } from "@/lib/i18n/client";
 
 // `import type` is erased at compile time, so this client component does
 // not pull the plan service (and therefore `db`) into the browser bundle.
@@ -60,6 +61,8 @@ export function GrantPlanDialog({
   onClose: () => void;
   onDone: () => void;
 }) {
+  const t = useT();
+  const locale = useLocale();
   const [planCode, setPlanCode] = React.useState("");
   const [busy, setBusy] = React.useState(false);
 
@@ -98,7 +101,7 @@ export function GrantPlanDialog({
         | null;
 
       if (!res.ok) {
-        toast.error(data?.error?.message ?? "The plan could not be granted.");
+        toast.error(data?.error?.message ?? t("admin.grant.failed"));
         return;
       }
 
@@ -108,16 +111,19 @@ export function GrantPlanDialog({
       // toast pattern is used by suspend/reactivate for that reason.
       if (data?.syncOk === false) {
         toast.warning(
-          `Granted ${data.planName}, but the gateway push failed${
-            data.syncError ? ` (${data.syncError})` : ""
-          }. Retry sync to finish.`,
+          t("admin.grant.pushFailed", {
+            plan: data.planName ?? "",
+            error: data.syncError
+              ? t("admin.grant.pushFailedError", { error: data.syncError })
+              : "",
+          }),
         );
       } else {
-        toast.success(`Granted ${data?.planName}. Limits pushed to the gateway.`);
+        toast.success(t("admin.grant.granted", { plan: data?.planName ?? "" }));
       }
       onDone();
     } catch {
-      toast.error("The network request failed. Nothing was changed.");
+      toast.error(t("admin.grant.networkFailed"));
     } finally {
       setBusy(false);
     }
@@ -129,39 +135,39 @@ export function GrantPlanDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Crown className="size-4 text-muted-foreground" />
-            Grant a plan
+            {t("admin.grant.title")}
           </DialogTitle>
           <DialogDescription>
-            Puts {org?.name ?? "this account"} on a plan immediately and pushes
-            its limits to the gateway. This records service, not payment — if
-            money moved, record a credit note separately.
+            {t("admin.grant.description", {
+              name: org?.name ?? t("admin.grant.thisAccount"),
+            })}
           </DialogDescription>
         </DialogHeader>
 
         <div className="grid gap-4">
           <div className="rounded-lg border border-border bg-muted/40 p-3 text-xs">
-            <span className="text-muted-foreground">Currently</span>
+            <span className="text-muted-foreground">{t("admin.grant.currently")}</span>
             <p className="mt-0.5 font-medium">
-              {org?.planCode ?? "no plan"}
+              {org?.planCode ?? t("admin.grant.noPlan")}
               <span className="font-normal text-muted-foreground">
                 {" · "}
-                {org?.subStatus ?? "no subscription"}
+                {org?.subStatus ?? t("admin.grant.noSubscription")}
               </span>
             </p>
           </div>
 
           <label className="grid gap-1.5 text-sm">
-            <span className="font-medium">Plan</span>
+            <span className="font-medium">{t("admin.grant.plan")}</span>
             <select
               value={planCode}
               onChange={(e) => setPlanCode(e.target.value)}
               className="h-9 w-full rounded-md border border-input bg-transparent px-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]"
             >
-              <option value="">Choose a plan…</option>
+              <option value="">{t("admin.grant.choosePlan")}</option>
               {plans.map((p) => (
                 <option key={p.id} value={p.code}>
                   {p.name} — {usd(p.priceCents / 100)}/{p.interval}
-                  {p.public ? "" : " (hidden)"}
+                  {p.public ? "" : ` ${t("admin.grant.hidden")}`}
                 </option>
               ))}
             </select>
@@ -170,59 +176,61 @@ export function GrantPlanDialog({
           {selected ? (
             <div className="grid gap-2 rounded-lg border border-border p-3 text-xs">
               <div className="flex items-start justify-between gap-3">
-                <span className="text-muted-foreground">Period</span>
+                <span className="text-muted-foreground">{t("admin.grant.period")}</span>
                 <span className="flex items-center gap-1 text-right font-medium">
                   <CalendarClock className="size-3.5 shrink-0" />
                   {preview ? (
                     <span>
-                      {shortDate(preview.start.toISOString())} →{" "}
-                      {shortDate(preview.end.toISOString())}
+                      {shortDate(preview.start.toISOString(), locale)} →{" "}
+                      {shortDate(preview.end.toISOString(), locale)}
                     </span>
                   ) : (
-                    <span>one {selected.interval}</span>
+                    <span>
+                      {t("admin.grant.oneInterval", { interval: selected.interval })}
+                    </span>
                   )}
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Included spend</span>
+                <span className="text-muted-foreground">{t("admin.grant.includedSpend")}</span>
                 <span className="tabular-nums">
                   {usd(selected.includedSpendCents / 100)}
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Hard cap</span>
+                <span className="text-muted-foreground">{t("admin.grant.hardCap")}</span>
                 <span className="tabular-nums">
                   {selected.hardCapCents === null
-                    ? "none"
+                    ? t("admin.grant.none")
                     : usd(selected.hardCapCents / 100)}
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Models</span>
+                <span className="text-muted-foreground">{t("admin.grant.models")}</span>
                 <span className="max-w-52 truncate text-right">
-                  {selected.models.length} allowed
+                  {t("admin.grant.allowed", { count: String(selected.models.length) })}
                 </span>
               </div>
               {!selected.public ? (
                 <p className="flex items-center gap-1.5 text-muted-foreground">
-                  <Badge variant="secondary">hidden</Badge>
-                  Not shown on the public pricing page. Granting it still works.
+                  <Badge variant="secondary">{t("admin.grant.hiddenBadge")}</Badge>
+                  {t("admin.grant.hiddenNote")}
                 </p>
               ) : null}
             </div>
           ) : null}
 
           <p className="text-xs text-muted-foreground">
-            A granted period does not auto-renew: at the period end the
-            subscription lapses through the normal expiry job. Granting the
-            same plan twice replaces the window rather than extending it.
+            {t("admin.grant.note")}
           </p>
         </div>
 
         <DialogFooter>
-          <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
+          <DialogClose render={<Button variant="outline" />}>
+            {t("admin.grant.cancel")}
+          </DialogClose>
           <Button onClick={() => void submit()} disabled={busy || !selected}>
-            {busy ? "Granting…" : "Grant plan"}
+            {busy ? t("admin.grant.granting") : t("admin.grant.grantPlan")}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/table";
 import { usd } from "@/lib/dashboard/format";
 import { toast } from "sonner";
+import { useT } from "@/lib/i18n/client";
 
 import { GrantPlanDialog } from "@/components/admin/grant-plan-dialog";
 import { entitlementTone, orgStatusTone } from "@/components/admin/badge-tones";
@@ -80,7 +81,7 @@ export function AdminOrgs({
   canManage,
   plans = [],
   showDetail = true,
-  emptyMessage = "No organizations yet.",
+  emptyMessage,
 }: {
   orgs: AdminOrgItem[];
   canManage: boolean;
@@ -104,6 +105,7 @@ export function AdminOrgs({
    */
   emptyMessage?: string;
 }) {
+  const t = useT();
   const router = useRouter();
   const [busy, setBusy] = React.useState<string | null>(null);
   const [creditTarget, setCreditTarget] = React.useState<AdminOrgItem | null>(null);
@@ -127,7 +129,7 @@ export function AdminOrgs({
         | null;
 
       if (!res.ok) {
-        toast.error(data?.error?.message ?? "That action could not be completed.");
+        toast.error(data?.error?.message ?? t("admin.orgsTable.actionFailed"));
         return;
       }
 
@@ -141,35 +143,35 @@ export function AdminOrgs({
       if (kind === "suspend") {
         toast.success(
           data?.alreadyApplied
-            ? "Already suspended."
+            ? t("admin.orgsTable.alreadySuspended")
             : syncFailed
-              ? "Suspended, but the gateway push failed — retry the sync."
+              ? t("admin.orgsTable.suspendedPushFailed")
               : noSubscription
-                ? "Suspended. The account has no subscription, so nothing needed cutting."
-                : "Suspended. The gateway has been cut.",
+                ? t("admin.orgsTable.suspendedNoSub")
+                : t("admin.orgsTable.suspendedCut"),
         );
       } else if (kind === "reactivate") {
         toast.success(
           syncFailed
-            ? "Reactivated, but the gateway push failed — retry the sync."
+            ? t("admin.orgsTable.reactivatedPushFailed")
             : data?.alreadyApplied
-              ? "Already active."
+              ? t("admin.orgsTable.alreadyActive")
               : noSubscription
-                ? "Reactivated. The account has no subscription to restore limits for."
-                : "Reactivated. Limits re-pushed.",
+                ? t("admin.orgsTable.reactivatedNoSub")
+                : t("admin.orgsTable.reactivatedLimits"),
         );
       } else {
         toast.success(
           noSubscription
-            ? "Nothing to sync — this account has no subscription."
+            ? t("admin.orgsTable.nothingToSync")
             : syncFailed
-              ? "Sync still failing — check the gateway."
-              : "Entitlements re-pushed.",
+              ? t("admin.orgsTable.syncStillFailing")
+              : t("admin.orgsTable.entitlementsPushed"),
         );
       }
       router.refresh();
     } catch {
-      toast.error("The network request failed. Nothing was changed.");
+      toast.error(t("admin.orgsTable.networkFailed"));
     } finally {
       setBusy(null);
     }
@@ -178,7 +180,9 @@ export function AdminOrgs({
   if (orgs.length === 0) {
     return (
       <div className="rounded-xl border border-dashed border-border bg-card px-6 py-12 text-center">
-        <p className="text-sm text-muted-foreground">{emptyMessage}</p>
+        <p className="text-sm text-muted-foreground">
+          {emptyMessage ?? t("admin.orgsTable.empty")}
+        </p>
       </div>
     );
   }
@@ -196,7 +200,7 @@ export function AdminOrgs({
               onClick={() => void act(o.id, "sync")}
             >
               <RefreshCw />
-              Retry sync
+              {t("admin.orgsTable.retrySync")}
             </Button>
             {canGrant ? (
               <Button
@@ -206,7 +210,7 @@ export function AdminOrgs({
                 onClick={() => setGrantTarget(o)}
               >
                 <Crown />
-                Grant plan
+                {t("admin.orgsTable.grantPlan")}
               </Button>
             ) : null}
             {canManage && o.status === "active" ? (
@@ -217,7 +221,7 @@ export function AdminOrgs({
                 onClick={() => void act(o.id, "suspend")}
               >
                 <Ban />
-                Suspend
+                {t("admin.orgsTable.suspend")}
               </Button>
             ) : null}
             {canManage && o.status === "suspended" ? (
@@ -228,7 +232,7 @@ export function AdminOrgs({
                 onClick={() => void act(o.id, "reactivate")}
               >
                 <Undo2 />
-                Reactivate
+                {t("admin.orgsTable.reactivate")}
               </Button>
             ) : null}
             {canManage ? (
@@ -239,13 +243,12 @@ export function AdminOrgs({
                 onClick={() => setCreditTarget(o)}
               >
                 <Wallet />
-                Record credit
+                {t("admin.orgsTable.recordCredit")}
               </Button>
             ) : null}
             {!canManage ? (
               <p className="text-xs text-muted-foreground">
-                Retry is available to support staff. Suspending an account,
-                granting a plan and recording a credit require the admin role.
+                {t("admin.orgsTable.retrySupportNote")}
               </p>
             ) : null}
           </div>
@@ -277,14 +280,14 @@ export function AdminOrgs({
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead className="pl-4">Organization</TableHead>
-            <TableHead>Account</TableHead>
-            <TableHead>Plan</TableHead>
-            <TableHead>Gateway</TableHead>
-            <TableHead className="text-right">Revenue</TableHead>
-            <TableHead className="text-right">Upstream</TableHead>
-            <TableHead className="text-right">Keys</TableHead>
-            <TableHead className="pr-4 text-right">Actions</TableHead>
+            <TableHead className="pl-4">{t("admin.orgsTable.colOrganization")}</TableHead>
+            <TableHead>{t("admin.orgsTable.colAccount")}</TableHead>
+            <TableHead>{t("admin.orgsTable.colPlan")}</TableHead>
+            <TableHead>{t("admin.orgsTable.colGateway")}</TableHead>
+            <TableHead className="text-right">{t("admin.orgsTable.colRevenue")}</TableHead>
+            <TableHead className="text-right">{t("admin.orgsTable.colUpstream")}</TableHead>
+            <TableHead className="text-right">{t("admin.orgsTable.colKeys")}</TableHead>
+            <TableHead className="pr-4 text-right">{t("admin.orgsTable.colActions")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -313,12 +316,12 @@ export function AdminOrgs({
                   {o.planCode ? (
                     <Badge variant="secondary">{o.planCode}</Badge>
                   ) : (
-                    <span className="text-xs text-muted-foreground">no plan</span>
+                    <span className="text-xs text-muted-foreground">{t("admin.orgsTable.noPlan")}</span>
                   )}
                 </TableCell>
                 <TableCell>
                   <Badge variant={entitlementTone(o.entitlementStatus)}>
-                    {o.entitlementStatus ?? "none"}
+                    {o.entitlementStatus ?? t("admin.orgsTable.none")}
                   </Badge>
                   {o.entitlementStatus === "failed" && o.entitlementError ? (
                     <p className="mt-1 max-w-44 truncate text-xs text-destructive">
@@ -331,7 +334,7 @@ export function AdminOrgs({
                 >
                   {usd(o.periodCostUsd)}
                   {overCap ? (
-                    <span className="block text-xs">over cap</span>
+                    <span className="block text-xs">{t("admin.orgsTable.overCap")}</span>
                   ) : null}
                 </TableCell>
                 <TableCell className="text-right tabular-nums text-muted-foreground">
@@ -346,7 +349,7 @@ export function AdminOrgs({
                       nativeButton={false}
                       render={<Link href={`/admin/orgs/${o.id}`} />}
                     >
-                      Open
+                      {t("admin.orgsTable.open")}
                     </Button>
                     <DropdownMenu>
                       <DropdownMenuTrigger
@@ -354,7 +357,7 @@ export function AdminOrgs({
                           <Button
                             variant="ghost"
                             size="icon-sm"
-                            aria-label={`Actions for ${o.name}`}
+                            aria-label={t("admin.orgsTable.actionsFor", { name: o.name })}
                             disabled={busy !== null}
                           />
                         }
@@ -367,18 +370,18 @@ export function AdminOrgs({
                           onClick={() => void act(o.id, "sync")}
                         >
                           <RefreshCw />
-                          Retry sync
+                          {t("admin.orgsTable.retrySync")}
                         </DropdownMenuItem>
                         {canGrant ? (
                           <DropdownMenuItem onClick={() => setGrantTarget(o)}>
                             <Crown />
-                            Grant plan
+                            {t("admin.orgsTable.grantPlan")}
                           </DropdownMenuItem>
                         ) : null}
                         {canManage ? (
                           <DropdownMenuItem onClick={() => setCreditTarget(o)}>
                             <Wallet />
-                            Record credit
+                            {t("admin.orgsTable.recordCredit")}
                           </DropdownMenuItem>
                         ) : null}
                         {canManage ? <DropdownMenuSeparator /> : null}
@@ -389,7 +392,7 @@ export function AdminOrgs({
                             onClick={() => void act(o.id, "suspend")}
                           >
                             <Ban />
-                            Suspend
+                            {t("admin.orgsTable.suspend")}
                           </DropdownMenuItem>
                         ) : null}
                         {canManage && o.status === "suspended" ? (
@@ -398,7 +401,7 @@ export function AdminOrgs({
                             onClick={() => void act(o.id, "reactivate")}
                           >
                             <Undo2 />
-                            Reactivate
+                            {t("admin.orgsTable.reactivate")}
                           </DropdownMenuItem>
                         ) : null}
                       </DropdownMenuContent>
@@ -441,6 +444,7 @@ function CreditDialog({
   onClose: () => void;
   onDone: () => void;
 }) {
+  const t = useT();
   const [amount, setAmount] = React.useState("");
   const [currency, setCurrency] = React.useState<"TND" | "USD">("TND");
   const [reason, setReason] = React.useState("");
@@ -458,7 +462,7 @@ function CreditDialog({
     if (!target) return;
     const major = Number.parseFloat(amount);
     if (!Number.isFinite(major) || major === 0) {
-      toast.error("Enter a non-zero amount.");
+      toast.error(t("admin.orgsTable.enterNonZero"));
       return;
     }
     const amountCents = Math.round(major * 100);
@@ -478,13 +482,13 @@ function CreditDialog({
         | { error?: { message?: string } }
         | null;
       if (!res.ok) {
-        toast.error(data?.error?.message ?? "The credit note could not be recorded.");
+        toast.error(data?.error?.message ?? t("admin.orgsTable.creditFailed"));
         return;
       }
-      toast.success("Credit note recorded.");
+      toast.success(t("admin.orgsTable.creditRecorded"));
       onDone();
     } catch {
-      toast.error("The network request failed. Nothing was recorded.");
+      toast.error(t("admin.orgsTable.nothingRecorded"));
     } finally {
       setBusy(false);
     }
@@ -494,16 +498,17 @@ function CreditDialog({
     <Dialog open={target !== null} onOpenChange={(open) => (!open ? onClose() : null)}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Record a credit note</DialogTitle>
+          <DialogTitle>{t("admin.orgsTable.creditTitle")}</DialogTitle>
           <DialogDescription>
-            A record of a manual transfer. Negative refunds {target?.name ?? "the customer"};
-            positive credits their next bill. This does not move money by itself.
+            {t("admin.orgsTable.creditDescription", {
+              name: target?.name ?? t("admin.orgsTable.creditTheCustomer"),
+            })}
           </DialogDescription>
         </DialogHeader>
 
         <div className="grid gap-4">
           <label className="grid gap-1.5 text-sm">
-            <span className="font-medium">Amount</span>
+            <span className="font-medium">{t("admin.orgsTable.amount")}</span>
             <div className="flex gap-2">
               <input
                 type="number"
@@ -511,14 +516,14 @@ function CreditDialog({
                 inputMode="decimal"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
-                placeholder="e.g. -20.00"
+                placeholder={t("admin.orgsTable.amountPlaceholder")}
                 className="h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]"
               />
               <select
                 value={currency}
                 onChange={(e) => setCurrency(e.target.value as "TND" | "USD")}
                 className="h-9 rounded-md border border-input bg-transparent px-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]"
-                aria-label="Currency"
+                aria-label={t("admin.orgsTable.currency")}
               >
                 <option value="TND">TND</option>
                 <option value="USD">USD</option>
@@ -527,22 +532,24 @@ function CreditDialog({
           </label>
 
           <label className="grid gap-1.5 text-sm">
-            <span className="font-medium">Reason</span>
+            <span className="font-medium">{t("admin.orgsTable.reason")}</span>
             <textarea
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               rows={3}
               maxLength={500}
-              placeholder="Why this money moved — visible to the next operator."
+              placeholder={t("admin.orgsTable.reasonPlaceholder")}
               className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]"
             />
           </label>
         </div>
 
         <DialogFooter>
-          <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
+          <DialogClose render={<Button variant="outline" />}>
+            {t("admin.orgsTable.cancel")}
+          </DialogClose>
           <Button onClick={() => void submit()} disabled={busy}>
-            {busy ? "Recording…" : "Record credit"}
+            {busy ? t("admin.orgsTable.recording") : t("admin.orgsTable.recordCreditBtn")}
           </Button>
         </DialogFooter>
       </DialogContent>

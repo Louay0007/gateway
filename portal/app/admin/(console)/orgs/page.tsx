@@ -9,8 +9,12 @@ import { currentStaffRole, staffAtLeast } from "@/lib/auth/authorize";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Organization Accounts" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return { title: t("admin.orgs.metaTitle") };
+}
 export const dynamic = "force-dynamic";
 
 /**
@@ -47,6 +51,7 @@ export default async function AdminOrgsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const { t } = await getT();
   const sp = await searchParams;
   const one = (k: string) => {
     const v = sp[k];
@@ -83,32 +88,35 @@ export default async function AdminOrgsPage({
   return (
     <AdminPage>
       <AdminHeader
-        title="Accounts"
-        description="Every customer organisation, what it is on, whether the gateway agrees, and what it has spent."
+        title={t("admin.orgs.title")}
+        description={t("admin.orgs.description")}
       />
 
       <dl className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <AdminStat
-          label="Matching accounts"
+          label={t("admin.orgs.matching")}
           value={result.total}
-          hint={`Page ${result.page} of ${totalPages}`}
+          hint={t("admin.orgs.pageOf", {
+            page: String(result.page),
+            pages: String(totalPages),
+          })}
         />
         <AdminStat
-          label="Suspended"
+          label={t("admin.orgs.suspended")}
           value={suspended}
-          hint="on this page"
+          hint={t("admin.orgs.onThisPage")}
           tone={suspended > 0 ? "warning" : "neutral"}
         />
         <AdminStat
-          label="Over cap"
+          label={t("admin.orgs.overCap")}
           value={overCapped}
-          hint="on this page"
+          hint={t("admin.orgs.onThisPage")}
           tone={overCapped > 0 ? "danger" : "neutral"}
         />
         <AdminStat
-          label="Sync failing"
+          label={t("admin.orgs.syncFailing")}
           value={failing}
-          hint="on this page"
+          hint={t("admin.orgs.onThisPage")}
           tone={failing > 0 ? "warning" : "neutral"}
         />
       </dl>
@@ -120,31 +128,36 @@ export default async function AdminOrgsPage({
         className="mt-6 flex flex-wrap items-end gap-3 rounded-xl border border-border bg-card p-4"
       >
         <label className="grid gap-1.5 text-xs font-medium">
-          Search
-          <Input name="q" defaultValue={q} placeholder="Name or slug" className="h-9 w-56" />
+          {t("admin.orgs.search")}
+          <Input
+            name="q"
+            defaultValue={q}
+            placeholder={t("admin.orgs.searchPlaceholder")}
+            className="h-9 w-56"
+          />
         </label>
 
         <label className="grid gap-1.5 text-xs font-medium">
-          Status
+          {t("admin.orgs.status")}
           <select
             name="status"
             defaultValue={status ?? ""}
             className="h-9 rounded-md border border-input bg-transparent px-2 text-sm"
           >
-            <option value="">Any</option>
-            <option value="active">Active</option>
-            <option value="suspended">Suspended</option>
+            <option value="">{t("admin.orgs.any")}</option>
+            <option value="active">{t("admin.orgs.active")}</option>
+            <option value="suspended">{t("admin.orgs.suspendedOption")}</option>
           </select>
         </label>
 
         <label className="grid gap-1.5 text-xs font-medium">
-          Plan
+          {t("admin.orgs.plan")}
           <select
             name="plan"
             defaultValue={plan ?? ""}
             className="h-9 rounded-md border border-input bg-transparent px-2 text-sm"
           >
-            <option value="">Any</option>
+            <option value="">{t("admin.orgs.any")}</option>
             {plans.map((p) => (
               <option key={p.id} value={p.code}>
                 {p.name}
@@ -155,20 +168,20 @@ export default async function AdminOrgsPage({
 
         <label className="flex items-center gap-2 pb-2 text-xs font-medium">
           <input type="checkbox" name="failed" value="true" defaultChecked={failed} className="size-4" />
-          Sync failing
+          {t("admin.orgs.syncFailingOption")}
         </label>
 
         <label className="flex items-center gap-2 pb-2 text-xs font-medium">
           <input type="checkbox" name="over_cap" value="true" defaultChecked={overCap} className="size-4" />
-          Over cap
+          {t("admin.orgs.overCapOption")}
         </label>
 
         <div className="flex gap-2 pb-0.5">
           <Button type="submit" size="sm">
-            Apply
+            {t("admin.orgs.apply")}
           </Button>
           <Button variant="outline" size="sm" nativeButton={false} render={<Link href="/admin/orgs" />}>
-            Reset
+            {t("admin.orgs.reset")}
           </Button>
         </div>
       </form>
@@ -179,15 +192,19 @@ export default async function AdminOrgsPage({
           orgs={result.rows}
           canManage={canManage}
           plans={plans}
-          emptyMessage="No accounts match these filters."
+          emptyMessage={t("admin.orgs.emptyFiltered")}
         />
       </div>
 
       {/* ── Pagination ──────────────────────────────────────────────── */}
       {totalPages > 1 ? (
-        <nav className="mt-4 flex items-center justify-between" aria-label="Pagination">
+        <nav className="mt-4 flex items-center justify-between" aria-label={t("admin.orgs.paginationAria")}>
           <p className="text-xs text-muted-foreground">
-            Page {result.page} of {totalPages} · {result.total} accounts
+            {t("admin.orgs.accountsCount", {
+              page: String(result.page),
+              pages: String(totalPages),
+              total: String(result.total),
+            })}
           </p>
           <div className="flex gap-2">
             {result.page > 1 ? (
@@ -197,7 +214,7 @@ export default async function AdminOrgsPage({
                 nativeButton={false}
                 render={<Link href={pageHref(sp, result.page - 1)} />}
               >
-                Previous
+                {t("admin.orgs.previous")}
               </Button>
             ) : null}
             {result.page < totalPages ? (
@@ -207,7 +224,7 @@ export default async function AdminOrgsPage({
                 nativeButton={false}
                 render={<Link href={pageHref(sp, result.page + 1)} />}
               >
-                Next
+                {t("admin.orgs.next")}
               </Button>
             ) : null}
           </div>

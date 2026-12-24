@@ -22,8 +22,12 @@ import {
 
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
+import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Credit Ledger" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return { title: t("admin.credits.metaTitle") };
+}
 export const dynamic = "force-dynamic";
 
 /**
@@ -49,6 +53,7 @@ export default async function AdminCreditsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const { t, locale } = await getT();
   const sp = await searchParams;
   const one = (k: string) => {
     const v = sp[k];
@@ -97,22 +102,26 @@ export default async function AdminCreditsPage({
   return (
     <AdminPage>
       <AdminHeader
-        title="Credit notes"
-        description="Manual refunds and goodwill credits. No card refund API is wired here, so every one of these is money a human moved by hand."
+        title={t("admin.credits.title")}
+        description={t("admin.credits.description")}
       />
 
       <dl className="mt-6 grid gap-4 sm:grid-cols-3">
-        <AdminStat label="Notes" value={total} hint="Append-only · never edited or deleted" />
         <AdminStat
-          label="Net USD"
+          label={t("admin.credits.notes")}
+          value={total}
+          hint={t("admin.credits.notesHint")}
+        />
+        <AdminStat
+          label={t("admin.credits.netUsd")}
           value={netUsd === 0 ? usdPrecise(0) : usd(netUsd)}
-          hint={netUsd < 0 ? "Net refunded to customers" : "Net credited to customers"}
+          hint={netUsd < 0 ? t("admin.credits.netRefunded") : t("admin.credits.netCredited")}
           tone={netUsd < 0 ? "warning" : "neutral"}
         />
         <AdminStat
-          label="Net TND"
+          label={t("admin.credits.netTnd")}
           value={formatCredit(Math.round(netTnd * 100), "TND")}
-          hint="Local currency, as actually transferred"
+          hint={t("admin.credits.netTndHint")}
           tone={netTnd < 0 ? "warning" : "neutral"}
         />
       </dl>
@@ -120,18 +129,17 @@ export default async function AdminCreditsPage({
       <div className="mt-8 overflow-x-auto rounded-xl border border-border bg-card">
         {rows.length === 0 ? (
           <AdminEmptyState>
-            No credit notes have been recorded. Refunds are made from an
-            account's page.
+            {t("admin.credits.empty")}
           </AdminEmptyState>
         ) : (
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="pl-4">Account</TableHead>
-                <TableHead className="text-right">Amount</TableHead>
-                <TableHead>Reason</TableHead>
-                <TableHead>Recorded by</TableHead>
-                <TableHead className="pr-4">When</TableHead>
+                <TableHead className="pl-4">{t("admin.credits.colAccount")}</TableHead>
+                <TableHead className="text-right">{t("admin.credits.colAmount")}</TableHead>
+                <TableHead>{t("admin.credits.colReason")}</TableHead>
+                <TableHead>{t("admin.credits.colRecordedBy")}</TableHead>
+                <TableHead className="pr-4">{t("admin.credits.colWhen")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -141,7 +149,7 @@ export default async function AdminCreditsPage({
                   <TableRow key={c.id}>
                     <TableCell className="pl-4 font-medium">
                       <a href={`/admin/orgs/${c.organization_id}`} className="hover:underline">
-                        {c.organization_name ?? "unknown"}
+                        {c.organization_name ?? t("admin.credits.unknown")}
                       </a>
                       <span className="block font-mono text-xs text-muted-foreground">
                         {c.organization_slug}
@@ -151,7 +159,7 @@ export default async function AdminCreditsPage({
                       className={`text-right font-medium tabular-nums ${amountTone(cents)}`}
                     >
                       <Badge variant="outline">
-                        {cents < 0 ? "refund" : "credit"}
+                        {cents < 0 ? t("admin.credits.refund") : t("admin.credits.credit")}
                       </Badge>
                       <span className="mt-1 block">
                         {cents < 0 ? "−" : "+"}
@@ -161,7 +169,7 @@ export default async function AdminCreditsPage({
                     <TableCell className="max-w-md text-sm">{c.reason}</TableCell>
                     <TableCell className="font-mono text-xs text-muted-foreground">{c.created_by}</TableCell>
                     <TableCell className="pr-4 text-xs text-muted-foreground">
-                      {dateTime(new Date(c.created_at).toISOString())}
+                      {dateTime(new Date(c.created_at).toISOString(), locale)}
                     </TableCell>
                   </TableRow>
                 );
@@ -172,9 +180,13 @@ export default async function AdminCreditsPage({
       </div>
 
       {totalPages > 1 ? (
-        <nav className="mt-4 flex items-center justify-between" aria-label="Pagination">
+        <nav className="mt-4 flex items-center justify-between" aria-label={t("admin.credits.paginationAria")}>
           <p className="text-xs text-muted-foreground">
-            Page {page} of {totalPages} · {total} notes
+            {t("admin.credits.pageOf", {
+              page: String(page),
+              pages: String(totalPages),
+              total: String(total),
+            })}
           </p>
           <div className="flex gap-2">
             {page > 1 ? (
@@ -182,7 +194,7 @@ export default async function AdminCreditsPage({
                 className="text-sm underline"
                 href={`/admin/credits?${orgFilter ? `organization=${orgFilter}&` : ""}page=${page - 1}`}
               >
-                Previous
+                {t("admin.credits.previous")}
               </a>
             ) : null}
             {page < totalPages ? (
@@ -190,7 +202,7 @@ export default async function AdminCreditsPage({
                 className="text-sm underline"
                 href={`/admin/credits?${orgFilter ? `organization=${orgFilter}&` : ""}page=${page + 1}`}
               >
-                Next
+                {t("admin.credits.next")}
               </a>
             ) : null}
           </div>

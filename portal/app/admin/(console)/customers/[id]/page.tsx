@@ -23,8 +23,12 @@ import {
 } from "@/components/ui/table";
 import { customerDetail } from "@/lib/admin/customers";
 import { compact, dateTime, usd } from "@/lib/dashboard/format";
+import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Customer Details" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return { title: t("admin.customer.metaTitle") };
+}
 export const dynamic = "force-dynamic";
 
 /**
@@ -44,6 +48,7 @@ export default async function AdminCustomerPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const { t, locale } = await getT();
   const { id } = await params;
   const detail = await customerDetail(id);
   if (!detail) notFound();
@@ -58,60 +63,79 @@ export default async function AdminCustomerPage({
         description={detail.email}
         actions={
           <Button variant="outline" size="sm" nativeButton={false} render={<Link href="/admin/customers" />}>
-            All customers
+            {t("admin.customer.allCustomers")}
           </Button>
         }
       />
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
         {verified ? (
-          <Badge variant="secondary">verified {detail.emailVerifiedAt ? dateTime(detail.emailVerifiedAt) : ""}</Badge>
+          <Badge variant="secondary">
+            {t("admin.customer.verifiedAt", {
+              when: detail.emailVerifiedAt ? dateTime(detail.emailVerifiedAt, locale) : "",
+            })}
+          </Badge>
         ) : (
-          <Badge variant="outline">unverified — cannot check out</Badge>
+          <Badge variant="outline">{t("admin.customer.unverifiedBadge")}</Badge>
         )}
-        {lockedOut ? <Badge variant="destructive">locked out</Badge> : null}
-        {detail.isStaff ? <Badge variant="outline">holds a staff row</Badge> : null}
-        <span className="text-xs text-muted-foreground">joined {dateTime(detail.createdAt)}</span>
+        {lockedOut ? <Badge variant="destructive">{t("admin.customer.lockedOut")}</Badge> : null}
+        {detail.isStaff ? <Badge variant="outline">{t("admin.customer.staffRow")}</Badge> : null}
+        <span className="text-xs text-muted-foreground">
+          {t("admin.customer.joined", { when: dateTime(detail.createdAt, locale) })}
+        </span>
       </div>
 
       {!verified || lockedOut ? (
         <div className="mt-4 rounded-xl border border-border bg-card p-4">
           <p className="mb-3 text-xs text-muted-foreground">
-            {lockedOut
-              ? "This person is currently throttled out of signing in. Clearing it puts them in the same state a successful sign-in would."
-              : "This person cannot check out until they confirm their address. Re-sending invalidates any earlier link."}
+            {lockedOut ? t("admin.customer.lockedOutNote") : t("admin.customer.unverifiedNote")}
           </p>
           <CustomerRecoveryActions email={detail.email} lockedOut={lockedOut} verified={verified} />
         </div>
       ) : null}
 
       <dl className="mt-6 grid gap-4 sm:grid-cols-4">
-        <AdminStat label="Organizations" value={detail.totals.orgCount} hint="Accounts this person belongs to" />
-        <AdminStat label="Active keys" value={detail.totals.activeKeys} hint="Across all their accounts" />
-        <AdminStat label="Revenue, 30d" value={usd(detail.totals.revenue30dUsd)} hint="Metered customer spend" />
-        <AdminStat label="Activations" value={detail.totals.paymentCount} hint="Plan activations, all time" />
+        <AdminStat
+          label={t("admin.customer.orgs")}
+          value={detail.totals.orgCount}
+          hint={t("admin.customer.orgsHint")}
+        />
+        <AdminStat
+          label={t("admin.customer.activeKeys")}
+          value={detail.totals.activeKeys}
+          hint={t("admin.customer.activeKeysHint")}
+        />
+        <AdminStat
+          label={t("admin.customer.revenue30d")}
+          value={usd(detail.totals.revenue30dUsd)}
+          hint={t("admin.customer.revenue30dHint")}
+        />
+        <AdminStat
+          label={t("admin.customer.activations")}
+          value={detail.totals.paymentCount}
+          hint={t("admin.customer.activationsHint")}
+        />
       </dl>
 
       <div className="mt-8 grid gap-8">
         <AdminSection
-          title="Organizations"
-          description="Every account this person belongs to, with their role in each. Click through to act on one."
+          title={t("admin.customer.orgsTitle")}
+          description={t("admin.customer.orgsDescription")}
         >
           {detail.orgs.length === 0 ? (
             <AdminEmptyState>
-              This person belongs to no organization. Provisioning creates a personal one on
-              their first product request, so a brand-new account can briefly sit here.
+              {t("admin.customer.noOrgs")}
             </AdminEmptyState>
           ) : (
             <div className="overflow-x-auto rounded-xl border border-border bg-card">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="pl-4">Account</TableHead>
-                    <TableHead>Role</TableHead>
-                    <TableHead>Plan</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="pr-4 text-right">Open</TableHead>
+                    <TableHead className="pl-4">{t("admin.customer.colAccount")}</TableHead>
+                    <TableHead>{t("admin.customer.colRole")}</TableHead>
+                    <TableHead>{t("admin.customer.colPlan")}</TableHead>
+                    <TableHead>{t("admin.customer.colStatus")}</TableHead>
+                    <TableHead className="pr-4 text-right">{t("admin.customer.colOpen")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -126,13 +150,17 @@ export default async function AdminCustomerPage({
                       <TableCell>
                         <Badge variant="secondary">{o.role}</Badge>
                       </TableCell>
-                      <TableCell className="text-sm">{o.planCode ?? <span className="text-muted-foreground">none</span>}</TableCell>
+                      <TableCell className="text-sm">
+                        {o.planCode ?? (
+                          <span className="text-muted-foreground">{t("admin.customer.colPlan")}</span>
+                        )}
+                      </TableCell>
                       <TableCell>
                         <Badge variant={orgStatusTone(o.status)}>{o.status}</Badge>
                       </TableCell>
                       <TableCell className="pr-4 text-right">
                         <Link href={`/admin/orgs/${o.orgId}`} className="text-sm underline">
-                          Open
+                          {t("admin.customer.colOpen")}
                         </Link>
                       </TableCell>
                     </TableRow>
@@ -145,67 +173,73 @@ export default async function AdminCustomerPage({
 
         <div className="grid gap-8 lg:grid-cols-2">
           <AdminSection
-            title="Console access"
-            description="Staff rows are separate from customer accounts — a staff member is never an org member."
+            title={t("admin.customer.consoleAccess")}
+            description={t("admin.customer.consoleAccessDescription")}
           >
             {detail.staff ? (
               <div className="rounded-xl border border-border bg-card p-4 text-sm">
                 <p className="font-medium">
-                  {detail.staff.username ?? "no username"}
+                  {detail.staff.username ?? t("admin.customer.noUsername")}
                   {detail.staff.revokedAt ? (
                     <Badge variant="destructive" className="ml-2">
-                      revoked
+                      {t("admin.customer.revoked")}
                     </Badge>
                   ) : null}
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  role {detail.staff.role} · manage from{" "}
+                  {t("admin.customer.roleManage", { role: detail.staff.role })}{" "}
                   <Link href="/admin/staff" className="underline">
-                    Staff
+                    {t("admin.customer.staffLink")}
                   </Link>
                 </p>
               </div>
             ) : (
-              <AdminEmptyState>Not a staff member.</AdminEmptyState>
+              <AdminEmptyState>{t("admin.customer.notStaff")}</AdminEmptyState>
             )}
           </AdminSection>
 
           <AdminSection
-            title="Login state"
-            description="The throttle bucket is what locks a person out after repeated failed sign-ins."
+            title={t("admin.customer.loginState")}
+            description={t("admin.customer.loginStateDescription")}
           >
             {detail.throttle ? (
               <div className="rounded-xl border border-border bg-card p-4 text-sm">
                 <p>
-                  {detail.throttle.failures} consecutive failure
-                  {detail.throttle.failures === 1 ? "" : "s"}
+                  {t(
+                    detail.throttle.failures === 1
+                      ? "admin.customer.failuresOne"
+                      : "admin.customer.failuresMany",
+                    { count: String(detail.throttle.failures) },
+                  )}
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
                   {detail.throttle.lockedUntil
-                    ? `locked until ${dateTime(detail.throttle.lockedUntil)}`
-                    : "not currently locked"}
+                    ? t("admin.customer.lockedUntil", {
+                        when: dateTime(detail.throttle.lockedUntil, locale),
+                      })
+                    : t("admin.customer.notLocked")}
                 </p>
               </div>
             ) : (
-              <AdminEmptyState>No failed sign-ins recorded.</AdminEmptyState>
+              <AdminEmptyState>{t("admin.customer.noFailedSignIns")}</AdminEmptyState>
             )}
           </AdminSection>
         </div>
 
         <AdminSection
-          title="Recent history"
-          description="Audit entries across every account this person belongs to, newest first."
+          title={t("admin.customer.recentHistory")}
+          description={t("admin.customer.recentHistoryDescription")}
         >
           {detail.recentAudit.length === 0 ? (
-            <AdminEmptyState>Nothing recorded for this person's accounts yet.</AdminEmptyState>
+            <AdminEmptyState>{t("admin.customer.noHistory")}</AdminEmptyState>
           ) : (
             <div className="overflow-x-auto rounded-xl border border-border bg-card">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="pl-4">Action</TableHead>
-                    <TableHead>Account</TableHead>
-                    <TableHead className="pr-4">When</TableHead>
+                    <TableHead className="pl-4">{t("admin.customer.colAction")}</TableHead>
+                    <TableHead>{t("admin.customer.colAccount")}</TableHead>
+                    <TableHead className="pr-4">{t("admin.customer.colWhen")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -222,7 +256,7 @@ export default async function AdminCustomerPage({
                         )}
                       </TableCell>
                       <TableCell className="pr-4 text-xs text-muted-foreground">
-                        {dateTime(a.createdAt)}
+                        {dateTime(a.createdAt, locale)}
                       </TableCell>
                     </TableRow>
                   ))}
