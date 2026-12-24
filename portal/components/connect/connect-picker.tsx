@@ -67,7 +67,8 @@ export function ConnectPicker({
   const selected = TOOLS.find((t) => t.id === tool)!;
   const snippet = React.useMemo(() => snippetFor(tool, tier, key.trim()), [tool, tier, key]);
   const hasSecret = key.trim().length > 0;
-  const trapText = snippet.trap ? t(`connect.trap.${tool}`) : null;
+  const toolKey = (id: string) => id.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
+  const trapText = snippet.trap ? t(`connect.trap.${toolKey(tool)}`) : null;
 
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)] lg:gap-12">
@@ -234,7 +235,7 @@ export function ConnectPicker({
             </div>
           </div>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            {t(`connect.tool.${selected.id}`)}
+            {t(`connect.tool.${toolKey(selected.id)}`)}
           </p>
 
           <div className="mt-5 grid gap-3">
