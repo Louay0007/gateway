@@ -4,6 +4,7 @@ import { FileText, RefreshCw } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Panel } from "@/components/dashboard/panel";
 import { useApi } from "@/lib/api/use-api";
 import type { InvoiceListResponse } from "@/lib/api/types";
@@ -27,82 +28,71 @@ export function InvoiceHistory() {
 
   return (
     <Panel
-      header={
-        <span className="flex items-center gap-2">
-          <FileText className="size-4" aria-hidden />
-          Invoices
-        </span>
-      }
+      header="Invoices"
       description="Numbered receipts for every activation on this account."
-      action={
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          onClick={reload}
-          aria-label="Refresh invoices"
-          disabled={loading}
-        >
-          <RefreshCw className={loading ? "animate-spin" : undefined} />
-        </Button>
-      }
-      contentClassName="grid gap-3 px-4 py-4 text-sm sm:px-6"
+      contentClassName="px-0"
     >
-        {loading ? (
-          <div className="grid gap-2" aria-hidden>
-            <div className="h-10 rounded-lg bg-muted" />
-            <div className="h-10 rounded-lg bg-muted" />
-          </div>
-        ) : error ? (
-          <p role="alert" className="text-xs text-destructive">
-            {error.message}
-          </p>
-        ) : invoices.length === 0 ? (
-          <p className="text-xs text-muted-foreground">
-            No invoices yet. Invoices are issued after a plan activation recorded by staff.
-          </p>
-        ) : (
-          invoices.map((invoice) => (
-            <div
+      {loading ? (
+        <div className="grid gap-3 px-5 py-5 sm:px-6" aria-busy="true">
+          <Skeleton className="h-10" />
+          <Skeleton className="h-10" />
+        </div>
+      ) : error ? (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 px-5 py-5 sm:px-6">
+          <p className="text-sm text-destructive">{error.message}</p>
+          <Button size="sm" variant="outline" onClick={reload}>
+            <RefreshCw />
+            Try again
+          </Button>
+        </div>
+      ) : invoices.length === 0 ? (
+        <p className="px-5 py-8 text-center text-sm text-muted-foreground sm:px-6">
+          No invoices yet. Invoices are issued after a plan activation recorded by staff.
+        </p>
+      ) : (
+        <ul className="divide-y">
+          {invoices.map((invoice) => (
+            <li
               key={invoice.id}
-              className="grid gap-1 rounded-lg border px-3 py-2"
+              className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3 sm:px-6"
             >
-              <div className="flex items-center justify-between gap-3">
-                <span className="font-mono text-xs font-medium">{invoice.number}</span>
-                <span className="flex items-center gap-2">
-                  <span className="tabular-nums text-muted-foreground">
-                    {formatMillimes(invoice.totalMillimes)}
-                  </span>
-                  {invoice.hasPdf ? (
-                    <Badge variant="secondary">ready</Badge>
-                  ) : (
-                    <Badge variant="outline">pending</Badge>
-                  )}
-                </span>
-              </div>
-              <p className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                <span>
-                  Issued {new Date(invoice.issuedAt).toLocaleDateString("en-US", {
+              <div className="grid min-w-0 flex-1 gap-0.5">
+                <span className="font-mono text-sm font-medium">{invoice.number}</span>
+                <span className="text-xs text-muted-foreground">
+                  Issued{" "}
+                  {new Date(invoice.issuedAt).toLocaleDateString("en-US", {
                     dateStyle: "medium",
                     timeZone: "UTC",
                   })}
+                  {invoice.hasPdf ? null : " · Generating…"}
                 </span>
-                {invoice.hasPdf ? (
-                  <a
-                    href={`/api/invoices/${invoice.id}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 font-medium text-foreground underline underline-offset-4 hover:text-primary"
-                  >
-                    <FileText className="size-3.5" />
-                    PDF
-                  </a>
-                ) : (
-                  <span>Generating…</span>
-                )}
-              </p>
-            </div>
-          ))
-        )}
+              </div>
+              <span className="text-sm tabular-nums">
+                {formatMillimes(invoice.totalMillimes)}
+              </span>
+              {invoice.hasPdf ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  nativeButton={false}
+                  render={
+                    <a
+                      href={`/api/invoices/${invoice.id}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    />
+                  }
+                >
+                  <FileText />
+                  PDF
+                </Button>
+              ) : (
+                <Badge variant="outline">pending</Badge>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
     </Panel>
   );
 }

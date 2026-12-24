@@ -7,21 +7,14 @@ import { Bell, Brain, UserCircle, Warning } from "@phosphor-icons/react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 /**
- * The tab strip, and the only client-side piece of the settings page.
+ * The section nav, and the only client-side piece of the settings page.
  *
  * `?tab=` is the source of truth: every panel here is a link target from
  * somewhere else, so the URL follows the click (`replace`, not `push`: tab
  * clicks should not be Back presses) and a refresh lands on the same tab.
  *
- * A GRID ON A PHONE, not a wrapping flex row. With four labelled tabs at
- * 375px, `flex-wrap` produced three on the first line and "Danger" alone on
- * the second. Two columns of two is symmetrical and every label stays inside
- * its own cell; from `sm` up the four sit in one segmented row.
- *
- * AN ICON BESIDE EACH LABEL, hidden from assistive tech. Four labels of one
- * or two words are easy to skim past — the glyph is the thing the eye
- * catches on a revisit, and `aria-hidden` keeps the announcement at exactly
- * the word, which is what a screen reader should say.
+ * ONE ROW UNDERLINED on narrow screens, A SIDE LIST from `lg`, where there is
+ * room for it beside the app sidebar.
  */
 /**
  * Four tabs, not seven.
@@ -40,6 +33,21 @@ const TABS = [
 
 type Panel = { value: string; keepMounted?: boolean };
 
+const WIDE = "(min-width: 1024px)";
+
+/** Arrow-key direction has to match what CSS is drawing. */
+function useWide() {
+  return React.useSyncExternalStore(
+    (onChange) => {
+      const query = window.matchMedia(WIDE);
+      query.addEventListener("change", onChange);
+      return () => query.removeEventListener("change", onChange);
+    },
+    () => window.matchMedia(WIDE).matches,
+    () => false,
+  );
+}
+
 export function SettingsTabs({
   tab,
   children,
@@ -50,6 +58,7 @@ export function SettingsTabs({
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
+  const wide = useWide();
 
   // Seeded from the URL, then owned locally so a click paints immediately
   // instead of waiting for the server render that `replace` triggers.
@@ -73,33 +82,39 @@ export function SettingsTabs({
   }
 
   return (
-    <Tabs value={value} onValueChange={(next) => change(String(next))}>
-      {/* Named, not decorative: the page can hold another tab strip (billing
-          and usage both render their own), and an unnamed `role="tablist"`
-          left a screen reader announcing two indistinguishable lists. */}
+    <Tabs
+      value={value}
+      onValueChange={(next) => change(String(next))}
+      orientation={wide ? "vertical" : "horizontal"}
+      className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-10"
+    >
+      {/* Named, not decorative: an unnamed `role="tablist"` is announced as
+          just "tab list". The height override needs the same variant prefix as
+          the primitive's, or `h-8` wins and the column is clipped. */}
       <TabsList
         aria-label="Settings sections"
-        // `group-data-[orientation=horizontal]:h-auto`, not plain `h-auto`:
-        // the list variant compiles two levels deep and outranks a bare
-        // height utility, so the list stayed `h-8` and the second row of
-        // tabs rendered outside its own background.
-        className="mb-5 grid h-auto w-full min-w-0 grid-cols-2 gap-1 self-stretch rounded-xl border border-border bg-muted/50 p-1 group-data-[orientation=horizontal]/tabs:h-auto sm:grid-cols-4"
+        variant="line"
+        className="w-full justify-between gap-1 border-b border-border p-0 pb-1 group-data-[orientation=horizontal]/tabs:h-auto sm:justify-start sm:gap-4 lg:sticky lg:top-20 lg:h-auto lg:flex-col lg:gap-1 lg:border-b-0 lg:pb-0"
       >
         {TABS.map(([key, label, Icon]) => (
           <TabsTrigger
             key={key}
             value={key}
-            className="h-9 gap-2 rounded-lg px-2.5 text-[13px] font-medium data-active:shadow-sm sm:text-sm"
+            className="h-9 flex-none gap-2 px-2 lg:w-full lg:justify-start lg:rounded-lg lg:px-3 lg:after:hidden lg:hover:bg-muted/60 lg:group-data-[variant=line]/tabs-list:data-active:bg-muted dark:lg:group-data-[variant=line]/tabs-list:data-active:bg-muted"
           >
-            <Icon className="size-4" aria-hidden />
+            <Icon className="hidden size-4 sm:block" aria-hidden />
             {label}
           </TabsTrigger>
         ))}
       </TabsList>
-      {React.Children.map(children, (child) => {
-        if (!React.isValidElement<Panel>(child)) return child;
-        return seen.has(child.props.value) ? React.cloneElement(child, { keepMounted: true }) : child;
-      })}
+      <div className="min-w-0">
+        {React.Children.map(children, (child) => {
+          if (!React.isValidElement<Panel>(child)) return child;
+          return seen.has(child.props.value)
+            ? React.cloneElement(child, { keepMounted: true })
+            : child;
+        })}
+      </div>
     </Tabs>
   );
 }

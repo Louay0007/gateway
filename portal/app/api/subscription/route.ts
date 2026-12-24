@@ -17,7 +17,7 @@ export const dynamic = 'force-dynamic';
 export async function GET(): Promise<Response> {
   try {
     const ctx = await requireActiveOrg();
-    const bundle = await subscriptionBundle(ctx.orgId);
+    const bundle = await subscriptionBundle(ctx.orgId, ctx.userId);
     return Response.json(bundle);
   } catch (e) {
     return errorResponse(e);

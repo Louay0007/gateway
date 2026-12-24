@@ -1,9 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Check, Circle } from "lucide-react";
 
-import { cn } from "@/lib/utils";
 import { whatsappPlanLink } from "@/lib/whatsapp";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -30,7 +28,7 @@ export interface GettingStartedProps {
   /** A live plan exists (active, trialing, past_due…). */
   hasPlan: boolean;
   /** The plan is a trial, so the copy can name the allowance. */
-  trial: { active: boolean; daysRemaining: number | null; tokens: string | null };
+  trial: { active: boolean; daysRemaining: number | null; allowance: string | null };
   /** Number of non-revoked keys on the org. */
   keyCount: number;
   /** Whether any gateway call has ever been recorded for this org. */
@@ -54,7 +52,7 @@ export function GettingStarted({
     {
       label: hasPlan
         ? trial.active && trial.daysRemaining != null
-          ? `Trial active — ${trial.tokens ?? "your allowance"}, ${trial.daysRemaining} day${trial.daysRemaining === 1 ? "" : "s"} left`
+          ? `Trial active — ${trial.allowance ?? "your allowance"}, ${trial.daysRemaining} day${trial.daysRemaining === 1 ? "" : "s"} left`
           : "Plan active"
         : "Choose a plan",
       done: hasPlan,
@@ -88,15 +86,15 @@ export function GettingStarted({
   return (
     <section
       aria-labelledby="getting-started-title"
-      className="grid gap-4 rounded-xl border border-border bg-card p-5 sm:p-6"
+      className="overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10"
     >
-      <div className="grid gap-2">
+      <div className="grid gap-3 px-5 py-4 sm:px-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2
             id="getting-started-title"
-            className="text-base font-semibold tracking-tight text-foreground"
+            className="text-base font-medium text-foreground"
           >
-            Get to your first 200
+            Finish setting up
           </h2>
           <p className="text-xs tabular-nums text-muted-foreground">
             {done} of {steps.length} done
@@ -109,33 +107,12 @@ export function GettingStarted({
         />
       </div>
 
-      <ol className="grid gap-1">
-        {steps.map((s) => (
-          <li
-            key={s.label}
-            className={cn(
-              "flex flex-wrap items-start gap-x-3 gap-y-2 rounded-lg px-2 py-2.5",
-              s.done ? "opacity-60" : "bg-muted/40",
-            )}
-          >
-            <span
-              className={cn(
-                "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full",
-                s.done ? "bg-success text-success-foreground" : "text-muted-foreground",
-              )}
-              aria-hidden
-            >
-              {s.done ? <Check className="size-3" /> : <Circle className="size-3.5" />}
-            </span>
+      {/* Only what is left to do: the bar already counts what is done. */}
+      <ol className="divide-y border-t">
+        {steps.filter((s) => !s.done).map((s) => (
+          <li key={s.label} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4 sm:px-6">
             <span className="min-w-0 flex-1">
-              <span
-                className={cn(
-                  "block text-sm",
-                  s.done ? "text-muted-foreground line-through" : "font-medium text-foreground",
-                )}
-              >
-                {s.label}
-              </span>
+              <span className="block text-sm font-medium text-foreground">{s.label}</span>
               {s.hint ? (
                 <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">
                   {s.hint}
@@ -146,7 +123,7 @@ export function GettingStarted({
               s.href.startsWith("http") ? (
                 <Button
                   variant="outline"
-                  size="xs"
+                  size="sm"
                   nativeButton={false}
                   render={
                     <a href={s.href} target="_blank" rel="noopener noreferrer" />
@@ -157,7 +134,7 @@ export function GettingStarted({
               ) : (
                 <Button
                   variant="outline"
-                  size="xs"
+                  size="sm"
                   nativeButton={false}
                   render={<Link href={s.href} />}
                 >

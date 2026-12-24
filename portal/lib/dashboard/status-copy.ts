@@ -35,6 +35,8 @@ export interface StatusCopyInput {
   /** Days left at the current average rate, or null when unknowable. */
   daysLeft: number | null;
   noPlan?: boolean;
+  /** Paid prompts meter the API only; a trial's are shared with chat. */
+  kind?: "paid" | "trial" | "free" | "cut";
 }
 
 export interface StatusCopy {
@@ -53,7 +55,9 @@ export function statusCopy({
   resets,
   daysLeft,
   noPlan = false,
+  kind,
 }: StatusCopyInput): StatusCopy {
+  const noun = kind === "paid" ? "API prompts" : kind === "trial" ? "trial prompts" : "prompts";
   const used = Math.max(0, promptsUsed ?? 0);
   const tone: QuotaTone = noPlan ? "blocked" : quotaTone(used, promptLimit);
   const percent = quotaPercent(used, promptLimit);
@@ -73,12 +77,16 @@ export function statusCopy({
     headline = "No prompt limit on this plan";
     detail = resets ? `Billing period ends ${resets}.` : null;
   } else if (tone === "blocked") {
-    headline = "Out of prompts for this period";
-    detail = resets
-      ? `Every model is paused until renewal on ${resets}.`
-      : "Every model is paused until renewal.";
+    headline = `Out of ${noun} for this period`;
+    const until = resets ? `until renewal on ${resets}` : "until renewal";
+    detail =
+      kind === "paid"
+        ? `API calls are paused ${until}. Chat stays unlimited.`
+        : kind === "trial"
+          ? "Chat and API are paused. Activate a plan to continue."
+          : `Every model is paused ${until}.`;
   } else if (tone === "warning" || tone === "watching") {
-    headline = `${percent}% used — ${promptsFormat(remaining ?? 0)} prompts left`;
+    headline = `${percent}% used — ${promptsFormat(remaining ?? 0)} ${noun} left`;
     detail =
       daysLeft !== null && daysLeft > 0
         ? `about ${daysLeft} day${daysLeft === 1 ? "" : "s"} left at this rate`
@@ -86,7 +94,7 @@ export function statusCopy({
           ? `resets ${resets}`
           : null;
   } else {
-    headline = `${promptsFormat(remaining ?? 0)} of ${promptsFormat(limit ?? 0)} prompts left`;
+    headline = `${promptsFormat(remaining ?? 0)} of ${promptsFormat(limit ?? 0)} ${noun} left`;
     detail = resets ? `resets ${resets}` : null;
   }
 

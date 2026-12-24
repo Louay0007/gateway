@@ -111,13 +111,11 @@ describe("settings — destructive actions use the house dialog", () => {
   });
 });
 
-describe("settings — the phone keeps all four tabs", () => {
-  it("lays the strip out as a 2-column grid below sm", () => {
-    // `flex-wrap` at 375px produced three tabs and then "Danger" alone on a
-    // second row, which reads as a bug and costs 44px of first screen.
+describe("settings — the section nav", () => {
+  it("is one row on a phone and a side list from lg", () => {
     const src = code("components/settings/settings-tabs.tsx");
-    expect(src).toContain("grid-cols-2");
-    expect(src).toContain("sm:grid-cols-4");
+    expect(src).not.toContain("flex-wrap");
+    expect(src).toContain("lg:flex-col");
   });
 
   it("hides the tab icons from assistive tech", () => {

@@ -86,7 +86,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         <AppSidebar isStaff={isStaff} />
         <SidebarInset id="main-content" className="min-w-0 min-h-0">
           <SiteHeader />
-          <div className="flex min-w-0 max-w-full flex-1 flex-col gap-4 p-3 sm:gap-6 sm:p-6">
+          <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-1 flex-col gap-4 p-4 sm:gap-6 sm:p-8">
               {!verified ? (
                 <div
                   role="status"

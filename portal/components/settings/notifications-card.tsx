@@ -1,13 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { Bell, BellSlash } from "@phosphor-icons/react";
+import { BellSlash } from "@phosphor-icons/react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { InputGroup, InputGroupAddon } from "@/components/ui/input-group";
 import {
+  AffixInput,
   SettingsFooter,
   SettingsRow,
   SettingsSection,
@@ -116,7 +115,6 @@ export function NotificationsCard() {
   return (
     <SettingsSection
       id="notifications"
-      icon={<Bell />}
       title="Quota notifications"
       description="Email yourself before the pool runs out, rather than finding out from a failed request. One mail per threshold per billing period, sent to your account address."
       footer={
@@ -128,7 +126,7 @@ export function NotificationsCard() {
           }
         >
           <span className="text-xs text-muted-foreground">
-            {saving ? "Saving…" : "Changes save as you flip them."}
+            {saving ? "Saving…" : "Saves automatically"}
           </span>
         </SettingsFooter>
       }
@@ -177,27 +175,20 @@ export function NotificationsCard() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <InputGroup className="h-8 w-40 flex-row items-center rounded-lg">
-              <Input
-                id="notify-thresholds"
-                value={thresholds}
-                onChange={(e) => setThresholds(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") void saveThresholds(thresholds);
-                }}
-                placeholder="80, 95"
-                inputMode="numeric"
-                disabled={!enabled}
-                className="h-7 min-w-0 border-0 bg-transparent px-2.5 shadow-none focus-visible:ring-0 dark:bg-transparent"
-              />
-              <InputGroupAddon align="end" className="shrink-0 pr-2.5 pb-0">
-                <span className="text-xs text-muted-foreground" aria-hidden>
-                  %
-                </span>
-              </InputGroupAddon>
-            </InputGroup>
+            <AffixInput
+              className="w-40"
+              affix={<span aria-hidden>%</span>}
+              id="notify-thresholds"
+              value={thresholds}
+              onChange={(e) => setThresholds(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") void saveThresholds(thresholds);
+              }}
+              placeholder="80, 95"
+              inputMode="numeric"
+              disabled={!enabled}
+            />
             <Button
-              size="sm"
               variant="outline"
               onClick={() => void saveThresholds(thresholds)}
               disabled={!enabled || saving}

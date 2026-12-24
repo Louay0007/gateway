@@ -179,6 +179,7 @@ async function runOne(job: {
     const result = await completeOnce({
       alias: job.alias,
       gatewayKey: credential.gatewayKey,
+      turnKey: assistantId,
       messages: [{ role: 'user', content: job.prompt }],
       maxOutputTokens: MAX_OUTPUT_TOKENS,
       timeoutMs: 180_000,

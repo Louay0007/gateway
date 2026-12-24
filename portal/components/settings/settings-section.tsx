@@ -1,5 +1,15 @@
 import type { ReactNode } from "react";
 
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 
@@ -26,9 +36,9 @@ import { cn } from "@/lib/utils";
  */
 export function SettingsSection({
   id,
-  icon,
   title,
   description,
+  action,
   tone = "default",
   children,
   footer,
@@ -36,69 +46,69 @@ export function SettingsSection({
 }: {
   /** Anchor target and the id prefix for the controls inside. */
   id?: string;
-  icon?: ReactNode;
   title: string;
   description?: ReactNode;
-  /** `danger` recolours the title and icon and raises the border. */
+  /** A single control that IS the section, beside the title. */
+  action?: ReactNode;
+  /** `danger` recolours the title and the border. */
   tone?: "default" | "danger";
-  children: ReactNode;
+  children?: ReactNode;
   /** The one row of actions at the foot: save, reset, or a single risky verb. */
   footer?: ReactNode;
   className?: string;
 }) {
-  const danger = tone === "danger";
   const headingId = id ? `${id}-heading` : undefined;
 
   return (
-    <section
-      id={id}
-      aria-labelledby={headingId}
-      className={cn(
-        // `overflow-hidden` + a footer with its own background is what makes
-        // the action bar read as part of the card, matching CardFooter.
-        "overflow-hidden rounded-xl bg-card text-sm text-card-foreground ring-1",
-        danger ? "ring-destructive/30" : "ring-foreground/10",
-        className,
-      )}
-    >
-      <header className="flex items-start gap-3 px-5 pt-5 pb-4 sm:px-6">
-        {icon ? (
-          <span
-            className={cn(
-              "mt-0.5 grid size-9 shrink-0 place-items-center rounded-lg [&_svg]:size-4",
-              danger ? "bg-destructive/10 text-destructive" : "bg-muted text-muted-foreground",
-            )}
-            aria-hidden
-          >
-            {icon}
-          </span>
-        ) : null}
-        <div className="grid min-w-0 gap-1">
-          <h3
-            id={headingId}
-            className={cn(
-              "text-base leading-snug font-medium",
-              danger ? "text-destructive" : "text-foreground",
-            )}
-          >
-            {title}
-          </h3>
+    // `@container`: rows split into two columns by the room the CARD has, not
+    // the viewport, which also holds the app sidebar and the section nav.
+    <section id={id} aria-labelledby={headingId} className={cn("@container", className)}>
+      <Card
+        className={cn(
+          "gap-0 py-0 [--card-spacing:--spacing(5)] sm:[--card-spacing:--spacing(6)]",
+          tone === "danger" && "ring-destructive/30",
+        )}
+      >
+        <CardHeader className="py-5">
+          <CardTitle>
+            <h2 id={headingId} className={cn(tone === "danger" && "text-destructive")}>
+              {title}
+            </h2>
+          </CardTitle>
           {description ? (
-            <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
-              {description}
-            </p>
+            <CardDescription className="max-w-prose text-pretty">{description}</CardDescription>
           ) : null}
-        </div>
-      </header>
+          {action ? <CardAction className="mt-3 sm:mt-0 sm:self-center">{action}</CardAction> : null}
+        </CardHeader>
 
-      <div className="grid border-t border-border">{children}</div>
+        {children ? <CardContent className="border-t px-0">{children}</CardContent> : null}
 
-      {footer ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-muted/30 px-5 py-3.5 sm:px-6">
-          {footer}
-        </div>
-      ) : null}
+        {footer ? (
+          <CardFooter className="min-h-14 flex-wrap justify-between gap-3 py-3">
+            {footer}
+          </CardFooter>
+        ) : null}
+      </Card>
     </section>
+  );
+}
+
+/**
+ * An input with a unit or a button inside its right edge.
+ */
+export function AffixInput({
+  affix,
+  className,
+  inputClassName,
+  ...props
+}: React.ComponentProps<typeof Input> & { affix: ReactNode; inputClassName?: string }) {
+  return (
+    <div className={cn("relative", className)}>
+      <Input {...props} className={cn("pr-10", inputClassName)} />
+      <span className="absolute inset-y-0 right-1 flex min-w-8 items-center justify-center text-xs text-muted-foreground">
+        {affix}
+      </span>
+    </div>
   );
 }
 
@@ -137,8 +147,8 @@ export function SettingsRow({
   return (
     <div
       className={cn(
-        "grid gap-x-8 gap-y-2 border-b border-border px-5 py-5 last:border-b-0 sm:grid-cols-[minmax(0,13rem)_minmax(0,1fr)] sm:px-6",
-        align === "start" ? "sm:items-start" : "sm:items-center",
+        "grid gap-x-6 gap-y-2 border-b border-border px-5 py-5 last:border-b-0 @lg:grid-cols-[minmax(0,11rem)_minmax(0,1fr)] sm:px-6",
+        align === "start" ? "@lg:items-start" : "@lg:items-center",
         className,
       )}
     >
@@ -147,7 +157,7 @@ export function SettingsRow({
         className={cn(
           "text-sm leading-snug font-medium text-foreground",
           htmlFor ? "cursor-pointer" : "",
-          align === "start" ? "sm:pt-1.5" : "",
+          align === "start" ? "@lg:pt-1.5" : "",
         )}
       >
         {label}

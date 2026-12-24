@@ -61,7 +61,7 @@ export function PageHeader({
     <header
       className={cn(
         "flex flex-col sm:flex-row sm:justify-between",
-        console ? "gap-3 sm:items-end" : "gap-4 sm:items-start",
+        console ? "gap-3 sm:items-center" : "gap-4 sm:items-start",
         className,
       )}
     >

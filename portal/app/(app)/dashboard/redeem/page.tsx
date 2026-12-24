@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { AlertCircle, CheckCircle2, KeyRound } from "lucide-react";
+import { AlertCircle, CheckCircle2 } from "lucide-react";
 
 import { auth } from "@/auth";
 import { requireActiveOrg } from "@/lib/auth/authorize";
@@ -9,7 +9,7 @@ import { RedeemForm } from "@/components/trial/redeem-form";
 import { ActivationCodeForm } from "@/components/dashboard/activation-code-form";
 import { getTrialStatus, hasRedeemableTrialCode } from "@/lib/trial/service";
 import { livePaidMonthEnd } from "@/lib/activation-codes/service";
-import { compact } from "@/lib/dashboard/format";
+import { getAllowedModels } from "@/lib/entitlements/allowed-models";
 import { whatsappPlanLink } from "@/lib/whatsapp";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
@@ -44,10 +44,11 @@ export default async function RedeemPage() {
     redirect("/sign-up");
   }
 
-  const [trial, campaignEndedRaw, paidMonth] = await Promise.all([
+  const [trial, campaignEndedRaw, paidMonth, wall] = await Promise.all([
     getTrialStatus(orgId),
     hasRedeemableTrialCode(),
     livePaidMonthEnd(orgId),
+    getAllowedModels(orgId),
   ]);
   const campaignEnded = !campaignEndedRaw;
   const paidEndLabel = paidMonth
@@ -60,7 +61,7 @@ export default async function RedeemPage() {
     : null;
 
   return (
-    <div className="mx-auto grid w-full max-w-2xl gap-6">
+    <div className="mx-auto grid w-full max-w-3xl gap-6">
       <PageHeader
         size="console"
         lede={
@@ -88,12 +89,7 @@ export default async function RedeemPage() {
         </Panel>
       ) : (
         <Panel
-          header={
-            <span className="flex items-center gap-2">
-              <KeyRound className="size-4" aria-hidden />
-              Activate your plan
-            </span>
-          }
+          header="Activate your plan"
           description="Paste the activation code you received on WhatsApp. It works once, starts your month now, and lasts one month from today. Only the account owner can apply it, and your email must be confirmed."
         >
           <ActivationCodeForm />
@@ -125,13 +121,11 @@ export default async function RedeemPage() {
                 </dd>
               </div>
               <div className="grid gap-0.5">
-                <dt className="text-xs text-muted-foreground">Token allowance</dt>
+                <dt className="text-xs text-muted-foreground">Prompts left</dt>
                 <dd className="font-medium tabular-nums">
-                  {/* 0049: the partner trial has no token pool at all — an
-                      empty token_limits map is how "unlimited" is stored.
-                      Summing it would print "0 shared tokens", the opposite
-                      of the grant. */}
-                  {trial.tokens === null ? "Unlimited" : compact(trial.tokens)}
+                  {wall.promptLimit === null
+                    ? "Unlimited"
+                    : `${Math.max(0, wall.promptLimit - (wall.promptsUsed ?? 0))} of ${wall.promptLimit}`}
                 </dd>
               </div>
             </dl>

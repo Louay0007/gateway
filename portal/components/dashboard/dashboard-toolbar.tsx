@@ -25,7 +25,7 @@ export function DashboardToolbar({
       data-slot="dashboard-toolbar"
       role="group"
       className={cn(
-        "flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card px-3 py-2",
+        "flex flex-wrap items-center gap-x-4 gap-y-2",
         className,
       )}
       {...props}

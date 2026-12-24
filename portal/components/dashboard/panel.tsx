@@ -27,7 +27,7 @@ export function Panel({
   description,
   children,
   footer,
-  contentClassName = "px-4 py-4 sm:px-6",
+  contentClassName = "px-5 py-5 sm:px-6",
   ...props
 }: React.ComponentProps<typeof Card> & {
   header?: React.ReactNode;
@@ -39,15 +39,19 @@ export function Panel({
   return (
     <Card className={cn("gap-0 p-0", className)} {...props}>
       {header || action || description ? (
-        <CardHeader className="border-b px-4 py-3 [.border-b]:pb-3 sm:px-6">
-          {header ? <CardTitle>{header}</CardTitle> : null}
+        <CardHeader className="border-b px-5 py-4 [.border-b]:pb-4 sm:px-6">
+          {header ? (
+            <CardTitle>
+              <h2>{header}</h2>
+            </CardTitle>
+          ) : null}
           {description ? <CardDescription>{description}</CardDescription> : null}
-          {action ? <CardAction>{action}</CardAction> : null}
+          {action ? <CardAction className="sm:self-center">{action}</CardAction> : null}
         </CardHeader>
       ) : null}
       <CardContent className={cn("px-0", contentClassName)}>{children}</CardContent>
       {footer ? (
-        <CardFooter className="border-t bg-muted/40 px-4 py-3 sm:px-6">
+        <CardFooter className="border-t bg-muted/40 px-5 py-3 sm:px-6">
           {footer}
         </CardFooter>
       ) : null}

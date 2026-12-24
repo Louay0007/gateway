@@ -45,16 +45,19 @@ export function OverviewKeysPanel({
           <ArrowUpRight />
         </Button>
       }
-      contentClassName="flex flex-col gap-5 px-4 py-4 sm:px-6"
+      contentClassName="flex flex-col gap-5 px-5 py-5 sm:px-6"
     >
-        <Progress
-          value={usedPct}
-          aria-label={`Key slots used: ${usedPct}%`}
-          size="sm"
-        />
+        {keys.length > 0 ? (
+          <Progress
+            value={usedPct}
+            aria-label={`Key slots used: ${usedPct}%`}
+            size="sm"
+          />
+        ) : null}
 
         {keys.length === 0 ? (
           <FirstUseState
+            className="border-0 py-6"
             title="No keys yet"
             body="Create one to start calling the gateway."
             action={
@@ -94,10 +97,6 @@ export function OverviewKeysPanel({
           </ul>
         )}
 
-        <p className="text-xs text-muted-foreground">
-          Every key draws from the same shared pool — chat, API and Claude
-          Desktop alike.
-        </p>
     </Panel>
   );
 }

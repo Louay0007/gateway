@@ -43,6 +43,8 @@ export async function GET(): Promise<Response> {
         })),
         planKind: wall.kind,
         dailyChat: wall.dailyChat,
+        promptLimit: wall.promptLimit,
+        promptsUsed: wall.promptsUsed,
         planCode: wall.planCode,
         period: wall.period
           ? { start: wall.period.start.toISOString(), end: wall.period.end.toISOString() }

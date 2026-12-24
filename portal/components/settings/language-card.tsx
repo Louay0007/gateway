@@ -1,9 +1,7 @@
 "use client";
 
-import { Translate } from "@phosphor-icons/react";
-
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
-import { SettingsRow, SettingsSection } from "@/components/settings/settings-section";
+import { SettingsSection } from "@/components/settings/settings-section";
 import { useLocale, useT } from "@/lib/i18n/client";
 
 /**
@@ -30,13 +28,9 @@ export function LanguageCard() {
   return (
     <SettingsSection
       id="language"
-      icon={<Translate />}
       title={t("settings.language")}
       description={t("settings.language.note")}
-    >
-      {/* No `htmlFor`: the control is a two-button group, not one input, so
-          the rail is a plain heading and the group carries its own name. */}
-      <SettingsRow label={t("settings.language")}>
+      action={
         <LanguageSwitcher
           locale={locale}
           label={t("settings.language")}
@@ -44,7 +38,7 @@ export function LanguageCard() {
           variant="inline"
           hideLabel
         />
-      </SettingsRow>
-    </SettingsSection>
+      }
+    />
   );
 }

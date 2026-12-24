@@ -1,17 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import {
-  BarChart3,
-  KeyRound,
-  RefreshCw,
-} from "lucide-react";
+import { KeyRound, RefreshCw } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { MetricRail } from "@/components/dashboard/metric-rail";
 import { StatusStrip } from "@/components/dashboard/status-strip";
-import { QuotaPoolMeter } from "@/components/dashboard/quota-meter";
+import { FreeChatMeter, QuotaPoolMeter } from "@/components/dashboard/quota-meter";
 import {
   ErrorState,
   PanelSkeleton,
@@ -29,8 +25,8 @@ import type {
   UsagePageResponse,
   UsageSeriesResponse,
 } from "@/lib/api/types";
-import { compact, rangeLabel, relativeTime, usd } from "@/lib/dashboard/format";
-import { daysRemainingAtRate, quotaTone } from "@/lib/dashboard/quota-tone";
+import { compact, rangeLabel, usd } from "@/lib/dashboard/format";
+import { quotaTone } from "@/lib/dashboard/quota-tone";
 import { whatsappPlanLink } from "@/lib/whatsapp";
 
 /**
@@ -82,7 +78,9 @@ export function DashboardOverview() {
   const b = shellBundle;
   const plan = b?.plan ?? null;
   const keys = keysApi.data?.keys ?? [];
-  const noPlan = b?.state === "no_subscription";
+  const kind = b?.account.kind;
+  const noPlan = kind === "free";
+  const dailyChat = b?.account.dailyChat ?? null;
 
   // Token-only view: blended tokens are the only quota.
   //
@@ -104,26 +102,6 @@ export function DashboardOverview() {
       })
     : "—";
 
-  // Days at the current average burn, derived from the bundle alone.
-  const daysLeft = daysRemainingAtRate(poolTokens, poolUsed, periodStart);
-  const tone = quotaTone(poolUsed, poolTokens);
-  // The prompt allowance, and the tone of every prompt figure. `null` limit
-  // means this row has no prompt wall, which must read as unlimited rather
-  // than as a zero denominator.
-  const promptLimit = b?.promptLimit ?? null;
-  const promptsUsed = b?.promptsUsed ?? 0;
-  const promptRemaining =
-    promptLimit === null ? null : Math.max(0, promptLimit - promptsUsed);
-  // MetricRail speaks a smaller vocabulary than quotaTone, so the shared
-  // tone is mapped rather than widened — the rail must not learn a fourth
-  // colour, and "watching" is not an alarm state on a summary card.
-  const promptTone: "default" | "warning" | "destructive" =
-    quotaTone(promptsUsed, promptLimit) === "blocked"
-      ? "destructive"
-      : quotaTone(promptsUsed, promptLimit) === "warning"
-        ? "warning"
-        : "default";
-
   if (shellLoading || keysApi.loading) return <PanelSkeleton rows={4} />;
   if (keysApi.error) return <ErrorState error={keysApi.error} onRetry={keysApi.reload} />;
   if (!b) return null;
@@ -131,34 +109,6 @@ export function DashboardOverview() {
   return (
     <>
       <RefreshingBar show={shellRefreshing || keysApi.refreshing} />
-
-      {/* THE ANSWER, above every panel. One sentence, one tone, one action.
-          `noPlan` renders the paywall copy in the strip, so a customer
-          without a subscription is oriented before they scroll. */}
-      <StatusStrip
-        promptLimit={b.promptLimit}
-        promptsUsed={b.promptsUsed}
-        poolTokens={b.poolTokens}
-        poolUsedTokens={b.poolUsedTokens}
-        periodStart={b.period.start ?? b.subscription?.currentPeriodStart ?? null}
-        periodEnd={b.subscription?.currentPeriodEnd ?? b.period.end}
-        noPlan={noPlan}
-      />
-
-      {/* Checklist first: a new account's job is a next step, not a
-          dashboard reading zero. It renders nothing once complete. */}
-      {plan ? (
-        <GettingStarted
-          hasPlan
-          trial={{
-            active: b?.subscription?.status === "trialing",
-            daysRemaining: trialDaysLeft(b?.subscription?.currentPeriodEnd ?? null),
-            tokens: b?.poolTokens != null ? compact(b.poolTokens) : null,
-          }}
-          keyCount={keys.filter((k) => !k.revokedAt).length}
-          hasAnyRequest={(recent.data?.rows?.length ?? 0) > 0}
-        />
-      ) : null}
 
       <PageHeader
         size="console"
@@ -175,15 +125,6 @@ export function DashboardOverview() {
               <RefreshCw className={shellRefreshing ? "animate-spin" : undefined} />
             </Button>
             <Button
-              variant="outline"
-              size="sm"
-              nativeButton={false}
-              render={<Link href="/dashboard/usage" />}
-            >
-              <BarChart3 />
-              View usage
-            </Button>
-            <Button
               size="sm"
               nativeButton={false}
               render={<Link href="/dashboard/keys" />}
@@ -195,80 +136,89 @@ export function DashboardOverview() {
         }
       />
 
+      {/* Only when something needs doing: a healthy account reads the same
+          answer off the meter below, and saying it twice buries the warning
+          on the day there is one. */}
+      {kind !== "free" && !["healthy", "unlimited"].includes(quotaTone(b.promptsUsed ?? 0, b.promptLimit)) ? (
+        <StatusStrip
+          promptLimit={b.promptLimit}
+          promptsUsed={b.promptsUsed}
+          poolTokens={b.poolTokens}
+          poolUsedTokens={b.poolUsedTokens}
+          periodStart={b.period.start ?? b.subscription?.currentPeriodStart ?? null}
+          periodEnd={b.subscription?.currentPeriodEnd ?? b.period.end}
+          kind={kind}
+        />
+      ) : null}
+
+      {/* Checklist first: a new account's job is a next step, not a
+          dashboard reading zero. It renders nothing once complete. */}
+      {plan && !noPlan ? (
+        <GettingStarted
+          hasPlan
+          trial={{
+            active: kind === "trial",
+            daysRemaining: trialDaysLeft(b?.subscription?.currentPeriodEnd ?? null),
+            allowance: b.promptLimit ? `${b.promptLimit} prompts` : null,
+          }}
+          keyCount={keys.filter((k) => !k.revokedAt).length}
+          hasAnyRequest={(recent.data?.rows?.length ?? 0) > 0}
+        />
+      ) : null}
+
       {noPlan ? (
-        <div className="grid gap-4">
-          <p className="rounded-xl border border-border bg-muted/40 px-4 py-3 text-[13.5px] leading-relaxed text-muted-foreground">
-            You are on the <strong className="font-medium text-foreground">free tier</strong> —
-            30 messages a day on Fast and Smart, no card, no API keys. Upgrade
-            for unlimited chat and the monthly API allowance.
-          </p>
-          <PaywallState
-            cta={
-              <Button
-                size="sm"
-                nativeButton={false}
-                render={
-                  <a
-                    href={whatsappPlanLink()}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  />
-                }
-              >
-                Message us on WhatsApp
-              </Button>
-            }
-          />
-        </div>
+        <PaywallState
+          cta={
+            <Button
+              size="sm"
+              nativeButton={false}
+              render={
+                <a
+                  href={whatsappPlanLink()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                />
+              }
+            >
+              Message us on WhatsApp
+            </Button>
+          }
+        />
       ) : null}
 
       <MetricRail
         items={[
-          // PROMPTS FIRST: that is the quota the plan sells and the only one
-          // that can stop the account. Before this change the rail led with
-          // tokens, which then withdrew access; showing them as "Remaining"
-          // now would advertise a limit the gateway does not enforce.
+          // Prompts, the only quota, are the meter in the footer.
           {
-            label: "Prompts used",
-            value: b.promptsUsed === null ? "—" : (b.promptsUsed ?? 0).toLocaleString(),
-            hint:
-              b.promptLimit === null
-                ? "no allowance on this plan"
-                : `of ${b.promptLimit.toLocaleString()} this period`,
-            tone: promptTone,
-          },
-          {
-            label: "Prompts left",
-            value: promptRemaining === null ? "Unlimited" : promptRemaining.toLocaleString(),
-            hint:
-              b.promptLimit === null
-                ? "no prompt limit on this plan"
-                : `resets ${periodEndLabel}`,
-            tone: promptTone,
+            label: "Requests",
+            value: (b.usage.requests ?? 0).toLocaleString(),
+            hint: "this period",
           },
           // Spend, not allowance. Reported so a developer can see what the
           // month costs, and explicitly not a wall.
           {
             label: "Tokens used",
             value: compact(poolUsed),
-            hint: `${compact(b.usage.inputTokens)} in · ${compact(b.usage.outputTokens)} out · never blocks`,
+            hint: `${compact(b.usage.inputTokens)} in · ${compact(b.usage.outputTokens)} out`,
             tone: "default",
           },
           {
-            label: "Cost this period",
+            label: "Cost",
             value: usd(b.usage.costCustomerUsd),
-            hint: `${(b.usage.requests ?? 0).toLocaleString()} requests`,
+            hint: "this period",
           },
         ]}
         footer={
-          plan ? (
+          noPlan ? (
+            dailyChat ? <FreeChatMeter used={dailyChat.used} limit={dailyChat.limit} /> : null
+          ) : plan ? (
             <div className="grid gap-3">
               <QuotaPoolMeter
+                kind={kind}
                 promptLimit={b.promptLimit}
                 promptsUsed={b.promptsUsed}
                 poolTokens={b.poolTokens}
                 poolUsedTokens={b.poolUsedTokens}
-                entitled={plan.models ?? []}
               />
               <p className="text-xs text-muted-foreground">
                 {b.subscription?.cancelAtPeriodEnd ? "Access until" : "Resets"}{" "}
@@ -292,18 +242,12 @@ export function DashboardOverview() {
           // A free account (no subscription row) has no plan to name: say
           // "Free tier" rather than the old "your plan", and surface 0 keys
           // so the panel matches the wall (free has no API keys, 0066).
-          planName={plan?.name ?? (noPlan ? "Free tier" : "your plan")}
-          maxKeys={plan?.maxKeys ?? (noPlan ? 0 : keys.length)}
+          planName={noPlan ? "Free tier" : (plan?.name ?? "your plan")}
+          maxKeys={noPlan ? 0 : (plan?.maxKeys ?? keys.length)}
         />
         <RecentActivity rows={recent.data?.rows ?? []} keys={keys} />
       </div>
 
-      <p className="text-xs text-muted-foreground">
-        {b.entitlement?.syncedAt
-          ? `Entitlements last synced ${relativeTime(b.entitlement.syncedAt)}`
-          : "Entitlements have not synced yet"}
-        {periodEnd ? ` · Monthly token budgets reset ${periodEndLabel}` : ""}.
-      </p>
     </>
   );
 }

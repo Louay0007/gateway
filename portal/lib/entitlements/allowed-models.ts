@@ -385,14 +385,11 @@ export async function getAllowedModels(
   // prompt (0059), plus the rows with no id via `prompt_count` so a missing id
   // never reads as "unused". `null` allowance = no prompt wall.
   //
-  // THE `route` FILTER IS THE WHOLE "PROMPTS METER THE API" PROMISE. Paid
-  // chat is unlimited, so a chat turn must not count here or a heavy chat
-  // user would silently spend their API prompts. Chat rows are written with
-  // `route='chat'` (the portal posts `wire:'chat'`); API usage is
-  // 'messages'/'responses'. The `kind='chat'` key filter is a second belt: a
-  // chat key used from a scripted client still lands on route 'chat', but
-  // excluding the key too means the count survives even if a future client
-  // mislabels the route.
+  // WHAT COUNTS DEPENDS ON THE KIND. Paid chat is unlimited, so a paid
+  // account's prompts meter the API only: chat rows (`route='chat'`, or the
+  // portal's own `kind='chat'` key) are left out. A trial's prompts are shared
+  // by chat and API, so every human message counts; only the portal's
+  // background calls (memory extraction), which carry no message, do not.
   const rawPromptLimit = Number((row.prompt_limits as Record<string, unknown>)?.all ?? 0);
   const catalogPromptLimit =
     Number.isFinite(rawPromptLimit) && rawPromptLimit > 0 ? rawPromptLimit : null;
@@ -406,10 +403,15 @@ export async function getAllowedModels(
        WHERE u.organization_id = ${organizationId}::uuid
          AND u.occurred_at >= ${window.start.toISOString()}::timestamptz
          AND u.occurred_at <  ${window.end.toISOString()}::timestamptz
-         AND u.route IN ('messages','responses')
-         AND (u.api_key_id IS NULL OR u.api_key_id NOT IN (
-               SELECT id FROM api_keys WHERE kind = 'chat'
-             ))
+         ${
+           kind === 'trial'
+             ? sql`AND NOT (u.prompt_count = 0 AND u.api_key_id IS NOT NULL AND u.api_key_id IN (
+                 SELECT id FROM api_keys WHERE kind = 'chat'))`
+             : sql`AND u.route IN ('messages','responses')
+                 AND (u.api_key_id IS NULL OR u.api_key_id NOT IN (
+                   SELECT id FROM api_keys WHERE kind = 'chat'
+                 ))`
+         }
     `)) as unknown as { prompts: string | number }[];
     promptsUsed = Number(promptRows[0]?.prompts ?? 0);
   }

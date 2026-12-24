@@ -88,12 +88,22 @@ export function FirstUseState({
   title,
   body,
   action,
+  className,
 }: {
   title: string;
   body: string;
   action?: React.ReactNode;
+  className?: string;
 }) {
-  return <EmptyState variant="first-use" title={title} body={body} action={action} />;
+  return (
+    <EmptyState
+      variant="first-use"
+      title={title}
+      body={body}
+      action={action}
+      className={className}
+    />
+  );
 }
 
 /** No results: echo what was searched, and offer to clear it. */
@@ -150,11 +160,8 @@ export function PaywallState({ cta }: { cta?: React.ReactNode }) {
 /**
  * The "refreshing, data still on screen" cue.
  *
- * A 2px top rule rather than a 16px text row: the old row reserved height
- * even when hidden (invisible, not removed) so every page carried a blank
- * line above the fold, and when it did show it pushed the whole page down
- * by a line the moment a refresh started. The bar keeps a fixed 2px box
- * and fades between idle and active, so nothing moves.
+ * A 2px rule pinned to the top of the window: it takes no place in the page's
+ * column, so it adds no gap and nothing moves when a refresh starts.
  */
 export function RefreshingBar({ show }: { show: boolean }) {
   return (
@@ -162,7 +169,7 @@ export function RefreshingBar({ show }: { show: boolean }) {
       role="status"
       aria-live="polite"
       aria-hidden={!show}
-      className="relative h-0.5 w-full overflow-hidden rounded-full bg-transparent"
+      className="pointer-events-none fixed inset-x-0 top-0 z-50 h-0.5 overflow-hidden"
     >
       <span className="sr-only">{show ? "Updating…" : ""}</span>
       <span

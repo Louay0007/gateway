@@ -2,7 +2,6 @@ import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 import { compact } from "@/lib/dashboard/format";
 import { quotaPercent, quotaTone } from "@/lib/dashboard/quota-tone";
-import { isInferenceAlias } from "@/lib/pricing/alias-names";
 
 /**
  * The quota meter and the exhausted banner.
@@ -49,9 +48,11 @@ export function QuotaPoolMeter({
   promptsUsed,
   poolTokens,
   poolUsedTokens,
-  entitled,
+  kind,
   className,
 }: {
+  /** Paid prompts meter the API only; a trial's are shared with chat. */
+  kind?: 'paid' | 'trial' | 'free' | 'cut';
   /** The plan's monthly prompt allowance. Null = no prompt wall. */
   promptLimit: number | null | undefined;
   /** Prompts used this period, counted DISTINCT on prompt id. */
@@ -59,8 +60,6 @@ export function QuotaPoolMeter({
   /** The plan's token pool, for the spend line. Reporting only. */
   poolTokens: number | null | undefined;
   poolUsedTokens: number;
-  /** Shown as text so the customer knows what the allowance may be spent on. */
-  entitled?: string[];
   className?: string;
 }) {
   const unlimited =
@@ -89,7 +88,7 @@ export function QuotaPoolMeter({
     <div className={cn("grid gap-2", className)}>
       <div className="flex items-center justify-between gap-2 text-sm">
         <span className="flex items-center gap-2 font-medium">
-          Prompts
+          {kind === 'paid' ? 'API prompts' : kind === 'trial' ? 'Trial prompts' : 'Prompts'}
           {exhausted ? (
             <span className="inline-flex items-center rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">
               Out of prompts
@@ -112,35 +111,40 @@ export function QuotaPoolMeter({
           className={cn("w-full", tone)}
         />
       )}
-      {/* Tokens, as SPEND rather than as an allowance. This is the figure a
-          developer checks to see what the month is costing; it never walls
-          them, so it is a sentence with no bar and no threshold, and it
-          cannot be mistaken for something to run out of. */}
-      <p className="text-xs text-muted-foreground tabular-nums" aria-live="polite">
-        {tokensCompact(tokensSpent)}
+      {/* One line for what else a developer needs to know: tokens are spend,
+          not a limit, and every route draws this same bar. */}
+      <p className="text-xs leading-relaxed text-muted-foreground tabular-nums">
+        {kind === 'paid'
+          ? 'Chat is unlimited. Only API calls (Claude Code, Desktop, SDKs) count here.'
+          : 'Chat, API and Claude Desktop all count here.'}
         {typeof poolTokens === 'number' && poolTokens > 0
-          ? <> tokens this period · plan allows {tokensCompact(poolTokens)}; overage does not block you</>
-          : <> tokens this period</>}
+          ? ` ${tokensCompact(tokensSpent)} of ${tokensCompact(poolTokens)} tokens used; going over does not block you.`
+          : ` ${tokensCompact(tokensSpent)} tokens used.`}
       </p>
-      {(() => {
-        // `embed`/`rerank` draw the same pool but are not chat choices. Listing
-        // them here would suggest a chat turn can be sent to `embed`, which
-        // the composer filters out and the wall would 403.
-        const chatAliases = (entitled ?? []).filter((a) => !isInferenceAlias(a));
-        if (chatAliases.length === 0) return null;
-        return (
-          <p className="text-xs text-muted-foreground">
-            Shared across {chatAliases.join(", ")} — spend it on whichever you like.
-          </p>
-        );
-      })()}
-      {/* One ledger for every route. A chat turn, a raw /v1/messages call and
-          a Claude Desktop request all write the same usage_records row and
-          draw this same bar, so "27M used" is never chat-only or API-only.
-          Saying so here is what stops the two from looking like separate
-          meters that disagree. */}
+    </div>
+  );
+}
+
+/** The free tier's one limit: chat messages per day. */
+export function FreeChatMeter({ used, limit }: { used: number; limit: number }) {
+  const spent = Math.min(Math.max(0, used), limit);
+  const percent = limit > 0 ? Math.round((spent / limit) * 100) : 0;
+  return (
+    <div className="grid gap-2">
+      <div className="flex items-center justify-between gap-2 text-sm">
+        <span className="font-medium">Chat messages today</span>
+        <span className="text-xs text-muted-foreground tabular-nums">
+          {promptsFormat(limit - spent)} of {promptsFormat(limit)} left
+        </span>
+      </div>
+      <Progress
+        value={percent}
+        size="lg"
+        aria-label={`Daily messages: ${spent} of ${limit} used`}
+        className="w-full"
+      />
       <p className="text-xs text-muted-foreground">
-        Counts every request on your key — chat, API, and Claude Desktop alike.
+        Fast and Smart. Resets at midnight, Tunis time. No API keys on the free plan.
       </p>
     </div>
   );
@@ -161,8 +165,10 @@ export function QuotaExhaustedBanner({
   promptLimit,
   promptsUsed,
   resetDate,
+  kind,
   className,
 }: {
+  kind?: 'paid' | 'trial' | 'free' | 'cut';
   promptLimit?: number | null;
   promptsUsed?: number | null;
   resetDate?: string | null;
@@ -182,7 +188,9 @@ export function QuotaExhaustedBanner({
         className,
       )}
     >
-      <span className="font-medium">Out of prompts for this period</span>
+      <span className="font-medium">
+        {kind === 'paid' ? 'Out of API prompts. Chat stays unlimited' : 'Out of prompts for this period'}
+      </span>
       <span className="text-muted-foreground">
         {resetDate
           ? `— resets ${new Date(resetDate).toLocaleDateString('en-US', {

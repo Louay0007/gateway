@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Calendar, Clock, Play, Plus, Trash } from "@phosphor-icons/react";
+import { Calendar, Play, Plus, Trash } from "@phosphor-icons/react";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
@@ -174,7 +174,6 @@ export function SchedulePanel() {
     <>
       <SettingsSection
         id="schedules"
-        icon={<Clock />}
         title="Scheduled prompts"
         description="Run a prompt on an interval and append the answer to its own conversation. Every run is a real, metered turn — it spends this plan's token pool, with no one watching."
         footer={
@@ -185,9 +184,10 @@ export function SchedulePanel() {
                 : `${schedules.length} schedule${schedules.length === 1 ? "" : "s"}. Each run is metered against this plan.`
             }
           >
-            <span className="text-xs text-muted-foreground">
-              Interval is at least {MIN_EVERY_MINUTES} minutes.
-            </span>
+            <Button onClick={() => void create()} disabled={!canCreate}>
+              <Plus className="size-4" aria-hidden />
+              {busy ? "Creating…" : "Create schedule"}
+            </Button>
           </SettingsFooter>
         }
       >
@@ -254,7 +254,9 @@ export function SchedulePanel() {
             <label htmlFor="schedule-model" className="text-sm font-medium text-foreground">
               Model
             </label>
-            <Select value={alias} onValueChange={(v) => setAlias(v ?? "smart")}>
+            <Select
+              items={ALIAS_ORDER.map((a) => ({ value: a, label: ALIAS_META[a].label }))}
+              value={alias} onValueChange={(v) => setAlias(v ?? "smart")}>
               <SelectTrigger id="schedule-model" className="w-full sm:max-w-xs">
                 <SelectValue />
               </SelectTrigger>
@@ -268,12 +270,6 @@ export function SchedulePanel() {
             </Select>
           </div>
 
-          <div className="flex justify-end border-t border-border pt-4">
-            <Button size="sm" onClick={() => void create()} disabled={!canCreate}>
-              <Plus className="size-4" aria-hidden />
-              {busy ? "Creating…" : "Create schedule"}
-            </Button>
-          </div>
         </div>
 
         {!loading && schedules.length === 0 ? (

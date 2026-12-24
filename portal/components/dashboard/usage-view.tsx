@@ -6,7 +6,6 @@ import { Download, RefreshCw, X } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { PageHeader } from "@/components/ui/page-header";
 import {
   Select,
   SelectContent,
@@ -210,44 +209,21 @@ export function UsageView() {
 
       {bundle.data?.plan ? (
         <QuotaExhaustedBanner
+          kind={bundle.data.account.kind}
           promptLimit={bundle.data.promptLimit}
           promptsUsed={bundle.data.promptsUsed}
           resetDate={bundle.data.subscription?.currentPeriodEnd ?? bundle.data.period.end}
         />
       ) : null}
 
-      <PageHeader
-        size="console"
-        lede="Every metered request against your account, aggregated from the ledger."
-        actions={
-          <>
-            <Button
-              variant="outline"
-              size="icon-sm"
-              onClick={usage.reload}
-              aria-label="Refresh usage"
-              disabled={usage.refreshing}
-            >
-              <RefreshCw className={usage.refreshing ? "animate-spin" : undefined} />
-            </Button>
-
-            <Button
-              variant="outline"
-              size="sm"
-              nativeButton={false}
-              render={<a href={exportHref} download />}
-              title="Download these rows as CSV"
-            >
-              <Download />
-              CSV
-            </Button>
-          </>
-        }
-      />
-
       <DashboardToolbar aria-label="Usage filters">
         <DashboardToolbarField label="Range">
           <Select
+            items={[
+              { value: "7", label: "Last 7 days" },
+              { value: "30", label: "Last 30 days" },
+              { value: "90", label: "Last 90 days" },
+            ]}
             value={range}
             onValueChange={(v) => setParam("range", v ?? "30")}
           >
@@ -264,6 +240,7 @@ export function UsageView() {
 
         <DashboardToolbarField label="Model">
           <Select
+            items={[{ value: "all", label: "All models" }]}
             value={model}
             onValueChange={(v) => setParam("model", v ?? "all")}
           >
@@ -284,6 +261,10 @@ export function UsageView() {
         {(keysApi.data?.keys.length ?? 0) > 0 ? (
           <DashboardToolbarField label="Key">
             <Select
+              items={[
+                { value: "all", label: "All keys" },
+                ...(keysApi.data?.keys ?? []).map((k) => ({ value: k.id, label: k.name })),
+              ]}
               value={keyId}
               onValueChange={(v) => setParam("key", v ?? "all")}
             >
@@ -306,13 +287,34 @@ export function UsageView() {
           <Button
             variant="ghost"
             size="sm"
-            className="ml-auto"
             onClick={() => router.replace(pathname, { scroll: false })}
           >
             <X />
             Clear filters
           </Button>
         ) : null}
+
+        <div className="ml-auto flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="icon-sm"
+            onClick={usage.reload}
+            aria-label="Refresh usage"
+            disabled={usage.refreshing}
+          >
+            <RefreshCw className={usage.refreshing ? "animate-spin" : undefined} />
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            nativeButton={false}
+            render={<a href={exportHref} download />}
+            title="Download these rows as CSV"
+          >
+            <Download />
+            Export CSV
+          </Button>
+        </div>
       </DashboardToolbar>
 
       <MetricRail
@@ -347,24 +349,23 @@ export function UsageView() {
         }
       />
 
-      <Panel
-        header="Gateway calls"
-        description="Every metered call, newest first — tokens are the only quota"
-        contentClassName="px-0"
-      >
-          <Tabs defaultValue="table">
-            <div className="px-4 sm:px-6">
-              <TabsList variant="line" className="h-9 w-full justify-start gap-0 border-b border-border p-0">
-                <TabsTrigger value="table" className="h-9 px-3">
-                  Table
-                </TabsTrigger>
-                <TabsTrigger value="models" className="h-9 px-3">
-                  By model
-                </TabsTrigger>
-              </TabsList>
-            </div>
-
-            <TabsContent value="table" className="block w-full pt-4">
+      <Tabs defaultValue="table">
+        <Panel
+          header="Gateway calls"
+          description="Every metered call, newest first — tokens are the only quota"
+          contentClassName="px-0"
+          action={
+            <TabsList>
+              <TabsTrigger value="table" className="px-3">
+                Table
+              </TabsTrigger>
+              <TabsTrigger value="models" className="px-3">
+                By model
+              </TabsTrigger>
+            </TabsList>
+          }
+        >
+            <TabsContent value="table" className="block w-full">
               {rows.length === 0 ? (
                 filtered ? (
                   <NoResultsState
@@ -483,7 +484,7 @@ export function UsageView() {
                 edge-to-edge exactly like the Table tab. `px-6` here made it
                 48px narrower than its sibling, so switching tabs visibly
                 shifted the layout. */}
-            <TabsContent value="models" className="block w-full pt-4">
+            <TabsContent value="models" className="block w-full">
               <ModelBreakdown
                 data={byModel.data}
                 loading={byModel.loading}
@@ -491,8 +492,8 @@ export function UsageView() {
                 onRetry={byModel.reload}
               />
             </TabsContent>
-          </Tabs>
-      </Panel>
+        </Panel>
+      </Tabs>
     </>
   );
 }

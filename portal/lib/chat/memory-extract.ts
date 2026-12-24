@@ -95,6 +95,7 @@ export async function extractMemories(input: {
       // the price difference for no better output.
       alias: 'fast',
       gatewayKey: input.gatewayKey,
+      userMessages: 0,
       maxOutputTokens: 500,
       temperature: 0,
       timeoutMs: 30_000,

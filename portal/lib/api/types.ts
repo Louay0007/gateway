@@ -87,6 +87,11 @@ export interface SubscriptionBundle {
    */
   promptsUsed: number | null;
   promptLimit: number | null;
+  /** Which allowance applies; `dailyChat` is set on the free tier only. */
+  account: {
+    kind: "paid" | "trial" | "free" | "cut";
+    dailyChat: { used: number; limit: number } | null;
+  };
   limits: PlanSummary | null;
   keys: { active: number; max: number | null };
 }

@@ -45,6 +45,9 @@ export function BillingView() {
   const trialActive =
     sub?.status === "trialing" && Number.isFinite(endMs) && endMs > Date.now();
 
+  // The trial plan is not for sale, so never offer to sell it.
+  const buyName = !trialActive && plan?.name ? plan.name : "Zaino Pro or Max";
+
   return (
     <>
       <RefreshingBar show={bundle.refreshing} />
@@ -65,28 +68,28 @@ export function BillingView() {
         }
       />
 
+      {b.state === "pending" ? (
+        <p className="rounded-xl border border-warning/40 bg-warning/5 px-5 py-4 text-sm sm:px-6">
+          <span className="font-medium">Your payment is with us.</span> Your{" "}
+          {plan?.name ?? "plan"} plan activates as soon as we confirm the transfer.
+        </p>
+      ) : null}
+
       {activeMonth && plan ? (
         <Panel
-          className="border-success/30 bg-success/5"
           header={
             <span className="flex flex-wrap items-center gap-2">
               {plan.name}
-              <Badge
-                variant={sub?.status === "past_due" ? "destructive" : "secondary"}
-                className={
-                  sub?.status === "past_due"
-                    ? undefined
-                    : "bg-success/10 text-success hover:bg-success/20"
-                }
-              >
-                {sub?.status === "past_due"
-                  ? "Past due"
-                  : sub?.status === "trialing"
-                    ? "Trialing"
-                    : "Active"}
+              <Badge variant="secondary" className="bg-success/10 text-success">
+                Active
               </Badge>
             </span>
           }
+          description={`Unlimited chat.${
+            b.promptLimit
+              ? ` ${Math.max(0, b.promptLimit - (b.promptsUsed ?? 0)).toLocaleString()} of ${b.promptLimit.toLocaleString()} API prompts left this month.`
+              : ""
+          } A new code can be applied once this month ends.`}
           action={
             <span className="text-sm font-medium tabular-nums text-muted-foreground">
               {plan.priceTndMillimes
@@ -95,75 +98,62 @@ export function BillingView() {
               / {plan.interval}
             </span>
           }
-          description="One activation code = one paid month. A new code can be applied once this month ends."
-          contentClassName="px-4 py-4 sm:px-6"
+          footer={
+            <Button size="sm" nativeButton={false} render={<Link href="/dashboard/keys" />}>
+              Go to API keys
+            </Button>
+          }
         >
-          <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <dl className="grid grid-cols-2 gap-6 sm:grid-cols-4">
             <Detail label="Started" value={sub?.currentPeriodStart ? formatDateFr(sub.currentPeriodStart) : "—"} />
             <Detail label="Ends" value={Number.isFinite(endMs) ? formatDateFr(sub!.currentPeriodEnd!) : "—"} />
-            <Detail
-              label="Days left"
-              value={`${daysLeft} day${daysLeft === 1 ? "" : "s"}`}
-            />
+            <Detail label="Days left" value={`${daysLeft} day${daysLeft === 1 ? "" : "s"}`} />
             <Detail
               label="Prompts / month"
               value={plan.promptLimit ? plan.promptLimit.toLocaleString() : "Unlimited"}
             />
           </dl>
-          <div className="mt-4">
-            <Button size="sm" nativeButton={false} render={<Link href="/dashboard/keys" />}>
-              Go to API keys
-            </Button>
-          </div>
         </Panel>
       ) : (
         <Panel
           header="Activate your plan"
-          description="Paste the activation code you received on WhatsApp. It works once, starts your month now, and lasts one month from today. Only the account owner can apply it, and your email must be confirmed."
-          contentClassName="px-4 py-4 sm:px-6"
+          description={
+            trialActive && sub?.currentPeriodEnd
+              ? `Your free trial runs until ${formatDateFr(sub.currentPeriodEnd)}.${
+                  b.promptLimit
+                    ? ` ${Math.max(0, b.promptLimit - (b.promptsUsed ?? 0))} of ${b.promptLimit} prompts left, shared by chat and API.`
+                    : ""
+                } A paid activation code can be applied after the trial.`
+              : b.account.kind === "free" && b.account.dailyChat
+                ? `You are on the free plan: ${Math.max(0, b.account.dailyChat.limit - b.account.dailyChat.used)} of ${b.account.dailyChat.limit} chat messages left today. Paste an activation code for unlimited chat and API access.`
+                : "Paste the code you received on WhatsApp. It works once and starts one month from today. Only the account owner can apply it, and your email must be confirmed."
+          }
+          footer={
+            <div className="flex w-full flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-muted-foreground">
+                Need a code? Buy one month of {buyName} on WhatsApp.
+              </p>
+              <Button
+                size="sm"
+                variant="outline"
+                nativeButton={false}
+                render={
+                  <a
+                    href={whatsappPlanLink(buyName)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  />
+                }
+              >
+                <WhatsAppIcon className="size-4" />
+                Buy on WhatsApp
+              </Button>
+            </div>
+          }
         >
           <ActivationCodeForm onActivated={bundle.reload} />
         </Panel>
       )}
-
-      {trialActive && sub?.currentPeriodEnd ? (
-        <p className="rounded-xl border border-success/30 bg-success/5 px-4 py-3 text-sm">
-          <span className="font-medium">Free trial active</span> until{" "}
-          {formatDateFr(sub.currentPeriodEnd)}. A paid activation code can be applied
-          after that.
-        </p>
-      ) : null}
-
-      {b.state === "pending" ? (
-        <p className="rounded-xl border border-warning/40 bg-warning/5 px-4 py-3 text-sm">
-          <span className="font-medium">Your payment is with us.</span> Your{" "}
-          {plan?.name ?? "plan"} plan activates as soon as we confirm the transfer.
-        </p>
-      ) : null}
-
-      {!activeMonth ? (
-        <Panel contentClassName="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
-            <p className="text-sm">
-              <span className="font-medium">Need a code?</span> Buy one month of{" "}
-              {plan?.name ?? "Zaino Pro or Max"} on WhatsApp.
-            </p>
-            <Button
-              size="sm"
-              variant="outline"
-              nativeButton={false}
-              render={
-                <a
-                  href={whatsappPlanLink(plan?.name ?? "a Zaino plan")}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                />
-              }
-            >
-              <WhatsAppIcon className="mr-2 size-4" />
-              Buy on WhatsApp
-            </Button>
-        </Panel>
-      ) : null}
 
       <InvoiceHistory />
     </>

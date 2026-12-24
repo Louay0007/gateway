@@ -188,7 +188,7 @@ function UserMenu({ collapsed }: { collapsed: boolean }) {
   const { isMobile } = useSidebar();
   const { org, role, user, bundle } = useShellIdentity();
   const planLabel =
-    bundle?.plan?.name ?? (bundle?.state === "no_subscription" ? "Free" : null);
+    bundle?.account.kind === "free" ? "Free" : (bundle?.plan?.name ?? null);
 
   return (
     <DropdownMenu>

@@ -43,6 +43,7 @@ export interface StatusStripProps {
   periodEnd?: string | null;
   /** True when the plan has no live subscription (paywall). */
   noPlan?: boolean;
+  kind?: "paid" | "trial" | "free" | "cut";
   className?: string;
   /** Injectable clock, so a test can pin "days remaining". */
   now?: Date;
@@ -91,6 +92,7 @@ export function StatusStrip({
   periodStart,
   periodEnd,
   noPlan = false,
+  kind,
   className,
   now,
 }: StatusStripProps) {
@@ -118,6 +120,7 @@ export function StatusStrip({
     resets,
     daysLeft,
     noPlan,
+    kind,
   });
 
   const Icon = TONE_ICON[tone];

@@ -13,6 +13,7 @@ function Tabs({
     <TabsPrimitive.Root
       data-slot="tabs"
       data-orientation={orientation}
+      orientation={orientation}
       className={cn(
         // `data-[orientation=horizontal]:flex-col`, NOT `data-horizontal:`.
         // Tailwind's `data-horizontal:` shorthand expands to `[data-horizontal]`,

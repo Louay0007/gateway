@@ -28,6 +28,8 @@
  * The status→effect map already encodes that in lib/entitlements/policy.
  */
 
+import { getAllowedModels } from '@/lib/entitlements/allowed-models';
+import type { PlanKind } from '@/lib/entitlements/plan-kind';
 import { and, desc, eq, sql, type SQL } from 'drizzle-orm';
 import { db } from '@/db';
 import { BILLABLE_TOKEN_COLUMNS, tunisDayWindow } from '@/lib/entitlements/quota';
@@ -170,7 +172,13 @@ function usageWindowFor(
  * aggregated from the ledger here, not read from the rollup cache. The rollup stays what it is (a fast cache for
  * charts), and never the thing the customer's spend number comes from.
  */
-export async function subscriptionBundle(organizationId: string): Promise<{
+export async function subscriptionBundle(
+  organizationId: string,
+  /** The signed-in user; the free tier's daily count is theirs. */
+  userId?: string,
+): Promise<{
+  /** Which allowance applies, from the same function the gateway enforces. */
+  account: { kind: PlanKind; dailyChat: { used: number; limit: number } | null };
   state: PlanState;
   plan: PlanSummary | null;
   subscription: {
@@ -234,7 +242,7 @@ export async function subscriptionBundle(organizationId: string): Promise<{
   limits: PlanSummary | null;
   keys: { active: number; max: number | null };
 }> {
-  const [{ state, plan, subscription }, ent, usage, activeKeys] = await Promise.all([
+  const [{ state, plan, subscription }, ent, usage, activeKeys, wall] = await Promise.all([
     planStateFor(organizationId),
     db.query.entitlements.findFirst({
       where: eq(entitlements.organizationId, organizationId),
@@ -258,34 +266,6 @@ export async function subscriptionBundle(organizationId: string): Promise<{
       const [row] = await db
         .select({
           requests: sql<number>`count(*)`,
-          // THE QUOTA, in the same aggregate as the rest of the window.
-          //
-          // Counted exactly as `allowed-models.ts` counts it — DISTINCT on
-          // `prompt_id`, plus the pre-0059 rows that carry only
-          // `prompt_count` — so the number on this screen and the number the
-          // gateway enforces cannot drift. A retry or a tool round trip is
-          // one prompt, which is the whole product claim.
-          // `prompt_id` is added by 0059 and is NOT declared in db/schema.ts,
-          // so it is named here rather than through the table object — the
-          // same reference `allowed-models.ts` uses, except qualified with
-          // the table name: this select's FROM is Drizzle-generated
-          // (`from "usage_records"`, no alias), so an alias-qualified
-          // reference here is a missing-FROM-entry error at runtime. Both
-          // must count identically or the screen and the wall disagree.
-          //
-          // API ONLY (0066): paid chat is unlimited, so a chat turn must not
-          // count here. `route IN ('messages','responses')` excludes the
-          // portal's `route='chat'` rows, and the `kind='chat'` key filter
-          // is the second belt. Keep this predicate identical to the one
-          // in `allowed-models.ts` — `tests/prompt-api-only.test.ts` pins it.
-          prompts: sql<number>`coalesce(count(distinct usage_records.prompt_id), 0)
-            + coalesce(sum(case when usage_records.prompt_id is null then usage_records.prompt_count else 0 end), 0)`,
-          promptsApi: sql<number>`coalesce(count(distinct usage_records.prompt_id) filter (
-              where usage_records.route in ('messages','responses')
-                and (usage_records.api_key_id is null or usage_records.api_key_id not in (
-                  select id from api_keys where kind = 'chat'
-                ))
-            ), 0)`,
           inputTokens: sql<number>`coalesce(sum(${usageRecords.inputTokens}), 0)`,
           outputTokens: sql<number>`coalesce(sum(${usageRecords.outputTokens}), 0)`,
           cacheReadTokens: sql<number>`coalesce(sum(${usageRecords.cacheReadTokens}), 0)`,
@@ -325,10 +305,6 @@ export async function subscriptionBundle(organizationId: string): Promise<{
 
       return {
         requests: Number(row?.requests ?? 0),
-        prompts: Number(row?.prompts ?? 0),
-        // API-only prompt count (0066): the number the paid prompt wall
-        // enforces, so the dashboard's "prompts left" matches the API.
-        promptsApi: Number((row as { promptsApi?: number })?.promptsApi ?? 0),
         inputTokens: Number(row?.inputTokens ?? 0),
         outputTokens: Number(row?.outputTokens ?? 0),
         cacheReadTokens: Number(row?.cacheReadTokens ?? 0),
@@ -357,7 +333,8 @@ export async function subscriptionBundle(organizationId: string): Promise<{
           sql`${apiKeys.kind} <> 'chat'`,
         ),
       ),
-      ]);
+    getAllowedModels(organizationId, userId),
+  ]);
 
   // Token spend, for DISPLAY AND COST REPORTING ONLY.
   //
@@ -368,11 +345,6 @@ export async function subscriptionBundle(organizationId: string): Promise<{
   // below may read this as "blocked".
   const tokenPool = tokenPoolFromLimits(plan?.tokenLimits ?? {});
   const poolUsed = tokensUsedInWindow(usage.tokensByModel);
-  // The prompt allowance, read from the same field `allowed-models.ts` reads
-  // (`prompt_limits.all`) so the screen and the wall cannot disagree. Null =
-  // this plan states no prompt count, which is how a pinned pre-0061 row or
-  // an unpriced tier reads; the dashboard renders that as unlimited.
-  const promptLimit = plan?.promptLimit ?? null;
   // Today's spend, in the same unit as the pool. Loaded only when a cap is
   // set: a plan with no daily limit should not pay for the query, and the
   // UI shows nothing for it either.
@@ -391,6 +363,7 @@ export async function subscriptionBundle(organizationId: string): Promise<{
   }
 
   return {
+    account: { kind: wall.kind, dailyChat: wall.dailyChat },
     state,
     plan,
     subscription: subscription
@@ -439,15 +412,9 @@ export async function subscriptionBundle(organizationId: string): Promise<{
     exhaustedByModel: Object.fromEntries(
       (plan?.models ?? []).map((alias) => [alias, null]),
     ),
-    // The quota the customer is sold and stopped by. `promptLimit` comes
-    // from the plan's own `prompt_limits.all`; a plan that states none (a
-    // pinned pre-0061 row, or one sold without a prompt count) yields null,
-    // and the UI reads that as unlimited rather than dividing by zero.
-    //
-    // API prompts under (0066): the wall counts API routes only, so this is
-    // the API count, not the total. Paid chat does not appear here.
-    promptsUsed: promptLimit !== null ? usage.promptsApi : null,
-    promptLimit,
+    // Straight from the wall, so the screen and the 403 cannot disagree.
+    promptsUsed: wall.promptsUsed,
+    promptLimit: wall.promptLimit,
     limits: plan,
     keys: { active: Number(activeKeys[0]?.count ?? 0), max: plan?.maxKeys ?? null },
   };

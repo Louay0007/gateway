@@ -89,7 +89,7 @@ export function UsageAreaChart({
           ? `Requests and tokens per ${perLabel} · ${rangeLabel}`
           : `Requests and tokens per ${perLabel}, from your ledger`
       }
-      contentClassName="px-4 py-4 sm:px-6"
+      contentClassName="px-5 py-5 sm:px-6"
     >
         {data.length === 0 || allZero ? (
           <div className="flex h-64 flex-col items-center justify-center gap-2 text-center">

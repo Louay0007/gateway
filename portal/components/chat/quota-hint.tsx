@@ -88,25 +88,26 @@ function resolveMeter({
     };
   }
 
-  // PAID / TRIAL — the monthly API prompt allowance. Chat is unlimited, so
-  // this no longer governs chat; it governs the API, and the label says so.
+  // PAID / TRIAL — paid prompts meter the API only (chat is unlimited); a
+  // trial's are shared by chat and API.
   if ((kind === "paid" || kind === "trial") && promptLimit && promptLimit > 0) {
     const used = Math.max(0, promptsUsed ?? 0);
     const percent = Math.min(100, Math.round((used / promptLimit) * 100));
     const remaining = Math.max(0, promptLimit - used);
-    const label = kind === "trial" ? "Trial prompts left" : "API prompts left";
+    const trial = kind === "trial";
+    const label = trial ? "Trial prompts" : "API prompts this period";
+    const resets = resetsAt ? ` ${trial ? "Trial ends" : "Resets"} ${resetsAt}.` : "";
     return {
       kind: "prompts",
       used,
       limit: promptLimit,
       percent,
       remaining,
-      label: "API prompts this period",
-      glance: `${percent}%`,
-      summary:
-        remaining === 0
-          ? `No API prompts left this period${resetsAt ? ` — resets ${resetsAt}` : ""}. Chat is still unlimited.`
-          : `${percent}% of this period's API prompts used. Chat is unlimited.${resetsAt ? ` Resets ${resetsAt}.` : ""} ${label}.`,
+      label,
+      glance: `${remaining}/${promptLimit}`,
+      summary: trial
+        ? `${remaining} of ${promptLimit} trial prompts left, shared by chat and API.${resets}`
+        : `${remaining} of ${promptLimit} API prompts left. Chat is unlimited.${resets}`,
     };
   }
 
@@ -172,7 +173,11 @@ export function QuotaHint({
   const tone =
     exhausted || meter.percent >= 95 ? "critical" : meter.percent >= 80 ? "warn" : "calm";
 
-  const title = isFree ? "Messages today" : meter.kind === "prompts" ? "API prompts" : "Tokens";
+  const title = isFree
+    ? "Messages today"
+    : meter.kind === "prompts"
+      ? kind === "trial" ? "Trial prompts" : "API prompts"
+      : "Tokens";
 
   return (
     <Dialog>
@@ -290,7 +295,9 @@ export function QuotaHint({
           {isFree
             ? "Free tier: messages reset at midnight, Tunis time. Chat is unlimited on Pro and Max."
             : meter.kind === "prompts"
-              ? "API prompts only — your chat is unlimited. Prompts count each message you send with an API key."
+              ? kind === "trial"
+                ? "Each message you send counts once, in chat or with an API key. The count updates within a few minutes."
+                : "API prompts only — your chat is unlimited. Prompts count each message you send with an API key."
               : "The period total includes cached reads and writes, so it runs higher than the count above."}
         </p>
 

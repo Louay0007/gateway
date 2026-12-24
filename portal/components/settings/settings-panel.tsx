@@ -1,5 +1,3 @@
-import Link from "next/link";
-
 import { TabsContent } from "@/components/ui/tabs";
 import { SettingsTabs } from "@/components/settings/settings-tabs";
 import { LanguageCard } from "@/components/settings/language-card";
@@ -91,20 +89,11 @@ export function resolveSettingsTab(raw: string | string[] | undefined): Settings
 
 export function SettingsPanel({ tab }: { tab: SettingsTab }) {
   return (
-    <>
       <SettingsTabs tab={tab}>
-        {/* One consistent rhythm for every panel: the same 1rem stack,
-            and a readable measure inside cards (`max-w-2xl` on the panel
-            container would fight the tables in Usage/Billing, which want
-            the full width — so each card narrows itself instead). */}
-        {/* `usage`, `keys`, `billing` and `plan` moved to their own pages —
-            see MOVED_TO_PAGE. Rendering them here as well would be the
-            duplication this change exists to remove. */}
-
-        <TabsContent value="profile" className="grid gap-4 sm:gap-5">
+        <TabsContent value="profile" className="grid gap-6">
           <ProfileCard />
-          <LanguageCard />
           <PasswordCard />
+          <LanguageCard />
         </TabsContent>
 
         {/* AI OWNS EVERYTHING ABOUT HOW THE MODEL BEHAVES.
@@ -115,29 +104,20 @@ export function SettingsPanel({ tab }: { tab: SettingsTab }) {
             so it is one tab: instructions, memory, then the generation
             defaults, in the order they apply to a turn (see
             lib/chat/prompt.ts for that order). */}
-        <TabsContent value="ai" className="grid gap-4 sm:gap-5">
+        <TabsContent value="ai" className="grid gap-6">
           <InstructionsPanel />
           <ChatSettings />
           <MemoryPanel />
           <SchedulePanel />
         </TabsContent>
 
-        <TabsContent value="notifications" className="grid gap-4 sm:gap-5">
+        <TabsContent value="notifications" className="grid gap-6">
           <NotificationsCard />
         </TabsContent>
 
-        <TabsContent value="danger" className="grid gap-4 sm:gap-5">
+        <TabsContent value="danger" className="grid gap-6">
           <DangerCard />
         </TabsContent>
       </SettingsTabs>
-
-      <p className="mt-8 text-xs text-muted-foreground">
-        Want to talk to a model?{" "}
-        <Link href="/chat" className="underline underline-offset-4">
-          Open chat
-        </Link>
-        .
-      </p>
-    </>
   );
 }

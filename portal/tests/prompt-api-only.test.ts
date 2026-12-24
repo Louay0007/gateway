@@ -22,22 +22,15 @@ describe('the prompt wall counts the API only', () => {
     expect(wall).toContain("SELECT id FROM api_keys WHERE kind = 'chat'");
   });
 
-  it('the dashboard counts the same predicate', () => {
-    // A single `promptsApi` aggregate in the dashboard bundle, filtered the
-    // same way, is what keeps the screen and the wall honest. The bundle
-    // qualifies with the table name, not the wall's `u` alias: its FROM is
-    // Drizzle-generated with no alias, so `u.route` there is a runtime
-    // missing-FROM-entry error (the bug this pin now also guards).
-    expect(billing).toContain("usage_records.route in ('messages','responses')");
-    expect(billing).toContain("select id from api_keys where kind = 'chat'");
-    expect(billing).not.toContain('u.route in (');
-    expect(billing).not.toContain('u.prompt_id');
+  it('a trial counts chat and API together', () => {
+    expect(wall).toContain("kind === 'trial'");
+    expect(wall).toContain('u.prompt_count = 0');
   });
 
-  it('the dashboard reports the API count, not the total', () => {
-    // `promptsUsed` is what the paid prompt meter renders; it must be the
-    // API figure so an unlimited-chat month does not appear to spend it.
-    expect(billing).toContain('promptsUsed: promptLimit !== null ? usage.promptsApi : null');
+  it('the dashboard reads the wall rather than counting again', () => {
+    expect(billing).toContain('getAllowedModels(organizationId, userId)');
+    expect(billing).toContain('promptsUsed: wall.promptsUsed');
+    expect(billing).not.toContain('promptsApi');
   });
 
   it('chat rows still land in the ledger for cost (not removed)', () => {

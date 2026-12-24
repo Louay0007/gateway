@@ -67,18 +67,34 @@ export function ActivationCodeForm({ onActivated }: { onActivated?: () => void }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="space-y-2">
+      <div className="grid gap-2">
         <Label htmlFor="activation-code">Activation code</Label>
-        <Input
-          id="activation-code"
-          type="text"
-          placeholder="ZN-PRO-7K2M-9QXD"
-          value={code}
-          onChange={(e) => setCode(e.target.value.toUpperCase())}
-          disabled={status === "loading" || status === "success"}
-          className="font-mono uppercase tracking-wider"
-          autoFocus
-        />
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Input
+            id="activation-code"
+            type="text"
+            placeholder="ZN-PRO-7K2M-9QXD"
+            value={code}
+            onChange={(e) => setCode(e.target.value.toUpperCase())}
+            disabled={status === "loading" || status === "success"}
+            className="min-w-0 flex-1 font-mono uppercase tracking-wider"
+          />
+          <Button
+            type="submit"
+            disabled={status === "loading" || status === "success" || !code.trim()}
+          >
+            {status === "loading" ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Activating…
+              </>
+            ) : status === "success" ? (
+              "Activated"
+            ) : (
+              "Activate this month"
+            )}
+          </Button>
+        </div>
       </div>
 
       {status === "error" && (
@@ -94,23 +110,6 @@ export function ActivationCodeForm({ onActivated }: { onActivated?: () => void }
           <span>{message}</span>
         </div>
       )}
-
-      <Button
-        type="submit"
-        disabled={status === "loading" || status === "success" || !code.trim()}
-        className="w-full"
-      >
-        {status === "loading" ? (
-          <>
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            Activating…
-          </>
-        ) : status === "success" ? (
-          "Activated"
-        ) : (
-          "Activate this month"
-        )}
-      </Button>
     </form>
   );
 }

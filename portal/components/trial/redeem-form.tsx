@@ -46,18 +46,34 @@ export function RedeemForm() {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="space-y-2">
+      <div className="grid gap-2">
         <Label htmlFor="trial-code">Trial Code</Label>
-        <Input
-          id="trial-code"
-          type="text"
-          placeholder="e.g. ZAINO-LAUNCH-3M"
-          value={code}
-          onChange={(e) => setCode(e.target.value.toUpperCase())}
-          disabled={status === "loading" || status === "success"}
-          className="font-mono uppercase tracking-wider"
-          autoFocus
-        />
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Input
+            id="trial-code"
+            type="text"
+            placeholder="e.g. ZAINO-LAUNCH-3M"
+            value={code}
+            onChange={(e) => setCode(e.target.value.toUpperCase())}
+            disabled={status === "loading" || status === "success"}
+            className="min-w-0 flex-1 font-mono uppercase tracking-wider"
+          />
+          <Button
+            type="submit"
+            disabled={status === "loading" || status === "success" || !code.trim()}
+          >
+            {status === "loading" ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Redeeming…
+              </>
+            ) : status === "success" ? (
+              "Activated"
+            ) : (
+              "Redeem Code"
+            )}
+          </Button>
+        </div>
       </div>
 
       {status === "error" && (
@@ -73,23 +89,6 @@ export function RedeemForm() {
           <span>{message}</span>
         </div>
       )}
-
-      <Button
-        type="submit"
-        disabled={status === "loading" || status === "success" || !code.trim()}
-        className="w-full"
-      >
-        {status === "loading" ? (
-          <>
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            Redeeming…
-          </>
-        ) : status === "success" ? (
-          "Activated"
-        ) : (
-          "Redeem Code"
-        )}
-      </Button>
     </form>
   );
 }

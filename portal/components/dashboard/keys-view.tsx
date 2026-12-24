@@ -97,7 +97,7 @@ export function KeysView() {
   const activeCount = keys.length; // /api/keys returns ACTIVE keys only
   const maxKeys = plan?.maxKeys ?? bundle.data?.keys.max ?? null;
   const atCeiling = maxKeys !== null && activeCount >= maxKeys;
-  const noPlan = bundle.data?.state === "no_subscription";
+  const noPlan = bundle.data?.account.kind === "free";
   const slotPct = maxKeys ? Math.min(100, Math.round((activeCount / maxKeys) * 100)) : 0;
   const slotTone = quotaTone(activeCount, maxKeys);
 
@@ -303,6 +303,7 @@ export function KeysView() {
       >
           {keys.length === 0 ? (
             <FirstUseState
+              className="border-0"
               title="No API keys yet"
               body="Create a key to point your OpenAI- or Anthropic-compatible SDK at this gateway. It takes a few seconds."
               action={

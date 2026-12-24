@@ -57,15 +57,15 @@ export function MetricRail({
           "grid gap-px bg-border",
           // Two up on tablet, four across on desktop. `gap-px` over a
           // `bg-border` parent is what draws the hairlines.
-          items.length === 3 ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-2 sm:grid-cols-4",
+          items.length === 3 ? "grid-cols-3" : "grid-cols-2 sm:grid-cols-4",
         )}
       >
         {items.map((item) => (
-          <div key={item.label} className="grid content-start gap-1 bg-card px-4 py-4">
+          <div key={item.label} className="grid content-start min-w-0 gap-1.5 bg-card px-3 py-4 sm:px-6 sm:py-5">
             <p className="text-xs font-medium text-muted-foreground">{item.label}</p>
             <p
               className={cn(
-                "text-2xl font-semibold tabular-nums tracking-tight",
+                "text-xl font-semibold tabular-nums tracking-tight break-words sm:text-2xl",
                 TONE_VALUE[item.tone ?? "default"],
               )}
             >
@@ -79,7 +79,7 @@ export function MetricRail({
         ))}
       </div>
       {footer ? (
-        <div className="border-t border-border bg-muted/40 px-4 py-3 sm:px-5">{footer}</div>
+        <div className="border-t border-border bg-muted/40 px-5 py-4 sm:px-6">{footer}</div>
       ) : null}
     </Card>
   );

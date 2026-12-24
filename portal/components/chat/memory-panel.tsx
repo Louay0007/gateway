@@ -1,14 +1,7 @@
 "use client";
 
 import * as React from "react";
-import {
-  Brain,
-  Plus,
-  PushPin,
-  Quotes,
-  Sparkle,
-  Trash,
-} from "@phosphor-icons/react";
+import { Plus, PushPin, Quotes, Trash } from "@phosphor-icons/react";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
@@ -23,13 +16,13 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { InputGroup, InputGroupAddon } from "@/components/ui/input-group";
 import { Textarea } from "@/components/ui/textarea";
 import {
   SettingsFooter,
   SettingsRow,
   SettingsSection,
 } from "@/components/settings/settings-section";
+import { ErrorState } from "@/components/dashboard/states";
 import { useApi, apiSend } from "@/lib/api/use-api";
 import { relativeTime } from "@/lib/dashboard/format";
 import { MAX_ABOUT, MAX_STYLE } from "@/lib/chat/instruction-limits";
@@ -129,7 +122,6 @@ export function MemoryPanel() {
     <>
       <SettingsSection
         id="memory"
-        icon={<Brain />}
         title="Memory"
         description="Facts the model keeps between conversations. Everything here is visible and deletable — nothing is remembered that you cannot read."
         footer={
@@ -143,7 +135,6 @@ export function MemoryPanel() {
             >
               <Button
                 variant="outline"
-                size="sm"
                 onClick={() => setConfirmWipe(true)}
                 disabled={wiping}
               >
@@ -158,25 +149,18 @@ export function MemoryPanel() {
             Add something to remember
           </label>
           <div className="flex flex-wrap items-center gap-2">
-            <InputGroup className="h-8 min-w-0 flex-1 flex-row items-center rounded-lg">
-              <Input
-                id="memory-draft"
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") void add();
-                }}
-                placeholder="e.g. “Prefers TypeScript over JavaScript”"
-                maxLength={500}
-                className="h-7 border-0 bg-transparent px-2.5 shadow-none focus-visible:ring-0 dark:bg-transparent"
-              />
-              <InputGroupAddon align="end" className="shrink-0 pr-2.5 pb-0">
-                <span className="text-xs tabular-nums text-muted-foreground" aria-hidden>
-                  {draft.length}/500
-                </span>
-              </InputGroupAddon>
-            </InputGroup>
-            <Button size="sm" onClick={add} disabled={!draft.trim() || busy}>
+            <Input
+              id="memory-draft"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") void add();
+              }}
+              placeholder="e.g. “Prefers TypeScript over JavaScript”"
+              maxLength={500}
+              className="min-w-0 flex-1"
+            />
+            <Button onClick={add} disabled={!draft.trim() || busy}>
               <Plus className="size-4" aria-hidden />
               Add
             </Button>
@@ -318,7 +302,7 @@ export function MemoryPanel() {
  * system prompt is a real (and silent) degradation of every answer.
  */
 export function InstructionsPanel() {
-  const { data, loading, reload } = useApi<{
+  const { data, loading, error, reload } = useApi<{
     instructions: { aboutUser: string; responseStyle: string; updatedAt: string | null };
   }>("/api/chat/instructions");
 
@@ -354,10 +338,11 @@ export function InstructionsPanel() {
     reload();
   }
 
+  if (error && !data) return <ErrorState error={error} onRetry={reload} />;
+
   return (
     <SettingsSection
       id="instructions"
-      icon={<Sparkle />}
       title="Custom instructions"
       description="Applied to every conversation, before any per-chat setting. This is who you are and how you want answers — not a generation parameter, so a chat cannot override it."
       footer={
@@ -370,7 +355,7 @@ export function InstructionsPanel() {
                 : "Not set yet."
           }
         >
-          <Button size="sm" onClick={save} disabled={!dirty || saving}>
+          <Button onClick={save} disabled={!dirty || saving}>
             {saving ? "Saving…" : "Save instructions"}
           </Button>
         </SettingsFooter>

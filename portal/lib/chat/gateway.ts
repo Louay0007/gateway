@@ -587,6 +587,10 @@ export async function completeOnce(input: {
   maxOutputTokens?: number;
   reasoningEffort?: string;
   timeoutMs?: number;
+  /** Human messages this call carries: 0 for the portal's own background work. */
+  userMessages?: 0 | 1;
+  /** The typed turn's row id, so each turn is its own prompt. */
+  turnKey?: string;
 }): Promise<GatewayCompletion> {
   let res: Response;
   try {
@@ -596,6 +600,8 @@ export async function completeOnce(input: {
         Authorization: `Bearer ${input.gatewayKey}`,
         'Content-Type': 'application/json',
         accept: 'application/json',
+        'x-zaino-user-messages': String(input.userMessages ?? 1),
+        ...(input.turnKey ? { 'x-zaino-prompt-id': input.turnKey } : {}),
       },
       body: JSON.stringify({
         model: input.alias,

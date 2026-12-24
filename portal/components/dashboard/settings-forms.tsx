@@ -2,13 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import {
-  Envelope,
-  Key,
-  ShieldCheck,
-  UserCircle,
-  Warning,
-} from "@phosphor-icons/react";
+import { Envelope, ShieldCheck } from "@phosphor-icons/react";
 import { Eye, EyeOff } from "lucide-react";
 
 import { PasswordChecklist } from "@/components/auth/password-checklist";
@@ -25,11 +19,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { InputGroup, InputGroupAddon } from "@/components/ui/input-group";
 import { Label } from "@/components/ui/label";
 import { PanelSkeleton, ErrorState } from "@/components/dashboard/states";
 import { useShellIdentity } from "@/components/dashboard/shell-identity";
 import {
+  AffixInput,
   SettingsFooter,
   SettingsRow,
   SettingsSection,
@@ -208,7 +202,6 @@ export function ProfileCard() {
   return (
     <SettingsSection
       id="profile"
-      icon={<UserCircle />}
       title="Profile"
       description="How you appear across the dashboard — your picture and name sit beside every message you send."
       footer={
@@ -225,7 +218,7 @@ export function ProfileCard() {
             )
           }
         >
-          <Button size="sm" disabled={!dirty || saving} onClick={() => void saveName()}>
+          <Button disabled={!dirty || saving} onClick={() => void saveName()}>
             {saving ? "Saving…" : "Save changes"}
           </Button>
         </SettingsFooter>
@@ -236,7 +229,6 @@ export function ProfileCard() {
       <SettingsRow
         label="Account"
         align="start"
-        className="bg-muted/20"
         hint={
           imageError ? (
             <span role="alert" className="text-destructive">
@@ -385,18 +377,15 @@ function RevealInput({
 }) {
   const [revealed, setRevealed] = React.useState(false);
   return (
-    <InputGroup className="h-8 flex-row items-center rounded-lg">
-      <Input
-        id={id}
-        type={revealed ? "text" : "password"}
-        autoComplete={autoComplete}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        aria-invalid={invalid || undefined}
-        aria-describedby={describedBy}
-        className="h-7 min-w-0 border-0 bg-transparent px-2.5 pr-0 shadow-none focus-visible:ring-0 dark:bg-transparent"
-      />
-      <InputGroupAddon align="end" className="shrink-0 px-1.5 pb-0">
+    <AffixInput
+      id={id}
+      type={revealed ? "text" : "password"}
+      autoComplete={autoComplete}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      aria-invalid={invalid || undefined}
+      aria-describedby={describedBy}
+      affix={
         <Button
           type="button"
           variant="ghost"
@@ -408,8 +397,8 @@ function RevealInput({
         >
           {revealed ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
         </Button>
-      </InputGroupAddon>
-    </InputGroup>
+      }
+    />
   );
 }
 
@@ -457,7 +446,6 @@ export function PasswordCard() {
   return (
     <SettingsSection
       id="password"
-      icon={<Key />}
       title="Password"
       description="Changing your password signs out every device, including this one."
       footer={
@@ -476,7 +464,7 @@ export function PasswordCard() {
             )
           }
         >
-          <Button size="sm" disabled={!canSubmit} onClick={() => void submit()}>
+          <Button disabled={!canSubmit} onClick={() => void submit()}>
             {saving ? "Updating…" : "Update password"}
           </Button>
         </SettingsFooter>
@@ -633,12 +621,20 @@ export function DangerCard() {
       <SettingsSection
         id="danger"
         tone="danger"
-        icon={<Warning />}
         title="Delete account"
-        description="Permanent, and it takes effect immediately. Plan, usage and API keys each have their own page if one of those is what you were looking for."
+        description="Permanent, and it takes effect immediately."
+        footer={
+          isOwner ? (
+            <SettingsFooter status="You will be asked to type the account slug.">
+              <Button variant="destructive" onClick={() => setOpen(true)}>
+                Delete account
+              </Button>
+            </SettingsFooter>
+          ) : undefined
+        }
       >
         {!isOwner ? (
-          <div className="px-5 py-5 text-xs text-muted-foreground sm:px-6">
+          <div className="px-5 py-5 text-sm text-muted-foreground sm:px-6">
             Only the account owner can delete it.
           </div>
         ) : (
@@ -646,14 +642,14 @@ export function DangerCard() {
             {/* What goes, what stays. Two columns rather than a paragraph:
                 the question a person actually asks before this button is
                 "what do I lose", and a sentence buries the answer. */}
-            <div className="grid gap-px border-b border-border bg-border sm:grid-cols-2">
+            <div className="grid gap-px bg-border @lg:grid-cols-2">
               <div className="grid content-start gap-2.5 bg-card px-5 py-5 sm:px-6">
                 <p className="text-xs font-medium text-destructive">Removed for good</p>
-                <ul className="grid gap-1.5 text-xs leading-relaxed text-muted-foreground">
+                <ul className="grid gap-1.5 text-sm leading-relaxed text-muted-foreground">
                   <li className="flex items-start gap-2">
                     <span
                       aria-hidden
-                      className="mt-1.5 size-1 shrink-0 rounded-full bg-destructive/70"
+                      className="mt-2 size-1 shrink-0 rounded-full bg-destructive/70"
                     />
                     <span>
                       <span className="font-medium text-foreground">{org.name}</span>{" "}
@@ -664,14 +660,14 @@ export function DangerCard() {
                   <li className="flex items-start gap-2">
                     <span
                       aria-hidden
-                      className="mt-1.5 size-1 shrink-0 rounded-full bg-destructive/70"
+                      className="mt-2 size-1 shrink-0 rounded-full bg-destructive/70"
                     />
                     <span>Every API key — calls using one fail with 401 immediately</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <span
                       aria-hidden
-                      className="mt-1.5 size-1 shrink-0 rounded-full bg-destructive/70"
+                      className="mt-2 size-1 shrink-0 rounded-full bg-destructive/70"
                     />
                     <span>The subscription, and every quota mail with it</span>
                   </li>
@@ -679,11 +675,11 @@ export function DangerCard() {
               </div>
               <div className="grid content-start gap-2.5 bg-card px-5 py-5 sm:px-6">
                 <p className="text-xs font-medium text-foreground">Kept</p>
-                <ul className="grid gap-1.5 text-xs leading-relaxed text-muted-foreground">
+                <ul className="grid gap-1.5 text-sm leading-relaxed text-muted-foreground">
                   <li className="flex items-start gap-2">
                     <span
                       aria-hidden
-                      className="mt-1.5 size-1 shrink-0 rounded-full bg-success/70"
+                      className="mt-2 size-1 shrink-0 rounded-full bg-success/70"
                     />
                     <span>
                       Your usage history — it is the billing record, and an invoice
@@ -694,16 +690,6 @@ export function DangerCard() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-6">
-              <p className="max-w-md text-xs text-muted-foreground">
-                You will be asked to type the account slug. The server checks it
-                too, so a mistake in the dialog cannot delete anything.
-              </p>
-              <Button variant="destructive" size="sm" onClick={() => setOpen(true)}>
-                <Warning className="size-4" aria-hidden />
-                Delete account
-              </Button>
-            </div>
           </>
         )}
       </SettingsSection>

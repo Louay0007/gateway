@@ -1,12 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { SlidersHorizontal } from "@phosphor-icons/react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { InputGroup, InputGroupAddon } from "@/components/ui/input-group";
 import {
   Select,
   SelectContent,
@@ -16,6 +13,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  AffixInput,
   SettingsFooter,
   SettingsRow,
   SettingsSection,
@@ -23,6 +21,16 @@ import {
 import { ErrorState, PanelSkeleton } from "@/components/dashboard/states";
 import { useApi, apiSend } from "@/lib/api/use-api";
 import type { GenerationSettings } from "@/lib/chat/preset";
+
+/* Short enough to read whole in the trigger: the row's hint already explains
+   what auto does and what the levels mean. */
+const CODING_STYLES = [
+  { value: "auto", label: "Auto (recommended)" },
+  { value: "lite", label: "All replies: light" },
+  { value: "full", label: "All replies: standard" },
+  { value: "ultra", label: "All replies: strictest" },
+  { value: "off", label: "Off" },
+] as const;
 
 /**
  * ChatSettings — the GLOBAL generation preset (scope '').
@@ -108,14 +116,13 @@ export function ChatSettings() {
   return (
     <SettingsSection
       id="chat-defaults"
-      icon={<SlidersHorizontal />}
       title="Chat defaults"
       description="Applied to every conversation. The server adds this as a system instruction — it is never something your browser can be tricked into changing for one message."
       footer={
         <SettingsFooter
           status={touched ? "Unsaved changes." : "Applies from your next message."}
         >
-          <Button size="sm" onClick={() => void save()} disabled={saving}>
+          <Button onClick={() => void save()} disabled={saving}>
             {saving ? "Saving…" : "Save defaults"}
           </Button>
         </SettingsFooter>
@@ -145,24 +152,18 @@ export function ChatSettings() {
         htmlFor="chat-temperature"
         hint="0 is predictable, 2 is varied. Empty uses the plan default."
       >
-        <InputGroup className="h-8 w-36 flex-row items-center rounded-lg">
-          <Input
-            id="chat-temperature"
-            inputMode="decimal"
-            value={temperature}
-            onChange={(e) => {
-              setTemperature(e.target.value);
-              setTouched(true);
-            }}
-            placeholder="default"
-            className="h-7 min-w-0 border-0 bg-transparent px-2.5 shadow-none focus-visible:ring-0 dark:bg-transparent"
-          />
-          <InputGroupAddon align="end" className="shrink-0 pr-2.5 pb-0">
-            <span className="text-xs text-muted-foreground" aria-hidden>
-              0–2
-            </span>
-          </InputGroupAddon>
-        </InputGroup>
+        <AffixInput
+          className="w-40"
+          affix={<span aria-hidden>0–2</span>}
+          id="chat-temperature"
+          inputMode="decimal"
+          value={temperature}
+          onChange={(e) => {
+            setTemperature(e.target.value);
+            setTouched(true);
+          }}
+          placeholder="default"
+        />
       </SettingsRow>
 
       {/* ── Zaino AI settings ──────────────────────────────────────
@@ -176,6 +177,7 @@ export function ChatSettings() {
         hint="Zaino AI writes the smallest code that fully solves the task — no unused options, no extra layers. On auto it applies only to coding requests, never to ordinary writing."
       >
         <Select
+          items={CODING_STYLES}
           value={codingStyle}
           // The primitive can clear to `null`; an empty value means the
           // same thing as auto here — fall back to the server's decision
@@ -189,13 +191,11 @@ export function ChatSettings() {
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {/* Short enough to read whole in the trigger: the row's hint
-                already explains what auto does and what the levels mean. */}
-            <SelectItem value="auto">Auto (recommended)</SelectItem>
-            <SelectItem value="lite">All replies: light</SelectItem>
-            <SelectItem value="full">All replies: standard</SelectItem>
-            <SelectItem value="ultra">All replies: strictest</SelectItem>
-            <SelectItem value="off">Off</SelectItem>
+            {CODING_STYLES.map((style) => (
+              <SelectItem key={style.value} value={style.value}>
+                {style.label}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
       </SettingsRow>

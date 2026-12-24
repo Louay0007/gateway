@@ -247,9 +247,9 @@ export function ChatView({
   resetsAt,
   hasPlan,
   kind = 'paid',
-  dailyChat = null,
+  dailyChat: initialDailyChat = null,
   promptLimit = null,
-  promptsUsed = null,
+  promptsUsed: initialPromptsUsed = null,
   conversationId,
   initialMessages,
   title,
@@ -280,6 +280,25 @@ export function ChatView({
     () => () => chipsRef.current.forEach(revokeChipPreview),
     [],
   );
+
+  // The meter starts from the server render and re-reads the wall after each
+  // turn, so the count shown is the one the next send will be judged by.
+  const [usageNow, setUsageNow] = React.useState({
+    dailyChat: initialDailyChat,
+    promptsUsed: initialPromptsUsed,
+  });
+  const { dailyChat, promptsUsed } = usageNow;
+
+  async function refreshUsage() {
+    try {
+      const res = await fetch("/api/models", { cache: "no-store" });
+      if (!res.ok) return;
+      const data = (await res.json()) as typeof usageNow;
+      setUsageNow({ dailyChat: data.dailyChat, promptsUsed: data.promptsUsed });
+    } catch {
+      // A meter that cannot refresh keeps its last reading; the send is still gated.
+    }
+  }
 
   const abortRef = React.useRef<AbortController | null>(null);
   const activeId = React.useRef<string | null>(conversationId ?? null);
@@ -795,6 +814,7 @@ export function ChatView({
     } finally {
       abortRef.current = null;
       setStreaming(false);
+      void refreshUsage();
     }
   }
 
@@ -1268,7 +1288,6 @@ export function ChatView({
                     item in the footer. */}
                 <QuotaHint
                   option={options.find((o) => o.alias === (alias ?? options[0]?.alias))}
-                  className="hidden sm:flex"
                   resetsAt={resetsAt}
                   usage={usage}
                   kind={kind}

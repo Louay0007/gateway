@@ -46,7 +46,7 @@ export function RecentActivity({
       contentClassName="p-0"
     >
       {rows.length === 0 ? (
-        <p className="px-4 py-10 text-center text-sm text-muted-foreground sm:px-6">
+        <p className="px-5 py-10 text-center text-sm text-muted-foreground sm:px-6">
           Nothing yet. Your first gateway call will appear here.
         </p>
       ) : (
