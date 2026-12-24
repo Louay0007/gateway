@@ -6,14 +6,17 @@ import { WhatsAppIcon } from "@/assets/icons/whatsapp";
 import SiteNav from "@/components/marketing/site-nav";
 import ZainoFooter from "@/components/marketing/zaino-footer";
 import { Button } from "@/components/ui/button";
+import { getT } from "@/lib/i18n/server";
 import { WHATSAPP_DISPLAY, WHATSAPP_NUMBER, whatsappLink } from "@/lib/whatsapp";
 
-export const metadata: Metadata = {
-  title: "Contact",
-  description:
-    "Reach the person who runs Zaino — by email, WhatsApp or phone. No ticket queue, no sales team.",
-  alternates: { canonical: "/contact" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return {
+    title: t("contact.meta.title"),
+    description: t("contact.meta.description"),
+    alternates: { canonical: "/contact" },
+  };
+}
 
 /**
  * /contact — the honest version of "contact sales".
@@ -26,31 +29,33 @@ export const metadata: Metadata = {
  * No form on purpose: there is no ticketing system behind one, and a
  * `<form>` that silently drops a message is worse than a mailto.
  */
-const CHANNELS = [
-  {
-    icon: Mail,
-    label: "Email",
-    value: "team@zaino-ai.com",
-    href: "mailto:team@zaino-ai.com",
-    note: "Best for billing questions, invoices and anything with an attachment. Usually answered the same day.",
-  },
-  {
-    icon: WhatsAppIcon,
-    label: "WhatsApp",
-    value: WHATSAPP_DISPLAY,
-    href: whatsappLink(),
-    note: "Fastest for a quick technical question. Mon–Sat, Tunis time.",
-  },
-  {
-    icon: Phone,
-    label: "Phone",
-    value: WHATSAPP_DISPLAY,
-    href: `tel:+${WHATSAPP_NUMBER}`,
-    note: "Use it if a payment is stuck. A human answers, not a menu.",
-  },
-] as const;
+export default async function ContactPage() {
+  const { t } = await getT();
 
-export default function ContactPage() {
+  const channels = [
+    {
+      icon: Mail,
+      label: t("contact.channel.email.label"),
+      value: "team@zaino-ai.com",
+      href: "mailto:team@zaino-ai.com",
+      note: t("contact.channel.email.note"),
+    },
+    {
+      icon: WhatsAppIcon,
+      label: t("contact.channel.whatsapp.label"),
+      value: WHATSAPP_DISPLAY,
+      href: whatsappLink(),
+      note: t("contact.channel.whatsapp.note"),
+    },
+    {
+      icon: Phone,
+      label: t("contact.channel.phone.label"),
+      value: WHATSAPP_DISPLAY,
+      href: `tel:+${WHATSAPP_NUMBER}`,
+      note: t("contact.channel.phone.note"),
+    },
+  ];
+
   return (
     <>
       <SiteNav active="Contact" />
@@ -58,20 +63,17 @@ export default function ContactPage() {
         <section className="bg-background py-16 sm:py-24">
           <div className="mx-auto max-w-3xl px-4 lg:px-8">
             <p className="text-sm font-medium text-muted-foreground">
-              Contact
+              {t("contact.eyebrow")}
             </p>
             <h1 className="mt-3 text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
-              Talk to the person who runs it
+              {t("contact.title")}
             </h1>
             <p className="mt-5 text-lg leading-relaxed text-muted-foreground">
-              Zaino is small on purpose. There is no sales team and no ticket
-              queue — a message here reaches someone who can change the
-              product. The assistant in the corner can answer questions about
-              plans and pricing; this address is for everything else.
+              {t("contact.lede")}
             </p>
 
             <ul className="mt-12 grid gap-4">
-              {CHANNELS.map(({ icon: Icon, label, value, href, note }) => (
+              {channels.map(({ icon: Icon, label, value, href, note }) => (
                 <li
                   key={label}
                   className="flex flex-col gap-3 rounded-2xl border border-border p-6 sm:flex-row sm:items-start sm:gap-5"
@@ -99,32 +101,31 @@ export default function ContactPage() {
 
             <div className="mt-12 rounded-2xl border border-border p-6">
               <p className="text-sm font-medium text-foreground">
-                Before you write: two answers that save a round trip
+                {t("contact.before.title")}
               </p>
               <ul className="mt-3 grid gap-2 text-sm leading-relaxed text-muted-foreground">
                 <li>
                   <strong className="font-medium text-foreground">
-                    Payment is arranged over WhatsApp.
-                  </strong>{" "}
-                  Message us and we agree the plan, take the payment and
-                  activate it by hand, usually within hours.
+                    {t("contact.before.payment.strong")}
+                  </strong>
+                  {t("contact.before.payment.body")}
                 </li>
                 <li>
                   <strong className="font-medium text-foreground">
-                    Keys and usage.
-                  </strong>{" "}
-                  If your key stopped working, check the{" "}
+                    {t("contact.before.keys.strong")}
+                  </strong>
+                  {t("contact.before.keys.body1")}
                   <Link href="/dashboard/usage" className="underline underline-offset-4">
-                    usage page
-                  </Link>{" "}
-                  first — a spent prompt allowance pauses every model on the plan.
+                    {t("contact.before.keys.usagePage")}
+                  </Link>
+                  {t("contact.before.keys.body2")}
                 </li>
               </ul>
             </div>
 
             <div className="mt-10 flex flex-wrap gap-3">
               <Button size="lg" nativeButton={false} render={<Link href="/pricing" />}>
-                See plans
+                {t("contact.seePlans")}
               </Button>
               <Button
                 size="lg"
@@ -132,7 +133,7 @@ export default function ContactPage() {
                 nativeButton={false}
                 render={<Link href="/connect" />}
               >
-                Connect a tool
+                {t("contact.connectTool")}
               </Button>
             </div>
           </div>

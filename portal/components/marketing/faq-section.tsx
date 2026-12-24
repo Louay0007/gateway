@@ -7,13 +7,16 @@ import { Ambient } from "@/components/marketing/ambient";
 import { Button } from "@/components/ui/button";
 import { WhatsAppIcon } from '@/assets/icons/whatsapp';
 import { WHATSAPP_DISPLAY, WHATSAPP_NUMBER, whatsappLink } from '@/lib/whatsapp';
-import { FAQ_ITEMS } from "@/lib/content/faq";
+import { faqItemsFor } from "@/lib/content/faq";
+import { useLocale, useT } from "@/lib/i18n/client";
 
 // The answers live in `@/lib/content/faq` so the /faq page can build FAQPage
-// structured data from the identical text. Rendering reads that one array.
-const faqItems = FAQ_ITEMS;
-
+// structured data from the identical text. Rendering reads that one array,
+// picked by the visitor's locale.
 export default function FaqSection() {
+  const locale = useLocale();
+  const t = useT();
+  const faqItems = faqItemsFor(locale);
   const containerRef = useRef<HTMLDivElement>(null);
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const contentRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -98,10 +101,10 @@ export default function FaqSection() {
         {/* Heading */}
         <div data-faq-heading className="text-center mb-12">
           <h2 className="text-3xl font-bold tracking-tight sm:text-4xl mb-4 text-mkt-ink">
-            Frequently Asked Questions
+            {t("faq.heading")}
           </h2>
           <p className="text-lg text-mkt-muted">
-            Everything you need to know about Zaino AI and how we work.
+            {t("faq.subheading")}
           </p>
         </div>
 
@@ -156,7 +159,7 @@ export default function FaqSection() {
         {/* Footer CTA */}
         <div className="text-center mt-10">
           <p className="text-sm text-mkt-muted">
-            Still have questions?{' '}
+            {t("faq.stillQuestions")}{' '}
             <a
               href={whatsappLink()}
               target="_blank"
@@ -164,9 +167,9 @@ export default function FaqSection() {
               className="inline-flex items-center gap-1.5 text-mkt-accent font-medium hover:underline underline-offset-4"
             >
               <WhatsAppIcon className="size-3.5" />
-              Chat on WhatsApp
+              {t("faq.chatWhatsApp")}
             </a>{' '}
-            or call{' '}
+            {t("faq.orCall")}{' '}
             <a
               href={`tel:+${WHATSAPP_NUMBER}`}
               className="text-mkt-accent font-medium hover:underline underline-offset-4"

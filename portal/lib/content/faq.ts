@@ -12,9 +12,16 @@
  * verbatim, so each answer is written to stand alone: it names the product and
  * the fact, not "as above".
  */
+import { FAQ_ITEMS_FR } from './faq.fr';
+
 export interface FaqItem {
   question: string;
   answer: string;
+}
+
+/** The FAQ for a locale. English is the source; French mirrors it by index. */
+export function faqItemsFor(locale: 'en' | 'fr'): FaqItem[] {
+  return locale === 'fr' ? FAQ_ITEMS_FR : FAQ_ITEMS;
 }
 
 export const FAQ_ITEMS: FaqItem[] = [

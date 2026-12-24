@@ -676,6 +676,73 @@ const en: Dict = {
   'accountDelete.s6.title': 'How long it takes',
   'accountDelete.s6.body':
     'Deletion from the app or the dashboard is immediate. A request sent by email is actioned within 30 days, and we will confirm when it is done.',
+
+  // ── FAQ ─────────────────────────────────────────────────────────────
+  'faq.meta.title': 'FAQ',
+  'faq.meta.description':
+    'How Zaino bills, what the shared token pool means, which models each plan includes, and how to reach a human.',
+  'faq.heading': 'Frequently Asked Questions',
+  'faq.subheading': 'Everything you need to know about Zaino AI and how we work.',
+  'faq.stillQuestions': 'Still have questions?',
+  'faq.chatWhatsApp': 'Chat on WhatsApp',
+  'faq.orCall': 'or call',
+  'faq.unsure': 'Still unsure which plan fits?',
+  'faq.comparePlans': 'Compare plans',
+  'faq.askDirectly': 'Ask us directly',
+
+  // ── Contact ─────────────────────────────────────────────────────────
+  'contact.meta.title': 'Contact',
+  'contact.meta.description':
+    'Reach the person who runs Zaino — by email, WhatsApp or phone. No ticket queue, no sales team.',
+  'contact.eyebrow': 'Contact',
+  'contact.title': 'Talk to the person who runs it',
+  'contact.lede':
+    'Zaino is small on purpose. There is no sales team and no ticket queue — a message here reaches someone who can change the product. The assistant in the corner can answer questions about plans and pricing; this address is for everything else.',
+  'contact.channel.email.label': 'Email',
+  'contact.channel.email.note':
+    'Best for billing questions, invoices and anything with an attachment. Usually answered the same day.',
+  'contact.channel.whatsapp.label': 'WhatsApp',
+  'contact.channel.whatsapp.note': 'Fastest for a quick technical question. Mon–Sat, Tunis time.',
+  'contact.channel.phone.label': 'Phone',
+  'contact.channel.phone.note': 'Use it if a payment is stuck. A human answers, not a menu.',
+  'contact.before.title': 'Before you write: two answers that save a round trip',
+  'contact.before.payment.strong': 'Payment is arranged over WhatsApp.',
+  'contact.before.payment.body':
+    ' Message us and we agree the plan, take the payment and activate it by hand, usually within hours.',
+  'contact.before.keys.strong': 'Keys and usage.',
+  'contact.before.keys.body1': ' If your key stopped working, check the ',
+  'contact.before.keys.usagePage': 'usage page',
+  'contact.before.keys.body2':
+    ' first — a spent prompt allowance pauses every model on the plan.',
+  'contact.seePlans': 'See plans',
+  'contact.connectTool': 'Connect a tool',
+
+  // ── Status ──────────────────────────────────────────────────────────
+  'status.meta.title': 'Status',
+  'status.meta.description':
+    'Live reachability and round-trip latency for the Zaino API gateway, key authentication, portal and ledger database.',
+  'status.eyebrow': 'Status',
+  'status.allOperational': 'All systems operational',
+  'status.state.operational': 'Operational',
+  'status.state.degraded': 'Degraded',
+  'status.state.down': 'Down',
+  'status.state.unknown': 'Unknown',
+  'status.lede':
+    'Measured from the public path when this page loaded — eight probes per component, a latency median, and the result cached for thirty seconds. Nothing here is a hand-updated badge.',
+  'status.component.api.name': 'API gateway',
+  'status.component.api.what': 'api.zaino-ai.com — inference, auth and metering',
+  'status.component.edge.name': 'Key authentication',
+  'status.component.edge.what':
+    'strict zn- key check on api.zaino-ai.com — unknown keys are refused',
+  'status.component.portal.name': 'Portal',
+  'status.component.portal.what': 'zaino-ai.com — dashboard, checkout and docs',
+  'status.component.database.name': 'Ledger database',
+  'status.component.database.what': 'Internal — plans, keys and the usage ledger',
+  'status.checksAria': '{ok} of {total} recent checks succeeded',
+  'status.failure.prompt': 'Seeing a failure that this page calls operational?',
+  'status.failure.tellUs': 'Tell us',
+  'status.failure.body':
+    ' — a per-request failure can exist while the service as a whole is reachable. Historical uptime and incident history are the next step; this page reports the live state only.',
 };
 
 const fr: Dict = {
@@ -1336,6 +1403,75 @@ const fr: Dict = {
   'accountDelete.s6.title': 'Combien de temps cela prend',
   'accountDelete.s6.body':
     'La suppression depuis l’application ou le tableau de bord est immédiate. Une demande envoyée par e-mail est traitée sous 30 jours, et nous vous confirmerons lorsqu’elle est effectuée.',
+
+  // ── FAQ ─────────────────────────────────────────────────────────────
+  'faq.meta.title': 'FAQ',
+  'faq.meta.description':
+    'Comment Zaino facture, ce que signifie l’enveloppe de jetons partagée, quels modèles chaque forfait inclut et comment joindre un humain.',
+  'faq.heading': 'Questions fréquentes',
+  'faq.subheading': 'Tout ce qu’il faut savoir sur Zaino AI et notre fonctionnement.',
+  'faq.stillQuestions': 'Encore des questions ?',
+  'faq.chatWhatsApp': 'Discuter sur WhatsApp',
+  'faq.orCall': 'ou appelez le',
+  'faq.unsure': 'Vous hésitez encore sur le forfait ?',
+  'faq.comparePlans': 'Comparer les forfaits',
+  'faq.askDirectly': 'Nous demander directement',
+
+  // ── Contact ─────────────────────────────────────────────────────────
+  'contact.meta.title': 'Contact',
+  'contact.meta.description':
+    'Joignez la personne qui dirige Zaino — par e-mail, WhatsApp ou téléphone. Pas de file de tickets, pas d’équipe commerciale.',
+  'contact.eyebrow': 'Contact',
+  'contact.title': 'Parlez à la personne qui dirige le produit',
+  'contact.lede':
+    'Zaino est petit à dessein. Il n’y a ni équipe commerciale ni file de tickets — un message ici atteint quelqu’un qui peut changer le produit. L’assistant dans le coin répond aux questions sur les forfaits et les tarifs ; cette adresse est pour tout le reste.',
+  'contact.channel.email.label': 'E-mail',
+  'contact.channel.email.note':
+    'Idéal pour les questions de facturation, les factures et tout ce qui comporte une pièce jointe. Réponse généralement le jour même.',
+  'contact.channel.whatsapp.label': 'WhatsApp',
+  'contact.channel.whatsapp.note':
+    'Le plus rapide pour une question technique rapide. Lun–sam, heure de Tunis.',
+  'contact.channel.phone.label': 'Téléphone',
+  'contact.channel.phone.note':
+    'Utilisez-le si un paiement est bloqué. Un humain répond, pas un menu.',
+  'contact.before.title': 'Avant d’écrire : deux réponses qui font gagner un aller-retour',
+  'contact.before.payment.strong': 'Le paiement se fait sur WhatsApp.',
+  'contact.before.payment.body':
+    ' Écrivez-nous, nous convenons du forfait, encaissons le paiement et l’activons manuellement, généralement en quelques heures.',
+  'contact.before.keys.strong': 'Clés et consommation.',
+  'contact.before.keys.body1': ' Si votre clé ne fonctionne plus, consultez d’abord la ',
+  'contact.before.keys.usagePage': 'page de consommation',
+  'contact.before.keys.body2':
+    ' — une enveloppe de prompts épuisée met en pause tous les modèles du forfait.',
+  'contact.seePlans': 'Voir les forfaits',
+  'contact.connectTool': 'Connecter un outil',
+
+  // ── État du service ─────────────────────────────────────────────────
+  'status.meta.title': 'État du service',
+  'status.meta.description':
+    'Joignabilité et latence aller-retour en direct pour la passerelle API Zaino, l’authentification des clés, le portail et la base de données du registre.',
+  'status.eyebrow': 'État du service',
+  'status.allOperational': 'Tous les systèmes sont opérationnels',
+  'status.state.operational': 'Opérationnel',
+  'status.state.degraded': 'Dégradé',
+  'status.state.down': 'Indisponible',
+  'status.state.unknown': 'Inconnu',
+  'status.lede':
+    'Mesuré depuis le chemin public au chargement de cette page — huit sondes par composant, une latence médiane et le résultat mis en cache trente secondes. Rien ici n’est un badge mis à jour à la main.',
+  'status.component.api.name': 'Passerelle API',
+  'status.component.api.what': 'api.zaino-ai.com — inférence, authentification et comptage',
+  'status.component.edge.name': 'Authentification des clés',
+  'status.component.edge.what':
+    'vérification stricte des clés zn- sur api.zaino-ai.com — les clés inconnues sont refusées',
+  'status.component.portal.name': 'Portail',
+  'status.component.portal.what': 'zaino-ai.com — tableau de bord, paiement et documentation',
+  'status.component.database.name': 'Base de données du registre',
+  'status.component.database.what': 'Interne — forfaits, clés et registre de consommation',
+  'status.checksAria': '{ok} vérifications récentes réussies sur {total}',
+  'status.failure.prompt': 'Vous constatez une panne que cette page déclare opérationnelle ?',
+  'status.failure.tellUs': 'Dites-le-nous',
+  'status.failure.body':
+    ' — une défaillance ponctuelle peut exister alors que le service dans son ensemble est joignable. L’historique de disponibilité et des incidents est la prochaine étape ; cette page ne rapporte que l’état en direct.',
 };
 
 const DICTIONARIES: Record<Locale, Dict> = { en, fr };
