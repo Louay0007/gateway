@@ -23,7 +23,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const DOWNLOADS_DIR = process.env.DOWNLOADS_DIR || "/app/data/downloads";
-const CURRENT_VERSION = "1.0.1";
+const CURRENT_VERSION = "1.0.2";
 
 interface DownloadFile {
   name: string;
