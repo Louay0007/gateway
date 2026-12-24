@@ -29,7 +29,7 @@ export async function GET(
 
   try {
     const ctx = await requireActiveOrg();
-    const row = await invoicePdf(ctx.orgId, id);
+    const row = await invoicePdf(ctx.orgId, id, ctx.userId);
     if (!row) return jsonError('not_found', 'Invoice not found.');
     if (!row.pdf) {
       return jsonError('conflict', 'The invoice exists but its PDF is still being generated.');

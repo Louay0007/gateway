@@ -14,7 +14,7 @@ const source = readFileSync(join(PORTAL, "components/dashboard/billing-view.tsx"
 describe("billing page — simple activation-code screen", () => {
   it("renders the activation code form when no paid month is running", () => {
     expect(source).toContain("ActivationCodeForm");
-    expect(source).toContain("onActivated={bundle.reload}");
+    expect(source).toContain("bundle.reload();");
   });
 
   it("shows plan timing: start, end, days left and the monthly prompt allowance", () => {
@@ -42,7 +42,7 @@ describe("billing page — simple activation-code screen", () => {
   });
 
   it("keeps the invoice history and the WhatsApp purchase path", () => {
-    expect(source).toContain("<InvoiceHistory />");
+    expect(source).toContain("<InvoiceHistory activations={activations} />");
     expect(source).toContain("whatsappPlanLink");
   });
 });

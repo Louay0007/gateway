@@ -28,6 +28,7 @@ import { whatsappPlanLink } from "@/lib/whatsapp";
  */
 export function BillingView() {
   const bundle = useApi<SubscriptionBundle>("/api/subscription");
+  const [activations, setActivations] = React.useState(0);
   const b = bundle.data;
 
   if (bundle.loading) return <PanelSkeleton rows={3} />;
@@ -142,11 +143,16 @@ export function BillingView() {
             </div>
           }
         >
-          <ActivationCodeForm onActivated={bundle.reload} />
+          <ActivationCodeForm
+            onActivated={() => {
+              bundle.reload();
+              setActivations((n) => n + 1);
+            }}
+          />
         </Panel>
       )}
 
-      <InvoiceHistory />
+      <InvoiceHistory activations={activations} />
     </>
   );
 }

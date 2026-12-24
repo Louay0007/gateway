@@ -252,12 +252,29 @@ export interface InvoiceListRow {
   hasPdf: boolean;
 }
 
-export async function listInvoices(organizationId: string, limit = 50): Promise<InvoiceListRow[]> {
+/**
+ * The org's invoices, plus those of orgs this person owned and then deleted:
+ * a returning customer gets a new org but keeps the right to their receipts.
+ */
+function invoiceScope(organizationId: string, userId?: string) {
+  return sql`(organization_id = ${organizationId}::uuid OR organization_id IN (
+    SELECT m.organization_id
+      FROM organization_members m
+      JOIN organizations o ON o.id = m.organization_id
+     WHERE m.user_id = ${userId ?? null}::uuid AND m.role = 'owner' AND o.status = 'deleted'
+  ))`;
+}
+
+export async function listInvoices(
+  organizationId: string,
+  limit = 50,
+  userId?: string,
+): Promise<InvoiceListRow[]> {
   const rows = (await db.execute(sql`
     SELECT id, number, activation_event_id, issued_at, total_millimes, status,
            (pdf IS NOT NULL) AS has_pdf
       FROM invoices
-     WHERE organization_id = ${organizationId}::uuid
+     WHERE ${invoiceScope(organizationId, userId)}
      ORDER BY issued_at DESC
      LIMIT ${limit}
   `)) as unknown as {
@@ -284,12 +301,13 @@ export async function listInvoices(organizationId: string, limit = 50): Promise<
 export async function invoicePdf(
   organizationId: string,
   invoiceId: string,
+  userId?: string,
 ): Promise<{ number: string; pdf: Buffer | null } | null> {
   const rows = (await db.execute(sql`
     SELECT number, pdf
       FROM invoices
      WHERE id = ${invoiceId}::uuid
-       AND organization_id = ${organizationId}::uuid
+       AND ${invoiceScope(organizationId, userId)}
      LIMIT 1
   `)) as unknown as { number: string; pdf: Buffer | null }[];
   const row = rows[0];

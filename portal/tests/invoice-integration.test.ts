@@ -59,7 +59,7 @@ describe("invoice integration — customer payment surface", () => {
 
   it("billing renders the customer's invoice history", () => {
     expect(billing).toContain('import { InvoiceHistory } from "@/components/dashboard/invoice-history"');
-    expect(billing).toContain("<InvoiceHistory />");
+    expect(billing).toContain("<InvoiceHistory activations={activations} />");
   });
 
   it("invoice list reads /api/invoices and links each ready PDF", () => {

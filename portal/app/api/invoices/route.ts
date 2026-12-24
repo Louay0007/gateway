@@ -16,7 +16,7 @@ export const dynamic = 'force-dynamic';
 export async function GET(): Promise<Response> {
   try {
     const ctx = await requireActiveOrg();
-    const rows = await listInvoices(ctx.orgId);
+    const rows = await listInvoices(ctx.orgId, 50, ctx.userId);
     return Response.json(
       { object: 'list', data: rows },
       { headers: { 'Cache-Control': 'no-store' } },

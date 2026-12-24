@@ -354,7 +354,7 @@ describe('the invoice routes and job', () => {
 
   it('the download scopes by org AND id, and distinguishes not-ready', () => {
     const src = readFileSync('app/api/invoices/[id]/route.ts', 'utf8');
-    expect(src).toContain('invoicePdf(ctx.orgId, id)');
+    expect(src).toContain('invoicePdf(ctx.orgId, id, ctx.userId)');
     expect(src).toContain("jsonError('conflict'");
     expect(src).toContain("'content-type': 'application/pdf'");
   });

@@ -1,5 +1,6 @@
 "use client";
 
+import * as React from "react";
 import { FileText, RefreshCw } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -22,9 +23,20 @@ import { formatMillimes } from "@/lib/invoices/format";
  * PDF route answers 409 in that window on purpose, so the UI says so before
  * the click rather than after it.
  */
-export function InvoiceHistory() {
+export function InvoiceHistory({ activations = 0 }: { activations?: number }) {
   const { data, error, loading, reload } = useApi<InvoiceListResponse>("/api/invoices");
   const invoices = data?.data ?? [];
+
+  // The invoice is issued by a job up to a minute after the code is redeemed.
+  React.useEffect(() => {
+    if (!activations) return;
+    let polls = 0;
+    const timer = setInterval(() => {
+      reload();
+      if (++polls >= 12) clearInterval(timer);
+    }, 10_000);
+    return () => clearInterval(timer);
+  }, [activations, reload]);
 
   return (
     <Panel
