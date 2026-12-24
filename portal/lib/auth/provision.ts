@@ -22,7 +22,7 @@
  * provisioning (the entitlement reconcile re-pushes once they subscribe).
  */
 
-import { eq } from 'drizzle-orm';
+import { and, eq, ne } from 'drizzle-orm';
 import { cache } from 'react';
 import { db } from '@/db';
 import { organizations, organizationMembers, users } from '@/db/schema';
@@ -84,7 +84,9 @@ export const ensureSessionReady = cache(async (userId: string) => {
 /**
  * Ensure a user has a personal organization, subscription, and a team in
  * LiteLLM. Safe to call on every authenticated request — it is a no-op
- * once the user has an org.
+ * once the user has an org. A deleted org does not count: account deletion
+ * keeps the membership for the ledger, so someone who comes back needs a
+ * fresh one or every product surface answers 404.
  *
  * Returns the org and whether provisioning was created this call.
  */
@@ -93,9 +95,12 @@ export async function ensurePersonalOrg(userId: string): Promise<{
   created: boolean;
 }> {
   // The common path: already a member somewhere.
-  const existing = await db.query.organizationMembers.findFirst({
-    where: eq(organizationMembers.userId, userId),
-  });
+  const [existing] = await db
+    .select({ organizationId: organizationMembers.organizationId })
+    .from(organizationMembers)
+    .innerJoin(organizations, eq(organizationMembers.organizationId, organizations.id))
+    .where(and(eq(organizationMembers.userId, userId), ne(organizations.status, 'deleted')))
+    .limit(1);
   if (existing) {
     return { organizationId: existing.organizationId, created: false };
   }

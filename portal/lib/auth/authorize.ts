@@ -12,7 +12,7 @@
  */
 
 import { cache } from 'react';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, ne } from 'drizzle-orm';
 import { redirect } from 'next/navigation';
 import { db } from '@/db';
 import {
@@ -129,7 +129,7 @@ export const listMemberships = cache(async () => {
     })
     .from(organizationMembers)
     .innerJoin(organizations, eq(organizationMembers.organizationId, organizations.id))
-    .where(eq(organizationMembers.userId, user.id));
+    .where(and(eq(organizationMembers.userId, user.id), ne(organizations.status, 'deleted')));
 });
 
 /**
