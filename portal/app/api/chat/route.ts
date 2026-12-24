@@ -279,14 +279,10 @@ export async function POST(request: Request): Promise<Response> {
   // answer. Paid and trial accounts carry `limit: 0` here and are never
   // walled by it — their chat is unlimited (paid) or metered by prompts.
   //
-  // A REGENERATE does not spend a second message: it re-answers the same
-  // human turn, so its reservation is skipped entirely (and the earlier
-  // reservation for that turn already counted it). Charging again would
-  // make one typed question use two of a free user's 30 a day.
+  // A REGENERATE spends one too: it is a model call, and the flag comes from
+  // the client, so exempting it would make the daily limit optional.
   const freeLimit =
-    wall.kind === 'free' && wall.dailyChat && wall.dailyChat.limit > 0 && !regenerate
-      ? wall.dailyChat.limit
-      : 0;
+    wall.kind === 'free' && wall.dailyChat && wall.dailyChat.limit > 0 ? wall.dailyChat.limit : 0;
   const dailyPromise =
     freeLimit > 0 ? reserveFreeChatTurn(ctx.userId, freeLimit) : Promise.resolve(null);
   let settings: Awaited<ReturnType<typeof resolveSettings>>;

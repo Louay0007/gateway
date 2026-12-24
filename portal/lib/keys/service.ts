@@ -109,10 +109,8 @@ export async function createApiKey(
   // An empty intersection is deny-all downstream: agentgateway treats
   // `allowedModels: []` as deny-everything, natively.
   let mintModels = models.models;
-  let free = false;
   try {
     const wall = await getAllowedModels(input.organizationId, input.userId);
-    free = wall.kind === 'free';
     // Only narrow on a real, currently-enforced wall. Free has no keys, and
     // a cut account is already refused above by `requireApiSpendable`-style
     // checks. A trial/paid org out of prompts gets [].
@@ -124,10 +122,6 @@ export async function createApiKey(
     // A wall read failure must not block minting; the enforce job is the
     // backstop. Fail OPEN here only because `planForOrg` already gated the
     // plan existence above.
-  }
-  // A lapsed plan can still be cached as an entitlement; free has no API.
-  if (free) {
-    throw new KeyServiceError('Choose a plan to create API keys.', 'payment_required', 402);
   }
 
   const activeCount = await store.countActiveKeys(input.organizationId);

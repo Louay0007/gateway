@@ -17,6 +17,7 @@ import {
   plans,
   subscriptions,
 } from '@/db/schema';
+import { planKindFor } from '@/lib/entitlements/plan-kind';
 import { effectForStatus, resolveBudgetUsd, type Effect } from '@/lib/entitlements/policy';
 import type {
   KeyAuditEntry,
@@ -106,6 +107,22 @@ export const store: KeyStore = {
   },
 
   async planForOrg(organizationId): Promise<KeyPlan | null> {
+    // Free has no API keys, and the cached entitlement outlives a lapsed
+    // plan, so the live subscription decides before the cache is read. Both
+    // the dashboard mint and the device sign-in come through here.
+    const [live] = await db
+      .select({ code: plans.code, status: subscriptions.status, models: plans.models })
+      .from(subscriptions)
+      .innerJoin(plans, eq(plans.id, subscriptions.planId))
+      .where(
+        and(
+          eq(subscriptions.organizationId, organizationId),
+          inArray(subscriptions.status, [...LIVE_STATUSES]),
+        ),
+      )
+      .limit(1);
+    if (!live || planKindFor(live.code, live.status) === 'free') return null;
+
     const cached = await db.query.entitlements.findFirst({
       where: eq(entitlements.organizationId, organizationId),
     });
@@ -122,22 +139,7 @@ export const store: KeyStore = {
     // not by refusing to mint. Mint with the full entitled list; the
     // gateway intersection narrows effective access immediately.
     if (fromCache) {
-      const liveModels = await db
-        .select({ models: plans.models })
-        .from(subscriptions)
-        .innerJoin(plans, eq(plans.id, subscriptions.planId))
-        .where(
-          and(
-            eq(subscriptions.organizationId, organizationId),
-            inArray(subscriptions.status, [...LIVE_STATUSES]),
-          ),
-        )
-        .limit(1);
-      const entitled = liveModels[0]?.models;
-      if (Array.isArray(entitled)) {
-        return { ...fromCache, models: entitled ?? [] };
-      }
-      return fromCache;
+      return { ...fromCache, models: live.models ?? [] };
     }
 
     // Fallback: derive from the live subscription. Same numbers
