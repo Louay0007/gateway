@@ -5,6 +5,7 @@ import { cn } from "cn"
 import { FileText, Image as ImageIcon, Loader2, Table2, X } from "lucide-react"
 import { MAX_ATTACHMENTS } from "@/lib/chat/attachments"
 import { Button } from "@/components/ui/button";
+import { useT } from "@/lib/i18n/client";
 import {
   Dialog,
   DialogContent,
@@ -65,6 +66,7 @@ export function AttachmentRow({
   chips: AttachmentChip[]
   onRemove: (localId: string) => void
 }) {
+  const t = useT()
   const [preview, setPreview] = React.useState<AttachmentChip | null>(null)
 
   if (chips.length === 0) return null
@@ -72,7 +74,7 @@ export function AttachmentRow({
     <>
       <ul
         data-slot="attachment-row"
-        aria-label="Attached files"
+        aria-label={t("chat.ai.attachedFiles")}
         // `px-5` matches the textarea's own horizontal padding, so a chip's
         // icon sits on the same optical line as the first character of the
         // message it belongs to. `px-4` left it 4px short of that line.
@@ -104,8 +106,8 @@ export function AttachmentRow({
                       type="button"
                       variant="ghost"
                       onClick={() => setPreview(chip)}
-                      aria-label={`Preview ${chip.filename}`}
-                      title={`Preview ${chip.filename}`}
+                      aria-label={t("chat.ai.previewFile", { name: chip.filename })}
+                      title={t("chat.ai.previewFile", { name: chip.filename })}
                       className="h-auto min-w-0 cursor-zoom-in justify-start rounded px-0 py-0 text-[13px] font-medium hover:bg-transparent hover:underline hover:underline-offset-2"
                     >
                       <span className="truncate">{chip.filename}</span>
@@ -114,12 +116,12 @@ export function AttachmentRow({
                     <span className="truncate font-medium">{chip.filename}</span>
                   )}
                   {chip.status === "uploading" && (
-                    <Loader2 className="size-3.5 shrink-0 animate-spin text-muted-foreground" aria-label="Uploading" />
+                    <Loader2 className="size-3.5 shrink-0 animate-spin text-muted-foreground" aria-label={t("chat.ai.uploadingAria")} />
                   )}
                   {chip.status === "ready" && chip.chars !== undefined && (
                     <span className="shrink-0 tabular-nums text-muted-foreground">
                       {formatChars(chip.chars)}
-                      {chip.truncated ? " (cut)" : ""}
+                      {chip.truncated ? t("chat.ai.cut") : ""}
                     </span>
                   )}
                   <Button
@@ -127,7 +129,7 @@ export function AttachmentRow({
                     variant="ghost"
                     size="icon-xs"
                     onClick={() => onRemove(chip.localId)}
-                    aria-label={`Remove ${chip.filename}`}
+                    aria-label={t("chat.ai.removeFile", { name: chip.filename })}
                     className="shrink-0 text-muted-foreground"
                   >
                     <X />
@@ -157,7 +159,9 @@ export function AttachmentRow({
       >
         <DialogContent className="max-w-3xl p-2 sm:p-2.5">
           <DialogTitle className="sr-only">
-            {preview ? `Preview ${preview.filename}` : "Image preview"}
+            {preview
+              ? t("chat.ai.previewFile", { name: preview.filename })
+              : t("chat.ai.imagePreview")}
           </DialogTitle>
           {preview?.previewUrl ? (
             <img

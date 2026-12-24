@@ -17,6 +17,7 @@ import { apiSend } from "@/lib/api/use-api";
 import { cn } from "@/lib/utils";
 import { useSidebar } from "@/components/ui/sidebar";
 import type { ProjectRow } from "@/components/chat/use-projects";
+import { useT } from "@/lib/i18n/client";
 
 /**
  * Projects — folders with their own instructions.
@@ -47,6 +48,7 @@ export function ProjectList({
   selectedId: string | null;
   onSelect: (projectId: string | null) => void;
 }) {
+  const t = useT();
   const router = useRouter();
   // Hidden on the collapsed desktop icon strip (see ConversationList);
   // always visible in the mobile Sheet, where provider state is stale.
@@ -81,7 +83,10 @@ export function ProjectList({
     // reappear at the top level. Saying so is what makes this safe to press.
     if (
       !window.confirm(
-        `Archive “${project.name}”? Its ${project.conversationCount} chat(s) move back to the main list — nothing is deleted.`,
+        t("chat.projects.archiveConfirm", {
+          name: project.name,
+          count: String(project.conversationCount),
+        }),
       )
     ) {
       return;
@@ -122,7 +127,7 @@ export function ProjectList({
           className="w-full justify-start gap-2.5 rounded-lg text-[13.5px] text-sidebar-foreground/70 hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground"
         >
           <FolderPlus className="size-4 shrink-0" />
-          New project
+          {t("chat.projects.newProject")}
         </Button>
       </div>
     );
@@ -131,15 +136,15 @@ export function ProjectList({
   return (
     <div className={cn("px-2.5", railCollapsed && "hidden")}>
       <div className="flex items-center justify-between px-2 pt-4 pb-1.5">
-        <h3 className="text-[11.5px] font-medium tracking-[0.01em] text-muted-foreground/70">Projects</h3>
+        <h3 className="text-[11.5px] font-medium tracking-[0.01em] text-muted-foreground/70">{t("chat.projects.projects")}</h3>
         <Button
           type="button"
           variant="ghost"
           size="icon-xs"
           onClick={() => setCreating((v) => !v)}
           className="size-auto p-1.5 text-muted-foreground sm:p-0.5"
-          aria-label="New project"
-          title="New project"
+          aria-label={t("chat.projects.newProject")}
+          title={t("chat.projects.newProject")}
         >
           <FolderPlus className="size-3.5" />
         </Button>
@@ -158,9 +163,9 @@ export function ProjectList({
                 setName("");
               }
             }}
-            placeholder="Project name"
+            placeholder={t("chat.projects.projectName")}
             maxLength={80}
-            aria-label="Project name"
+            aria-label={t("chat.projects.projectName")}
             className="h-7 min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-xs outline-none focus:border-ring/60"
           />
           <Button
@@ -169,7 +174,7 @@ export function ProjectList({
             onClick={create}
             disabled={!name.trim() || busy}
           >
-            Add
+            {t("chat.projects.add")}
           </Button>
         </div>
       )}
@@ -192,8 +197,8 @@ export function ProjectList({
                     value={instructions}
                     onChange={(e) => setInstructions(e.target.value)}
                     rows={3}
-                    aria-label={`Instructions for ${project.name}`}
-                    placeholder="What should every chat in this project know?"
+                    aria-label={t("chat.projects.instructionsFor", { name: project.name })}
+                    placeholder={t("chat.projects.instructionsPlaceholder")}
                     className="w-full resize-none rounded-md border border-border bg-background px-2 py-1 text-xs outline-none focus:border-ring/60"
                   />
                   <div className="flex justify-end gap-1">
@@ -202,7 +207,7 @@ export function ProjectList({
                       variant="ghost"
                       size="icon-xs"
                       onClick={() => setEditing(null)}
-                      aria-label="Cancel"
+                      aria-label={t("chat.projects.cancel")}
                       className="size-auto p-1 text-muted-foreground"
                     >
                       <X className="size-3.5" />
@@ -212,7 +217,7 @@ export function ProjectList({
                       variant="ghost"
                       size="icon-xs"
                       onClick={() => void saveInstructions(project.id)}
-                      aria-label="Save instructions"
+                      aria-label={t("chat.projects.saveInstructions")}
                       className="size-auto p-1 text-muted-foreground"
                     >
                       <Check className="size-3.5" />
@@ -254,7 +259,7 @@ export function ProjectList({
                       "group-hover/row:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:opacity-100 focus-visible:outline-none",
                       "data-open:opacity-100 data-open:bg-sidebar-accent",
                     )}
-                    aria-label={`Actions for ${project.name}`}
+                    aria-label={t("chat.projects.actionsFor", { name: project.name })}
                   >
                     <MoreHorizontal className="size-4" />
                   </DropdownMenuTrigger>
@@ -266,16 +271,16 @@ export function ProjectList({
                       }}
                     >
                       <Pencil />
-                      Instructions
+                      {t("chat.projects.instructions")}
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => router.push(`/chat?project=${project.id}`)}>
                       <Folder />
-                      New chat here
+                      {t("chat.projects.newChatHere")}
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem variant="destructive" onClick={() => void archive(project)}>
                       <Trash2 />
-                      Archive
+                      {t("chat.projects.archive")}
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>

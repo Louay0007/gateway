@@ -15,6 +15,7 @@ import {
 import { cn } from "@/lib/utils";
 import type { ProjectRow } from "@/components/chat/use-projects";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/lib/i18n/client";
 
 export interface ConversationListItem {
   id: string;
@@ -54,6 +55,7 @@ export function ConversationList({
   projects?: ProjectRow[];
   onMoved?: () => void;
 } = {}) {
+  const t = useT();
   const pathname = usePathname();
   const router = useRouter();
   // The desktop rail collapses to Astryx's icon strip, which has no room
@@ -88,13 +90,13 @@ export function ConversationList({
 
   const remove = React.useCallback(
     async (id: string, title: string) => {
-      if (!window.confirm(`Delete “${title}”? This cannot be undone.`)) return;
+      if (!window.confirm(t("chat.list.deleteConfirm", { title }))) return;
       const res = await apiSend(`/api/chat/conversations/${id}`, { method: "DELETE" });
       if ("error" in res) return;
       reload();
       if (pathname === `/chat/${id}`) router.push("/chat");
     },
-    [pathname, reload, router],
+    [pathname, reload, router, t],
   );
 
   const patch = React.useCallback(
@@ -149,16 +151,14 @@ export function ConversationList({
           </div>
         ) : empty ? (
           <p className="px-2 py-3 text-[13px] leading-relaxed text-muted-foreground/70">
-            {projectId
-              ? "No chats in this project yet. Move one here from its ⋯ menu."
-              : "Nothing here yet. Your conversations appear as you start them."}
+            {projectId ? t("chat.list.emptyProject") : t("chat.list.emptyAll")}
           </p>
         ) : (
           groups.map((rows, bucket) =>
             rows.length === 0 ? null : (
               <section key={bucket} className="pt-5 first:pt-3">
                 <h3 className="px-2.5 pb-2 text-[11.5px] font-medium tracking-[0.01em] text-muted-foreground/70">
-                  {BUCKET_LABELS[bucket]}
+                  {t(BUCKET_KEYS[bucket]!)}
                 </h3>
                 <ul className="grid gap-1">
                   {rows.map((c) => {
@@ -180,14 +180,14 @@ export function ConversationList({
                                 if (e.key === "Escape") setEditing(null);
                               }}
                               maxLength={120}
-                              aria-label="Conversation title"
+                              aria-label={t("chat.list.titleAria")}
                               className="h-9 min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-base outline-none focus-visible:border-ring sm:h-7 sm:text-[13px]"
                             />
                             <Button
                               type="submit"
                               variant="ghost"
                               size="icon-xs"
-                              aria-label="Save title"
+                              aria-label={t("chat.list.saveTitle")}
                               className="size-auto p-1.5 text-muted-foreground sm:p-1"
                             >
                               <Check />
@@ -217,24 +217,24 @@ export function ConversationList({
                             pinned ? (
                               <Pin
                                 className="size-3.5 shrink-0 text-[var(--color-text-secondary)]"
-                                aria-label="Pinned"
+                                aria-label={t("chat.list.pinned")}
                               />
                             ) : null
                           }
                           actions={
                             <MoreMenu
                               size="sm"
-                              label={`Actions for ${c.title}`}
+                              label={t("chat.list.actionsFor", { title: c.title })}
                               placement="below"
                               alignment="end"
                               items={[
                                 {
-                                  label: pinned ? "Unpin" : "Pin to top",
+                                  label: pinned ? t("chat.list.unpin") : t("chat.list.pin"),
                                   icon: pinned ? <PinOff /> : <Pin />,
                                   onClick: () => void patch(c.id, { pinned: !pinned }),
                                 },
                                 {
-                                  label: "Rename",
+                                  label: t("chat.list.rename"),
                                   icon: <Pencil />,
                                   onClick: () => {
                                     setEditing(c.id);
@@ -258,7 +258,7 @@ export function ConversationList({
                                       ...(c.projectId
                                         ? [
                                             {
-                                              label: "Remove from project",
+                                              label: t("chat.list.removeFromProject"),
                                               onClick: () => void move(c.id, null),
                                             },
                                           ]
@@ -267,7 +267,7 @@ export function ConversationList({
                                   : []),
                                 { type: "divider" as const },
                                 {
-                                  label: "Delete",
+                                  label: t("chat.list.delete"),
                                   icon: <Trash2 />,
                                   variant: "destructive" as const,
                                   onClick: () => void remove(c.id, c.title),
@@ -289,7 +289,13 @@ export function ConversationList({
   );
 }
 
-const BUCKET_LABELS = ["Today", "Yesterday", "Previous 7 days", "Previous 30 days", "Older"];
+const BUCKET_KEYS = [
+  "chat.list.today",
+  "chat.list.yesterday",
+  "chat.list.prev7",
+  "chat.list.prev30",
+  "chat.list.older",
+] as const;
 
 /**
  * Which heading a conversation belongs under, by calendar day rather than

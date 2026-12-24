@@ -67,6 +67,7 @@ import { splitPayloads } from "@/lib/chat/sse";
 import { previewableBlocks } from "@/lib/chat/artifacts";
 import { PreviewPanel } from "@/components/chat/preview-panel";
 import { cn } from "@/lib/utils";
+import { useLocale, useT } from "@/lib/i18n/client";
 
 export type ChatRole = "user" | "assistant";
 
@@ -257,6 +258,8 @@ export function ChatView({
   temporary = false,
   projectId = null,
 }: ChatViewProps) {
+  const t = useT();
+  const locale = useLocale();
   const [messages, setMessages] = React.useState<ChatMessage[]>(initialMessages ?? []);
   const [alias, setAlias] = React.useState<string | null>(allowed[0] ?? null);
   const [draft, setDraft] = React.useState<string>("");
@@ -403,7 +406,7 @@ export function ChatView({
         body: JSON.stringify({ messageId: target.messageId }),
       });
       if (!res.ok) {
-        toast.error("Could not revert this chat. Try again.");
+        toast.error(t("chat.view.revertFailed"));
         return;
       }
       const body = (await res.json()) as { batchId: string };
@@ -433,7 +436,7 @@ export function ChatView({
       setUndoOffer({ batchId: body.batchId, hides: target.hides });
       setRevertTarget(null);
     } catch {
-      toast.error("Could not revert this chat. Try again.");
+      toast.error(t("chat.view.revertFailed"));
     } finally {
       setReverting(false);
     }
@@ -446,7 +449,7 @@ export function ChatView({
       method: "DELETE",
     });
     if (!res.ok) {
-      toast.error("Could not undo. Reload the chat to see it restored.");
+      toast.error(t("chat.view.undoFailed"));
       return;
     }
     // After a reload the tail is not in memory — only the server has it — so
@@ -499,8 +502,8 @@ export function ChatView({
           previewUrl: previewUrlFor(file),
           error:
             room <= 0
-              ? `Up to ${MAX_ATTACHMENTS} files per message. Remove one to add this.`
-              : `Up to ${MAX_ATTACHMENTS} files per message — this one was not added.`,
+              ? t("chat.view.tooManyFiles", { max: String(MAX_ATTACHMENTS) })
+              : t("chat.view.tooManyFilesOne", { max: String(MAX_ATTACHMENTS) }),
         })),
       ]);
     }
@@ -534,7 +537,7 @@ export function ChatView({
           setChips((prev) =>
             prev.map((c) =>
               c.localId === localId
-                ? { ...c, status: "error", error: body?.error?.message ?? "Upload failed." }
+                ? { ...c, status: "error", error: body?.error?.message ?? t("chat.view.uploadFailed") }
                 : c,
             ),
           );
@@ -564,7 +567,7 @@ export function ChatView({
         setChips((prev) =>
           prev.map((c) =>
             c.localId === localId
-              ? { ...c, status: "error", error: "We could not reach the server." }
+              ? { ...c, status: "error", error: t("chat.view.uploadUnreachable") }
               : c,
           ),
         );
@@ -698,8 +701,8 @@ export function ChatView({
         const message =
           body?.error?.message ??
           (res.status === 402
-            ? "Choose a plan to start chatting."
-            : "The server could not answer. Try again in a moment.");
+            ? t("chat.view.errorChoosePlan")
+            : t("chat.view.errorServer"));
         setFailure({ message, paywall: res.status === 402 });
         setMessages((prev) => prev.filter((m) => m.id !== assistantId));
         restoreSentChips();
@@ -707,7 +710,7 @@ export function ChatView({
       }
 
       if (!res.body) {
-        setFailure({ message: "The server sent no response body. Try again.", paywall: false });
+        setFailure({ message: t("chat.view.errorNoBody"), paywall: false });
         setMessages((prev) => prev.filter((m) => m.id !== assistantId));
         restoreSentChips();
         return;
@@ -811,7 +814,7 @@ export function ChatView({
       if (controller.signal.aborted) patch({ finish: "aborted" });
       else {
         setFailure({
-          message: "We lost the connection. Your message was saved; try again.",
+          message: t("chat.view.errorLost"),
           paywall: false,
         });
         patch({ finish: "error" });
@@ -962,7 +965,7 @@ export function ChatView({
           >
             <Pin className="size-3.5 shrink-0 rotate-45" aria-hidden />
             <span className="min-w-0 text-center">
-              Temporary chat — not saved to your history, not remembered, and cannot be shared.
+              {t("chat.view.temporary")}
             </span>
           </div>
         ) : null}
@@ -980,29 +983,29 @@ export function ChatView({
                 <div className="flex flex-col justify-start sm:min-h-[55svh] sm:justify-center">
                   <h1 className="text-[1.75rem] leading-[1.15] font-semibold tracking-tight text-balance sm:text-[2rem]">
                     {kind === 'cut'
-                      ? 'Chat is paused'
+                      ? t("chat.view.pausedTitle")
                       : hasPlan
-                        ? 'What are you working on?'
-                        : 'Welcome to Zaino AI'}
+                        ? t("chat.view.workingTitle")
+                        : t("chat.view.welcomeTitle")}
                   </h1>
                   <p className="mt-3 max-w-[54ch] text-[15.5px] leading-relaxed text-muted-foreground">
                     {kind === 'cut' ? (
-                      "Your plan is paused. Resume it from the dashboard to keep chatting, or start the free tier with 30 messages a day."
+                      t("chat.view.pausedBody")
                     ) : hasPlan ? (
                       <>
-                        You are on{" "}
-                        <span className="font-medium text-foreground">
-                          {alias ? aliasMeta(alias).label : "your plan's model"}
-                        </span>
-                        . Ask anything, paste an error, or pick a starting point below.
+                        {t("chat.view.onModel", {
+                          model: alias ? aliasMeta(alias).label : t("chat.view.yourPlanModel"),
+                        })}
                       </>
                     ) : (
                       <>
-                        You are on the{" "}
-                        <span className="font-medium text-foreground">free tier</span> —
-                        {" "}
-                        {dailyChat?.limit ?? 30} messages a day on Fast and Smart, no card.
-                        Upgrade to Pro for unlimited chat and API keys.
+                        {t("chat.view.freeTierLead")}{" "}
+                        <span className="font-medium text-foreground">
+                          {t("chat.view.freeTierStrong")}
+                        </span>{" "}
+                        — {t("chat.view.freeTierBody", {
+                          limit: String(dailyChat?.limit ?? 30),
+                        })}
                       </>
                     )}
                   </p>
@@ -1055,16 +1058,16 @@ export function ChatView({
                   // stronger tone because it is a decision, not a glitch.
                   role="alert"
                   variant={failure.paywall ? "error" : "warning"}
-                  title={failure.paywall ? "Choose a plan to continue" : undefined}
+                  title={failure.paywall ? t("chat.view.choosePlanTitle") : undefined}
                   action={
                     failure.paywall
-                      ? { kind: "link", href: whatsappPlanLink(), label: "Message us on WhatsApp" }
+                      ? { kind: "link", href: whatsappPlanLink(), label: t("chat.view.messageWhatsapp") }
                       : // A refusal has no retry worth offering (402 again);
                         // every other failure is one click from re-asking
                         // the last question. Hidden mid-stream, where the
                         // partial answer is still arriving.
                         !streaming
-                        ? { kind: "button", onClick: retryLast, label: "Regenerate" }
+                        ? { kind: "button", onClick: retryLast, label: t("chat.view.regenerate") }
                         : undefined
                   }
                 >
@@ -1082,7 +1085,12 @@ export function ChatView({
           {/* The suggestion row is for a conversation that has not started.
               Showing it mid-thread competes with the composer and pushes the
               input down the page for no gain. */}
-          {empty ? <Suggestion suggestions={SUGGESTIONS} onPick={(t) => setDraft(t)} /> : null}
+          {empty ? (
+            <Suggestion
+              suggestions={SUGGESTIONS.map((_, i) => t(`chat.view.suggestion${i + 1}`))}
+              onPick={(text) => setDraft(text)}
+            />
+          ) : null}
 
           {/* The revert receipt. Above the composer rather than in a toast
               (bottom-right is where the send button is), and dismissible so
@@ -1100,8 +1108,10 @@ export function ChatView({
               >
                 <Undo2 className="size-4 shrink-0" aria-hidden />
                 <span className="min-w-0 flex-1">
-                  Reverted {undoOffer.hides} {undoOffer.hides === 1 ? "message" : "messages"}. Your
-                  text is back in the composer — edit it and send again.
+                  {t(
+                    undoOffer.hides === 1 ? "chat.view.revertedOne" : "chat.view.revertedMany",
+                    { count: String(undoOffer.hides) },
+                  )}
                 </span>
                 <Button
                   type="button"
@@ -1110,14 +1120,14 @@ export function ChatView({
                   onClick={() => void undoRevert(undoOffer.batchId)}
                   className="shrink-0 px-2 font-medium"
                 >
-                  Undo
+                  {t("chat.view.undo")}
                 </Button>
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon-sm"
                   onClick={() => setUndoOffer(null)}
-                  aria-label="Dismiss"
+                  aria-label={t("chat.view.dismiss")}
                   className="shrink-0"
                 >
                   <X className="size-4" aria-hidden />
@@ -1137,7 +1147,10 @@ export function ChatView({
               <Queue className="mx-auto w-full max-w-3xl">
                 <div className="flex items-center justify-between px-1 text-[12px] font-medium text-muted-foreground">
                   <span>
-                    {queued.length} {queued.length === 1 ? "message" : "messages"} waiting
+                    {t(
+                      queued.length === 1 ? "chat.view.waitingOne" : "chat.view.waitingMany",
+                      { count: String(queued.length) },
+                    )}
                   </span>
                   <Button
                     type="button"
@@ -1149,7 +1162,7 @@ export function ChatView({
                     }}
                     className="px-2 text-[12px]"
                   >
-                    Clear
+                    {t("chat.view.clear")}
                   </Button>
                 </div>
                 <QueueList>
@@ -1161,15 +1174,15 @@ export function ChatView({
                         <QueueItemActions>
                           <QueueItemAction
                             onClick={() => editQueued(index)}
-                            aria-label="Edit this message"
-                            title="Edit"
+                            aria-label={t("chat.view.editMessage")}
+                            title={t("chat.view.edit")}
                           >
                             <Pencil className="size-3.5" aria-hidden />
                           </QueueItemAction>
                           <QueueItemAction
                             onClick={() => dropQueued(index)}
-                            aria-label="Remove from the queue"
-                            title="Remove"
+                            aria-label={t("chat.view.removeQueue")}
+                            title={t("chat.view.remove")}
                           >
                             <X className="size-3.5" aria-hidden />
                           </QueueItemAction>
@@ -1204,10 +1217,10 @@ export function ChatView({
             onDraftChange={setDraft}
             placeholder={
               kind === 'cut'
-                ? "Resume your plan to keep chatting"
+                ? t("chat.view.placeholderPaused")
                 : hasPlan
-                  ? "What would you like to know?"
-                  : "Ask anything — free tier, 30 messages a day"
+                  ? t("chat.view.placeholderPaid")
+                  : t("chat.view.placeholderFree")
             }
             busy={uploading}
             attach={
@@ -1244,7 +1257,7 @@ export function ChatView({
                     onClick={() => setWebSearch((on) => !on)}
                     aria-pressed={webSearch}
                     title={
-                      webSearch ? "Searching the web for this chat" : "Search the web for this chat"
+                      webSearch ? t("chat.view.searchOn") : t("chat.view.searchOff")
                     }
                     className={cn(
                       "h-8 shrink-0 gap-1.5 rounded-full px-3 text-[12px] font-medium sm:px-2.5",
@@ -1254,7 +1267,7 @@ export function ChatView({
                     )}
                   >
                     <Globe className="size-3.5" aria-hidden />
-                    Search
+                    {t("chat.view.search")}
                   </Button>
                 )}
                 {/* Only offered once search is on: a deep search with nothing
@@ -1267,9 +1280,7 @@ export function ChatView({
                     onClick={() => setDeepSearch((on) => !on)}
                     aria-pressed={deepSearch}
                     title={
-                      deepSearch
-                        ? "Reading the pages found, not just their summaries"
-                        : "Read the pages found, not just their summaries"
+                      deepSearch ? t("chat.view.deepOn") : t("chat.view.deepOff")
                     }
                     className={cn(
                       "h-8 shrink-0 gap-1.5 rounded-full px-3 text-[12px] font-medium sm:px-2.5",
@@ -1279,7 +1290,7 @@ export function ChatView({
                     )}
                   >
                     <BookOpen className="size-3.5" aria-hidden />
-                    Deep
+                    {t("chat.view.deep")}
                   </Button>
                 )}
                 <ModelPicker
@@ -1317,7 +1328,7 @@ export function ChatView({
               safe-area padding, and the old value left the caption optically
               glued to the field's rounded edge once the radius grew. */}
           <p className="-mt-2 text-center text-[12px] leading-relaxed text-foreground/70">
-            Zaino AI can make mistakes. Please always recheck important answers.
+            {t("chat.view.disclaimer")}
           </p>
         </div>
 
@@ -1335,10 +1346,15 @@ export function ChatView({
         >
           <DialogContent showCloseButton={false}>
             <DialogHeader>
-              <DialogTitle>Revert to this message?</DialogTitle>
+              <DialogTitle>{t("chat.view.revertTitle")}</DialogTitle>
               <DialogDescription>
                 {revertTarget
-                  ? `${revertTarget.hides} ${revertTarget.hides === 1 ? "message" : "messages"} — this one and everything after it — will be hidden from the chat. Your text goes back into the composer so you can change it. You can undo this.`
+                  ? t(
+                      revertTarget.hides === 1
+                        ? "chat.view.revertDescOne"
+                        : "chat.view.revertDescMany",
+                      { count: String(revertTarget.hides) },
+                    )
                   : null}
               </DialogDescription>
             </DialogHeader>
@@ -1353,10 +1369,10 @@ export function ChatView({
                 onClick={() => setRevertTarget(null)}
                 disabled={reverting}
               >
-                Cancel
+                {t("chat.view.cancel")}
               </Button>
               <Button onClick={() => void applyRevert()} disabled={reverting}>
-                {reverting ? "Reverting…" : "Revert"}
+                {reverting ? t("chat.view.reverting") : t("chat.view.revert")}
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -1373,7 +1389,7 @@ export function ChatView({
             // the actual error text is the difference between a report and
             // a retry, and it is the one artifact-panel feature worth having
             // on day one.
-            setDraft(`The preview failed with this error:\n\n${message}\n\nPlease fix it.`);
+            setDraft(t("chat.view.fixPrompt", { message }));
           }}
           className="hidden w-[min(46%,42rem)] shrink-0 lg:flex"
         />
@@ -1383,14 +1399,7 @@ export function ChatView({
 }
 
 /** Starter prompts. Fill the composer; they do not send. */
-const SUGGESTIONS = [
-  "Explain this codebase to me",
-  "Help me debug a failure",
-  "Review my last change for bugs",
-  "Plan how to implement a feature",
-  "What are the trade-offs of this design?",
-  "Write tests for this function",
-];
+const SUGGESTIONS = [1, 2, 3, 4, 5, 6];
 
 /**
  * Turn — one message, in the shape its role calls for.
@@ -1413,6 +1422,7 @@ function Turn({
   /** Absent when this turn cannot be rewound to — see the caller. */
   onRevert?: () => void;
 }) {
+  const t = useT();
   if (message.role === "user") {
     return (
       <Message align="end">
@@ -1430,7 +1440,7 @@ function Turn({
           {message.attachments && message.attachments.length > 0 && (
             <ul
               className="flex max-w-[95%] flex-wrap justify-end gap-2"
-              aria-label="Attached files"
+              aria-label={t("chat.view.attachedFiles")}
             >
               {message.attachments.map((file) => (
                 <li
@@ -1462,7 +1472,7 @@ function Turn({
                 className="gap-1.5 px-2"
               >
                 <Undo2 className="size-3.5" aria-hidden />
-                Revert to here
+                {t("chat.view.revertToHere")}
               </Button>
             </MessageActions>
           ) : null}
@@ -1548,7 +1558,7 @@ function Turn({
             {truncated && !streaming ? (
               <p className="flex items-start gap-1.5 text-[12px] leading-relaxed text-foreground/85">
                 <AlertCircle className="mt-px size-3.5 shrink-0 text-warning" aria-hidden />
-                This answer hit the length limit and was cut off. Ask it to continue.
+                {t("chat.view.truncated")}
               </p>
             ) : null}
           </>
@@ -1556,12 +1566,16 @@ function Turn({
 
         <MessageActions>
           {cut ? (
-            <span>{message.finish === "aborted" ? "Stopped" : "Interrupted"}</span>
+            <span>
+              {message.finish === "aborted" ? t("chat.view.stopped") : t("chat.view.interrupted")}
+            </span>
           ) : null}
           {message.outputTokens ? (
             <span className="tabular">
-              {compact((message.inputTokens ?? 0) + (message.cachedTokens ?? 0))} in ·{" "}
-              {compact(message.outputTokens)} out
+              {t("chat.view.tokensInOut", {
+                input: compact((message.inputTokens ?? 0) + (message.cachedTokens ?? 0)),
+                output: compact(message.outputTokens),
+              })}
             </span>
           ) : null}
           {/* How full this conversation's window is. Kept on the answer, not
@@ -1579,7 +1593,7 @@ function Turn({
               cannot be read as the dinar figure the rest of the product
               quotes. */}
           {typeof message.costUsd === "number" && message.costUsd > 0 ? (
-            <span className="tabular" title="Gateway cost in USD, not your plan price">
+            <span className="tabular" title={t("chat.view.gatewayCostTitle")}>
               {usdPrecise(message.costUsd)}
             </span>
           ) : null}
@@ -1610,7 +1624,7 @@ function Turn({
                   className="gap-1.5 px-2"
                 >
                   <RotateCcw className="size-3.5" aria-hidden />
-                  Regenerate
+                  {t("chat.view.regenerate")}
                 </Button>
               ) : null}
             </>
@@ -1622,6 +1636,7 @@ function Turn({
 }
 
 function CopyButton({ text }: { text: string }) {
+  const t = useT();
   const [copied, setCopied] = React.useState(false);
   React.useEffect(() => {
     if (!copied) return;
@@ -1640,7 +1655,7 @@ function CopyButton({ text }: { text: string }) {
       className="gap-1.5 px-2"
     >
       {copied ? <Check className="size-3.5" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
-      {copied ? "Copied" : "Copy"}
+      {copied ? t("chat.view.copied") : t("chat.view.copy")}
     </Button>
   );
 }

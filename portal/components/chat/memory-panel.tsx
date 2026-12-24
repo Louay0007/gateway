@@ -27,6 +27,7 @@ import { useApi, apiSend } from "@/lib/api/use-api";
 import { relativeTime } from "@/lib/dashboard/format";
 import { MAX_ABOUT, MAX_STYLE } from "@/lib/chat/instruction-limits";
 import { cn } from "@/lib/utils";
+import { useLocale, useT } from "@/lib/i18n/client";
 
 /**
  * Memory — what the model knows about you (audit #4).
@@ -53,6 +54,8 @@ interface MemoryRow {
 }
 
 export function MemoryPanel() {
+  const t = useT();
+  const locale = useLocale();
   const { data, loading, error, reload } = useApi<{ memories: MemoryRow[] }>(
     "/api/chat/memories",
   );
@@ -113,7 +116,7 @@ export function MemoryPanel() {
       toast.error(res.error.message);
       return;
     }
-    toast.success("Memory cleared.");
+    toast.success(t("chat.memory.cleared"));
     setConfirmWipe(false);
     reload();
   }
@@ -122,15 +125,23 @@ export function MemoryPanel() {
     <>
       <SettingsSection
         id="memory"
-        title="Memory"
-        description="Facts the model keeps between conversations. Everything here is visible and deletable — nothing is remembered that you cannot read."
+        title={t("chat.memory.title")}
+        description={t("chat.memory.description")}
         footer={
           memories.length > 0 ? (
             <SettingsFooter
               status={
                 pinned > 0
-                  ? `${memories.length} fact${memories.length === 1 ? "" : "s"}, ${pinned} pinned past pruning.`
-                  : `${memories.length} fact${memories.length === 1 ? "" : "s"} remembered.`
+                  ? t(
+                      memories.length === 1
+                        ? "chat.memory.factsPinnedOne"
+                        : "chat.memory.factsPinnedMany",
+                      { count: String(memories.length), pinned: String(pinned) },
+                    )
+                  : t(
+                      memories.length === 1 ? "chat.memory.factsOne" : "chat.memory.factsMany",
+                      { count: String(memories.length) },
+                    )
               }
             >
               <Button
@@ -138,7 +149,7 @@ export function MemoryPanel() {
                 onClick={() => setConfirmWipe(true)}
                 disabled={wiping}
               >
-                Forget everything
+                {t("chat.memory.forgetAll")}
               </Button>
             </SettingsFooter>
           ) : undefined
@@ -146,7 +157,7 @@ export function MemoryPanel() {
       >
         <div className="grid gap-2 px-5 py-5 sm:px-6">
           <label htmlFor="memory-draft" className="text-sm font-medium text-foreground">
-            Add something to remember
+            {t("chat.memory.addLabel")}
           </label>
           <div className="flex flex-wrap items-center gap-2">
             <Input
@@ -156,17 +167,17 @@ export function MemoryPanel() {
               onKeyDown={(e) => {
                 if (e.key === "Enter") void add();
               }}
-              placeholder="e.g. “Prefers TypeScript over JavaScript”"
+              placeholder={t("chat.memory.addPlaceholder")}
               maxLength={500}
               className="min-w-0 flex-1"
             />
             <Button onClick={add} disabled={!draft.trim() || busy}>
               <Plus className="size-4" aria-hidden />
-              Add
+              {t("chat.memory.add")}
             </Button>
           </div>
           <p className="text-xs text-muted-foreground">
-            Facts are also picked up from your conversations. Up to 500 characters each.
+            {t("chat.memory.addHint")}
           </p>
         </div>
 
@@ -175,7 +186,7 @@ export function MemoryPanel() {
             className="grid gap-1.5 border-t border-border px-5 py-4 sm:px-6"
             aria-busy="true"
           >
-            <span className="sr-only">Loading memories…</span>
+            <span className="sr-only">{t("chat.memory.loading")}</span>
             {[0, 1, 2].map((i) => (
               <div key={i} className="h-10 animate-pulse rounded-lg bg-muted/50" />
             ))}
@@ -198,10 +209,9 @@ export function MemoryPanel() {
             >
               <Quotes className="size-5" />
             </span>
-            <p className="text-sm font-medium text-foreground">Nothing remembered yet</p>
+            <p className="text-sm font-medium text-foreground">{t("chat.memory.emptyTitle")}</p>
             <p className="mx-auto max-w-sm text-xs leading-relaxed text-muted-foreground">
-              Facts are picked up from your conversations as you work. Anything the
-              model knows about you will be listed here, with a delete beside it.
+              {t("chat.memory.emptyBody")}
             </p>
           </div>
         ) : null}
@@ -224,14 +234,14 @@ export function MemoryPanel() {
                     {memory.pinned ? (
                       <Badge variant="secondary" className="h-4 px-1.5 text-[11px]">
                         <PushPin className="size-2.5" weight="fill" aria-hidden />
-                        Pinned
+                        {t("chat.memory.pinned")}
                       </Badge>
                     ) : null}
                     <time
                       dateTime={memory.createdAt}
                       className="text-[11px] text-muted-foreground"
                     >
-                      {relativeTime(memory.createdAt)}
+                      {relativeTime(memory.createdAt, locale)}
                     </time>
                   </div>
                 </div>
@@ -244,8 +254,12 @@ export function MemoryPanel() {
                     "shrink-0",
                     memory.pinned ? "text-foreground" : "text-muted-foreground",
                   )}
-                  aria-label={memory.pinned ? "Unpin this memory" : "Pin this memory"}
-                  title={memory.pinned ? "Pinned — survives pruning" : "Pin — survives pruning"}
+                  aria-label={
+                    memory.pinned ? t("chat.memory.unpinAria") : t("chat.memory.pinAria")
+                  }
+                  title={
+                    memory.pinned ? t("chat.memory.pinnedTitle") : t("chat.memory.pinTitle")
+                  }
                 >
                   {/* One shape, weight as state: a crossed-out pin on an
                       unpinned row reads as the action "unpin", which is the
@@ -262,7 +276,7 @@ export function MemoryPanel() {
                   size="icon-xs"
                   onClick={() => remove(memory.id)}
                   className="shrink-0 text-muted-foreground hover:text-destructive"
-                  aria-label="Delete this memory"
+                  aria-label={t("chat.memory.deleteAria")}
                 >
                   <Trash className="size-4" aria-hidden />
                 </Button>
@@ -275,17 +289,20 @@ export function MemoryPanel() {
       <Dialog open={confirmWipe} onOpenChange={setConfirmWipe}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Forget everything?</DialogTitle>
+            <DialogTitle>{t("chat.memory.forgetTitle")}</DialogTitle>
             <DialogDescription>
-              All {memories.length} remembered fact{memories.length === 1 ? "" : "s"} will
-              be deleted. The model stops knowing them from your next message, and they
-              cannot be restored. Your conversations are not affected.
+              {t(
+                memories.length === 1
+                  ? "chat.memory.forgetDescOne"
+                  : "chat.memory.forgetDescMany",
+                { count: String(memories.length) },
+              )}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <DialogClose render={<Button variant="outline">Keep them</Button>} />
+            <DialogClose render={<Button variant="outline">{t("chat.memory.keep")}</Button>} />
             <Button variant="destructive" disabled={wiping} onClick={() => void forgetAll()}>
-              {wiping ? "Deleting…" : "Delete every fact"}
+              {wiping ? t("chat.memory.deleting") : t("chat.memory.deleteEvery")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -302,6 +319,8 @@ export function MemoryPanel() {
  * system prompt is a real (and silent) degradation of every answer.
  */
 export function InstructionsPanel() {
+  const t = useT();
+  const locale = useLocale();
   const { data, loading, error, reload } = useApi<{
     instructions: { aboutUser: string; responseStyle: string; updatedAt: string | null };
   }>("/api/chat/instructions");
@@ -333,7 +352,7 @@ export function InstructionsPanel() {
       toast.error(res.error.message);
       return;
     }
-    toast.success("Instructions saved.");
+    toast.success(t("chat.instructions.saved"));
     loaded.current = false;
     reload();
   }
@@ -343,29 +362,34 @@ export function InstructionsPanel() {
   return (
     <SettingsSection
       id="instructions"
-      title="Custom instructions"
-      description="Applied to every conversation, before any per-chat setting. This is who you are and how you want answers — not a generation parameter, so a chat cannot override it."
+      title={t("chat.instructions.title")}
+      description={t("chat.instructions.description")}
       footer={
         <SettingsFooter
           status={
             loading
-              ? "Loading…"
+              ? t("chat.instructions.loading")
               : data?.instructions.updatedAt
-                ? `Saved ${relativeTime(data.instructions.updatedAt)}.`
-                : "Not set yet."
+                ? t("chat.instructions.savedAt", {
+                    when: relativeTime(data.instructions.updatedAt, locale),
+                  })
+                : t("chat.instructions.notSet")
           }
         >
           <Button onClick={save} disabled={!dirty || saving}>
-            {saving ? "Saving…" : "Save instructions"}
+            {saving ? t("chat.instructions.saving") : t("chat.instructions.save")}
           </Button>
         </SettingsFooter>
       }
     >
       <SettingsRow
-        label="About you"
+        label={t("chat.instructions.aboutYou")}
         htmlFor="about-user"
         align="start"
-        hint={`${about.length} of ${MAX_ABOUT} characters. Up to a paragraph — the model reads it on every turn.`}
+        hint={t("chat.instructions.aboutHint", {
+          count: String(about.length),
+          max: String(MAX_ABOUT),
+        })}
       >
         <Textarea
           id="about-user"
@@ -373,15 +397,18 @@ export function InstructionsPanel() {
           onChange={(e) => setAbout(e.target.value)}
           rows={4}
           maxLength={MAX_ABOUT}
-          placeholder="I am a backend engineer working in Go and TypeScript. I prefer direct answers over hedging."
+          placeholder={t("chat.instructions.aboutPlaceholder")}
         />
       </SettingsRow>
 
       <SettingsRow
-        label="How it should respond"
+        label={t("chat.instructions.respond")}
         htmlFor="response-style"
         align="start"
-        hint={`${style.length} of ${MAX_STYLE} characters. Tone, language and format belong here.`}
+        hint={t("chat.instructions.respondHint", {
+          count: String(style.length),
+          max: String(MAX_STYLE),
+        })}
       >
         <Textarea
           id="response-style"
@@ -389,7 +416,7 @@ export function InstructionsPanel() {
           onChange={(e) => setStyle(e.target.value)}
           rows={3}
           maxLength={MAX_STYLE}
-          placeholder="Answer in French. Be concise. Show code before explanation."
+          placeholder={t("chat.instructions.respondPlaceholder")}
         />
       </SettingsRow>
     </SettingsSection>

@@ -4,8 +4,10 @@ import { Progress } from "@/components/ui/progress";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { CONTEXT_WINDOW } from "@/components/docs/docs-data";
 import { cn } from "cn";
+import { useLocale, useT } from "@/lib/i18n/client";
 
-const grouped = new Intl.NumberFormat("en-US");
+const groupedEn = new Intl.NumberFormat("en-US");
+const groupedFr = new Intl.NumberFormat("fr-FR");
 
 /**
  * ContextMeter — how much of the window this turn's prompt occupied.
@@ -40,6 +42,9 @@ export function ContextMeter({
   cachedTokens?: number | null;
   className?: string;
 }) {
+  const t = useT();
+  const locale = useLocale();
+  const grouped = locale === "fr" ? groupedFr : groupedEn;
   const cached = cachedTokens && cachedTokens > 0 ? cachedTokens : 0;
   const prompt = promptTokens + cached;
   if (prompt <= 0) return null;
@@ -50,7 +55,10 @@ export function ContextMeter({
   const ratio = Math.min(1, prompt / CONTEXT_WINDOW);
   const pct = Math.round(ratio * 100);
   const tight = pct >= 85;
-  const reading = `${grouped.format(prompt)} of ${grouped.format(CONTEXT_WINDOW)} tokens`;
+  const reading = t("chat.ai.contextReading", {
+    used: grouped.format(prompt),
+    total: grouped.format(CONTEXT_WINDOW),
+  });
 
   return (
     <Tooltip>
@@ -62,7 +70,7 @@ export function ContextMeter({
             // are written out; a pointer-only reading would hide them from
             // the keyboard.
             tabIndex={0}
-            aria-label={`Context: ${reading}`}
+            aria-label={t("chat.ai.contextAria", { reading })}
             className={cn(
               "inline-flex items-center gap-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring",
               className,
@@ -76,12 +84,12 @@ export function ContextMeter({
       <TooltipContent className="max-w-64">
         <span className="block text-[11px] font-medium">{reading}</span>
         <span className="mt-1 block text-[11px] leading-snug opacity-80">
-          This turn&rsquo;s prompt
-          {cached > 0 ? `, ${grouped.format(cached)} of it read from cache` : ""}.
+          {t("chat.ai.contextTurn")}
+          {cached > 0 ? t("chat.ai.contextCached", { cached: grouped.format(cached) }) : ""}.
         </span>
         {tight ? (
           <span className="mt-1 block text-[11px] leading-snug opacity-80">
-            The window is nearly full. Start a new chat to free it.
+            {t("chat.ai.contextTight")}
           </span>
         ) : null}
       </TooltipContent>

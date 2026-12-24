@@ -34,6 +34,7 @@ import { apiSend, useApi } from "@/lib/api/use-api";
 import { relativeTime } from "@/lib/dashboard/format";
 import { ALIAS_META, ALIAS_ORDER, aliasMeta } from "@/components/chat/aliases";
 import { cn } from "@/lib/utils";
+import { useLocale, useT } from "@/lib/i18n/client";
 
 /**
  * SchedulePanel — recurring prompts, the screen the backend never had.
@@ -73,30 +74,37 @@ const MAX_EVERY_MINUTES = 60 * 24 * 30;
 
 /** The four intervals worth one click. Values are `everyMinutes`. */
 const PRESETS = [
-  { label: "Hourly", value: 60 },
-  { label: "Every 6h", value: 360 },
-  { label: "Daily", value: 1440 },
-  { label: "Weekly", value: 10080 },
+  { labelKey: "chat.schedule.hourly", value: 60 },
+  { labelKey: "chat.schedule.every6h", value: 360 },
+  { labelKey: "chat.schedule.daily", value: 1440 },
+  { labelKey: "chat.schedule.weekly", value: 10080 },
 ] as const;
 
-function humanInterval(minutes: number): string {
+function humanInterval(
+  minutes: number,
+  t: (key: string, vars?: Record<string, string>) => string,
+): string {
   switch (minutes) {
     case 60:
-      return "hour";
+      return t("chat.schedule.intervalHour");
     case 360:
-      return "6 hours";
+      return t("chat.schedule.interval6h");
     case 1440:
-      return "day";
+      return t("chat.schedule.intervalDay");
     case 10080:
-      return "week";
+      return t("chat.schedule.intervalWeek");
     case 15:
-      return "15 minutes";
+      return t("chat.schedule.interval15m");
     default:
-      return minutes % 60 === 0 ? `${minutes / 60} hours` : `${minutes} minutes`;
+      return minutes % 60 === 0
+        ? t("chat.schedule.intervalHours", { count: String(minutes / 60) })
+        : t("chat.schedule.intervalMinutes", { count: String(minutes) });
   }
 }
 
 export function SchedulePanel() {
+  const t = useT();
+  const locale = useLocale();
   const { data, loading, error, reload } = useApi<{ schedules: Schedule[] }>(
     "/api/chat/scheduled",
   );
@@ -153,7 +161,7 @@ export function SchedulePanel() {
       toast.error(res.error.message);
       return;
     }
-    toast.success("Ran — open the conversation to see the answer.");
+    toast.success(t("chat.schedule.ran"));
     reload();
   }
 
@@ -174,19 +182,22 @@ export function SchedulePanel() {
     <>
       <SettingsSection
         id="schedules"
-        title="Scheduled prompts"
-        description="Run a prompt on an interval and append the answer to its own conversation. Every run is a real, metered turn — it spends this plan's token pool, with no one watching."
+        title={t("chat.schedule.title")}
+        description={t("chat.schedule.description")}
         footer={
           <SettingsFooter
             status={
               schedules.length === 0
-                ? "No schedules yet."
-                : `${schedules.length} schedule${schedules.length === 1 ? "" : "s"}. Each run is metered against this plan.`
+                ? t("chat.schedule.none")
+                : t(
+                    schedules.length === 1 ? "chat.schedule.countOne" : "chat.schedule.countMany",
+                    { count: String(schedules.length) },
+                  )
             }
           >
             <Button onClick={() => void create()} disabled={!canCreate}>
               <Plus className="size-4" aria-hidden />
-              {busy ? "Creating…" : "Create schedule"}
+              {busy ? t("chat.schedule.creating") : t("chat.schedule.create")}
             </Button>
           </SettingsFooter>
         }
@@ -197,7 +208,7 @@ export function SchedulePanel() {
         <div className="grid gap-4 px-5 py-5 sm:px-6">
           <div className="grid gap-1.5">
             <label htmlFor="schedule-prompt" className="text-sm font-medium text-foreground">
-              Prompt
+              {t("chat.schedule.prompt")}
             </label>
             <Textarea
               id="schedule-prompt"
@@ -205,24 +216,24 @@ export function SchedulePanel() {
               onChange={(e) => setPrompt(e.target.value)}
               rows={3}
               maxLength={4000}
-              placeholder="Summarise today's Hacker News front page"
+              placeholder={t("chat.schedule.promptPlaceholder")}
             />
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="grid gap-1.5">
-              <span className="text-sm font-medium text-foreground">Repeat</span>
+              <span className="text-sm font-medium text-foreground">{t("chat.schedule.repeat")}</span>
               <div className="flex flex-wrap items-center gap-1.5">
                 {PRESETS.map((preset) => (
                   <Button
-                    key={preset.label}
+                    key={preset.labelKey}
                     type="button"
                     size="xs"
                     variant="toggle"
                     aria-pressed={everyMinutes === preset.value}
                     onClick={() => setEveryMinutes(preset.value)}
                   >
-                    {preset.label}
+                    {t(preset.labelKey)}
                   </Button>
                 ))}
               </div>
@@ -230,7 +241,7 @@ export function SchedulePanel() {
 
             <div className="grid gap-1.5">
               <label htmlFor="schedule-minutes" className="text-sm font-medium text-foreground">
-                Or every N minutes
+                {t("chat.schedule.orEvery")}
               </label>
               <Input
                 id="schedule-minutes"
@@ -244,15 +255,17 @@ export function SchedulePanel() {
               />
               <p className="text-xs text-muted-foreground">
                 {everyMinutes >= MIN_EVERY_MINUTES
-                  ? `Runs every ${humanInterval(everyMinutes)}.`
-                  : `Minimum ${MIN_EVERY_MINUTES} minutes.`}
+                  ? t("chat.schedule.runsEvery", {
+                      interval: humanInterval(everyMinutes, t),
+                    })
+                  : t("chat.schedule.minimum", { min: String(MIN_EVERY_MINUTES) })}
               </p>
             </div>
           </div>
 
           <div className="grid gap-1.5">
             <label htmlFor="schedule-model" className="text-sm font-medium text-foreground">
-              Model
+              {t("chat.schedule.model")}
             </label>
             <Select
               items={ALIAS_ORDER.map((a) => ({ value: a, label: ALIAS_META[a].label }))}
@@ -283,10 +296,9 @@ export function SchedulePanel() {
             >
               <Calendar className="size-5" />
             </span>
-            <p className="text-sm font-medium text-foreground">No schedules yet</p>
+            <p className="text-sm font-medium text-foreground">{t("chat.schedule.emptyTitle")}</p>
             <p className="max-w-sm text-xs leading-relaxed text-muted-foreground">
-              Create one above and it runs on the interval you choose, appending a
-              fresh answer to its own conversation.
+              {t("chat.schedule.emptyBody")}
             </p>
           </div>
         ) : null}
@@ -308,31 +320,41 @@ export function SchedulePanel() {
                       <Badge variant="secondary" className="h-4 px-1.5 text-[11px]">
                         {aliasMeta(schedule.alias).label}
                       </Badge>
-                      <span>Every {humanInterval(schedule.everyMinutes)}</span>
+                      <span>
+                        {t("chat.schedule.every", {
+                          interval: humanInterval(schedule.everyMinutes, t),
+                        })}
+                      </span>
                       <span aria-hidden>·</span>
-                      <span title={schedule.nextRunAt}>Next {relativeTime(schedule.nextRunAt)}</span>
+                      <span title={schedule.nextRunAt}>
+                        {t("chat.schedule.next", {
+                          when: relativeTime(schedule.nextRunAt, locale),
+                        })}
+                      </span>
                       {failed ? (
                         <>
                           <span aria-hidden>·</span>
                           <span
                             className="text-destructive"
-                            title={schedule.lastError ?? "The last run failed."}
+                            title={schedule.lastError ?? t("chat.schedule.lastFailedTitle")}
                           >
-                            Last run failed
+                            {t("chat.schedule.lastFailed")}
                           </span>
                         </>
                       ) : (
                         <>
                           <span aria-hidden>·</span>
                           <span title={schedule.lastRunAt ?? undefined}>
-                            Last run {relativeTime(schedule.lastRunAt)}
+                            {t("chat.schedule.lastRun", {
+                              when: relativeTime(schedule.lastRunAt, locale),
+                            })}
                           </span>
                         </>
                       )}
                       {!schedule.enabled ? (
                         <>
                           <span aria-hidden>·</span>
-                          <span>Paused</span>
+                          <span>{t("chat.schedule.paused")}</span>
                         </>
                       ) : null}
                     </div>
@@ -342,15 +364,19 @@ export function SchedulePanel() {
                     <Switch
                       checked={schedule.enabled}
                       onCheckedChange={(on) => void patch(schedule.id, { enabled: on })}
-                      aria-label={schedule.enabled ? "Pause this schedule" : "Resume this schedule"}
+                      aria-label={
+                        schedule.enabled
+                          ? t("chat.schedule.pauseAria")
+                          : t("chat.schedule.resumeAria")
+                      }
                     />
                     <Button
                       type="button"
                       variant="ghost"
                       size="icon-xs"
                       onClick={() => void runNow(schedule)}
-                      aria-label="Run this schedule now"
-                      title="Run now"
+                      aria-label={t("chat.schedule.runNowAria")}
+                      title={t("chat.schedule.runNowTitle")}
                     >
                       <Play className="size-4" aria-hidden />
                     </Button>
@@ -359,7 +385,7 @@ export function SchedulePanel() {
                       variant="ghost"
                       size="icon-xs"
                       onClick={() => setDeleting(schedule)}
-                      aria-label="Delete this schedule"
+                      aria-label={t("chat.schedule.deleteAria")}
                       className={cn("text-muted-foreground hover:text-destructive")}
                     >
                       <Trash className="size-4" aria-hidden />
@@ -383,10 +409,9 @@ export function SchedulePanel() {
       >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Delete this schedule?</DialogTitle>
+            <DialogTitle>{t("chat.schedule.deleteTitle")}</DialogTitle>
             <DialogDescription>
-              The prompt stops running. Answers it already wrote stay in their
-              conversation — this removes the schedule, not the transcript.
+              {t("chat.schedule.deleteDesc")}
             </DialogDescription>
           </DialogHeader>
           {deleting ? (
@@ -396,10 +421,10 @@ export function SchedulePanel() {
           ) : null}
           <DialogFooter>
             <DialogClose render={<Button variant="outline" disabled={busy} />}>
-              Cancel
+              {t("chat.schedule.cancel")}
             </DialogClose>
             <Button variant="destructive" onClick={() => void confirmDelete()} disabled={busy}>
-              {busy ? "Deleting…" : "Delete"}
+              {busy ? t("chat.schedule.deleting") : t("chat.schedule.delete")}
             </Button>
           </DialogFooter>
         </DialogContent>

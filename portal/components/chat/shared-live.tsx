@@ -5,6 +5,7 @@ import { Radio } from "lucide-react";
 
 import { Markdown } from "@/components/ai/markdown";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n/client";
 
 /**
  * The public view of a live shared conversation.
@@ -49,6 +50,7 @@ export function SharedLive({
   initial: SharedLiveMessage[];
   isLive: boolean;
 }) {
+  const t = useT();
   const [messages, setMessages] = React.useState<SharedLiveMessage[]>(initial);
   const [ended, setEnded] = React.useState<null | "gone" | "reconnect">(null);
   const seen = React.useRef<Set<string>>(new Set(initial.map((m) => m.id)));
@@ -130,10 +132,10 @@ export function SharedLive({
             aria-hidden
           />
           {ended === "gone"
-            ? "This link has ended"
+            ? t("chat.live.ended")
             : ended === "reconnect"
-              ? "Reconnecting…"
-              : "Live — new messages appear as they are sent"}
+              ? t("chat.live.reconnecting")
+              : t("chat.live.live")}
         </p>
       ) : null}
 
@@ -155,7 +157,7 @@ export function SharedLive({
 
       {messages.length === 0 && (
         <p className="py-12 text-center text-sm text-muted-foreground">
-          This conversation has no messages to show.
+          {t("chat.live.empty")}
         </p>
       )}
     </>

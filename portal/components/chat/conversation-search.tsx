@@ -7,6 +7,7 @@ import { MessageSquare, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { useSidebar } from "@/components/ui/sidebar";
+import { useT } from "@/lib/i18n/client";
 
 /**
  * Conversation search.
@@ -87,6 +88,7 @@ export function SidebarConversations({
   list: React.ReactNode;
   onSearchShortcut?: "⌘K" | "Ctrl K";
 }) {
+  const t = useT();
   const [query, setQuery] = React.useState("");
   const { hits, searching } = useConversationSearch(query);
   // Hidden on the collapsed desktop icon strip (see ConversationList);
@@ -110,8 +112,8 @@ export function SidebarConversations({
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search chats"
-          aria-label="Search conversations"
+          placeholder={t("chat.search.placeholder")}
+          aria-label={t("chat.search.aria")}
           className={cn(
             // `h-10` on touch, `h-9` on a pointer: this is a text field, so
             // it is the one control in the rail that has to clear the 44px
@@ -129,7 +131,7 @@ export function SidebarConversations({
             size="icon-xs"
             onClick={() => setQuery("")}
             className="absolute top-[calc(50%+2px)] right-3 size-auto -translate-y-1/2 p-1.5 text-muted-foreground sm:p-0.5"
-            aria-label="Clear search"
+            aria-label={t("chat.search.clear")}
           >
             <X className="size-3.5" />
           </Button>
@@ -182,6 +184,7 @@ export function SearchResults({
   active?: number;
   onActiveChange?: (index: number) => void;
 }) {
+  const t = useT();
   const router = useRouter();
   const [internalActive, setInternalActive] = React.useState(0);
   const active = controlledActive ?? internalActive;
@@ -204,7 +207,7 @@ export function SearchResults({
   if (hits.length === 0) {
     return (
       <p className="px-3 py-8 text-center text-[13px] leading-relaxed text-muted-foreground">
-        No chats match “{query.trim()}”.
+        {t("chat.search.noMatch", { query: query.trim() })}
       </p>
     );
   }
@@ -242,7 +245,7 @@ export function SearchResults({
           >
             <span className="flex items-center gap-2 truncate text-[13.5px] font-medium">
               <MessageSquare className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
-              {hit.title || "Untitled"}
+              {hit.title || t("chat.search.untitled")}
             </span>
             {/* The snippet is WHY it matched. Showing only the title makes
                 two chats with the same name indistinguishable. */}
@@ -265,6 +268,7 @@ export function SearchResults({
  * results list is not a second focus trap.
  */
 export function SearchPalette({ enabled = true }: { enabled?: boolean }) {
+  const t = useT();
   const [open, setOpen] = React.useState(false);
   const [query, setQuery] = React.useState("");
   const [active, setActive] = React.useState(0);
@@ -332,7 +336,7 @@ export function SearchPalette({ enabled = true }: { enabled?: boolean }) {
       className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 p-2 pt-[6vh] backdrop-blur-[2px] sm:p-4 sm:pt-[12vh]"
       role="dialog"
       aria-modal="true"
-      aria-label="Search conversations"
+      aria-label={t("chat.search.paletteAria")}
       onClick={close}
     >
       <div
@@ -359,8 +363,8 @@ export function SearchPalette({ enabled = true }: { enabled?: boolean }) {
                 close();
               }
             }}
-            placeholder="Search your conversations…"
-            aria-label="Search query"
+            placeholder={t("chat.search.palettePlaceholder")}
+            aria-label={t("chat.search.paletteQuery")}
             className="h-12 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground sm:text-[15px]"
           />
           <kbd className="hidden shrink-0 rounded border border-border px-2 py-0.5 text-[11px] text-muted-foreground sm:block">
@@ -380,7 +384,7 @@ export function SearchPalette({ enabled = true }: { enabled?: boolean }) {
           />
         ) : (
           <p className="px-3 py-8 text-center text-[13px] leading-relaxed text-muted-foreground">
-            Type to search message text across your chats.
+            {t("chat.search.paletteHint")}
           </p>
         )}
       </div>

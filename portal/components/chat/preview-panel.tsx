@@ -10,6 +10,7 @@ import { Markdown } from "@/components/ai/markdown";
 import { PreviewFrame } from "@/components/chat/preview-frame";
 import { canRenderNow, type PreviewBlock } from "@/lib/chat/artifacts";
 import { standaloneDocument } from "@/lib/chat/preview-template";
+import { useT } from "@/lib/i18n/client";
 
 /**
  * The preview column. Plan §5.
@@ -205,6 +206,7 @@ export function PreviewPanel({
   onFixWithClaude,
   className,
 }: PreviewPanelProps) {
+  const t = useT();
   const [activeId, setActiveId] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -233,7 +235,7 @@ export function PreviewPanel({
     const blob = new Blob([standaloneDocument(selected.content)], { type: "text/html" });
     const url = URL.createObjectURL(blob);
     const win = window.open(url, "_blank", "noopener,noreferrer");
-    if (!win) toast.error("The browser blocked the new tab.");
+    if (!win) toast.error(t("chat.preview.blockedTab"));
     // Revoked after the tab has loaded; an immediate revoke leaves a blank
     // tab in Safari.
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
@@ -241,7 +243,7 @@ export function PreviewPanel({
 
   return (
     <aside
-      aria-label="Preview"
+      aria-label={t("chat.preview.preview")}
       className={cn(
         "flex min-h-0 min-w-0 flex-col border-l border-border/60 bg-background",
         className,
@@ -252,7 +254,11 @@ export function PreviewPanel({
           {selected.filename}
         </span>
         <span className="shrink-0 text-[12px] text-muted-foreground">
-          {error ? "Error" : state === "streaming" ? "Building…" : "Ready"}
+          {error
+            ? t("chat.preview.error")
+            : state === "streaming"
+              ? t("chat.preview.building")
+              : t("chat.preview.ready")}
         </span>
 
         <div className="ml-auto flex shrink-0 items-center gap-1">
@@ -265,7 +271,7 @@ export function PreviewPanel({
               onClick={() => onFixWithClaude(error)}
             >
               <Wrench className="size-3.5" aria-hidden />
-              Fix with Claude
+              {t("chat.preview.fixWithClaude")}
             </Button>
           ) : null}
           <Button
@@ -273,7 +279,7 @@ export function PreviewPanel({
             variant="ghost"
             size="icon-sm"
             onClick={openInTab}
-            aria-label="Open preview in a new tab"
+            aria-label={t("chat.preview.openNewTab")}
           >
             <ExternalLink className="size-4" aria-hidden />
           </Button>
@@ -282,7 +288,7 @@ export function PreviewPanel({
             variant="ghost"
             size="icon-sm"
             onClick={onClose}
-            aria-label="Close preview"
+            aria-label={t("chat.preview.close")}
           >
             <X className="size-4" aria-hidden />
           </Button>
@@ -292,7 +298,7 @@ export function PreviewPanel({
       {blocks.length > 1 ? (
         <div
           role="tablist"
-          aria-label="Preview blocks"
+          aria-label={t("chat.preview.blocks")}
           className="flex shrink-0 gap-1.5 overflow-x-auto border-b border-border/60 px-3 py-2"
         >
           {blocks.map((b) => (
@@ -321,7 +327,7 @@ export function PreviewPanel({
         // mermaid mid-stream: the source, not a parse error that vanishes.
         <div className="min-h-0 flex-1 overflow-auto p-5">
           <p className="mb-2 text-xs text-muted-foreground">
-            Waiting for the diagram to finish before rendering.
+            {t("chat.preview.waitingDiagram")}
           </p>
           <pre className="text-xs whitespace-pre-wrap text-muted-foreground">{selected.content}</pre>
         </div>
@@ -352,6 +358,7 @@ export function PreviewOpenButton({
   onClick: () => void;
   className?: string;
 }) {
+  const t = useT();
   return (
     <Button
       type="button"
@@ -361,7 +368,7 @@ export function PreviewOpenButton({
       className={cn("gap-1.5 text-xs", className)}
     >
       <PanelRightOpen className="size-4" aria-hidden />
-      Preview
+      {t("chat.preview.openButton")}
     </Button>
   );
 }

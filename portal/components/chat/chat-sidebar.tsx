@@ -25,6 +25,7 @@ import Logo from "@/assets/logo/logo";
 import { cn } from "@/lib/utils";
 import { Sidebar, useSidebar } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/lib/i18n/client";
 
 /**
  * ChatSidebar — the conversation rail, rebuilt on Astryx's SideNav.
@@ -60,6 +61,7 @@ import { Button } from "@/components/ui/button";
  */
 
 export function ChatSidebar({ isStaff = false }: { isStaff?: boolean } = {}) {
+  const t = useT();
   const { projects, loading: projectsLoading, reload: reloadProjects } = useProjects();
   const [selectedProject, setSelectedProject] = React.useState<string | null>(null);
   const destinations = React.useMemo(
@@ -126,8 +128,8 @@ export function ChatSidebar({ isStaff = false }: { isStaff?: boolean } = {}) {
           headerEndContent={
             <Link
               href="/chat"
-              aria-label="Start a new chat"
-              title="New chat"
+              aria-label={t("chat.sidebar.startNew")}
+              title={t("chat.sidebar.newChatTitle")}
               className="flex size-7 items-center justify-center rounded-md text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-background-muted)] hover:text-[var(--color-text-primary)] focus-visible:ring-2 focus-visible:ring-[var(--color-border-emphasized)] focus-visible:outline-none"
             >
               <Plus className="size-4" aria-hidden />
@@ -143,12 +145,12 @@ export function ChatSidebar({ isStaff = false }: { isStaff?: boolean } = {}) {
     >
       <SideNavSection title="Chat" isHeaderHidden>
         <SideNavItem
-          label="New chat"
+          label={t("chat.sidebar.newChat")}
           icon={<Plus aria-hidden />}
           href="/chat"
         />
         <SideNavItem
-          label="Temporary chat"
+          label={t("chat.sidebar.temporary")}
           icon={<Ghost aria-hidden />}
           href="/chat?temporary=1"
         />
@@ -234,8 +236,9 @@ function SideNavAccount({
 }: {
   destinations: { title: string; href: string; icon: React.ComponentType }[];
 }) {
+  const t = useT();
   const { org, user } = useShellIdentity();
-  const name = user?.name || org?.name || "Account";
+  const name = user?.name || org?.name || t("chat.sidebar.account");
   // On the collapsed icon strip the account entry is the avatar alone
   // (its disclosure becomes a flyout — the account options icon), and
   // the email line underneath has nowhere to go: at 48px wide it
@@ -263,7 +266,7 @@ function SideNavAccount({
         collapsible={{ defaultIsCollapsed: true }}
       >
         <SideNavItem
-          label="Plan and usage"
+          label={t("chat.sidebar.planUsage")}
           href="/dashboard/billing"
           size="sm"
         />
@@ -281,7 +284,7 @@ function SideNavAccount({
             className="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[13px] text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-background-muted)]"
           >
             <LogOut className="size-3.5" aria-hidden />
-            Sign out
+            {t("chat.sidebar.signOut")}
           </button>
         </form>
       </SideNavItem>
@@ -305,6 +308,7 @@ function SideNavAccount({
 }
 
 function ThemeToggle() {
+  const t = useT();
   const { resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = React.useState(false);
   React.useEffect(() => setMounted(true), []);
@@ -316,7 +320,7 @@ function ThemeToggle() {
       variant="ghost"
       size="icon-sm"
       onClick={() => setTheme(dark ? "light" : "dark")}
-      aria-label={dark ? "Dark theme — switch to light mode" : "Light theme — switch to dark mode"}
+      aria-label={dark ? t("chat.sidebar.themeDark") : t("chat.sidebar.themeLight")}
       className="shrink-0 rounded-full text-muted-foreground"
     >
       {mounted && dark ? <Moon className="size-4" /> : <Sun className="size-4" />}

@@ -4,6 +4,7 @@ import * as React from "react"
 import { cn } from "cn"
 import { ChevronDown, Globe } from "lucide-react"
 import { Button } from "@/components/ui/button";
+import { useT } from "@/lib/i18n/client";
 
 /**
  * Sources — the pages a turn actually consulted.
@@ -28,6 +29,7 @@ export function Sources({
   className,
   ...props
 }: React.ComponentProps<"div"> & { sources: SourceItem[] }) {
+  const t = useT()
   const [open, setOpen] = React.useState(false)
 
   if (!sources || sources.length === 0) return null
@@ -44,7 +46,9 @@ export function Sources({
       >
         <Globe className="size-3.5" aria-hidden />
         <span>
-          {sources.length} {sources.length === 1 ? "source" : "sources"}
+          {sources.length === 1
+            ? t("chat.ai.sourcesOne")
+            : t("chat.ai.sourcesMany", { count: String(sources.length) })}
         </span>
         <ChevronDown className={cn("size-3.5 transition-transform", open && "rotate-180")} aria-hidden />
       </Button>

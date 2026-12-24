@@ -4,6 +4,7 @@ import * as React from "react"
 import { cn } from "cn"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { hostOf, type SourceItem } from "@/components/ai/sources"
+import { useT } from "@/lib/i18n/client"
 
 /**
  * The body of a citation tooltip: what the page is, where it lives, and the
@@ -55,6 +56,7 @@ export function InlineCitation({
   index: number
   source: SourceItem
 }) {
+  const t = useT()
   return (
     <Tooltip>
       <TooltipTrigger
@@ -64,7 +66,10 @@ export function InlineCitation({
             href={source.url}
             target="_blank"
             rel="noreferrer noopener"
-            aria-label={`Source ${index}: ${source.title || hostOf(source.url)}`}
+            aria-label={t("chat.ai.sourceAria", {
+              index: String(index),
+              title: source.title || hostOf(source.url),
+            })}
             className={cn(
               "mx-0.5 inline-flex h-[1.15em] min-w-[1.15em] items-center justify-center align-super",
               "rounded-[0.3em] bg-muted px-[0.3em] text-[0.65em] leading-none font-medium",

@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { aliasMeta } from "@/components/chat/aliases";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/lib/i18n/client";
 
 export interface ModelOption {
   alias: string;
@@ -81,6 +82,7 @@ export function ModelPicker({
   onChange: (alias: string) => void;
   disabled?: boolean;
 }) {
+  const t = useT();
   const current = value ?? options[0]?.alias ?? null;
   const meta = current ? aliasMeta(current) : null;
 
@@ -94,10 +96,14 @@ export function ModelPicker({
             size="sm"
             disabled={disabled || options.length === 0}
             className="h-8 gap-1.5 px-2 text-[13px] font-medium text-muted-foreground"
-            aria-label={meta ? `Model: ${meta.label}. Change model` : "Choose a model"}
+            aria-label={
+              meta
+                ? t("chat.model.changeAria", { label: meta.label })
+                : t("chat.model.chooseAria")
+            }
           >
             {current ? <ZainoMark className="size-[15px]" /> : null}
-            <span className="text-foreground">{meta?.label ?? "No model"}</span>
+            <span className="text-foreground">{meta?.label ?? t("chat.model.noModel")}</span>
             <ChevronDown className="size-3.5 opacity-60" aria-hidden />
           </Button>
         }
@@ -118,12 +124,12 @@ export function ModelPicker({
         */}
         <DropdownMenuGroup>
           <DropdownMenuLabel className="px-2 pt-1 pb-1.5 text-[12px] font-normal tracking-wide text-muted-foreground uppercase">
-            Model
+            {t("chat.model.model")}
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         {options.length === 0 ? (
-          <DropdownMenuItem disabled>No models on your plan yet</DropdownMenuItem>
+          <DropdownMenuItem disabled>{t("chat.model.noModels")}</DropdownMenuItem>
         ) : (
           options.map((option) => {
             const m = aliasMeta(option.alias);
@@ -144,7 +150,7 @@ export function ModelPicker({
                   <span className="flex items-center gap-1.5 text-[14px] font-medium">
                     {m.label}
                     {active ? (
-                      <Check className="size-3.5 text-muted-foreground" aria-label="Current" />
+                      <Check className="size-3.5 text-muted-foreground" aria-label={t("chat.model.current")} />
                     ) : null}
                   </span>
                   {/* "provided by" — the Zaino tier serving this alias.
@@ -154,7 +160,7 @@ export function ModelPicker({
                     {m.provider}
                   </span>
                   <span className="mt-1 block text-[13px] leading-relaxed text-muted-foreground">
-                    {spent ? "Out of tokens — resets at plan renewal" : m.blurb}
+                    {spent ? t("chat.model.outOfTokens") : m.blurb}
                   </span>
                 </span>
               </DropdownMenuItem>

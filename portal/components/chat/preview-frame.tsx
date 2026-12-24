@@ -9,6 +9,7 @@ import {
   previewTitle,
   srcdocFor,
 } from "@/lib/chat/preview-template";
+import { useT } from "@/lib/i18n/client";
 
 /**
  * The sandboxed frame a preview runs in. Plan §4.
@@ -51,6 +52,7 @@ export function PreviewFrame({
   errorMessage,
   className,
 }: PreviewFrameProps) {
+  const t = useT();
   // Rebuilt only when the DOCUMENT changes, and swapping `srcDoc` does not
   // remount the element — so scroll position and CSS animations survive an
   // update. That is what makes the panel live rather than flickering.
@@ -65,10 +67,9 @@ export function PreviewFrame({
         )}
       >
         <AlertTriangle className="size-5 text-muted-foreground" aria-hidden />
-        <p className="text-sm font-medium text-foreground">Too large to preview</p>
+        <p className="text-sm font-medium text-foreground">{t("chat.preview.tooLarge")}</p>
         <p className="max-w-[36ch] text-xs text-muted-foreground">
-          This block is {Math.round(html.length / 1024)} KB. The preview limit is
-          512 KB — read it as text in the transcript instead.
+          {t("chat.preview.tooLargeBody", { kb: String(Math.round(html.length / 1024)) })}
         </p>
       </div>
     );
@@ -85,7 +86,7 @@ export function PreviewFrame({
           className="flex shrink-0 items-center gap-2 border-b border-border/60 bg-muted/40 px-3.5 py-2 text-[12px] text-muted-foreground"
         >
           <Loader2 className="size-3 animate-spin motion-reduce:animate-none" aria-hidden />
-          Building…
+          {t("chat.preview.building")}
         </div>
       ) : null}
 
@@ -94,7 +95,7 @@ export function PreviewFrame({
           role="alert"
           className="shrink-0 border-b border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive"
         >
-          {errorMessage ?? "The preview reported an error."}
+          {errorMessage ?? t("chat.preview.reportedError")}
         </div>
       ) : null}
 

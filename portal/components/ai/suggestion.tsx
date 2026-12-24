@@ -3,6 +3,7 @@
 import * as React from "react"
 import { cn } from "cn"
 import { Button } from "@/components/ui/button";
+import { useT } from "@/lib/i18n/client";
 
 /**
  * Suggestion — the row of starter prompts above the composer.
@@ -38,13 +39,14 @@ export function Suggestion({
   suggestions: string[]
   onPick: (text: string) => void
 }) {
+  const t = useT()
   if (!suggestions.length) return null
 
   return (
     <div data-slot="suggestion" className={cn("w-full px-5", className)} {...props}>
       <div
         role="group"
-        aria-label="Suggested prompts"
+        aria-label={t("chat.ai.suggestedAria")}
         // Two columns on a phone: six pills stacked one per row ate a third
         // of the empty screen before the composer. Each pill still wraps its
         // own text, and from `sm` up the row goes back to inline wrapping.

@@ -71,7 +71,7 @@ describe("§8.11 the error reaches the composer with its text", () => {
 
   it("the view interpolates that message into the draft", () => {
     expect(view).toMatch(/onFixWithClaude=\{\(message\) =>/);
-    expect(view).toContain("${message}");
+    expect(view).toContain('t("chat.view.fixPrompt", { message })');
     // And it must actually set the composer.
     expect(view).toMatch(/setDraft\(/);
   });
@@ -93,7 +93,7 @@ describe("§8.12 an oversized block degrades to text", () => {
   });
 
   it("the frame renders the text fallback instead of an iframe", () => {
-    expect(frame).toContain("Too large to preview");
+    expect(frame).toContain('t("chat.preview.tooLarge")');
     // And it must branch BEFORE building the document.
     const guardAt = frame.indexOf("isTooLarge(html)");
     const memoAt = frame.indexOf("srcdocFor(html)");
@@ -150,6 +150,6 @@ describe("the srcdoc actually carries the controls end to end", () => {
     const open = findPreviewBlocks("```mermaid\n" + body)[0]!;
     expect(canRenderNow(open)).toBe(false);
     // The panel shows the source in that state rather than a parse error.
-    expect(panel).toContain("Waiting for the diagram to finish");
+    expect(panel).toContain('t("chat.preview.waitingDiagram")');
   });
 });

@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useEffect, useId, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n/client";
 
 export interface ReasoningSource {
   /** The page's address. Its domain names the chip. */
@@ -243,7 +244,11 @@ export default function AIReasoning({
   const searches = steps.filter((s) => s.kind !== "thought").length;
   const secs =
     seconds === undefined ? undefined : Math.max(1, Math.round(seconds));
-  const summary = secs === undefined ? "Thought" : `Thought for ${secs}s`;
+  const t = useT();
+  const summary =
+    secs === undefined
+      ? t("chat.ai.thought")
+      : t("chat.ai.thoughtFor", { seconds: String(secs) });
 
   return (
     <MotionConfig reducedMotion="user">
@@ -323,7 +328,7 @@ export default function AIReasoning({
           ) : null}
         </AnimatePresence>
         <p aria-live="polite" className="sr-only">
-          {streaming ? "Thinking" : summary}
+          {streaming ? t("chat.ai.thinking") : summary}
         </p>
       </div>
     </MotionConfig>
@@ -347,6 +352,7 @@ function Header({
   lookups: number;
   onToggle: () => void;
 }) {
+  const t = useT();
   // Local adaptation: the repo design-system test bars raw button elements outside
   // two trigger slots, so the header is the shared Button (ghost) instead of
   // Kokonut's bare element — same hit area classed down to h-7/text-[13px].
@@ -388,7 +394,7 @@ function Header({
           key={streaming ? "thinking" : "thought"}
           transition={{ duration: 0.2, ease: EASE_OUT }}
         >
-          {streaming ? <Shimmer>Thinking</Shimmer> : summary}
+          {streaming ? <Shimmer>{t("chat.ai.thinking")}</Shimmer> : summary}
         </motion.span>
       </AnimatePresence>
       {streaming && seconds !== undefined ? (
@@ -398,7 +404,10 @@ function Header({
       ) : null}
       {!streaming && lookups > 0 ? (
         <span className="text-muted-foreground">
-          · {lookups} {lookups === 1 ? "lookup" : "lookups"}
+          ·{" "}
+          {lookups === 1
+            ? t("chat.ai.lookupsOne")
+            : t("chat.ai.lookupsMany", { count: String(lookups) })}
         </span>
       ) : null}
       {streaming ? null : (
@@ -414,10 +423,10 @@ function Header({
   );
 }
 
-const VERBS = {
-  search: ["Searched", "Searching"],
-  read: ["Read", "Reading"],
-  thought: ["Thought", "Thinking"],
+const VERB_KEYS = {
+  search: ["chat.ai.searched", "chat.ai.searching"],
+  read: ["chat.ai.read", "chat.ai.reading"],
+  thought: ["chat.ai.thought", "chat.ai.thinking"],
 } as const;
 
 function SourceChips({
@@ -624,6 +633,7 @@ function Step({
   isLast: boolean;
   still: boolean;
 }) {
+  const t = useT();
   return (
     <motion.li
       animate={{ opacity: 1, transform: "translateY(0px)" }}
@@ -666,7 +676,7 @@ function Step({
                   : "text-muted-foreground"
               )}
             >
-              {VERBS[step.kind][live ? 1 : 0]}
+              {t(VERB_KEYS[step.kind][live ? 1 : 0])}
             </span>
             <span
               className={cn(

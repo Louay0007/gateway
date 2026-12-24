@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { apiSend, useApi } from "@/lib/api/use-api";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n/client";
 
 interface ShareRow {
   id: string;
@@ -46,6 +47,7 @@ interface ShareRow {
  * is the one that kills it.
  */
 export function ShareControl() {
+  const t = useT();
   const pathname = usePathname();
   const [known, setKnown] = React.useState<string | null>(null);
   const [temporary, setTemporary] = React.useState(false);
@@ -117,10 +119,10 @@ export function ShareControl() {
     return (
       <span
         className="inline-flex items-center gap-1.5 text-[12px] text-muted-foreground"
-        title="Temporary chats cannot be shared"
+        title={t("chat.share.privateTitle")}
       >
         <Lock className="size-3" aria-hidden />
-        Private
+        {t("chat.share.private")}
       </span>
     );
   }
@@ -171,7 +173,7 @@ export function ShareControl() {
     setUrl(null);
     setShareId(null);
     live.reload();
-    toast.success("Link revoked. It no longer opens anything.");
+    toast.success(t("chat.share.revoked"));
     setOpen(false);
   }
 
@@ -183,7 +185,7 @@ export function ShareControl() {
       // Revert the tick so a second copy still gives feedback.
       setTimeout(() => setCopied(false), 1600);
     } catch {
-      toast.error("Your browser blocked the clipboard. Select the link and copy it manually.");
+      toast.error(t("chat.share.clipboardBlocked"));
     }
   }
 
@@ -198,11 +200,11 @@ export function ShareControl() {
         // The visible label is `hidden` below `sm`, which leaves the icon
         // with no accessible name on exactly the devices that have no room
         // for one. `aria-label` is what a screen reader reads there.
-        aria-label="Share this conversation"
+        aria-label={t("chat.share.shareAria")}
         className="h-9 shrink-0 gap-2 px-2 text-[13px] text-muted-foreground hover:text-foreground sm:h-8"
       >
         <Share2 className="size-4" />
-        <span className="hidden sm:inline">Share</span>
+        <span className="hidden sm:inline">{t("chat.share.share")}</span>
       </Button>
 
       {/*
@@ -216,9 +218,9 @@ export function ShareControl() {
       <Dialog open={open} onOpenChange={(next) => (next ? setOpen(true) : close())}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Share this conversation</DialogTitle>
+            <DialogTitle>{t("chat.share.title")}</DialogTitle>
             <DialogDescription>
-              Anyone with the link can read it. Nothing else in your account is included.
+              {t("chat.share.description")}
             </DialogDescription>
           </DialogHeader>
 
@@ -230,12 +232,12 @@ export function ShareControl() {
                     readOnly
                     value={url}
                     onFocus={(e) => e.currentTarget.select()}
-                    aria-label="Share link"
+                    aria-label={t("chat.share.linkAria")}
                     className="h-9 min-w-0 flex-1 rounded-md border border-border bg-muted/40 px-2.5 font-mono text-[12px] outline-none"
                   />
                   <Button size="sm" className="h-9 gap-1.5 px-3" onClick={copy}>
                     {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-                    {copied ? "Copied" : "Copy"}
+                    {copied ? t("chat.share.copied") : t("chat.share.copy")}
                   </Button>
                 </div>
                 {/*
@@ -248,27 +250,21 @@ export function ShareControl() {
                 {createdLive ? (
                   <p className="flex items-start gap-2 rounded-lg border border-success/30 bg-success/10 px-3 py-2.5 text-[12px] leading-relaxed text-foreground/85">
                     <Eye className="mt-px size-3.5 shrink-0 text-success" aria-hidden />
-                    <span>
-                      Live. New messages in this chat appear to whoever opens the link, until
-                      you stop sharing or it expires.
-                    </span>
+                    <span>{t("chat.share.liveNote")}</span>
                   </p>
                 ) : (
                   <p className="flex items-start gap-2 text-[12px] leading-relaxed text-foreground/85">
                     <AlertTriangle className="mt-px size-3.5 shrink-0 text-warning" aria-hidden />
-                    <span>Snapshot. Replies you send from now on are NOT included.</span>
+                    <span>{t("chat.share.snapshotNote")}</span>
                   </p>
                 )}
                 <p className="flex items-start gap-2 text-[12px] leading-relaxed text-foreground/85">
                   <AlertTriangle className="mt-px size-3.5 shrink-0 text-warning" aria-hidden />
-                  <span>
-                    Copy it now. This link is stored only as a hash, so it cannot be shown
-                    again — if you lose it, revoke and make a new one.
-                  </span>
+                  <span>{t("chat.share.copyNowNote")}</span>
                 </p>
                 <div className="flex justify-end">
                   <Button variant="outline" size="sm" onClick={() => revoke(liveId)}>
-                    Stop sharing
+                    {t("chat.share.stopSharing")}
                   </Button>
                 </div>
               </div>
@@ -278,26 +274,26 @@ export function ShareControl() {
                  the part that matters. */
               <div className="space-y-3">
                 <p className="text-[13px] leading-relaxed text-muted-foreground">
-                  This conversation is public
                   {existing.expiresAt
-                    ? ` until ${new Date(existing.expiresAt).toLocaleString(undefined, {
-                        dateStyle: "medium",
-                        timeStyle: "short",
-                      })}`
-                    : ""}
-                  . The link itself cannot be shown again.
+                    ? t("chat.share.publicUntil", {
+                        date: new Date(existing.expiresAt).toLocaleString(undefined, {
+                          dateStyle: "medium",
+                          timeStyle: "short",
+                        }),
+                      })
+                    : t("chat.share.publicNoDate")}
                 </p>
                 <div className="flex justify-between gap-2">
                   <Button variant="outline" size="sm" onClick={() => revoke(existing.id)}>
-                    Stop sharing
+                    {t("chat.share.stopSharing")}
                   </Button>
                   <Button size="sm" onClick={share} disabled={busy} className="gap-1.5 px-2">
                     <Link2 className="size-3.5" />
-                    {busy ? "Creating…" : "Replace link"}
+                    {busy ? t("chat.share.creating") : t("chat.share.replaceLink")}
                   </Button>
                 </div>
                 <p className="text-[12px] leading-relaxed text-muted-foreground">
-                  Replacing revokes the current link and makes a new one you can copy.
+                  {t("chat.share.replaceNote")}
                 </p>
               </div>
             ) : (
@@ -318,12 +314,12 @@ export function ShareControl() {
                   />
                   <span className="min-w-0">
                     <span className="block text-[13px] font-medium text-foreground">
-                      Follow the conversation live
+                      {t("chat.share.followLive")}
                     </span>
                     <span className="mt-1 block text-[12px] leading-relaxed text-muted-foreground">
                       {wantLive
-                        ? "Every message you send while this link is active appears to whoever holds it. Stop sharing to end it."
-                        : "Freezes at the newest message. Replies you send after creating it stay private."}
+                        ? t("chat.share.followLiveOn")
+                        : t("chat.share.followLiveOff")}
                     </span>
                   </span>
                 </label>
@@ -331,11 +327,7 @@ export function ShareControl() {
                 {wantLive ? (
                   <p className="flex items-start gap-2 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2.5 text-[12px] leading-relaxed text-foreground/85">
                     <AlertTriangle className="mt-px size-3.5 shrink-0 text-warning" aria-hidden />
-                    <span>
-                      A live link keeps publishing until you stop it. If you forget it,
-                      everything you say in this chat is readable by anyone holding the URL
-                      until it expires.
-                    </span>
+                    <span>{t("chat.share.liveWarning")}</span>
                   </p>
                 ) : null}
 
@@ -347,7 +339,11 @@ export function ShareControl() {
                     className={cn("gap-1.5", busy && "opacity-70")}
                   >
                     <Link2 className="size-3.5" />
-                    {busy ? "Creating…" : wantLive ? "Create live link" : "Create link"}
+                    {busy
+                      ? t("chat.share.creating")
+                      : wantLive
+                        ? t("chat.share.createLive")
+                        : t("chat.share.createLink")}
                   </Button>
                 </div>
               </div>

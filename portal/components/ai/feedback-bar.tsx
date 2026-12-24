@@ -6,11 +6,11 @@ import { toast } from "sonner";
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/lib/i18n/client";
 import {
   nextRating,
   normalizeComment,
   MAX_FEEDBACK_COMMENT,
-  feedbackToast,
   type Rating,
 } from "@/lib/chat/feedback";
 
@@ -51,6 +51,7 @@ export function FeedbackBar({
   disabled?: boolean;
   className?: string;
 }) {
+  const t = useT();
   const [rating, setRating] = React.useState<Rating>(initial);
   const [busy, setBusy] = React.useState(false);
   const [asking, setAsking] = React.useState(false);
@@ -83,10 +84,18 @@ export function FeedbackBar({
       if (!res.ok) throw new Error("feedback failed");
       confirmed.current = next;
       if (next === "down") savedReason.current = why;
-      if (!quiet) toast.success(feedbackToast(next));
+      if (!quiet) {
+        toast.success(
+          next === "up"
+            ? t("chat.feedback.toastUp")
+            : next === "down"
+              ? t("chat.feedback.toastDown")
+              : t("chat.feedback.toastRemoved"),
+        );
+      }
     } catch {
       setRating(previous);
-      if (!quiet) toast.error("Could not save your rating. Try again.");
+      if (!quiet) toast.error(t("chat.feedback.toastError"));
     } finally {
       setBusy(false);
     }
@@ -133,7 +142,7 @@ export function FeedbackBar({
     >
       <div
         role="group"
-        aria-label="Rate this answer"
+        aria-label={t("chat.feedback.rateAria")}
         className="flex items-center gap-0.5"
       >
         <Button
@@ -142,8 +151,8 @@ export function FeedbackBar({
           size="icon-sm"
           disabled={disabled || busy}
           aria-pressed={rating === "up"}
-          aria-label="Good answer"
-          title="Good answer"
+          aria-label={t("chat.feedback.good")}
+          title={t("chat.feedback.good")}
           onClick={() => press("up")}
           className={cn(
             "rounded-full text-muted-foreground",
@@ -162,8 +171,8 @@ export function FeedbackBar({
           size="icon-sm"
           disabled={disabled || busy}
           aria-pressed={rating === "down"}
-          aria-label="Bad answer"
-          title="Bad answer"
+          aria-label={t("chat.feedback.bad")}
+          title={t("chat.feedback.bad")}
           onClick={() => press("down")}
           className={cn(
             "rounded-full text-muted-foreground",
@@ -184,7 +193,7 @@ export function FeedbackBar({
           className="flex items-center gap-2"
         >
           <label htmlFor={`why-${messageId}`} className="sr-only">
-            What was wrong with this answer?
+            {t("chat.feedback.whyLabel")}
           </label>
           <input
             id={`why-${messageId}`}
@@ -192,13 +201,13 @@ export function FeedbackBar({
             onChange={(e) => setComment(e.target.value)}
             onBlur={flushReason}
             maxLength={MAX_FEEDBACK_COMMENT}
-            placeholder="What was wrong? (optional)"
+            placeholder={t("chat.feedback.whyPlaceholder")}
             // 16px on touch so Safari does not zoom the page, 13px on a
             // pointer; the same rule the composer follows.
             className="h-8 min-w-0 flex-1 rounded-md border border-border bg-background px-2.5 text-base outline-none placeholder:text-muted-foreground/70 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 sm:text-[13px]"
           />
           <Button type="submit" variant="outline" size="sm" disabled={busy}>
-            Send
+            {t("chat.feedback.send")}
           </Button>
         </form>
       ) : null}

@@ -182,12 +182,12 @@ describe("the page degrades without JavaScript", () => {
 describe("the warning is present and honest", () => {
   it("the live choice names what it publishes", () => {
     const UI = read("components/chat/share-control.tsx");
-    expect(UI).toMatch(/Follow the conversation live/);
-    expect(UI).toMatch(/appears to whoever holds it|readable by anyone holding the URL/);
+    expect(UI).toContain('t("chat.share.followLive")');
+    expect(UI).toMatch(/chat\.share\.followLiveOn|chat\.share\.liveWarning/);
   });
 
   it("a created snapshot link says replies are NOT included", () => {
     const UI = read("components/chat/share-control.tsx");
-    expect(UI).toMatch(/Replies you send from now on are NOT included/);
+    expect(UI).toContain('t("chat.share.snapshotNote")');
   });
 });

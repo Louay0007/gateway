@@ -4,6 +4,7 @@ import * as React from "react"
 import { cn } from "cn"
 import { Mic, Square } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { useT } from "@/lib/i18n/client"
 
 /**
  * Dictation for the composer, using the browser's own speech recognition.
@@ -67,6 +68,7 @@ export function SpeechInput({
   disabled?: boolean
   className?: string
 }) {
+  const t = useT()
   const [listening, setListening] = React.useState(false)
   const [supported, setSupported] = React.useState(false)
   const ref = React.useRef<Recognition | null>(null)
@@ -116,8 +118,8 @@ export function SpeechInput({
       size="icon-sm"
       disabled={disabled}
       aria-pressed={listening}
-      aria-label={listening ? "Stop dictating" : "Dictate a message"}
-      title={listening ? "Stop dictating" : "Dictate a message"}
+      aria-label={listening ? t("chat.ai.stopDictating") : t("chat.ai.dictate")}
+      title={listening ? t("chat.ai.stopDictating") : t("chat.ai.dictate")}
       onClick={() => {
         const recognition = ref.current
         if (!recognition) return

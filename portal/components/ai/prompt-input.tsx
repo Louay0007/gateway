@@ -6,6 +6,7 @@ import { ArrowUp, Plus, Square } from "lucide-react"
 import { InputGroup, InputGroupTextarea } from "@/components/ui/input-group"
 import { ACCEPT_ATTRIBUTE, MAX_ATTACHMENTS } from "@/lib/chat/attachments"
 import { Button } from "@/components/ui/button";
+import { useT } from "@/lib/i18n/client";
 
 /**
  * The growth ceiling, in px, and the ONE place it is written.
@@ -92,6 +93,7 @@ export function PromptInput({
   busy?: boolean
   className?: string
 }) {
+  const t = useT()
   const [internal, setInternal] = React.useState("")
   const value = draft ?? internal
   // The last value emitted by typing/submitting from inside this component.
@@ -254,7 +256,7 @@ export function PromptInput({
               aria-hidden
               className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-[28px] border border-dashed border-foreground/25 bg-background/85"
             >
-              <span className="text-sm font-medium text-foreground">Drop to attach</span>
+              <span className="text-sm font-medium text-foreground">{t("chat.ai.dropToAttach")}</span>
             </div>
           ) : null}
           <InputGroupTextarea
@@ -279,8 +281,8 @@ export function PromptInput({
             onCompositionStart={() => (composing.current = true)}
             onCompositionEnd={() => (composing.current = false)}
             rows={1}
-            placeholder={placeholder ?? "What would you like to know?"}
-            aria-label="Message"
+            placeholder={placeholder ?? t("chat.ai.placeholderDefault")}
+            aria-label={t("chat.ai.messageAria")}
             className={cn(
               // 16px on touch, 15.5px on a pointer device with roomier
               // padding. Safari zooms the page when a focused field is under
@@ -319,7 +321,7 @@ export function PromptInput({
                 className="shrink-0 text-[11px] text-muted-foreground/70 tabular-nums"
                 role="status"
               >
-                uploading…
+                {t("chat.ai.uploading")}
               </span>
             ) : null}
 
@@ -338,8 +340,8 @@ export function PromptInput({
                     type="submit"
                     size="icon"
                     variant="outline"
-                    aria-label="Send after this reply"
-                    title="Send after this reply"
+                    aria-label={t("chat.ai.sendAfter")}
+                    title={t("chat.ai.sendAfter")}
                     className="size-9 shrink-0 rounded-full"
                   >
                     <ArrowUp className="size-4.5" strokeWidth={2.5} />
@@ -349,7 +351,7 @@ export function PromptInput({
                   type="button"
                   size="icon"
                   onClick={onStop}
-                  aria-label="Stop generating"
+                  aria-label={t("chat.ai.stopGenerating")}
                   className="size-9 shrink-0 rounded-full"
                 >
                   <Square className="size-3.5 fill-current" />
@@ -360,7 +362,7 @@ export function PromptInput({
                 type="submit"
                 size="icon"
                 disabled={!canSend}
-                aria-label="Send message"
+                aria-label={t("chat.ai.sendMessage")}
                 // Empty field: the control recedes to a hint rather than
                 // sitting there as a dead filled circle.
                 className="size-9 shrink-0 rounded-full disabled:bg-muted disabled:text-muted-foreground/50"
@@ -393,6 +395,7 @@ export function AttachControl({
   count?: number
   max?: number
 }) {
+  const t = useT()
   const inputRef = React.useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = React.useState(false)
   const remaining = max - count
@@ -433,7 +436,7 @@ export function AttachControl({
           // Reset so picking the same file twice still fires a change.
           e.target.value = ""
         }}
-        aria-label="Attach files"
+        aria-label={t("chat.ai.attachFiles")}
       />
       <Button
         type="button"
@@ -441,8 +444,12 @@ export function AttachControl({
         size="icon-sm"
         disabled={disabled || remaining <= 0}
         onClick={() => inputRef.current?.click()}
-        title={remaining <= 0 ? `Up to ${max} files per message` : "Attach files"}
-        aria-label="Attach files"
+        title={
+          remaining <= 0
+            ? t("chat.ai.upToFiles", { max: String(max) })
+            : t("chat.ai.attachFiles")
+        }
+        aria-label={t("chat.ai.attachFiles")}
         // 36px, not the primitive's 28px: the "+" is the smallest target in
         // the composer and sat below the 44px touch minimum on every phone.
         className="size-9 rounded-full text-muted-foreground"

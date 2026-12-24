@@ -8,6 +8,7 @@ import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { ShareControl } from "@/components/chat/share-control";
+import { useT } from "@/lib/i18n/client";
 
 /**
  * ChatHeader — a slim bar, not the dashboard's.
@@ -23,6 +24,7 @@ import { ShareControl } from "@/components/chat/share-control";
  * frames. The bar now holds one control and one title.
  */
 export function ChatHeader({ title }: { title?: string | null } = {}) {
+  const t = useT();
   const pathname = usePathname();
   const onSettings = pathname.startsWith("/settings");
   const [liveTitle, setLiveTitle] = React.useState<string | null>(title ?? null);
@@ -53,7 +55,7 @@ export function ChatHeader({ title }: { title?: string | null } = {}) {
   return (
     <header className="sticky top-0 z-20 flex h-[calc(3.5rem+env(safe-area-inset-top))] shrink-0 items-center gap-1 border-b border-border/60 bg-background/80 px-2.5 pt-[env(safe-area-inset-top)] backdrop-blur-xl supports-[backdrop-filter]:bg-background/60 sm:gap-2 sm:px-3.5">
       <SidebarTrigger
-        aria-label="Toggle conversations"
+        aria-label={t("chat.header.toggle")}
         className="size-9 shrink-0 text-muted-foreground hover:text-foreground sm:size-7"
       />
       {/*
@@ -62,7 +64,7 @@ export function ChatHeader({ title }: { title?: string | null } = {}) {
         once the transcript scrolled past its first question.
       */}
       <span className="min-w-0 flex-1 truncate text-[14px] font-medium tracking-[-0.01em]">
-        {onSettings ? "Settings" : (liveTitle || title || "New chat")}
+        {onSettings ? t("chat.header.settings") : (liveTitle || title || t("chat.header.newChat"))}
       </span>
       {/*
         Search must have a touch trigger. ⌘K is the palette's only entry
@@ -75,7 +77,7 @@ export function ChatHeader({ title }: { title?: string | null } = {}) {
         <Button
           variant="ghost"
           size="icon"
-          aria-label="Search conversations"
+          aria-label={t("chat.header.search")}
           onClick={() => window.dispatchEvent(new Event("chat:search"))}
           className="text-muted-foreground hover:text-foreground sm:hidden"
         >
@@ -91,7 +93,7 @@ export function ChatHeader({ title }: { title?: string | null } = {}) {
           nativeButton={false}
           render={<Link href="/chat" />}
         >
-          Back to chat
+          {t("chat.header.back")}
         </Button>
       ) : null}
     </header>

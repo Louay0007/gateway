@@ -11,6 +11,7 @@ import { quotaPercent } from "@/lib/chat/quota";
 import { usdPrecise } from "@/lib/dashboard/format";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/lib/i18n/client";
 
 /**
  * What THIS conversation has cost, summed over its assistant turns.
@@ -59,6 +60,7 @@ function resolveMeter({
   promptLimit,
   promptsUsed,
   resetsAt,
+  t,
 }: {
   option?: ModelOption;
   kind: "paid" | "trial" | "free" | "cut";
@@ -66,25 +68,29 @@ function resolveMeter({
   promptLimit?: number | null;
   promptsUsed?: number | null;
   resetsAt?: string | null;
+  t: (key: string, vars?: Record<string, string>) => string;
 }): Meter | null {
   // FREE — the daily message counter is the wall.
   if (kind === "free" && dailyChat && dailyChat.limit > 0) {
     const { used, limit } = dailyChat;
     const percent = Math.min(100, Math.round((used / limit) * 100));
     const remaining = Math.max(0, limit - used);
-    const model = option ? aliasMeta(option.alias).label : "Fast and Smart";
+    const model = option ? aliasMeta(option.alias).label : t("chat.quota.freeModel");
     return {
       kind: "free",
       used,
       limit,
       percent,
       remaining,
-      label: `${model} · today`,
+      label: t("chat.quota.freeToday", { model }),
       glance: `${remaining}/${limit}`,
       summary:
         remaining === 0
-          ? `No free messages left today — resets at midnight Tunis time`
-          : `${remaining} of ${limit} free messages left today — resets at midnight Tunis time`,
+          ? t("chat.quota.noFreeLeft")
+          : t("chat.quota.freeLeft", {
+              remaining: String(remaining),
+              limit: String(limit),
+            }),
     };
   }
 
@@ -95,8 +101,10 @@ function resolveMeter({
     const percent = Math.min(100, Math.round((used / promptLimit) * 100));
     const remaining = Math.max(0, promptLimit - used);
     const trial = kind === "trial";
-    const label = trial ? "Trial prompts" : "API prompts this period";
-    const resets = resetsAt ? ` ${trial ? "Trial ends" : "Resets"} ${resetsAt}.` : "";
+    const label = trial ? t("chat.quota.trialLabel") : t("chat.quota.apiLabel");
+    const resets = resetsAt
+      ? ` ${trial ? t("chat.quota.trialEnds", { date: resetsAt }) : t("chat.quota.resetsSentence", { date: resetsAt })}`
+      : "";
     return {
       kind: "prompts",
       used,
@@ -106,8 +114,16 @@ function resolveMeter({
       label,
       glance: `${remaining}/${promptLimit}`,
       summary: trial
-        ? `${remaining} of ${promptLimit} trial prompts left, shared by chat and API.${resets}`
-        : `${remaining} of ${promptLimit} API prompts left. Chat is unlimited.${resets}`,
+        ? t("chat.quota.trialSummary", {
+            remaining: String(remaining),
+            limit: String(promptLimit),
+            resets,
+          })
+        : t("chat.quota.apiSummary", {
+            remaining: String(remaining),
+            limit: String(promptLimit),
+            resets,
+          }),
     };
   }
 
@@ -117,17 +133,18 @@ function resolveMeter({
     if (percent !== null) {
       const exhausted = (option.remainingTokens ?? 0) <= 0;
       const label = aliasMeta(option.alias).label;
+      const resets = resetsAt ? t("chat.quota.tokenResets", { date: resetsAt }) : "";
       return {
         kind: "tokens",
         used: (option.tokenLimit ?? 0) - (option.remainingTokens ?? 0),
         limit: option.tokenLimit ?? 0,
         percent,
         remaining: Math.max(0, option.remainingTokens ?? 0),
-        label: `${label} tokens this period`,
-        glance: exhausted ? "empty" : `${percent}%`,
+        label: t("chat.quota.tokenLabel", { label }),
+        glance: exhausted ? t("chat.quota.empty") : `${percent}%`,
         summary: exhausted
-          ? `No ${label} tokens left in this window${resetsAt ? ` — resets ${resetsAt}` : ""}`
-          : `${percent}% of this window's ${label} budget used${resetsAt ? ` — resets ${resetsAt}` : ""}`,
+          ? t("chat.quota.tokenEmpty", { label, resets })
+          : t("chat.quota.tokenSummary", { percent: String(percent), label, resets }),
       };
     }
   }
@@ -165,7 +182,8 @@ export function QuotaHint({
   promptsUsed?: number | null;
   className?: string;
 }) {
-  const meter = resolveMeter({ option, kind, dailyChat, promptLimit, promptsUsed, resetsAt });
+  const t = useT();
+  const meter = resolveMeter({ option, kind, dailyChat, promptLimit, promptsUsed, resetsAt, t });
   if (!meter) return null;
 
   const isFree = meter.kind === "free";
@@ -174,10 +192,10 @@ export function QuotaHint({
     exhausted || meter.percent >= 95 ? "critical" : meter.percent >= 80 ? "warn" : "calm";
 
   const title = isFree
-    ? "Messages today"
+    ? t("chat.quota.messagesToday")
     : meter.kind === "prompts"
-      ? kind === "trial" ? "Trial prompts" : "API prompts"
-      : "Tokens";
+      ? kind === "trial" ? t("chat.quota.trialPrompts") : t("chat.quota.apiPrompts")
+      : t("chat.quota.tokens");
 
   return (
     <Dialog>
@@ -190,7 +208,7 @@ export function QuotaHint({
             // A number that changes every turn must not interrupt a screen
             // reader mid-sentence, so the live region stays off and the
             // button's own name carries the reading on demand.
-            aria-label={`Usage. ${meter.summary}`}
+            aria-label={t("chat.quota.usageAria", { summary: meter.summary })}
             title={title}
             className={cn(
               "h-7 shrink-0 gap-2 px-1.5 py-0.5 text-[12px] whitespace-nowrap text-muted-foreground/80",
@@ -227,7 +245,7 @@ export function QuotaHint({
         </DialogHeader>
 
         <div className="grid gap-1">
-          <h3 className="text-[12px] font-medium text-muted-foreground/70">This chat</h3>
+          <h3 className="text-[12px] font-medium text-muted-foreground/70">{t("chat.quota.thisChat")}</h3>
           {usage && usage.turns > 0 ? (
             <>
               <p className="text-[1.7rem] leading-tight font-medium tabular-nums">
@@ -238,13 +256,12 @@ export function QuotaHint({
                 {usdPrecise(usage.costUsd)} gateway cost
               </p>
               <p className="text-[12px] leading-relaxed text-muted-foreground/70">
-                Raw tokens for this chat. Your plan meter weights cache and model, so it will
-                differ.
+                {t("chat.quota.rawTokensNote")}
               </p>
             </>
           ) : (
             <p className="text-[13px] leading-relaxed text-muted-foreground">
-              Nothing answered yet. This chat's count appears after the first reply.
+              {t("chat.quota.nothingAnswered")}
             </p>
           )}
         </div>
@@ -255,7 +272,7 @@ export function QuotaHint({
           <div className="flex items-baseline justify-between gap-3">
             <h3 className="text-[12px] font-medium text-muted-foreground/70">{meter.label}</h3>
             <span className="text-[12px] tabular-nums text-muted-foreground">
-              {exhausted ? "empty" : `${meter.percent}%`}
+              {exhausted ? t("chat.quota.empty") : `${meter.percent}%`}
             </span>
           </div>
           <div
@@ -264,7 +281,10 @@ export function QuotaHint({
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={meter.percent}
-            aria-label={`${meter.label}: ${meter.percent}% used`}
+            aria-label={t("chat.quota.percentUsed", {
+              label: meter.label,
+              percent: String(meter.percent),
+            })}
           >
             <div
               className={cn(
@@ -277,12 +297,19 @@ export function QuotaHint({
           <p className="flex items-baseline justify-between gap-3 text-[13px] text-muted-foreground">
             <span className="tabular-nums">
               {exhausted
-                ? `Nothing left${resetsAt ? ` — resets ${resetsAt}` : ""}`
-                : `${formatCompact(meter.remaining)} left of ${formatCompact(meter.limit)}`}
+                ? resetsAt
+                  ? t("chat.quota.nothingLeftResets", { date: resetsAt })
+                  : t("chat.quota.nothingLeft")
+                : t("chat.quota.leftOf", {
+                    remaining: formatCompact(meter.remaining),
+                    limit: formatCompact(meter.limit),
+                  })}
             </span>
             {resetsAt && !exhausted ? (
               <span className="shrink-0 text-muted-foreground/70">
-                {isFree ? "resets midnight" : `resets ${resetsAt}`}
+                {isFree
+                  ? t("chat.quota.resetsMidnight")
+                  : t("chat.quota.resets", { date: resetsAt })}
               </span>
             ) : null}
           </p>
@@ -293,12 +320,12 @@ export function QuotaHint({
             figure with different denominators. */}
         <p className="text-[12px] leading-relaxed text-muted-foreground/60">
           {isFree
-            ? "Free tier: messages reset at midnight, Tunis time. Chat is unlimited on Pro and Max."
+            ? t("chat.quota.freeTierNote")
             : meter.kind === "prompts"
               ? kind === "trial"
-                ? "Each message you send counts once, in chat or with an API key. The count updates within a few minutes."
-                : "API prompts only — your chat is unlimited. Prompts count each message you send with an API key."
-              : "The period total includes cached reads and writes, so it runs higher than the count above."}
+                ? t("chat.quota.trialNote")
+                : t("chat.quota.apiNote")
+              : t("chat.quota.legacyNote")}
         </p>
 
         {isFree ? (
@@ -308,14 +335,14 @@ export function QuotaHint({
             rel="noopener noreferrer"
             className="text-[13px] text-foreground/80 underline underline-offset-3 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
-            Get a plan on WhatsApp
+            {t("chat.quota.getPlanWhatsapp")}
           </a>
         ) : (
           <Link
             href="/dashboard/billing"
             className="text-[13px] text-foreground/80 underline underline-offset-3 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
-            Plan and full usage
+            {t("chat.quota.planAndUsage")}
           </Link>
         )}
       </DialogContent>

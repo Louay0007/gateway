@@ -21,15 +21,16 @@ import {
 import { ErrorState, PanelSkeleton } from "@/components/dashboard/states";
 import { useApi, apiSend } from "@/lib/api/use-api";
 import type { GenerationSettings } from "@/lib/chat/preset";
+import { useT } from "@/lib/i18n/client";
 
 /* Short enough to read whole in the trigger: the row's hint already explains
    what auto does and what the levels mean. */
 const CODING_STYLES = [
-  { value: "auto", label: "Auto (recommended)" },
-  { value: "lite", label: "All replies: light" },
-  { value: "full", label: "All replies: standard" },
-  { value: "ultra", label: "All replies: strictest" },
-  { value: "off", label: "Off" },
+  { value: "auto", labelKey: "chat.settings.codingAuto" },
+  { value: "lite", labelKey: "chat.settings.codingLite" },
+  { value: "full", labelKey: "chat.settings.codingFull" },
+  { value: "ultra", labelKey: "chat.settings.codingUltra" },
+  { value: "off", labelKey: "chat.settings.codingOff" },
 ] as const;
 
 /**
@@ -49,6 +50,7 @@ const CODING_STYLES = [
  * details live on Profile.
  */
 export function ChatSettings() {
+  const t = useT();
   const { data, loading, error, reload } = useApi<{
     presets: Record<string, GenerationSettings>;
   }>("/api/chat/presets");
@@ -79,7 +81,7 @@ export function ChatSettings() {
   async function save() {
     const parsed = temperature.trim() === "" ? undefined : Number(temperature);
     if (parsed !== undefined && (!Number.isFinite(parsed) || parsed < 0 || parsed > 2)) {
-      toast.error("Temperature must be between 0 and 2.");
+      toast.error(t("chat.settings.temperatureError"));
       return;
     }
 
@@ -105,7 +107,7 @@ export function ChatSettings() {
       return;
     }
     setTouched(false);
-    toast.success("Chat defaults saved.");
+    toast.success(t("chat.settings.saved"));
     reload();
   }
 
@@ -116,23 +118,23 @@ export function ChatSettings() {
   return (
     <SettingsSection
       id="chat-defaults"
-      title="Chat defaults"
-      description="Applied to every conversation. The server adds this as a system instruction — it is never something your browser can be tricked into changing for one message."
+      title={t("chat.settings.title")}
+      description={t("chat.settings.description")}
       footer={
         <SettingsFooter
-          status={touched ? "Unsaved changes." : "Applies from your next message."}
+          status={touched ? t("chat.settings.unsaved") : t("chat.settings.appliesNext")}
         >
           <Button onClick={() => void save()} disabled={saving}>
-            {saving ? "Saving…" : "Save defaults"}
+            {saving ? t("chat.settings.saving") : t("chat.settings.saveDefaults")}
           </Button>
         </SettingsFooter>
       }
     >
       <SettingsRow
-        label="Extra instructions"
+        label={t("chat.settings.extraInstructions")}
         htmlFor="chat-system-prompt"
         align="start"
-        hint={`${prompt.length} of 8000 characters. Added after your Custom instructions, so it can narrow them but not contradict them.`}
+        hint={t("chat.settings.extraHint", { count: String(prompt.length) })}
       >
         <Textarea
           id="chat-system-prompt"
@@ -143,14 +145,14 @@ export function ChatSettings() {
           }}
           rows={4}
           maxLength={8000}
-          placeholder="Be concise. Prefer code over prose."
+          placeholder={t("chat.settings.extraPlaceholder")}
         />
       </SettingsRow>
 
       <SettingsRow
-        label="Temperature"
+        label={t("chat.settings.temperature")}
         htmlFor="chat-temperature"
-        hint="0 is predictable, 2 is varied. Empty uses the plan default."
+        hint={t("chat.settings.temperatureHint")}
       >
         <AffixInput
           className="w-40"
@@ -162,7 +164,7 @@ export function ChatSettings() {
             setTemperature(e.target.value);
             setTouched(true);
           }}
-          placeholder="default"
+          placeholder={t("chat.settings.temperaturePlaceholder")}
         />
       </SettingsRow>
 
@@ -172,12 +174,12 @@ export function ChatSettings() {
           its provenance matters to whoever maintains it; a customer
           reading their own settings sees only our product. */}
       <SettingsRow
-        label="Zaino AI settings"
+        label={t("chat.settings.zainoAi")}
         htmlFor="chat-coding-style"
-        hint="Zaino AI writes the smallest code that fully solves the task — no unused options, no extra layers. On auto it applies only to coding requests, never to ordinary writing."
+        hint={t("chat.settings.zainoAiHint")}
       >
         <Select
-          items={CODING_STYLES}
+          items={CODING_STYLES.map((s) => ({ value: s.value, label: t(s.labelKey) }))}
           value={codingStyle}
           // The primitive can clear to `null`; an empty value means the
           // same thing as auto here — fall back to the server's decision
@@ -193,7 +195,7 @@ export function ChatSettings() {
           <SelectContent>
             {CODING_STYLES.map((style) => (
               <SelectItem key={style.value} value={style.value}>
-                {style.label}
+                {t(style.labelKey)}
               </SelectItem>
             ))}
           </SelectContent>
