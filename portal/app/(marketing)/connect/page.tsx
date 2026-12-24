@@ -5,13 +5,16 @@ import SiteNav from "@/components/marketing/site-nav";
 import ZainoFooter from "@/components/marketing/zaino-footer";
 import { ConnectPicker } from "@/components/connect/connect-picker";
 import { currentUser } from "@/lib/auth/authorize";
+import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = {
-  title: "Connect",
-  description:
-    "Pick your tool, pick a tier, paste your key — one block that ends in a 200. Claude Code, Codex, Cursor, Zed, Continue, Aider, the OpenAI and Anthropic SDKs, LangChain, LlamaIndex, n8n, Open WebUI, or plain curl.",
-  alternates: { canonical: "/connect" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return {
+    title: t("connect.meta.title"),
+    description: t("connect.meta.description"),
+    alternates: { canonical: "/connect" },
+  };
+}
 
 /**
  * /connect — the conversion page.
@@ -33,6 +36,7 @@ export const dynamic = "force-dynamic";
 
 export default async function ConnectPage() {
   const user = await currentUser();
+  const { t } = await getT();
 
   return (
     <>
@@ -40,41 +44,38 @@ export default async function ConnectPage() {
       <main className="pt-16">
         <section className="border-b border-border bg-background py-14 sm:py-20">
           <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-            <p className="text-sm font-medium text-muted-foreground">Connect</p>
+            <p className="text-sm font-medium text-muted-foreground">{t("connect.eyebrow")}</p>
             <h1 className="mt-3 max-w-3xl text-4xl font-semibold tracking-tight text-balance text-foreground sm:text-5xl">
-              Three picks, one block, a 200.
+              {t("connect.title")}
             </h1>
             <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-              Zaino speaks the OpenAI and Anthropic wire formats natively, so
-              whatever you already use works — only the base URL and the key
-              change. There is no SDK to install, because the SDKs you already
-              have speak our API.
+              {t("connect.lede")}
             </p>
             <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
               {user ? (
                 <>
-                  You are signed in as{" "}
+                  {t("connect.signedIn.as")}{" "}
                   <span className="font-medium text-foreground">{user.email}</span>
                   .{" "}
                   <Link
                     href="/dashboard/keys"
                     className="font-medium text-foreground underline underline-offset-4"
                   >
-                    Open your keys
+                    {t("connect.signedIn.openKeys")}
                   </Link>{" "}
-                  to copy one into the field below.
+                  {t("connect.signedIn.after")}
                 </>
               ) : (
                 <>
-                  You do not need an account to read the blocks.{" "}
+                  {t("connect.signedOut.noAccount")}{" "}
                   <Link
                     href="/sign-up"
                     className="font-medium text-foreground underline underline-offset-4"
                   >
-                    Sign up
+                    {t("connect.signedOut.signUp")}
                   </Link>{" "}
-                  when you want a real <code className="font-mono">zn-</code> key
-                  — chat is free without one; API access comes with a paid plan.
+                  {t("connect.signedOut.when")} <code className="font-mono">zn-</code>{" "}
+                  {t("connect.signedOut.key")}
                 </>
               )}
             </p>
@@ -92,13 +93,12 @@ export default async function ConnectPage() {
             <div className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-border bg-card p-6 sm:flex-row sm:items-center sm:p-8">
               <div>
                 <p className="text-lg font-semibold tracking-tight text-foreground">
-                  Something not on the list?
+                  {t("connect.notListed.title")}
                 </p>
                 <p className="mt-1 max-w-xl text-sm leading-relaxed text-muted-foreground">
-                  If it can talk to an OpenAI- or Anthropic-compatible endpoint,
-                  it works — point it at our base URL and give it a{" "}
-                  <code className="font-mono text-[13px]">zn-</code> key. The
-                  full reference is in the docs.
+                  {t("connect.notListed.body1")}{" "}
+                  <code className="font-mono text-[13px]">zn-</code>{" "}
+                  {t("connect.notListed.body2")}
                 </p>
               </div>
               <div className="flex shrink-0 flex-wrap gap-3">
@@ -106,13 +106,13 @@ export default async function ConnectPage() {
                   href="/docs"
                   className="inline-flex h-9 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/80"
                 >
-                  Read the docs
+                  {t("connect.readDocs")}
                 </Link>
                 <Link
                   href="/contact"
                   className="inline-flex h-9 items-center rounded-lg border border-border px-4 text-sm font-medium text-foreground hover:bg-muted"
                 >
-                  Ask us
+                  {t("connect.askUs")}
                 </Link>
               </div>
             </div>

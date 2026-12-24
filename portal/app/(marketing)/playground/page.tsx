@@ -5,13 +5,16 @@ import SiteNav from "@/components/marketing/site-nav";
 import ZainoFooter from "@/components/marketing/zaino-footer";
 import { Playground } from "@/components/playground/playground";
 import { currentUser } from "@/lib/auth/authorize";
+import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = {
-  title: "Playground",
-  description:
-    "Send one prompt through the real Zaino gateway on your own key, and see the exact tokens and cost of the call. No demo key, no simulation.",
-  alternates: { canonical: "/playground" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return {
+    title: t("playground.meta.title"),
+    description: t("playground.meta.description"),
+    alternates: { canonical: "/playground" },
+  };
+}
 
 /**
  * /playground — the highest-intent page on any model API.
@@ -29,6 +32,7 @@ export const dynamic = "force-dynamic";
 
 export default async function PlaygroundPage() {
   const user = await currentUser();
+  const { t } = await getT();
 
   return (
     <>
@@ -36,24 +40,22 @@ export default async function PlaygroundPage() {
       <main className="pt-16">
         <section className="border-b border-border bg-background py-14 sm:py-20">
           <div className="mx-auto w-full max-w-4xl px-4 sm:px-6 lg:px-8">
-            <p className="text-sm font-medium text-muted-foreground">Playground</p>
+            <p className="text-sm font-medium text-muted-foreground">{t("playground.eyebrow")}</p>
             <h1 className="mt-3 text-4xl font-semibold tracking-tight text-balance text-foreground sm:text-5xl">
-              Try it on your own key, and watch the meter.
+              {t("playground.title")}
             </h1>
             <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-              One prompt, a streamed answer, and the real token count and cost
-              of that call — through the same gateway your production code
-              will use. There is no demo key: the usage you see is yours.
+              {t("playground.lede")}
             </p>
             <p className="mt-3 text-sm text-muted-foreground">
-              Need a key?{" "}
+              {t("playground.needKey")}{" "}
               <Link
                 href={user ? "/dashboard/keys" : "/sign-up"}
                 className="font-medium text-foreground underline underline-offset-4"
               >
-                {user ? "Open your keys" : "Create a free account"}
+                {user ? t("playground.openKeys") : t("playground.createAccount")}
               </Link>
-              {user ? "." : " to chat free, 30 messages a day. API keys come with a paid plan."}
+              {user ? "." : t("playground.createAccountAfter")}
             </p>
           </div>
         </section>

@@ -6,6 +6,7 @@ import { ImagePlus, Play, Square, RotateCcw, KeyRound, TriangleAlert } from "luc
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { drainFrames, parseFrame, type PlaygroundUsage } from "@/lib/playground/parse";
+import { useT } from "@/lib/i18n/client";
 
 /**
  * Playground — one prompt, one streamed answer, and the REAL cost of it.
@@ -23,15 +24,16 @@ import { drainFrames, parseFrame, type PlaygroundUsage } from "@/lib/playground/
  */
 
 const TIERS = [
-  { alias: "fast", note: "cheapest" },
-  { alias: "smart", note: "balanced" },
-  { alias: "frontier", note: "deep" },
-  { alias: "fable", note: "long-horizon" },
+  { alias: "fast", noteKey: "playground.tier.fast" },
+  { alias: "smart", noteKey: "playground.tier.smart" },
+  { alias: "frontier", noteKey: "playground.tier.frontier" },
+  { alias: "fable", noteKey: "playground.tier.fable" },
 ] as const;
 
 type Tier = (typeof TIERS)[number]["alias"];
 
 export function Playground({ signedIn = false }: { signedIn?: boolean }) {
+  const t = useT();
   const [key, setKey] = React.useState("");
   const [tier, setTier] = React.useState<Tier>("smart");
   const [prompt, setPrompt] = React.useState("");
@@ -83,13 +85,13 @@ export function Playground({ signedIn = false }: { signedIn?: boolean }) {
         const body = (await res.json().catch(() => null)) as
           | { error?: { message?: string } }
           | null;
-        setError(body?.error?.message ?? `Request failed (${res.status}).`);
+        setError(body?.error?.message ?? t("playground.error.requestFailed", { status: String(res.status) }));
         return;
       }
 
       const reader = res.body?.getReader();
       if (!reader) {
-        setError("This browser could not read the stream.");
+        setError(t("playground.error.noStream"));
         return;
       }
 
@@ -125,7 +127,7 @@ export function Playground({ signedIn = false }: { signedIn?: boolean }) {
         // Stopping is not a failure; keep whatever streamed.
         return;
       }
-      setError(e instanceof Error ? e.message : "Network error.");
+      setError(e instanceof Error ? e.message : t("playground.error.network"));
     } finally {
       setStreaming(false);
       abortRef.current = null;
@@ -147,17 +149,17 @@ export function Playground({ signedIn = false }: { signedIn?: boolean }) {
   async function onPickImage(file: File | undefined) {
     if (!file) return;
     if (!file.type.startsWith("image/")) {
-      setError("That file is not an image.");
+      setError(t("playground.error.notImage"));
       return;
     }
     if (file.size > 4 * 1024 * 1024) {
-      setError("Images must be under 4 MB.");
+      setError(t("playground.error.imageTooBig"));
       return;
     }
     const dataUrl = await new Promise<string>((resolve, reject) => {
       const fr = new FileReader();
       fr.onload = () => resolve(String(fr.result));
-      fr.onerror = () => reject(new Error("Could not read that file."));
+      fr.onerror = () => reject(new Error(t("playground.error.readFile")));
       fr.readAsDataURL(file);
     });
     setImage(dataUrl);
@@ -171,7 +173,7 @@ export function Playground({ signedIn = false }: { signedIn?: boolean }) {
         <label className="grid gap-2">
           <span className="flex items-center gap-2 text-sm font-medium text-foreground">
             <KeyRound className="size-4" aria-hidden />
-            Your zn- API key
+            {t("playground.keyLabel")}
           </span>
           <div className="flex gap-2">
             <input
@@ -192,19 +194,17 @@ export function Playground({ signedIn = false }: { signedIn?: boolean }) {
                 render={<a href="/dashboard/keys" />}
                 className="shrink-0"
               >
-                My keys
+                {t("playground.myKeys")}
               </Button>
             ) : null}
           </div>
           <span className="text-xs leading-relaxed text-muted-foreground">
-            The playground runs on your own key — no demo key exists, so the
-            cost below is your real cost and lands in your own usage. The key
-            stays in this browser tab.{" "}
+            {t("playground.keyHint")}{" "}
             {signedIn ? null : (
               <>
-                No key yet?{" "}
+                {t("playground.noKey")}{" "}
                 <a href="/sign-up" className="font-medium text-foreground underline underline-offset-4">
-                  Create a free account
+                  {t("playground.createAccount")}
                 </a>
                 .
               </>
@@ -217,21 +217,21 @@ export function Playground({ signedIn = false }: { signedIn?: boolean }) {
       <div className="grid gap-4 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-start">
         <div>
           <p className="mb-2 text-[11px] font-semibold tracking-widest text-muted-foreground uppercase">
-            Tier
+            {t("playground.tierLabel")}
           </p>
-          <div role="group" aria-label="Model tier" className="flex flex-wrap gap-1.5">
-            {TIERS.map((t) => (
+          <div role="group" aria-label={t("playground.tierGroupAria")} className="flex flex-wrap gap-1.5">
+            {TIERS.map((tierOpt) => (
               <Button
-                key={t.alias}
+                key={tierOpt.alias}
                 type="button"
                 variant="toggle"
                 size="xs"
-                onClick={() => setTier(t.alias)}
-                aria-pressed={tier === t.alias}
-                title={t.note}
+                onClick={() => setTier(tierOpt.alias)}
+                aria-pressed={tier === tierOpt.alias}
+                title={t(tierOpt.noteKey)}
                 className="rounded-full px-3 py-1.5 font-mono text-xs font-medium"
               >
-                {t.alias}
+                {tierOpt.alias}
               </Button>
             ))}
           </div>
@@ -246,23 +246,23 @@ export function Playground({ signedIn = false }: { signedIn?: boolean }) {
             aria-expanded={showAdvanced}
             className="mb-2 px-0 text-[11px] font-semibold tracking-widest text-muted-foreground uppercase"
           >
-            {showAdvanced ? "− Hide" : "+ Show"} system prompt & temperature
+            {showAdvanced ? t("playground.advanced.hide") : t("playground.advanced.show")}{t("playground.advanced.suffix")}
           </Button>
           {showAdvanced ? (
             <div className="grid gap-3">
               <label className="grid gap-1.5">
-                <span className="text-xs font-medium text-foreground">System prompt</span>
+                <span className="text-xs font-medium text-foreground">{t("playground.systemPrompt")}</span>
                 <textarea
                   value={system}
                   onChange={(e) => setSystem(e.target.value)}
                   rows={2}
-                  placeholder="Optional. Instructions the model follows for this call."
+                  placeholder={t("playground.systemPromptPlaceholder")}
                   className="w-full resize-y rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
                 />
               </label>
               <label className="grid gap-1.5">
                 <span className="flex items-center justify-between text-xs font-medium text-foreground">
-                  Temperature
+                  {t("playground.temperature")}
                   <span className="font-mono tabular-nums text-muted-foreground">
                     {temperature.toFixed(1)}
                   </span>
@@ -294,7 +294,7 @@ export function Playground({ signedIn = false }: { signedIn?: boolean }) {
             }
           }}
           rows={4}
-          placeholder="Ask anything. ⌘↵ to send."
+          placeholder={t("playground.promptPlaceholder")}
           className="w-full resize-y rounded-t-xl bg-transparent px-4 py-3 text-sm outline-none"
         />
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-3 py-2">
@@ -313,7 +313,7 @@ export function Playground({ signedIn = false }: { signedIn?: boolean }) {
               onClick={() => imageInputRef.current?.click()}
             >
               <ImagePlus className="size-4" aria-hidden />
-              {image ? "Image attached" : "Attach image"}
+              {image ? t("playground.imageAttached") : t("playground.attachImage")}
             </Button>
             {image ? (
               <Button
@@ -323,7 +323,7 @@ export function Playground({ signedIn = false }: { signedIn?: boolean }) {
                 onClick={() => setImage(null)}
                 className="text-xs text-muted-foreground"
               >
-                remove
+                {t("playground.remove")}
               </Button>
             ) : null}
           </div>
@@ -331,18 +331,18 @@ export function Playground({ signedIn = false }: { signedIn?: boolean }) {
             {answer || usage ? (
               <Button type="button" variant="ghost" size="sm" onClick={reset}>
                 <RotateCcw className="size-4" aria-hidden />
-                Clear
+                {t("playground.clear")}
               </Button>
             ) : null}
             {streaming ? (
               <Button type="button" variant="outline" size="sm" onClick={stop}>
                 <Square className="size-3.5" aria-hidden />
-                Stop
+                {t("playground.stop")}
               </Button>
             ) : (
               <Button type="button" size="sm" onClick={() => void run()} disabled={!canRun}>
                 <Play className="size-3.5" aria-hidden />
-                Run
+                {t("playground.run")}
               </Button>
             )}
           </div>
@@ -363,10 +363,10 @@ export function Playground({ signedIn = false }: { signedIn?: boolean }) {
       {answer || streaming ? (
         <div className="rounded-xl border border-border bg-card p-4 sm:p-5">
           <p className="mb-2 text-[11px] font-semibold tracking-widest text-muted-foreground uppercase">
-            Answer · <span className="font-mono">{tier}</span>
+            {t("playground.answer")} <span className="font-mono">{tier}</span>
           </p>
           <div className="text-sm leading-relaxed whitespace-pre-wrap text-foreground">
-            {answer || <span className="text-muted-foreground">Thinking…</span>}
+            {answer || <span className="text-muted-foreground">{t("playground.thinking")}</span>}
             {streaming ? (
               <span className="ml-0.5 inline-block h-4 w-1.5 animate-pulse bg-foreground align-middle" />
             ) : null}
@@ -377,24 +377,22 @@ export function Playground({ signedIn = false }: { signedIn?: boolean }) {
       {/* ── Usage ────────────────────────────────────────────────── */}
       {usage ? (
         <div className="grid gap-3 sm:grid-cols-4">
-          <Metric label="Input tokens" value={usage.inputTokens?.toLocaleString() ?? "—"} />
-          <Metric label="Output tokens" value={usage.outputTokens?.toLocaleString() ?? "—"} />
+          <Metric label={t("playground.metric.inputTokens")} value={usage.inputTokens?.toLocaleString() ?? "—"} />
+          <Metric label={t("playground.metric.outputTokens")} value={usage.outputTokens?.toLocaleString() ?? "—"} />
           <Metric
-            label="Cost of this call"
+            label={t("playground.metric.cost")}
             value={usage.costUsd != null ? `$${usage.costUsd.toFixed(6)}` : "—"}
             emphasis
           />
           <Metric
-            label="Latency"
+            label={t("playground.metric.latency")}
             value={usage.latencyMs != null ? `${(usage.latencyMs / 1000).toFixed(2)}s` : "—"}
           />
         </div>
       ) : null}
 
       <p className="text-xs leading-relaxed text-muted-foreground">
-        This is the same gateway, the same metering and the same limit as the
-        API — nothing here is simulated. When your pool is spent you will see
-        the same 403 an SDK would.
+        {t("playground.footer")}
       </p>
     </div>
   );

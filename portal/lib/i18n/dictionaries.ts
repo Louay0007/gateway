@@ -743,6 +743,142 @@ const en: Dict = {
   'status.failure.tellUs': 'Tell us',
   'status.failure.body':
     ' — a per-request failure can exist while the service as a whole is reachable. Historical uptime and incident history are the next step; this page reports the live state only.',
+
+  // ── Connect ─────────────────────────────────────────────────────────
+  'connect.meta.title': 'Connect',
+  'connect.meta.description':
+    'Pick your tool, pick a tier, paste your key — one block that ends in a 200. Claude Code, Codex, Cursor, Zed, Continue, Aider, the OpenAI and Anthropic SDKs, LangChain, LlamaIndex, n8n, Open WebUI, or plain curl.',
+  'connect.eyebrow': 'Connect',
+  'connect.title': 'Three picks, one block, a 200.',
+  'connect.lede':
+    'Zaino speaks the OpenAI and Anthropic wire formats natively, so whatever you already use works — only the base URL and the key change. There is no SDK to install, because the SDKs you already have speak our API.',
+  'connect.signedIn.as': 'You are signed in as',
+  'connect.signedIn.openKeys': 'Open your keys',
+  'connect.signedIn.after': 'to copy one into the field below.',
+  'connect.signedOut.noAccount': 'You do not need an account to read the blocks.',
+  'connect.signedOut.signUp': 'Sign up',
+  'connect.signedOut.when': 'when you want a real',
+  'connect.signedOut.key': 'key — chat is free without one; API access comes with a paid plan.',
+  'connect.notListed.title': 'Something not on the list?',
+  'connect.notListed.body1':
+    'If it can talk to an OpenAI- or Anthropic-compatible endpoint, it works — point it at our base URL and give it a',
+  'connect.notListed.body2': 'key. The full reference is in the docs.',
+  'connect.readDocs': 'Read the docs',
+  'connect.askUs': 'Ask us',
+  'connect.step1': 'Pick your tool',
+  'connect.step2': 'Pick a tier',
+  'connect.step3': 'Add your key (optional)',
+  'connect.tierGroupAria': 'Model tier',
+  'connect.tier.fast.blurb': 'Cheapest. Drafts, classification, bulk work.',
+  'connect.tier.smart.blurb': 'The default for most integrations.',
+  'connect.tier.frontier.blurb': 'Deepest reasoning.',
+  'connect.tier.fable.blurb': 'Long-horizon agent runs.',
+  'connect.keyLabel': 'Your zn- API key',
+  'connect.show': 'Show',
+  'connect.hide': 'Hide',
+  'connect.keyHint.signedIn':
+    'Paste one of your zn- keys, or leave it blank to see the block with a placeholder.',
+  'connect.keyHint.signedOut':
+    'Leave blank to see the block with a zn-… placeholder. Create an account to mint a real key.',
+  'connect.secretWarning':
+    'This block now contains a live secret. Do not paste it into a shared gist, a screenshot or a public repo.',
+  'connect.createAccount': 'Create an account',
+  'connect.yourBlock': 'Your block',
+  'connect.trap': 'The trap: ',
+  'connect.prove.title': 'Now prove it works',
+  'connect.prove.body1': 'Copy this and expect a',
+  'connect.prove.body2': 'with',
+  'connect.prove.body3':
+    'in the body. A 401 means the key is wrong; a 403 means the tier is not in your plan.',
+  'connect.fact.baseUrl': 'Base URL',
+  'connect.fact.anthropic': 'Anthropic format',
+  'connect.fact.auth': 'Auth',
+  'connect.allowance.strong': 'One allowance. ',
+  'connect.allowance.body':
+    'Your plan gives you a monthly number of prompts — one message you send is one prompt — spendable on any model it includes. A tool call, a retry and a replayed conversation cost nothing extra, and failed requests are never billed.',
+  'connect.allowance.fullLimits': 'Full limits',
+  'connect.group.codingAgents': 'Coding agents',
+  'connect.group.sdks': 'SDKs',
+  'connect.group.frameworks': 'Frameworks & apps',
+  'connect.group.raw': 'Raw',
+  'connect.tool.claude-code': "Anthropic's terminal agent — verified against the Zaino edge.",
+  'connect.tool.codex': "OpenAI's CLI. Needs the Responses wire format, which we translate.",
+  'connect.tool.cursor': 'OpenAI-compatible custom model provider.',
+  'connect.tool.zed': 'Editor with an OpenAI-compatible assistant endpoint.',
+  'connect.tool.continue': 'VS Code / JetBrains assistant, config in YAML.',
+  'connect.tool.aider': 'Git-aware pair programmer, OpenAI-compatible.',
+  'connect.tool.openai-python': 'The official SDK, pointed at our base URL.',
+  'connect.tool.openai-node': 'The official SDK for TypeScript / JavaScript.',
+  'connect.tool.anthropic-python':
+    'Native /v1/messages — the format that carries images as pixels.',
+  'connect.tool.langchain': 'ChatOpenAI with a custom base URL.',
+  'connect.tool.llamaindex': 'OpenAILike with api_base and is_chat_model.',
+  'connect.tool.n8n': 'OpenAI node with a Base URL override.',
+  'connect.tool.open-webui': 'Self-hosted chat UI, OpenAI connection settings.',
+  'connect.tool.curl': 'No SDK at all — one HTTP request.',
+  'connect.trap.claude-code':
+    'ANTHROPIC_API_KEY must be set to an empty string. If it still holds a value, Claude Code sends it instead of the auth token and you get a 401 that has nothing to do with your key.',
+  'connect.trap.codex':
+    'Codex speaks only the Responses API. We translate it to chat/completions inside the gateway so metering stays on the priced shape — set wire_api = "responses", not "chat".',
+  'connect.trap.cursor':
+    'Cursor sends its own model names first. Add the alias above as a custom model, or every request will name a model your plan does not include.',
+  'connect.trap.zed':
+    'Zed reads the API key from the OpenAI provider field, not from this file.',
+  'connect.trap.anthropic-python':
+    'Use the /v1/messages format for images — on chat/completions the pixels are stripped before the model sees them.',
+
+  // ── Playground ──────────────────────────────────────────────────────
+  'playground.meta.title': 'Playground',
+  'playground.meta.description':
+    'Send one prompt through the real Zaino gateway on your own key, and see the exact tokens and cost of the call. No demo key, no simulation.',
+  'playground.eyebrow': 'Playground',
+  'playground.title': 'Try it on your own key, and watch the meter.',
+  'playground.lede':
+    'One prompt, a streamed answer, and the real token count and cost of that call — through the same gateway your production code will use. There is no demo key: the usage you see is yours.',
+  'playground.needKey': 'Need a key?',
+  'playground.openKeys': 'Open your keys',
+  'playground.createAccount': 'Create a free account',
+  'playground.createAccountAfter':
+    ' to chat free, 30 messages a day. API keys come with a paid plan.',
+  'playground.tier.fast': 'cheapest',
+  'playground.tier.smart': 'balanced',
+  'playground.tier.frontier': 'deep',
+  'playground.tier.fable': 'long-horizon',
+  'playground.keyLabel': 'Your zn- API key',
+  'playground.myKeys': 'My keys',
+  'playground.keyHint':
+    'The playground runs on your own key — no demo key exists, so the cost below is your real cost and lands in your own usage. The key stays in this browser tab.',
+  'playground.noKey': 'No key yet?',
+  'playground.tierLabel': 'Tier',
+  'playground.tierGroupAria': 'Model tier',
+  'playground.advanced.show': '+ Show',
+  'playground.advanced.hide': '− Hide',
+  'playground.advanced.suffix': ' system prompt & temperature',
+  'playground.systemPrompt': 'System prompt',
+  'playground.systemPromptPlaceholder':
+    'Optional. Instructions the model follows for this call.',
+  'playground.temperature': 'Temperature',
+  'playground.promptPlaceholder': 'Ask anything. ⌘↵ to send.',
+  'playground.attachImage': 'Attach image',
+  'playground.imageAttached': 'Image attached',
+  'playground.remove': 'remove',
+  'playground.clear': 'Clear',
+  'playground.stop': 'Stop',
+  'playground.run': 'Run',
+  'playground.answer': 'Answer ·',
+  'playground.thinking': 'Thinking…',
+  'playground.metric.inputTokens': 'Input tokens',
+  'playground.metric.outputTokens': 'Output tokens',
+  'playground.metric.cost': 'Cost of this call',
+  'playground.metric.latency': 'Latency',
+  'playground.footer':
+    'This is the same gateway, the same metering and the same limit as the API — nothing here is simulated. When your pool is spent you will see the same 403 an SDK would.',
+  'playground.error.requestFailed': 'Request failed ({status}).',
+  'playground.error.noStream': 'This browser could not read the stream.',
+  'playground.error.network': 'Network error.',
+  'playground.error.notImage': 'That file is not an image.',
+  'playground.error.imageTooBig': 'Images must be under 4 MB.',
+  'playground.error.readFile': 'Could not read that file.',
 };
 
 const fr: Dict = {
@@ -1472,6 +1608,142 @@ const fr: Dict = {
   'status.failure.tellUs': 'Dites-le-nous',
   'status.failure.body':
     ' — une défaillance ponctuelle peut exister alors que le service dans son ensemble est joignable. L’historique de disponibilité et des incidents est la prochaine étape ; cette page ne rapporte que l’état en direct.',
+
+  // ── Connect ─────────────────────────────────────────────────────────
+  'connect.meta.title': 'Connecter',
+  'connect.meta.description':
+    'Choisissez votre outil, choisissez un niveau, collez votre clé — un bloc qui se termine par un 200. Claude Code, Codex, Cursor, Zed, Continue, Aider, les SDK OpenAI et Anthropic, LangChain, LlamaIndex, n8n, Open WebUI ou un simple curl.',
+  'connect.eyebrow': 'Connecter',
+  'connect.title': 'Trois choix, un bloc, un 200.',
+  'connect.lede':
+    'Zaino parle nativement les formats d’API OpenAI et Anthropic, donc tout ce que vous utilisez déjà fonctionne — seuls l’URL de base et la clé changent. Il n’y a aucun SDK à installer, car les SDK que vous avez déjà parlent notre API.',
+  'connect.signedIn.as': 'Vous êtes connecté en tant que',
+  'connect.signedIn.openKeys': 'Ouvrir vos clés',
+  'connect.signedIn.after': 'pour en copier une dans le champ ci-dessous.',
+  'connect.signedOut.noAccount': 'Vous n’avez pas besoin de compte pour lire les blocs.',
+  'connect.signedOut.signUp': 'Inscrivez-vous',
+  'connect.signedOut.when': 'quand vous voulez une vraie clé',
+  'connect.signedOut.key': ' — le chat est gratuit sans clé ; l’accès API vient avec un forfait payant.',
+  'connect.notListed.title': 'Quelque chose qui n’est pas dans la liste ?',
+  'connect.notListed.body1':
+    'Si l’outil peut parler à un point d’accès compatible OpenAI ou Anthropic, il fonctionne — pointez-le vers notre URL de base et donnez-lui une clé',
+  'connect.notListed.body2': '. La référence complète est dans la documentation.',
+  'connect.readDocs': 'Lire la documentation',
+  'connect.askUs': 'Nous demander',
+  'connect.step1': 'Choisissez votre outil',
+  'connect.step2': 'Choisissez un niveau',
+  'connect.step3': 'Ajoutez votre clé (facultatif)',
+  'connect.tierGroupAria': 'Niveau de modèle',
+  'connect.tier.fast.blurb': 'Le moins cher. Brouillons, classification, traitement en masse.',
+  'connect.tier.smart.blurb': 'Le choix par défaut pour la plupart des intégrations.',
+  'connect.tier.frontier.blurb': 'Le raisonnement le plus profond.',
+  'connect.tier.fable.blurb': 'Runs d’agents à long horizon.',
+  'connect.keyLabel': 'Votre clé API zn-',
+  'connect.show': 'Afficher',
+  'connect.hide': 'Masquer',
+  'connect.keyHint.signedIn':
+    'Collez une de vos clés zn-, ou laissez vide pour voir le bloc avec un exemple.',
+  'connect.keyHint.signedOut':
+    'Laissez vide pour voir le bloc avec un exemple zn-…. Créez un compte pour générer une vraie clé.',
+  'connect.secretWarning':
+    'Ce bloc contient maintenant un secret actif. Ne le collez pas dans un gist partagé, une capture d’écran ou un dépôt public.',
+  'connect.createAccount': 'Créer un compte',
+  'connect.yourBlock': 'Votre bloc',
+  'connect.trap': 'Le piège : ',
+  'connect.prove.title': 'Maintenant, prouvez que ça marche',
+  'connect.prove.body1': 'Copiez ceci et attendez-vous à un',
+  'connect.prove.body2': 'avec',
+  'connect.prove.body3':
+    'dans le corps. Un 401 signifie que la clé est mauvaise ; un 403 signifie que le niveau n’est pas dans votre forfait.',
+  'connect.fact.baseUrl': 'URL de base',
+  'connect.fact.anthropic': 'Format Anthropic',
+  'connect.fact.auth': 'Authentification',
+  'connect.allowance.strong': 'Une seule enveloppe. ',
+  'connect.allowance.body':
+    'Votre forfait vous donne un nombre mensuel de prompts — un message que vous envoyez est un prompt — utilisable sur n’importe quel modèle qu’il inclut. Un appel d’outil, une nouvelle tentative et une conversation rejouée ne coûtent rien de plus, et les requêtes échouées ne sont jamais facturées.',
+  'connect.allowance.fullLimits': 'Limites complètes',
+  'connect.group.codingAgents': 'Agents de code',
+  'connect.group.sdks': 'SDK',
+  'connect.group.frameworks': 'Frameworks et applications',
+  'connect.group.raw': 'Brut',
+  'connect.tool.claude-code': 'L’agent terminal d’Anthropic — vérifié contre l’edge Zaino.',
+  'connect.tool.codex': 'La CLI d’OpenAI. Nécessite le format Responses, que nous traduisons.',
+  'connect.tool.cursor': 'Fournisseur de modèle personnalisé compatible OpenAI.',
+  'connect.tool.zed': 'Éditeur avec un point d’accès assistant compatible OpenAI.',
+  'connect.tool.continue': 'Assistant VS Code / JetBrains, configuration en YAML.',
+  'connect.tool.aider': 'Programmation en binôme consciente de Git, compatible OpenAI.',
+  'connect.tool.openai-python': 'Le SDK officiel, pointé vers notre URL de base.',
+  'connect.tool.openai-node': 'Le SDK officiel pour TypeScript / JavaScript.',
+  'connect.tool.anthropic-python':
+    'Natif /v1/messages — le format qui transmet les images en pixels.',
+  'connect.tool.langchain': 'ChatOpenAI avec une URL de base personnalisée.',
+  'connect.tool.llamaindex': 'OpenAILike avec api_base et is_chat_model.',
+  'connect.tool.n8n': 'Nœud OpenAI avec une URL de base personnalisée.',
+  'connect.tool.open-webui': 'Interface de chat auto-hébergée, paramètres de connexion OpenAI.',
+  'connect.tool.curl': 'Aucun SDK — une seule requête HTTP.',
+  'connect.trap.claude-code':
+    'ANTHROPIC_API_KEY doit être défini sur une chaîne vide. S’il contient encore une valeur, Claude Code l’envoie à la place du jeton d’authentification et vous obtenez un 401 sans rapport avec votre clé.',
+  'connect.trap.codex':
+    'Codex ne parle que l’API Responses. Nous la traduisons en chat/completions dans la passerelle pour que le comptage reste sur la forme tarifée — définissez wire_api = "responses", pas "chat".',
+  'connect.trap.cursor':
+    'Cursor envoie d’abord ses propres noms de modèles. Ajoutez l’alias ci-dessus comme modèle personnalisé, sinon chaque requête nommera un modèle que votre forfait n’inclut pas.',
+  'connect.trap.zed':
+    'Zed lit la clé API depuis le champ du fournisseur OpenAI, pas depuis ce fichier.',
+  'connect.trap.anthropic-python':
+    'Utilisez le format /v1/messages pour les images — sur chat/completions, les pixels sont retirés avant que le modèle ne les voie.',
+
+  // ── Playground ──────────────────────────────────────────────────────
+  'playground.meta.title': 'Bac à sable',
+  'playground.meta.description':
+    'Envoyez un prompt à travers la vraie passerelle Zaino avec votre propre clé et voyez les jetons et le coût exacts de l’appel. Pas de clé de démo, pas de simulation.',
+  'playground.eyebrow': 'Bac à sable',
+  'playground.title': 'Essayez avec votre propre clé et regardez le compteur.',
+  'playground.lede':
+    'Un prompt, une réponse en streaming, et le nombre réel de jetons et le coût de cet appel — à travers la même passerelle que votre code de production utilisera. Il n’y a pas de clé de démo : la consommation que vous voyez est la vôtre.',
+  'playground.needKey': 'Besoin d’une clé ?',
+  'playground.openKeys': 'Ouvrir vos clés',
+  'playground.createAccount': 'Créer un compte gratuit',
+  'playground.createAccountAfter':
+    ' pour discuter gratuitement, 30 messages par jour. Les clés API viennent avec un forfait payant.',
+  'playground.tier.fast': 'le moins cher',
+  'playground.tier.smart': 'équilibré',
+  'playground.tier.frontier': 'profond',
+  'playground.tier.fable': 'long horizon',
+  'playground.keyLabel': 'Votre clé API zn-',
+  'playground.myKeys': 'Mes clés',
+  'playground.keyHint':
+    'Le bac à sable fonctionne avec votre propre clé — aucune clé de démo n’existe, le coût ci-dessous est donc votre coût réel et s’ajoute à votre propre consommation. La clé reste dans cet onglet du navigateur.',
+  'playground.noKey': 'Pas encore de clé ?',
+  'playground.tierLabel': 'Niveau',
+  'playground.tierGroupAria': 'Niveau de modèle',
+  'playground.advanced.show': '+ Afficher',
+  'playground.advanced.hide': '− Masquer',
+  'playground.advanced.suffix': ' le prompt système et la température',
+  'playground.systemPrompt': 'Prompt système',
+  'playground.systemPromptPlaceholder':
+    'Facultatif. Instructions que le modèle suit pour cet appel.',
+  'playground.temperature': 'Température',
+  'playground.promptPlaceholder': 'Posez n’importe quelle question. ⌘↵ pour envoyer.',
+  'playground.attachImage': 'Joindre une image',
+  'playground.imageAttached': 'Image jointe',
+  'playground.remove': 'retirer',
+  'playground.clear': 'Effacer',
+  'playground.stop': 'Arrêter',
+  'playground.run': 'Lancer',
+  'playground.answer': 'Réponse ·',
+  'playground.thinking': 'Réflexion…',
+  'playground.metric.inputTokens': 'Jetons d’entrée',
+  'playground.metric.outputTokens': 'Jetons de sortie',
+  'playground.metric.cost': 'Coût de cet appel',
+  'playground.metric.latency': 'Latence',
+  'playground.footer':
+    'C’est la même passerelle, le même comptage et la même limite que l’API — rien ici n’est simulé. Quand votre enveloppe est épuisée, vous verrez le même 403 qu’un SDK.',
+  'playground.error.requestFailed': 'Échec de la requête ({status}).',
+  'playground.error.noStream': 'Ce navigateur n’a pas pu lire le flux.',
+  'playground.error.network': 'Erreur réseau.',
+  'playground.error.notImage': 'Ce fichier n’est pas une image.',
+  'playground.error.imageTooBig': 'Les images doivent faire moins de 4 Mo.',
+  'playground.error.readFile': 'Impossible de lire ce fichier.',
 };
 
 const DICTIONARIES: Record<Locale, Dict> = { en, fr };
