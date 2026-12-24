@@ -15,6 +15,7 @@ import {
 import { apiSend, useApi } from "@/lib/api/use-api";
 import { ErrorState, PanelSkeleton } from "@/components/dashboard/states";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n/client";
 
 /**
  * NotificationsCard — the customer's own quota warnings.
@@ -52,11 +53,12 @@ interface AlertPrefs {
  * and type it". Both are well inside the 1..100 the route accepts.
  */
 const THRESHOLD_PRESETS = [
-  { label: "80% and 95%", value: [80, 95] },
-  { label: "Early — 50% and 75%", value: [50, 75] },
+  { labelKey: "dash.notifications.presetDefault", value: [80, 95] },
+  { labelKey: "dash.notifications.presetEarly", value: [50, 75] },
 ] as const;
 
 export function NotificationsCard() {
+  const t = useT();
   const prefs = useApi<AlertPrefs>("/api/notifications");
   const [thresholds, setThresholds] = React.useState<string>("80, 95");
   const [saving, setSaving] = React.useState(false);
@@ -102,50 +104,52 @@ export function NotificationsCard() {
         : next.filter((n) => Number.isInteger(n) && n >= 1 && n <= 100);
 
     if (parsed.length === 0) {
-      toast.error("Enter at least one percentage between 1 and 100.");
+      toast.error(t("dash.notifications.toastInvalid"));
       return;
     }
     const clean = [...new Set(parsed)].sort((a, b) => a - b);
     setThresholds(clean.join(", "));
     // `save` already toasts the failure. Only report success on the truth
     // value, or a rejected PATCH shows "couldn't save" and "Saved." together.
-    if (await save({ thresholds: clean })) toast.success("Saved.");
+    if (await save({ thresholds: clean })) toast.success(t("dash.notifications.toastSaved"));
   }
 
   return (
     <SettingsSection
       id="notifications"
-      title="Quota notifications"
-      description="Email yourself before the pool runs out, rather than finding out from a failed request. One mail per threshold per billing period, sent to your account address."
+      title={t("dash.notifications.title")}
+      description={t("dash.notifications.description")}
       footer={
         <SettingsFooter
           status={
             enabled
-              ? `Email is on. You will be warned at ${prefs.data.thresholds.join("%, ")}% of your plan, and again if the pool is spent.`
-              : "Email is off. You will only learn about an empty pool from a failed request."
+              ? t("dash.notifications.statusOn", {
+                  thresholds: prefs.data.thresholds.join("%, "),
+                })
+              : t("dash.notifications.statusOff")
           }
         >
           <span className="text-xs text-muted-foreground">
-            {saving ? "Saving…" : "Saves automatically"}
+            {saving ? t("dash.notifications.saving") : t("dash.notifications.autoSave")}
           </span>
         </SettingsFooter>
       }
     >
       <SettingsToggleRow
         id="notify-email"
-        label="Email me about my quota"
-        description="One mail per threshold per billing period, sent to your account address. This is the master switch — turning it off keeps your choices below."
+        label={t("dash.notifications.emailLabel")}
+        description={t("dash.notifications.emailDescription")}
         checked={enabled}
         disabled={saving}
         onCheckedChange={(on) => save({ channel: on ? "email" : "none" })}
       />
 
       <SettingsRow
-        label="Warning thresholds"
+        label={t("dash.notifications.thresholdsLabel")}
         htmlFor="notify-thresholds"
         align="start"
         className={cn(!enabled && "opacity-60")}
-        hint="Percentages, 1 to 100. The dashboard paints its meters with the same values, so the mail and the bar never disagree."
+        hint={t("dash.notifications.thresholdsHint")}
       >
         <div className="grid gap-2">
           {/* Presets, then the field. The field alone asked a customer to
@@ -160,7 +164,7 @@ export function NotificationsCard() {
                 preset.value.every((v, i) => v === sorted[i]);
               return (
                 <Button
-                  key={preset.label}
+                  key={preset.labelKey}
                   type="button"
                   size="xs"
                   variant="toggle"
@@ -168,7 +172,7 @@ export function NotificationsCard() {
                   disabled={!enabled || saving}
                   onClick={() => void saveThresholds(preset.value)}
                 >
-                  {preset.label}
+                  {t(preset.labelKey)}
                 </Button>
               );
             })}
@@ -193,7 +197,7 @@ export function NotificationsCard() {
               onClick={() => void saveThresholds(thresholds)}
               disabled={!enabled || saving}
             >
-              Save thresholds
+              {t("dash.notifications.saveThresholds")}
             </Button>
           </div>
         </div>
@@ -201,8 +205,8 @@ export function NotificationsCard() {
 
       <SettingsToggleRow
         id="notify-exhausted"
-        label="Tell me when the pool is spent"
-        description="Every model pauses at that point; this is the mail that says when it resumes."
+        label={t("dash.notifications.exhaustedLabel")}
+        description={t("dash.notifications.exhaustedDescription")}
         checked={prefs.data.onExhausted}
         disabled={!enabled || saving}
         onCheckedChange={(on) => save({ onExhausted: on })}
@@ -210,8 +214,8 @@ export function NotificationsCard() {
 
       <SettingsToggleRow
         id="notify-anomaly"
-        label="Tell me about unusual calls"
-        description="A single request far larger than your daily average. Off by default — it is a signal, not a warning."
+        label={t("dash.notifications.anomalyLabel")}
+        description={t("dash.notifications.anomalyDescription")}
         checked={prefs.data.onAnomaly}
         disabled={!enabled || saving}
         onCheckedChange={(on) => save({ onAnomaly: on })}
@@ -220,9 +224,7 @@ export function NotificationsCard() {
       {!enabled ? (
         <p className="flex items-start gap-2.5 border-t border-border bg-muted/20 px-5 py-3.5 text-xs leading-relaxed text-muted-foreground sm:px-6">
           <BellSlash className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-          <span>
-            Choices above are kept. Turn email back on and they apply again — nothing is reset.
-          </span>
+          <span>{t("dash.notifications.keptNote")}</span>
         </p>
       ) : null}
     </SettingsSection>

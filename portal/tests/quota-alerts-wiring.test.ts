@@ -64,7 +64,7 @@ describe('customer quota alerts are wired end to end', () => {
     // The tab entry is `[value, label, icon]` — assert the value/label pair
     // rather than the literal tuple, so adding an icon to the strip does not
     // fail a test about whether the preference is reachable.
-    expect(tabs).toMatch(/\[\s*"notifications"\s*,\s*"Notifications"\s*,/);
+    expect(tabs).toMatch(/\[\s*"notifications"\s*,\s*"dash\.settings\.tabNotifications"\s*,/);
   });
 
   it('claims the ledger BEFORE sending, so a crash does not duplicate', () => {

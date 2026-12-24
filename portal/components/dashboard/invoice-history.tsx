@@ -10,6 +10,7 @@ import { Panel } from "@/components/dashboard/panel";
 import { useApi } from "@/lib/api/use-api";
 import type { InvoiceListResponse } from "@/lib/api/types";
 import { formatMillimes } from "@/lib/invoices/format";
+import { useLocale, useT } from "@/lib/i18n/client";
 
 /**
  * InvoiceHistory — the customer's own numbered invoices.
@@ -24,6 +25,8 @@ import { formatMillimes } from "@/lib/invoices/format";
  * the click rather than after it.
  */
 export function InvoiceHistory({ activations = 0 }: { activations?: number }) {
+  const t = useT();
+  const locale = useLocale();
   const { data, error, loading, reload } = useApi<InvoiceListResponse>("/api/invoices");
   const invoices = data?.data ?? [];
 
@@ -40,8 +43,8 @@ export function InvoiceHistory({ activations = 0 }: { activations?: number }) {
 
   return (
     <Panel
-      header="Invoices"
-      description="Numbered receipts for every activation on this account."
+      header={t("dash.invoices.title")}
+      description={t("dash.invoices.description")}
       contentClassName="px-0"
     >
       {loading ? (
@@ -54,12 +57,12 @@ export function InvoiceHistory({ activations = 0 }: { activations?: number }) {
           <p className="text-sm text-destructive">{error.message}</p>
           <Button size="sm" variant="outline" onClick={reload}>
             <RefreshCw />
-            Try again
+            {t("common.retry")}
           </Button>
         </div>
       ) : invoices.length === 0 ? (
         <p className="px-5 py-8 text-center text-sm text-muted-foreground sm:px-6">
-          No invoices yet. Invoices are issued after a plan activation recorded by staff.
+          {t("dash.invoices.empty")}
         </p>
       ) : (
         <ul className="divide-y">
@@ -71,12 +74,13 @@ export function InvoiceHistory({ activations = 0 }: { activations?: number }) {
               <div className="grid min-w-0 flex-1 gap-0.5">
                 <span className="font-mono text-sm font-medium">{invoice.number}</span>
                 <span className="text-xs text-muted-foreground">
-                  Issued{" "}
-                  {new Date(invoice.issuedAt).toLocaleDateString("en-US", {
-                    dateStyle: "medium",
-                    timeZone: "UTC",
+                  {t("dash.invoices.issued", {
+                    date: new Date(invoice.issuedAt).toLocaleDateString(
+                      locale === "fr" ? "fr-FR" : "en-US",
+                      { dateStyle: "medium", timeZone: "UTC" },
+                    ),
                   })}
-                  {invoice.hasPdf ? null : " · Generating…"}
+                  {invoice.hasPdf ? null : t("dash.invoices.generating")}
                 </span>
               </div>
               <span className="text-sm tabular-nums">
@@ -96,10 +100,10 @@ export function InvoiceHistory({ activations = 0 }: { activations?: number }) {
                   }
                 >
                   <FileText />
-                  PDF
+                  {t("dash.invoices.pdf")}
                 </Button>
               ) : (
-                <Badge variant="outline">pending</Badge>
+                <Badge variant="outline">{t("dash.invoices.pending")}</Badge>
               )}
             </li>
           ))}

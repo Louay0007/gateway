@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
+import { useT } from "@/lib/i18n/client";
 
 /**
  * ActivationCodeForm — apply a single-use code for one paid month.
@@ -18,6 +19,7 @@ import { toast } from "sonner";
  * reloads the server-rendered page so the active plan shows at once.
  */
 export function ActivationCodeForm({ onActivated }: { onActivated?: () => void } = {}) {
+  const t = useT();
   const router = useRouter();
   const [code, setCode] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
@@ -49,26 +51,26 @@ export function ActivationCodeForm({ onActivated }: { onActivated?: () => void }
       if (res.ok && data?.ok) {
         setStatus("success");
         setMessage(
-          `${data.message ?? "Code activated."} Your invoice is on its way to your email.` +
-            (data.syncOk === false ? " Limits may take a few minutes to reach the gateway." : ""),
+          `${data.message ?? t("dash.activation.activatedDefault")} ${t("dash.activation.invoiceOnWay")}` +
+            (data.syncOk === false ? ` ${t("dash.activation.syncDelay")}` : ""),
         );
-        toast.success("Activation code applied.");
+        toast.success(t("dash.activation.toast"));
         onActivated?.();
         setTimeout(() => router.refresh(), 1200);
       } else {
         setStatus("error");
-        setMessage(data?.error?.message ?? "That code could not be activated.");
+        setMessage(data?.error?.message ?? t("dash.activation.errorDefault"));
       }
     } catch {
       setStatus("error");
-      setMessage("Network error. Please try again.");
+      setMessage(t("dash.activation.networkError"));
     }
   }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="grid gap-2">
-        <Label htmlFor="activation-code">Activation code</Label>
+        <Label htmlFor="activation-code">{t("dash.activation.label")}</Label>
         <div className="flex flex-col gap-2 sm:flex-row">
           <Input
             id="activation-code"
@@ -86,12 +88,12 @@ export function ActivationCodeForm({ onActivated }: { onActivated?: () => void }
             {status === "loading" ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Activating…
+                {t("dash.activation.activating")}
               </>
             ) : status === "success" ? (
-              "Activated"
+              t("dash.activation.activated")
             ) : (
-              "Activate this month"
+              t("dash.activation.submit")
             )}
           </Button>
         </div>

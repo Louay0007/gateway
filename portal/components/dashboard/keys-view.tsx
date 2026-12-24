@@ -53,6 +53,7 @@ import { relativeTime } from "@/lib/dashboard/format";
 import { keyHealth } from "@/lib/dashboard/key-health";
 import { needsAttention, quotaTone } from "@/lib/dashboard/quota-tone";
 import { toast } from "sonner";
+import { useLocale, useT } from "@/lib/i18n/client";
 
 /**
  * KeysView — the API-key manager, live.
@@ -80,6 +81,8 @@ import { toast } from "sonner";
  * stay readable.
  */
 export function KeysView() {
+  const t = useT();
+  const locale = useLocale();
   const { data, error, loading, refreshing, reload, set } = useApi<{
     keys: KeyView[];
   }>("/api/keys");
@@ -125,7 +128,7 @@ export function KeysView() {
 
     if ("error" in result) {
       if (result.error.code === "payment_required") {
-        toast.error("Choose a plan before creating a key.");
+        toast.error(t("dash.keys.toastChoosePlan"));
         setCreateOpen(false);
         bundle.reload();
         return;
@@ -139,7 +142,7 @@ export function KeysView() {
     setNewName("");
     setCreateOpen(false);
     refreshAll();
-    toast.success(`Key “${name}” created.`);
+    toast.success(t("dash.keys.toastCreated", { name }));
   }
 
   async function revoke(key: KeyView) {
@@ -163,7 +166,7 @@ export function KeysView() {
 
     set({ keys: (data?.keys ?? []).filter((k) => k.id !== key.id) });
     refreshAll();
-    toast.success(`${key.name} revoked. It can no longer authenticate.`);
+    toast.success(t("dash.keys.toastRevoked", { name: key.name }));
   }
 
   // ── States ───────────────────────────────────────────────────────────
@@ -173,9 +176,7 @@ export function KeysView() {
     return (
       <div className="grid gap-4">
         <p className="rounded-xl border border-border bg-muted/40 px-4 py-3 text-[13.5px] leading-relaxed text-muted-foreground">
-          API keys are a paid feature. The free tier is chat only — upgrade to
-          issue a key and spend the monthly prompt allowance from Claude Code,
-          VS Code, or the SDKs.
+          {t("dash.keys.paidFeature")}
         </p>
         <PaywallState
           cta={
@@ -185,7 +186,7 @@ export function KeysView() {
               nativeButton={false}
               render={<a href={whatsappPlanLink()} target="_blank" rel="noopener noreferrer" />}
             >
-              Message us on WhatsApp
+              {t("dash.overview.whatsapp")}
             </Button>
           }
         />
@@ -199,14 +200,14 @@ export function KeysView() {
 
       <PageHeader
         size="console"
-        lede="Credentials for the OpenAI- and Anthropic-compatible endpoints."
+        lede={t("dash.keys.lede")}
         actions={
           <>
             <Button
               variant="ghost"
               size="icon-sm"
               onClick={refreshAll}
-              aria-label="Refresh keys"
+              aria-label={t("dash.keys.refresh")}
               disabled={refreshing}
             >
               <RefreshCw className={refreshing ? "animate-spin" : undefined} />
@@ -216,13 +217,13 @@ export function KeysView() {
               disabled={atCeiling || creating}
               title={
                 atCeiling
-                  ? `Your plan allows ${maxKeys} keys — revoke one to free a slot.`
+                  ? t("dash.keys.createDisabled", { max: String(maxKeys) })
                   : undefined
               }
               onClick={() => setCreateOpen(true)}
             >
               <Plus />
-              Create key
+              {t("dash.keys.create")}
             </Button>
           </>
         }
@@ -232,12 +233,15 @@ export function KeysView() {
         <p className="rounded-xl border border-warning/40 bg-warning/5 px-4 py-3 text-[13.5px] leading-relaxed text-muted-foreground">
           <span className="font-medium text-foreground">
             {atCeiling
-              ? `All ${maxKeys} key slots are in use.`
-              : `${activeCount} of ${maxKeys} key slots are in use.`}
+              ? t("dash.keys.slotsAll", { max: String(maxKeys) })
+              : t("dash.keys.slotsSome", {
+                  active: String(activeCount),
+                  max: String(maxKeys),
+                })}
           </span>{" "}
           {atCeiling
-            ? "Revoke a key to free a slot before creating another."
-            : "Revoke a key you no longer use to free a slot."}
+            ? t("dash.keys.revokeToCreate")
+            : t("dash.keys.revokeToFree")}
         </p>
       ) : null}
 
@@ -246,10 +250,10 @@ export function KeysView() {
           <div className="grid gap-1">
             <p className="flex items-center gap-2 text-base font-medium text-foreground">
               <TriangleAlert className="size-4 text-warning" aria-hidden />
-              Copy your new key now
+              {t("dash.keys.copyNow")}
             </p>
             <p className="text-sm text-muted-foreground">
-              This is the only time the full key will be shown.
+              {t("dash.keys.copyOnce")}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -261,26 +265,26 @@ export function KeysView() {
               onClick={async () => {
                 try {
                   await navigator.clipboard.writeText(plaintext);
-                  toast.success("Key copied to clipboard.");
+                  toast.success(t("dash.keys.copied"));
                 } catch {
-                  toast.error("Copy failed — select the key and copy it manually.");
+                  toast.error(t("dash.keys.copyFailed"));
                 }
               }}
             >
               <Copy />
-              Copy
+              {t("dash.keys.copy")}
             </Button>
             <Button variant="ghost" onClick={() => setPlaintext(null)}>
               <Check />
-              I stored it
+              {t("dash.keys.stored")}
             </Button>
           </div>
         </div>
       ) : null}
 
       <Panel
-        header="Keys"
-        description="Active credentials for this account — the full key is shown once, at creation."
+        header={t("dash.keys.panelTitle")}
+        description={t("dash.keys.panelDescription")}
         action={
           <div className="grid w-full gap-1.5 sm:w-56">
             <p className="flex items-center justify-between gap-2 text-xs">
@@ -288,12 +292,14 @@ export function KeysView() {
                 {activeCount} / {maxKeys ?? "—"}
               </span>
               <span className="text-muted-foreground">
-                slots used{plan ? ` on ${plan.name}` : ""}
+                {plan
+                  ? t("dash.keys.slotsUsedOn", { plan: plan.name })
+                  : t("dash.keys.slotsUsed")}
               </span>
             </p>
             <Progress
               value={slotPct}
-              aria-label="Key slots used"
+              aria-label={t("dash.keys.slotsAria")}
               size="sm"
               className="w-full"
             />
@@ -304,12 +310,12 @@ export function KeysView() {
           {keys.length === 0 ? (
             <FirstUseState
               className="border-0"
-              title="No API keys yet"
-              body="Create a key to point your OpenAI- or Anthropic-compatible SDK at this gateway. It takes a few seconds."
+              title={t("dash.keys.emptyTitle")}
+              body={t("dash.keys.emptyBody")}
               action={
                 <Button size="sm" onClick={() => setCreateOpen(true)} disabled={atCeiling}>
                   <Plus />
-                  Create your first key
+                  {t("dash.keys.emptyCta")}
                 </Button>
               }
             />
@@ -331,12 +337,12 @@ export function KeysView() {
               </colgroup>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="pl-6">Name</TableHead>
-                  <TableHead>Key</TableHead>
-                  <TableHead>Models</TableHead>
-                  <TableHead>Created</TableHead>
-                  <TableHead>Last used</TableHead>
-                  <TableHead className="pr-6 text-right">Actions</TableHead>
+                  <TableHead className="pl-6">{t("dash.keys.colName")}</TableHead>
+                  <TableHead>{t("dash.keys.colKey")}</TableHead>
+                  <TableHead>{t("dash.keys.colModels")}</TableHead>
+                  <TableHead>{t("dash.keys.colCreated")}</TableHead>
+                  <TableHead>{t("dash.keys.colLastUsed")}</TableHead>
+                  <TableHead className="pr-6 text-right">{t("dash.keys.colActions")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -349,7 +355,7 @@ export function KeysView() {
                       {key.name}
                       {key.isOwn ? (
                         <Badge variant="outline" className="ml-2">
-                          You
+                          {t("dash.keys.you")}
                         </Badge>
                       ) : null}
                     </TableCell>
@@ -366,18 +372,21 @@ export function KeysView() {
                           ))
                         ) : (
                           <span className="text-xs text-muted-foreground">
-                            unknown — the gateway did not report a model list
+                            {t("dash.keys.unknownModels")}
                           </span>
                         )}
                       </div>
                     </TableCell>
                     <TableCell className="text-muted-foreground">
-                      {new Date(key.createdAt).toLocaleDateString("en-US", {
-                        month: "short",
-                        day: "numeric",
-                        year: "numeric",
-                        timeZone: "UTC",
-                      })}
+                      {new Date(key.createdAt).toLocaleDateString(
+                        locale === "fr" ? "fr-FR" : "en-US",
+                        {
+                          month: "short",
+                          day: "numeric",
+                          year: "numeric",
+                          timeZone: "UTC",
+                        },
+                      )}
                     </TableCell>
                     <TableCell className="text-muted-foreground">
                       <KeyHealthCell apiKey={key} />
@@ -389,7 +398,7 @@ export function KeysView() {
                             <Button
                               variant="ghost"
                               size="icon-sm"
-                              aria-label={`Actions for ${key.name}`}
+                              aria-label={t("dash.keys.actionsAria", { name: key.name })}
                             />
                           }
                         >
@@ -404,21 +413,21 @@ export function KeysView() {
                             onClick={async () => {
                               try {
                                 await navigator.clipboard.writeText(key.id);
-                                toast.success("Key ID copied to clipboard.");
+                                toast.success(t("dash.keys.idCopied"));
                               } catch {
-                                toast.error("Copy failed — select the ID and copy it manually.");
+                                toast.error(t("dash.keys.idCopyFailed"));
                               }
                             }}
                           >
                             <Copy />
-                            Copy key ID
+                            {t("dash.keys.copyId")}
                           </DropdownMenuItem>
                           <DropdownMenuItem
                             variant="destructive"
                             onClick={() => setRevokeTarget(key)}
                           >
                             <Trash2 />
-                            Revoke…
+                            {t("dash.keys.revokeMenu")}
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
@@ -433,19 +442,19 @@ export function KeysView() {
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Create API key</DialogTitle>
+            <DialogTitle>{t("dash.keys.createTitle")}</DialogTitle>
             <DialogDescription>
-              The key inherits your plan&apos;s model access and limits.
+              {t("dash.keys.createDescription")}
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-2">
             <div className="grid gap-2">
-              <Label htmlFor="key-name">Name</Label>
+              <Label htmlFor="key-name">{t("dash.keys.nameLabel")}</Label>
               <Input
                 id="key-name"
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
-                placeholder="Production"
+                placeholder={t("dash.keys.namePlaceholder")}
                 maxLength={80}
                 autoFocus
                 onKeyDown={(e) => {
@@ -453,35 +462,35 @@ export function KeysView() {
                 }}
               />
               <p className="text-xs text-muted-foreground">
-                Up to 80 characters. Something you will recognize in the usage ledger.
+                {t("dash.keys.nameHint")}
               </p>
             </div>
             <div className="grid gap-2">
-              <Label>Models</Label>
+              <Label>{t("dash.keys.modelsLabel")}</Label>
               {(plan?.models ?? []).length > 0 ? (
                 <div className="flex items-center gap-2 rounded-md border px-3 py-2">
                   <span className="text-sm font-medium">{plan!.models!.join(", ")}</span>
                   <span className="ml-auto text-xs text-muted-foreground">
                     {plan!.models!.length === 1
-                      ? "The only model on your plan"
-                      : "Allowed by your plan"}
+                      ? t("dash.keys.onlyModel")
+                      : t("dash.keys.allowedByPlan")}
                   </span>
                 </div>
               ) : (
                 <p className="text-sm text-muted-foreground">
-                  Loading the model list from your plan…
+                  {t("dash.keys.loadingModels")}
                 </p>
               )}
             </div>
           </div>
           <DialogFooter>
-            <DialogClose render={<Button variant="outline">Cancel</Button>} />
+            <DialogClose render={<Button variant="outline">{t("dash.keys.cancel")}</Button>} />
             <Button
               onClick={() => void createKey()}
               disabled={creating || !newName.trim()}
             >
               <KeyRound />
-              {creating ? "Creating…" : "Create key"}
+              {creating ? t("dash.keys.creating") : t("dash.keys.create")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -493,22 +502,22 @@ export function KeysView() {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Revoke “{revokeTarget?.name}”?</DialogTitle>
+            <DialogTitle>
+              {t("dash.keys.revokeTitle", { name: revokeTarget?.name ?? "" })}
+            </DialogTitle>
             <DialogDescription>
-              The gateway deletes the key immediately — calls using it will fail
-              with 401. Usage already recorded stays in your ledger. This cannot be
-              undone.
+              {t("dash.keys.revokeDescription")}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <DialogClose render={<Button variant="outline">Keep key</Button>} />
+            <DialogClose render={<Button variant="outline">{t("dash.keys.keepKey")}</Button>} />
             <Button
               variant="destructive"
               disabled={revoking}
               onClick={() => revokeTarget && void revoke(revokeTarget)}
             >
               <Trash2 />
-              {revoking ? "Revoking…" : "Revoke key"}
+              {revoking ? t("dash.keys.revoking") : t("dash.keys.revokeKey")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -526,10 +535,12 @@ export function KeysView() {
  * a column of green ticks is noise.
  */
 function KeyHealthCell({ apiKey }: { apiKey: KeyView }) {
-  const health = keyHealth(apiKey);
+  const t = useT();
+  const locale = useLocale();
+  const health = keyHealth(apiKey, new Date(), t);
   return (
     <span className="inline-flex items-center gap-2">
-      {relativeTime(apiKey.lastUsedAt)}
+      {relativeTime(apiKey.lastUsedAt, locale)}
       {health.label ? (
         <Badge
           variant={health.state === "stale" ? "outline" : "secondary"}

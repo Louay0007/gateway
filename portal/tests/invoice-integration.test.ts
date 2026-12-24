@@ -68,8 +68,8 @@ describe("invoice integration — customer payment surface", () => {
   });
 
   it("a pending PDF is a badge, not a dead link", () => {
-    expect(history).toContain("Generating…");
-    expect(history).toContain('<Badge variant="outline">pending</Badge>');
+    expect(history).toContain('t("dash.invoices.generating")');
+    expect(history).toContain('<Badge variant="outline">{t("dash.invoices.pending")}</Badge>');
   });
 });
 

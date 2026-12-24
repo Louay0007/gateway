@@ -48,6 +48,7 @@ import type {
 } from "@/lib/api/types";
 import { compact, dateTime, rangeLabel } from "@/lib/dashboard/format";
 import { useUsageWindow } from "@/lib/dashboard/use-usage-window";
+import { useLocale, useT } from "@/lib/i18n/client";
 
 const PAGE_SIZE = 25;
 
@@ -74,6 +75,8 @@ const PAGE_SIZE = 25;
  * the ledger, and on this workload they are the interesting number.
  */
 export function UsageView() {
+  const t = useT();
+  const locale = useLocale();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -216,39 +219,39 @@ export function UsageView() {
         />
       ) : null}
 
-      <DashboardToolbar aria-label="Usage filters">
-        <DashboardToolbarField label="Range">
+      <DashboardToolbar aria-label={t("dash.usage.filtersAria")}>
+        <DashboardToolbarField label={t("dash.usage.range")}>
           <Select
             items={[
-              { value: "7", label: "Last 7 days" },
-              { value: "30", label: "Last 30 days" },
-              { value: "90", label: "Last 90 days" },
+              { value: "7", label: t("dash.usage.last7") },
+              { value: "30", label: t("dash.usage.last30") },
+              { value: "90", label: t("dash.usage.last90") },
             ]}
             value={range}
             onValueChange={(v) => setParam("range", v ?? "30")}
           >
-            <SelectTrigger size="sm" className="h-8 w-32" aria-label="Date range">
+            <SelectTrigger size="sm" className="h-8 w-32" aria-label={t("dash.usage.dateRangeAria")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="7">Last 7 days</SelectItem>
-              <SelectItem value="30">Last 30 days</SelectItem>
-              <SelectItem value="90">Last 90 days</SelectItem>
+              <SelectItem value="7">{t("dash.usage.last7")}</SelectItem>
+              <SelectItem value="30">{t("dash.usage.last30")}</SelectItem>
+              <SelectItem value="90">{t("dash.usage.last90")}</SelectItem>
             </SelectContent>
           </Select>
         </DashboardToolbarField>
 
-        <DashboardToolbarField label="Model">
+        <DashboardToolbarField label={t("dash.usage.model")}>
           <Select
-            items={[{ value: "all", label: "All models" }]}
+            items={[{ value: "all", label: t("dash.usage.allModels") }]}
             value={model}
             onValueChange={(v) => setParam("model", v ?? "all")}
           >
-            <SelectTrigger size="sm" className="h-8 w-28" aria-label="Model">
+            <SelectTrigger size="sm" className="h-8 w-28" aria-label={t("dash.usage.modelAria")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All models</SelectItem>
+              <SelectItem value="all">{t("dash.usage.allModels")}</SelectItem>
               {(bundle.data?.plan?.models ?? []).map((m) => (
                 <SelectItem key={m} value={m}>
                   {m}
@@ -259,20 +262,20 @@ export function UsageView() {
         </DashboardToolbarField>
 
         {(keysApi.data?.keys.length ?? 0) > 0 ? (
-          <DashboardToolbarField label="Key">
+          <DashboardToolbarField label={t("dash.usage.key")}>
             <Select
               items={[
-                { value: "all", label: "All keys" },
+                { value: "all", label: t("dash.usage.allKeys") },
                 ...(keysApi.data?.keys ?? []).map((k) => ({ value: k.id, label: k.name })),
               ]}
               value={keyId}
               onValueChange={(v) => setParam("key", v ?? "all")}
             >
-              <SelectTrigger size="sm" className="h-8 w-40" aria-label="API key">
+              <SelectTrigger size="sm" className="h-8 w-40" aria-label={t("dash.usage.keyAria")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All keys</SelectItem>
+                <SelectItem value="all">{t("dash.usage.allKeys")}</SelectItem>
                 {(keysApi.data?.keys ?? []).map((k) => (
                   <SelectItem key={k.id} value={k.id}>
                     {k.name}
@@ -290,7 +293,7 @@ export function UsageView() {
             onClick={() => router.replace(pathname, { scroll: false })}
           >
             <X />
-            Clear filters
+            {t("dash.usage.clearFilters")}
           </Button>
         ) : null}
 
@@ -299,7 +302,7 @@ export function UsageView() {
             variant="outline"
             size="icon-sm"
             onClick={usage.reload}
-            aria-label="Refresh usage"
+            aria-label={t("dash.usage.refresh")}
             disabled={usage.refreshing}
           >
             <RefreshCw className={usage.refreshing ? "animate-spin" : undefined} />
@@ -309,10 +312,10 @@ export function UsageView() {
             size="sm"
             nativeButton={false}
             render={<a href={exportHref} download />}
-            title="Download these rows as CSV"
+            title={t("dash.usage.exportTitle")}
           >
             <Download />
-            Export CSV
+            {t("dash.usage.export")}
           </Button>
         </div>
       </DashboardToolbar>
@@ -320,20 +323,23 @@ export function UsageView() {
       <MetricRail
         items={[
           {
-            label: "Tokens",
+            label: t("dash.usage.tokens"),
             value: compact(totals?.blendedTokens ?? 0),
-            hint: `${compact(totals?.inputTokens ?? 0)} in · ${compact(totals?.outputTokens ?? 0)} out`,
+            hint: t("dash.usage.tokensSplit", {
+              input: compact(totals?.inputTokens ?? 0),
+              output: compact(totals?.outputTokens ?? 0),
+            }),
           },
           {
-            label: "Requests",
-            value: (totals?.requests ?? 0).toLocaleString(),
-            hint: filtered ? "matching these filters" : "all calls, incl. failures",
+            label: t("dash.usage.requests"),
+            value: (totals?.requests ?? 0).toLocaleString(locale === "fr" ? "fr-FR" : "en-US"),
+            hint: filtered ? t("dash.usage.matchingFilters") : t("dash.usage.allCalls"),
             visual: <RequestSpark points={lastDay.data?.points ?? []} />,
           },
           {
-            label: "Cached tokens",
+            label: t("dash.usage.cachedTokens"),
             value: compact(totals?.cacheReadTokens ?? 0),
-            hint: "served from cache (cheaper)",
+            hint: t("dash.usage.cachedHint"),
           },
         ]}
       />
@@ -341,26 +347,26 @@ export function UsageView() {
       <UsageAreaChart
         points={series.data?.points ?? []}
         bucket={series.data?.bucket ?? "day"}
-        rangeLabel={rangeLabel(series.data?.from, series.data?.to)}
+        rangeLabel={rangeLabel(series.data?.from, series.data?.to, locale)}
         emptyNote={
           filtered
-            ? "Nothing matched these filters in the selected window."
-            : "Once your key makes its first call, the daily trend appears here."
+            ? t("dash.usage.emptyFiltered")
+            : t("dash.usage.emptyDefault")
         }
       />
 
       <Tabs defaultValue="table">
         <Panel
-          header="Gateway calls"
-          description="Every metered call, newest first — tokens are the only quota"
+          header={t("dash.usage.panelTitle")}
+          description={t("dash.usage.panelDescription")}
           contentClassName="px-0"
           action={
             <TabsList>
               <TabsTrigger value="table" className="px-3">
-                Table
+                {t("dash.usage.tabTable")}
               </TabsTrigger>
               <TabsTrigger value="models" className="px-3">
-                By model
+                {t("dash.usage.tabModels")}
               </TabsTrigger>
             </TabsList>
           }
@@ -369,17 +375,16 @@ export function UsageView() {
               {rows.length === 0 ? (
                 filtered ? (
                   <NoResultsState
-                    what="these filters"
+                    what={t("dash.usage.noResultsWhat")}
                     onClear={() => router.replace(pathname, { scroll: false })}
                   />
                 ) : (
                   <div className="px-6 py-16 text-center">
                     <p className="text-sm font-medium text-foreground">
-                      No gateway calls yet
+                      {t("dash.usage.noCallsTitle")}
                     </p>
                     <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
-                      Once your key makes its first call through the gateway, the
-                      row lands here within a few minutes.
+                      {t("dash.usage.noCallsBody")}
                     </p>
                   </div>
                 )
@@ -406,40 +411,42 @@ export function UsageView() {
                   </colgroup>
                   <TableHeader className="sticky top-0 z-10 bg-card">
                     <TableRow className="hover:bg-transparent">
-                      <TableHead className="pl-6">Time</TableHead>
-                      <TableHead>Model</TableHead>
-                      <TableHead>Route</TableHead>
-                      <TableHead>Key</TableHead>
-                      <TableHead className="text-right">Tokens</TableHead>
-                      <TableHead className="text-right">Cache read</TableHead>
-                      <TableHead className="pr-6 text-right">Status</TableHead>
+                      <TableHead className="pl-6">{t("dash.usage.colTime")}</TableHead>
+                      <TableHead>{t("dash.usage.colModel")}</TableHead>
+                      <TableHead>{t("dash.usage.colRoute")}</TableHead>
+                      <TableHead>{t("dash.usage.colKey")}</TableHead>
+                      <TableHead className="text-right">{t("dash.usage.colTokens")}</TableHead>
+                      <TableHead className="text-right">{t("dash.usage.colCacheRead")}</TableHead>
+                      <TableHead className="pr-6 text-right">{t("dash.usage.colStatus")}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {rows.map((row) => (
                       <TableRow key={row.id}>
                         <TableCell className="pl-6 whitespace-nowrap text-muted-foreground">
-                          {dateTime(row.occurredAt)}
+                          {dateTime(row.occurredAt, locale)}
                         </TableCell>
                         <TableCell>
                           <Badge variant="secondary">{row.model}</Badge>
                         </TableCell>
                         <TableCell className="text-xs text-muted-foreground">
                           {row.route === 'chat'
-                            ? 'Chat'
+                            ? t("dash.usage.routeChat")
                             : row.route === 'responses'
-                              ? 'Response'
+                              ? t("dash.usage.routeResponses")
                               : row.route === 'messages'
-                                ? 'Messages'
+                                ? t("dash.usage.routeMessages")
                                 : row.route === 'count_tokens'
-                                  ? 'Tokens'
+                                  ? t("dash.usage.routeTokens")
                                   : row.route}
                         </TableCell>
                         <TableCell
                           className="max-w-0 truncate text-muted-foreground"
-                          title={row.keyName ?? "deleted key"}
+                          title={row.keyName ?? t("dash.usage.deletedKey")}
                         >
-                          {row.keyName ?? <span className="text-xs">deleted key</span>}
+                          {row.keyName ?? (
+                            <span className="text-xs">{t("dash.usage.deletedKey")}</span>
+                          )}
                         </TableCell>
                         <TableCell className="text-right tabular-nums">
                           {/* Server-computed. Adding the five raw columns here
@@ -462,9 +469,13 @@ export function UsageView() {
               {pageCount > 1 ? (
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-3 text-xs text-muted-foreground sm:px-6">
                   <span className="tabular-nums">
-                    {(usage.data?.total ?? 0).toLocaleString()} row
-                    {usage.data?.total === 1 ? "" : "s"} · page {page} of{" "}
-                    {pageCount}
+                    {t(usage.data?.total === 1 ? "dash.usage.rowsOne" : "dash.usage.rowsMany", {
+                      count: (usage.data?.total ?? 0).toLocaleString(
+                        locale === "fr" ? "fr-FR" : "en-US",
+                      ),
+                      page: String(page),
+                      pages: String(pageCount),
+                    })}
                   </span>
                   <div className="flex items-center gap-2">
                     <Button
@@ -473,7 +484,7 @@ export function UsageView() {
                       disabled={page <= 1 || usage.refreshing}
                       onClick={() => setParam("page", String(page - 1), false)}
                     >
-                      Previous
+                      {t("dash.usage.previous")}
                     </Button>
                     <Button
                       variant="outline"
@@ -481,7 +492,7 @@ export function UsageView() {
                       disabled={page >= pageCount || usage.refreshing}
                       onClick={() => setParam("page", String(page + 1), false)}
                     >
-                      Next
+                      {t("dash.usage.next")}
                     </Button>
                   </div>
                 </div>
@@ -513,10 +524,11 @@ export function UsageView() {
  * "failed, cause not reported".
  */
 function StatusBadge({ code }: { code: number | null }) {
+  const t = useT();
   if (code === null) {
     return (
-      <Badge variant="outline" title="The gateway recorded a failure without a status code">
-        failed
+      <Badge variant="outline" title={t("dash.usage.failedTitle")}>
+        {t("dash.usage.failed")}
       </Badge>
     );
   }
@@ -555,6 +567,7 @@ function ModelBreakdown({
   error: ApiError | null;
   onRetry: () => void;
 }) {
+  const t = useT();
   if (loading && !data) return <PanelSkeleton rows={3} />;
   if (error) return <ErrorState error={error} onRetry={onRetry} />;
 
@@ -562,7 +575,7 @@ function ModelBreakdown({
   if (rows.length === 0) {
     return (
       <p className="px-6 py-10 text-center text-sm text-muted-foreground">
-        No usage to break down in this window.
+        {t("dash.usage.breakdownEmpty")}
       </p>
     );
   }
@@ -572,9 +585,7 @@ function ModelBreakdown({
   return (
     <div className="grid gap-3">
       <p className="px-6 text-xs text-muted-foreground">
-        Every model you called in this window, ordered by share of the pool.
-        Tokens are quota-weighted, so a frontier call counts more than a fast
-        one.
+        {t("dash.usage.breakdownNote")}
       </p>
       <Table className="table-fixed min-w-[38rem]">
         {/* Percentages summing to 100%, matching the requests table. Model
@@ -588,11 +599,11 @@ function ModelBreakdown({
         </colgroup>
         <TableHeader>
           <TableRow>
-            <TableHead className="pl-6">Model</TableHead>
-            <TableHead className="text-right">Requests</TableHead>
-            <TableHead className="text-right">Tokens</TableHead>
-            <TableHead className="text-right">Cache read</TableHead>
-            <TableHead className="pr-6 text-right">Share of pool</TableHead>
+            <TableHead className="pl-6">{t("dash.usage.colModel")}</TableHead>
+            <TableHead className="text-right">{t("dash.usage.colRequests")}</TableHead>
+            <TableHead className="text-right">{t("dash.usage.colTokens")}</TableHead>
+            <TableHead className="text-right">{t("dash.usage.colCacheRead")}</TableHead>
+            <TableHead className="pr-6 text-right">{t("dash.usage.colShare")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -617,7 +628,10 @@ function ModelBreakdown({
                   <div className="flex items-center justify-end gap-2">
                     <Progress
                       value={share}
-                      aria-label={`${r.model}: ${share}% of this window's tokens`}
+                      aria-label={t("dash.usage.shareAria", {
+                        model: r.model,
+                        share: String(share),
+                      })}
                       size="sm"
                       className="w-20"
                     />

@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Bell, Brain, UserCircle, Warning } from "@phosphor-icons/react";
 
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useT } from "@/lib/i18n/client";
 
 /**
  * The section nav, and the only client-side piece of the settings page.
@@ -25,10 +26,10 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
  * forwarded rather than rendered (see MOVED_TO_PAGE in settings-panel.tsx).
  */
 const TABS = [
-  ["profile", "Profile", UserCircle],
-  ["ai", "AI", Brain],
-  ["notifications", "Notifications", Bell],
-  ["danger", "Danger", Warning],
+  ["profile", "dash.settings.tabProfile", UserCircle],
+  ["ai", "dash.settings.tabAi", Brain],
+  ["notifications", "dash.settings.tabNotifications", Bell],
+  ["danger", "dash.settings.tabDanger", Warning],
 ] as const;
 
 type Panel = { value: string; keepMounted?: boolean };
@@ -55,6 +56,7 @@ export function SettingsTabs({
   tab: string;
   children: React.ReactNode;
 }) {
+  const t = useT();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -92,18 +94,18 @@ export function SettingsTabs({
           just "tab list". The height override needs the same variant prefix as
           the primitive's, or `h-8` wins and the column is clipped. */}
       <TabsList
-        aria-label="Settings sections"
+        aria-label={t("dash.settings.sectionsAria")}
         variant="line"
         className="w-full justify-between gap-1 border-b border-border p-0 pb-1 group-data-[orientation=horizontal]/tabs:h-auto sm:justify-start sm:gap-4 lg:sticky lg:top-20 lg:h-auto lg:flex-col lg:gap-1 lg:border-b-0 lg:pb-0"
       >
-        {TABS.map(([key, label, Icon]) => (
+        {TABS.map(([key, labelKey, Icon]) => (
           <TabsTrigger
             key={key}
             value={key}
             className="h-9 flex-none gap-2 px-2 lg:w-full lg:justify-start lg:rounded-lg lg:px-3 lg:after:hidden lg:hover:bg-muted/60 lg:group-data-[variant=line]/tabs-list:data-active:bg-muted dark:lg:group-data-[variant=line]/tabs-list:data-active:bg-muted"
           >
             <Icon className="hidden size-4 sm:block" aria-hidden />
-            {label}
+            {t(labelKey)}
           </TabsTrigger>
         ))}
       </TabsList>

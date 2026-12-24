@@ -12,6 +12,7 @@
  * read. Add the field to the contract first, then the badge.
  */
 import type { KeyView } from '@/lib/keys/types';
+import { getDictionary } from '@/lib/i18n/dictionaries';
 
 export type KeyHealth = 'never-used' | 'stale' | 'healthy';
 
@@ -25,16 +26,29 @@ export interface KeyHealthInfo {
 /** A key untouched for this long is worth revoking rather than keeping. */
 export const STALE_DAYS = 30;
 
-export function keyHealth(key: Pick<KeyView, 'createdAt' | 'lastUsedAt'>, now: Date = new Date()): KeyHealthInfo {
+export type KeyHealthTranslator = (key: string, vars?: Record<string, string>) => string;
+
+const defaultT: KeyHealthTranslator = (key, vars) => {
+  const raw = getDictionary('en')[key] ?? key;
+  if (!vars) return raw;
+  return raw.replace(/\{(\w+)\}/g, (m, name: string) => vars[name] ?? m);
+};
+
+export function keyHealth(
+  key: Pick<KeyView, 'createdAt' | 'lastUsedAt'>,
+  now: Date = new Date(),
+  t: KeyHealthTranslator = defaultT,
+): KeyHealthInfo {
   if (key.lastUsedAt) {
     const last = new Date(key.lastUsedAt).getTime();
     if (Number.isFinite(last)) {
       const days = (now.getTime() - last) / 86_400_000;
       if (days >= STALE_DAYS) {
+        const n = String(Math.floor(days));
         return {
           state: 'stale',
-          label: `Unused ${Math.floor(days)}d`,
-          hint: `No traffic on this key for ${Math.floor(days)} days — consider revoking it.`,
+          label: t('dash.keyHealth.unused', { days: n }),
+          hint: t('dash.keyHealth.unusedHint', { days: n }),
         };
       }
     }
@@ -49,8 +63,8 @@ export function keyHealth(key: Pick<KeyView, 'createdAt' | 'lastUsedAt'>, now: D
   if (ageDays >= 1) {
     return {
       state: 'never-used',
-      label: 'Never used',
-      hint: 'This key has not made a request yet. If you have not pasted it anywhere, it can be revoked.',
+      label: t('dash.keyHealth.neverUsed'),
+      hint: t('dash.keyHealth.neverUsedHint'),
     };
   }
   return { state: 'healthy', label: null, hint: null };

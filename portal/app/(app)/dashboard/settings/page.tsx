@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
 
 import { SettingsPanel, resolveSettingsTab } from "@/components/settings/settings-panel";
+import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Account Settings" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return { title: t("dash.meta.settings") };
+}
 export const dynamic = "force-dynamic";
 
 /**

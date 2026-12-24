@@ -2,8 +2,12 @@ import type { Metadata } from "next";
 
 import { KeysView } from "@/components/dashboard/keys-view";
 import { requirePlan } from "@/lib/dashboard/require-plan";
+import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "API Keys" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return { title: t("dash.meta.keys") };
+}
 
 /**
  * /dashboard/keys — the credential manager.

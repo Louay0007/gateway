@@ -34,6 +34,7 @@ import { downscaleImage } from "@/lib/account/downscale-image";
 import type { OrgListItem, ProfileView } from "@/lib/api/types";
 import { initialsFor } from "@/lib/dashboard/format";
 import { toast } from "sonner";
+import { useLocale, useT } from "@/lib/i18n/client";
 
 /**
  * The settings cards — profile, password, deletion.
@@ -77,6 +78,8 @@ const ACCEPTED_IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"];
 const MAX_UPLOAD_MB = Math.round(MAX_UPLOAD_BYTES / (1024 * 1024));
 
 export function ProfileCard() {
+  const t = useT();
+  const locale = useLocale();
   const router = useRouter();
   const { refresh: refreshShell } = useShellIdentity();
   const { data, error, loading, reload, set } = useApi<ProfileView>("/api/profile");
@@ -103,7 +106,7 @@ export function ProfileCard() {
     if (saving || !dirty) return;
     const trimmed = name.trim();
     if (!trimmed) {
-      setSaveError("Enter a name.");
+      setSaveError(t("dash.profile.errorName"));
       return;
     }
     setSaving(true);
@@ -123,18 +126,18 @@ export function ProfileCard() {
     // The sidebar and header read the shell snapshot, not this component's
     // state. Without this they keep showing the old name until a reload.
     refreshShell();
-    toast.success("Profile updated.");
+    toast.success(t("dash.profile.toastSaved"));
     router.refresh();
   }
 
   async function uploadPicture(file: File) {
     setImageError(null);
     if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
-      setImageError("Use a PNG, JPEG, or WebP image.");
+      setImageError(t("dash.profile.errorImageType"));
       return;
     }
     if (file.size > MAX_UPLOAD_BYTES) {
-      setImageError(`Pictures are limited to ${MAX_UPLOAD_MB} MB.`);
+      setImageError(t("dash.profile.errorImageSize", { mb: String(MAX_UPLOAD_MB) }));
       return;
     }
     setUploading(true);
@@ -149,7 +152,7 @@ export function ProfileCard() {
       dataUrl = shrunk.dataUrl;
     } catch (e) {
       setUploading(false);
-      setImageError(e instanceof Error ? e.message : "Could not read that file.");
+      setImageError(e instanceof Error ? e.message : t("dash.profile.errorImageRead"));
       return;
     }
 
@@ -165,7 +168,7 @@ export function ProfileCard() {
     }
     set((prev) => (prev ? { ...prev, image: result.data.image } : prev));
     refreshShell();
-    toast.success("Profile picture updated.");
+    toast.success(t("dash.profile.toastPictureUpdated"));
     router.refresh();
   }
 
@@ -184,7 +187,7 @@ export function ProfileCard() {
     }
     set((prev) => (prev ? { ...prev, image: null } : prev));
     refreshShell();
-    toast.success("Profile picture removed.");
+    toast.success(t("dash.profile.toastPictureRemoved"));
     router.refresh();
   }
 
@@ -193,17 +196,20 @@ export function ProfileCard() {
   if (!data) return <PanelSkeleton rows={3} />;
 
   const verified = data.emailVerifiedAt !== null;
-  const memberSince = new Date(data.createdAt).toLocaleDateString("en-US", {
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  });
+  const memberSince = new Date(data.createdAt).toLocaleDateString(
+    locale === "fr" ? "fr-FR" : "en-US",
+    {
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC",
+    },
+  );
 
   return (
     <SettingsSection
       id="profile"
-      title="Profile"
-      description="How you appear across the dashboard — your picture and name sit beside every message you send."
+      title={t("dash.profile.title")}
+      description={t("dash.profile.description")}
       footer={
         <SettingsFooter
           status={
@@ -212,14 +218,14 @@ export function ProfileCard() {
                 {saveError}
               </span>
             ) : dirty ? (
-              "Unsaved changes."
+              t("dash.profile.unsaved")
             ) : (
-              "All changes saved."
+              t("dash.profile.saved")
             )
           }
         >
           <Button disabled={!dirty || saving} onClick={() => void saveName()}>
-            {saving ? "Saving…" : "Save changes"}
+            {saving ? t("dash.profile.saving") : t("dash.profile.save")}
           </Button>
         </SettingsFooter>
       }
@@ -227,7 +233,7 @@ export function ProfileCard() {
       {/* Identity: the avatar and the facts about the account. No `htmlFor` —
           there is no single control here, only a picture and a file picker. */}
       <SettingsRow
-        label="Account"
+        label={t("dash.profile.account")}
         align="start"
         hint={
           imageError ? (
@@ -235,14 +241,17 @@ export function ProfileCard() {
               {imageError}
             </span>
           ) : (
-            `PNG, JPEG, or WebP up to ${MAX_UPLOAD_MB} MB — resized to 256px when saved. Member since ${memberSince}.`
+            t("dash.profile.pictureHint", {
+              mb: String(MAX_UPLOAD_MB),
+              date: memberSince,
+            })
           )
         }
       >
         <div className="flex flex-wrap items-center gap-4">
           <Avatar size="lg" className="size-14 shrink-0 ring-2 ring-background">
             {data.image ? (
-              <AvatarImage src={data.image} alt={data.name || "Profile picture"} />
+              <AvatarImage src={data.image} alt={data.name || t("dash.profile.pictureAlt")} />
             ) : null}
             <AvatarFallback className="text-base font-medium">
               {initialsFor(data.name, data.email)}
@@ -257,11 +266,11 @@ export function ProfileCard() {
               {verified ? (
                 <Badge variant="secondary">
                   <ShieldCheck className="size-3.5" aria-hidden />
-                  Verified
+                  {t("dash.profile.verified")}
                 </Badge>
               ) : (
                 <Badge variant="outline" className="border-warning/40 text-warning">
-                  Unverified
+                  {t("dash.profile.unverified")}
                 </Badge>
               )}
             </div>
@@ -272,7 +281,7 @@ export function ProfileCard() {
                 type="file"
                 accept={ACCEPTED_IMAGE_TYPES.join(",")}
                 className="hidden"
-                aria-label="Upload profile picture"
+                aria-label={t("dash.profile.uploadAria")}
                 onChange={(e) => {
                   const file = e.target.files?.[0];
                   e.target.value = "";
@@ -285,7 +294,11 @@ export function ProfileCard() {
                 disabled={uploading}
                 onClick={() => fileRef.current?.click()}
               >
-                {uploading ? "Uploading…" : data.image ? "Change picture" : "Upload picture"}
+                {uploading
+                  ? t("dash.profile.uploading")
+                  : data.image
+                    ? t("dash.profile.changePicture")
+                    : t("dash.profile.uploadPicture")}
               </Button>
               {data.image ? (
                 <Button
@@ -294,7 +307,7 @@ export function ProfileCard() {
                   disabled={uploading}
                   onClick={() => void removePicture()}
                 >
-                  Remove
+                  {t("dash.profile.remove")}
                 </Button>
               ) : null}
             </div>
@@ -303,9 +316,9 @@ export function ProfileCard() {
       </SettingsRow>
 
       <SettingsRow
-        label="Display name"
+        label={t("dash.profile.displayName")}
         htmlFor="profile-name"
-        hint="Up to 120 characters. Shown beside your picture in the header."
+        hint={t("dash.profile.displayNameHint")}
       >
         <Input
           id="profile-name"
@@ -315,7 +328,7 @@ export function ProfileCard() {
             setSaveError(null);
           }}
           maxLength={120}
-          placeholder="Your name"
+          placeholder={t("dash.profile.namePlaceholder")}
           aria-invalid={Boolean(saveError) || undefined}
           onKeyDown={(e) => {
             if (e.key === "Enter") void saveName();
@@ -327,14 +340,14 @@ export function ProfileCard() {
         label={
           <span className="flex items-center gap-1.5">
             <Envelope className="size-3.5 text-muted-foreground" aria-hidden />
-            Email
+            {t("dash.profile.email")}
           </span>
         }
         htmlFor="profile-email"
         hint={
           verified
-            ? "Verified. Email changes are handled by an operator — it is the identity your session resolves to."
-            : "Not verified yet — check your inbox for the verification link. You cannot pay or create keys until it is verified."
+            ? t("dash.profile.emailVerifiedHint")
+            : t("dash.profile.emailUnverifiedHint")
         }
       >
         {/* readOnly, not disabled: the field is informational (email is
@@ -375,6 +388,7 @@ function RevealInput({
   invalid?: boolean;
   describedBy?: string;
 }) {
+  const t = useT();
   const [revealed, setRevealed] = React.useState(false);
   return (
     <AffixInput
@@ -390,7 +404,7 @@ function RevealInput({
           type="button"
           variant="ghost"
           size="icon-xs"
-          aria-label={revealed ? "Hide password" : "Show password"}
+          aria-label={revealed ? t("dash.password.hide") : t("dash.password.show")}
           aria-pressed={revealed}
           onClick={() => setRevealed((v) => !v)}
           className="text-muted-foreground"
@@ -403,6 +417,7 @@ function RevealInput({
 }
 
 export function PasswordCard() {
+  const t = useT();
   const router = useRouter();
   const [current, setCurrent] = React.useState("");
   const [next, setNext] = React.useState("");
@@ -439,19 +454,19 @@ export function PasswordCard() {
     // Every session was invalidated server-side, including this one. Going
     // anywhere else would bounce to sign-in anyway; going there directly is
     // honest about what just happened.
-    toast.success("Password updated. Sign in again on your other devices.");
+    toast.success(t("dash.password.toast"));
     router.push("/sign-in?passwordChanged=1");
   }
 
   return (
     <SettingsSection
       id="password"
-      title="Password"
-      description="Changing your password signs out every device, including this one."
+      title={t("dash.password.title")}
+      description={t("dash.password.description")}
       footer={
         <SettingsFooter
           status={
-            preferredStatus(errors, mismatch, next.length > 0, current.length > 0) ?? (
+            preferredStatus(t, errors, mismatch, next.length > 0, current.length > 0) ?? (
               /* Always offered. It used to render only once the current
                  password field had text — so the person who has FORGOTTEN
                  it, the only person who needs this link, could not see it. */
@@ -459,19 +474,19 @@ export function PasswordCard() {
                 href="/reset-password"
                 className="underline underline-offset-4 hover:text-foreground"
               >
-                Forgotten your password?
+                {t("dash.password.forgot")}
               </a>
             )
           }
         >
           <Button disabled={!canSubmit} onClick={() => void submit()}>
-            {saving ? "Updating…" : "Update password"}
+            {saving ? t("dash.password.updating") : t("dash.password.update")}
           </Button>
         </SettingsFooter>
       }
     >
       <SettingsRow
-        label="Current password"
+        label={t("dash.password.current")}
         htmlFor="current-password"
         hint={
           errors.currentPassword ? (
@@ -491,7 +506,7 @@ export function PasswordCard() {
       </SettingsRow>
 
       <SettingsRow
-        label="New password"
+        label={t("dash.password.new")}
         htmlFor="new-password"
         align="start"
         hint={
@@ -516,15 +531,15 @@ export function PasswordCard() {
       </SettingsRow>
 
       <SettingsRow
-        label="Confirm new password"
+        label={t("dash.password.confirm")}
         htmlFor="confirm-password"
         hint={
           mismatch ? (
             <span role="alert" className="text-destructive">
-              Passwords do not match.
+              {t("dash.password.mismatch")}
             </span>
           ) : confirm.length > 0 && next.length > 0 ? (
-            <span className="text-success">Passwords match.</span>
+            <span className="text-success">{t("dash.password.match")}</span>
           ) : undefined
         }
       >
@@ -550,15 +565,16 @@ export function PasswordCard() {
  * that makes people email support.
  */
 function preferredStatus(
+  t: (key: string) => string,
   errors: Record<string, string>,
   mismatch: boolean,
   hasNew: boolean,
   hasCurrent: boolean,
 ): React.ReactNode | null {
   if (errors.currentPassword || errors.newPassword) return null; // shown on the row
-  if (mismatch) return "The two new passwords do not match.";
-  if (hasNew && !hasCurrent) return "Enter your current password to continue.";
-  if (hasNew) return "Ready to update.";
+  if (mismatch) return t("dash.password.statusMismatch");
+  if (hasNew && !hasCurrent) return t("dash.password.statusNeedCurrent");
+  if (hasNew) return t("dash.password.statusReady");
   return null;
 }
 
@@ -567,6 +583,7 @@ function preferredStatus(
 // ───────────────────────────────────────────────────────────────────────
 
 export function DangerCard() {
+  const t = useT();
   const { data, loading, error: loadError, reload } = useApi<{ orgs: OrgListItem[] }>("/api/orgs");
   // The account is always one personal org plus any orgs you joined, so
   // `[0]` is the wrong one to delete as soon as a membership exists: the
@@ -602,7 +619,12 @@ export function DangerCard() {
     // Redirect to sign-in so the user lands on a valid page instead of
     // seeing 404s from stale dashboard API calls.
     toast.success(
-      `Account deleted. ${result.data.revokedKeys} key${result.data.revokedKeys === 1 ? "" : "s"} revoked.`,
+      t(
+        result.data.revokedKeys === 1
+          ? "dash.danger.toastDeleted"
+          : "dash.danger.toastDeletedPlural",
+        { count: String(result.data.revokedKeys) },
+      ),
       { duration: 8000 },
     );
     setOpen(false);
@@ -621,13 +643,13 @@ export function DangerCard() {
       <SettingsSection
         id="danger"
         tone="danger"
-        title="Delete account"
-        description="Permanent, and it takes effect immediately."
+        title={t("dash.danger.title")}
+        description={t("dash.danger.description")}
         footer={
           isOwner ? (
-            <SettingsFooter status="You will be asked to type the account slug.">
+            <SettingsFooter status={t("dash.danger.footerStatus")}>
               <Button variant="destructive" onClick={() => setOpen(true)}>
-                Delete account
+                {t("dash.danger.delete")}
               </Button>
             </SettingsFooter>
           ) : undefined
@@ -635,7 +657,7 @@ export function DangerCard() {
       >
         {!isOwner ? (
           <div className="px-5 py-5 text-sm text-muted-foreground sm:px-6">
-            Only the account owner can delete it.
+            {t("dash.danger.ownerOnly")}
           </div>
         ) : (
           <>
@@ -644,7 +666,7 @@ export function DangerCard() {
                 "what do I lose", and a sentence buries the answer. */}
             <div className="grid gap-px bg-border @lg:grid-cols-2">
               <div className="grid content-start gap-2.5 bg-card px-5 py-5 sm:px-6">
-                <p className="text-xs font-medium text-destructive">Removed for good</p>
+                <p className="text-xs font-medium text-destructive">{t("dash.danger.removed")}</p>
                 <ul className="grid gap-1.5 text-sm leading-relaxed text-muted-foreground">
                   <li className="flex items-start gap-2">
                     <span
@@ -652,9 +674,7 @@ export function DangerCard() {
                       className="mt-2 size-1 shrink-0 rounded-full bg-destructive/70"
                     />
                     <span>
-                      <span className="font-medium text-foreground">{org.name}</span>{" "}
-                      (<code className="font-mono">{org.slug}</code>), the organisation
-                      this account owns
+                      {t("dash.danger.itemOrg", { name: org.name, slug: org.slug })}
                     </span>
                   </li>
                   <li className="flex items-start gap-2">
@@ -662,29 +682,26 @@ export function DangerCard() {
                       aria-hidden
                       className="mt-2 size-1 shrink-0 rounded-full bg-destructive/70"
                     />
-                    <span>Every API key — calls using one fail with 401 immediately</span>
+                    <span>{t("dash.danger.itemKeys")}</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <span
                       aria-hidden
                       className="mt-2 size-1 shrink-0 rounded-full bg-destructive/70"
                     />
-                    <span>The subscription, and every quota mail with it</span>
+                    <span>{t("dash.danger.itemSubscription")}</span>
                   </li>
                 </ul>
               </div>
               <div className="grid content-start gap-2.5 bg-card px-5 py-5 sm:px-6">
-                <p className="text-xs font-medium text-foreground">Kept</p>
+                <p className="text-xs font-medium text-foreground">{t("dash.danger.kept")}</p>
                 <ul className="grid gap-1.5 text-sm leading-relaxed text-muted-foreground">
                   <li className="flex items-start gap-2">
                     <span
                       aria-hidden
                       className="mt-2 size-1 shrink-0 rounded-full bg-success/70"
                     />
-                    <span>
-                      Your usage history — it is the billing record, and an invoice
-                      cannot be reconstructed without it
-                    </span>
+                    <span>{t("dash.danger.itemHistory")}</span>
                   </li>
                 </ul>
               </div>
@@ -706,17 +723,17 @@ export function DangerCard() {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Delete {org?.name}?</DialogTitle>
+            <DialogTitle>
+              {t("dash.danger.dialogTitle", { name: org?.name ?? "" })}
+            </DialogTitle>
             <DialogDescription>
-              This cannot be undone. Every API key stops working immediately,
-              the subscription is canceled, and the dashboard becomes
-              unreachable. Your usage history is retained for billing.
+              {t("dash.danger.dialogDescription")}
             </DialogDescription>
           </DialogHeader>
 
           <div className="grid gap-2 py-2">
             <Label htmlFor="confirm-slug">
-              Type <span className="font-mono">{org?.slug}</span> to confirm
+              {t("dash.danger.confirmLabel", { slug: org?.slug ?? "" })}
             </Label>
             <Input
               id="confirm-slug"
@@ -730,19 +747,19 @@ export function DangerCard() {
             <p id="confirm-slug-hint" className="text-xs text-muted-foreground">
               {error ??
                 (typed.length > 0 && !matches
-                  ? "That does not match the account slug."
-                  : "The server checks this too, so it cannot be skipped.")}
+                  ? t("dash.danger.confirmMismatch")
+                  : t("dash.danger.confirmHint"))}
             </p>
           </div>
 
           <DialogFooter>
-            <DialogClose render={<Button variant="outline">Keep account</Button>} />
+            <DialogClose render={<Button variant="outline">{t("dash.danger.keep")}</Button>} />
             <Button
               variant="destructive"
               disabled={!matches || busy}
               onClick={() => void destroy()}
             >
-              {busy ? "Deleting…" : "Delete this account"}
+              {busy ? t("dash.danger.deleting") : t("dash.danger.deleteConfirm")}
             </Button>
           </DialogFooter>
         </DialogContent>

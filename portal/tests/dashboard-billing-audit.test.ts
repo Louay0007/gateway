@@ -18,10 +18,10 @@ describe("billing page — simple activation-code screen", () => {
   });
 
   it("shows plan timing: start, end, days left and the monthly prompt allowance", () => {
-    expect(source).toContain('label="Started"');
-    expect(source).toContain('label="Ends"');
-    expect(source).toContain('label="Days left"');
-    expect(source).toContain('label="Prompts / month"');
+    expect(source).toContain('t("dash.billing.started")');
+    expect(source).toContain('t("dash.billing.ends")');
+    expect(source).toContain('t("dash.billing.daysLeft")');
+    expect(source).toContain('t("dash.billing.promptsPerMonth")');
     expect(source).toContain("formatDateFr");
   });
 

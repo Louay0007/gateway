@@ -72,6 +72,15 @@ const dayTimeFormatter = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC",
 });
 
+const dayTimeFormatterFr = new Intl.DateTimeFormat("fr-FR", {
+  month: "short",
+  day: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+  timeZone: "UTC",
+});
+
 /** "Sep 13" — chart axes, day buckets. */
 export function shortDate(
   iso: string | null | undefined,
@@ -98,11 +107,16 @@ export function shortDate(
  * a formatter is to degrade, not to fail: an em dash is honest ("no date"),
  * and the rest of the ledger still renders.
  */
-export function dateTime(iso: string | null | undefined): string {
+export function dateTime(
+  iso: string | null | undefined,
+  locale: "en" | "fr" = "en",
+): string {
   if (!iso) return "—";
   const d = new Date(iso);
   // `format` throws on an invalid Date, so validate before calling it.
-  return Number.isNaN(d.getTime()) ? "—" : dayTimeFormatter.format(d);
+  return Number.isNaN(d.getTime())
+    ? "—"
+    : (locale === "fr" ? dayTimeFormatterFr : dayTimeFormatter).format(d);
 }
 
 /** "3m ago" / "2h ago" / "Oct 3" — last-used columns. */

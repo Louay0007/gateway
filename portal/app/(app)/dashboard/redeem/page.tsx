@@ -10,8 +10,12 @@ import { livePaidMonthEnd } from "@/lib/activation-codes/service";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { Panel } from "@/components/dashboard/panel";
+import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Redeem a Code" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return { title: t("dash.meta.redeem") };
+}
 
 /**
  * /dashboard/redeem — apply an activation code (0073): one paid month of Zaino
@@ -32,14 +36,18 @@ export default async function RedeemPage() {
     redirect("/sign-up");
   }
 
+  const { t, locale } = await getT();
   const paidMonth = await livePaidMonthEnd(orgId);
   const paidEndLabel = paidMonth
-    ? new Date(paidMonth.endsAt).toLocaleDateString("en-GB", {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-        timeZone: "UTC",
-      })
+    ? new Date(paidMonth.endsAt).toLocaleDateString(
+        locale === "fr" ? "fr-FR" : "en-GB",
+        {
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+          timeZone: "UTC",
+        },
+      )
     : null;
 
   return (
@@ -48,8 +56,8 @@ export default async function RedeemPage() {
         size="console"
         lede={
           paidMonth
-            ? "Your plan is active. Keep an activation code for your next month."
-            : "Have a code? An activation code from your WhatsApp purchase starts one month of Zaino Pro or Zaino Max."
+            ? t("dash.redeem.ledeActive")
+            : t("dash.redeem.ledeInactive")
         }
       />
 
@@ -60,19 +68,23 @@ export default async function RedeemPage() {
           header={
             <span className="flex items-center gap-2 text-success">
               <CheckCircle2 className="size-4" aria-hidden />
-              {paidMonth.planName ?? "Plan"} is active
+              {t("dash.redeem.planActive", {
+                plan: paidMonth.planName ?? t("dash.billing.buyName"),
+              })}
             </span>
           }
-          description={`Active until ${paidEndLabel}. A new activation code can be applied after that date — one applied earlier would be refused and kept for your next month.`}
+          description={t("dash.redeem.activeDescription", {
+            date: paidEndLabel ?? "—",
+          })}
         >
           <Button size="sm" nativeButton={false} render={<Link href="/dashboard/keys" />}>
-            Go to API keys
+            {t("dash.redeem.goToKeys")}
           </Button>
         </Panel>
       ) : (
         <Panel
-          header="Activate your plan"
-          description="Paste the activation code you received on WhatsApp. It works once, starts your month now, and lasts one month from today. Only the account owner can apply it, and your email must be confirmed."
+          header={t("dash.redeem.activateTitle")}
+          description={t("dash.redeem.activateDescription")}
         >
           <ActivationCodeForm />
         </Panel>

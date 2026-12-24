@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
 
 import { DashboardOverview } from "@/components/dashboard/dashboard-overview";
+import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Dashboard Overview" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return { title: t("dash.meta.overview") };
+}
 
 /**
  * /dashboard — a shell. The data lives in `DashboardOverview` because it

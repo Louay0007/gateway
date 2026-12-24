@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
 
 import { BillingView } from "@/components/dashboard/billing-view";
+import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Billing & Subscription" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return { title: t("dash.meta.billing") };
+}
 
 /**
  * /dashboard/billing — plan, spend and the way you pay.

@@ -28,6 +28,7 @@ import type {
 import { compact, rangeLabel, usd } from "@/lib/dashboard/format";
 import { quotaTone } from "@/lib/dashboard/quota-tone";
 import { whatsappPlanLink } from "@/lib/whatsapp";
+import { useLocale, useT } from "@/lib/i18n/client";
 
 /**
  * /dashboard — the overview, live.
@@ -64,6 +65,8 @@ import { whatsappPlanLink } from "@/lib/whatsapp";
  * same two figures — is now the rail's footer.
  */
 export function DashboardOverview() {
+  const t = useT();
+  const locale = useLocale();
   // One bundle for the whole shell (header + page). `refresh()` re-reads it.
   const {
     bundle: shellBundle,
@@ -95,7 +98,7 @@ export function DashboardOverview() {
   const periodEnd = b?.subscription?.currentPeriodEnd ?? b?.period.end ?? null;
   const periodStart = b?.period.start ?? b?.subscription?.currentPeriodStart ?? null;
   const periodEndLabel = periodEnd
-    ? new Date(periodEnd).toLocaleDateString("en-US", {
+    ? new Date(periodEnd).toLocaleDateString(locale === "fr" ? "fr-FR" : "en-US", {
         month: "long",
         day: "numeric",
         timeZone: "UTC",
@@ -113,10 +116,10 @@ export function DashboardOverview() {
         <RefreshingBar show={shellRefreshing} />
         <PageHeader
           size="console"
-          lede="Your free plan."
+          lede={t("dash.overview.freeLede")}
           actions={
             <Button size="sm" nativeButton={false} render={<Link href="/chat" />}>
-              Open chat
+              {t("dash.overview.openChat")}
             </Button>
           }
         />
@@ -128,7 +131,7 @@ export function DashboardOverview() {
               nativeButton={false}
               render={<a href={whatsappPlanLink()} target="_blank" rel="noopener noreferrer" />}
             >
-              Message us on WhatsApp
+              {t("dash.overview.whatsapp")}
             </Button>
           }
         />
@@ -142,14 +145,14 @@ export function DashboardOverview() {
 
       <PageHeader
         size="console"
-        lede="What your gateway has done this period."
+        lede={t("dash.overview.lede")}
         actions={
           <>
             <Button
               variant="outline"
               size="icon-sm"
               onClick={refresh}
-              aria-label="Refresh dashboard"
+              aria-label={t("dash.overview.refresh")}
               disabled={shellRefreshing}
             >
               <RefreshCw className={shellRefreshing ? "animate-spin" : undefined} />
@@ -160,7 +163,7 @@ export function DashboardOverview() {
               render={<Link href="/dashboard/keys" />}
             >
               <KeyRound />
-              Manage keys
+              {t("dash.overview.manageKeys")}
             </Button>
           </>
         }
@@ -189,7 +192,9 @@ export function DashboardOverview() {
           trial={{
             active: kind === "trial",
             daysRemaining: trialDaysLeft(b?.subscription?.currentPeriodEnd ?? null),
-            allowance: b.promptLimit ? `${b.promptLimit} prompts` : null,
+            allowance: b.promptLimit
+              ? t("dash.overview.promptsAllowance", { count: String(b.promptLimit) })
+              : null,
           }}
           keyCount={keys.filter((k) => !k.revokedAt).length}
           hasAnyRequest={(recent.data?.rows?.length ?? 0) > 0}
@@ -200,22 +205,25 @@ export function DashboardOverview() {
         items={[
           // Prompts, the only quota, are the meter in the footer.
           {
-            label: "Requests",
-            value: (b.usage.requests ?? 0).toLocaleString(),
-            hint: "this period",
+            label: t("dash.overview.requests"),
+            value: (b.usage.requests ?? 0).toLocaleString(locale === "fr" ? "fr-FR" : "en-US"),
+            hint: t("dash.overview.thisPeriod"),
           },
           // Spend, not allowance. Reported so a developer can see what the
           // month costs, and explicitly not a wall.
           {
-            label: "Tokens used",
+            label: t("dash.overview.tokensUsed"),
             value: compact(poolUsed),
-            hint: `${compact(b.usage.inputTokens)} in · ${compact(b.usage.outputTokens)} out`,
+            hint: t("dash.overview.tokensSplit", {
+              input: compact(b.usage.inputTokens),
+              output: compact(b.usage.outputTokens),
+            }),
             tone: "default",
           },
           {
-            label: "Cost",
+            label: t("dash.overview.cost"),
             value: usd(b.usage.costCustomerUsd),
-            hint: "this period",
+            hint: t("dash.overview.thisPeriod"),
           },
         ]}
         footer={
@@ -229,7 +237,9 @@ export function DashboardOverview() {
                 poolUsedTokens={b.poolUsedTokens}
               />
               <p className="text-xs text-muted-foreground">
-                {b.subscription?.cancelAtPeriodEnd ? "Access until" : "Resets"}{" "}
+                {b.subscription?.cancelAtPeriodEnd
+                  ? t("dash.overview.accessUntil")
+                  : t("dash.overview.resets")}{" "}
                 {periodEndLabel} · {plan.name}
               </p>
             </div>
@@ -240,14 +250,14 @@ export function DashboardOverview() {
       <UsageAreaChart
         points={series.data?.points ?? []}
         bucket={series.data?.bucket ?? "day"}
-        rangeLabel={rangeLabel(series.data?.from, series.data?.to)}
-        emptyNote="Once your key makes its first call, the daily trend appears here."
+        rangeLabel={rangeLabel(series.data?.from, series.data?.to, locale)}
+        emptyNote={t("dash.overview.chartEmpty")}
       />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <OverviewKeysPanel
           keys={keys}
-          planName={plan?.name ?? "your plan"}
+          planName={plan?.name ?? t("dash.overview.yourPlan")}
           maxKeys={plan?.maxKeys ?? keys.length}
         />
         <RecentActivity rows={recent.data?.rows ?? []} keys={keys} />

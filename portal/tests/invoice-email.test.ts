@@ -152,6 +152,6 @@ describe('the email delivery pipeline (migration 0074 + jobs)', () => {
   });
 
   it('the redeem route tells the customer the invoice is on its way', () => {
-    expect(read('components/dashboard/activation-code-form.tsx')).toContain('Your invoice is on its way to your email.');
+    expect(read('components/dashboard/activation-code-form.tsx')).toContain('t("dash.activation.invoiceOnWay")');
   });
 });
