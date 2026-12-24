@@ -47,33 +47,11 @@ llm:
           prefix: "Bearer "
       keys: []
 
-    # ── Retries: 429/500/502/503, never client errors. 2 additional
-    #    attempts, 200ms apart.
-    #
-    # WHY 500/502 ARE RETRIED (overturns the 2026-12-13 "a 500 already
-    # began work" call). On 2026-12-23 the upstream began stalling BEFORE
-    # the first token: direct probes against it (no gateway involved)
-    # returned a bare 500 JSON at ~61s with zero streamed chunks, and
-    # the next attempt answered in ~5s — the queued backend never
-    # started, so there is no generation in flight to duplicate. Retry
-    # fires on the error STATUS, which for a streamed turn can only
-    # arrive before any chunk is committed downstream; a turn that has
-    # started streaming has already sent 200 and cannot be retried into
-    # duplication. request_logs agrees: 500 rows carry no TTFT and no
-    # token usage. attempts is 2 because a stalled attempt is
-    # independent of the next (direct probes: 500 at 61s, then 200 in
-    # ~5s) — at a ~50% stall rate one retry still fails a quarter of
-    # turns. Worst case is 3 × ~61s ≈ 183s, bounded by requestTimeout
-    # (300s); on a healthy upstream retries never fire and cost nothing.
-    #
-    # WHY 200ms, NOT 1s. 1s was pure added TTFT on every throttled turn,
-    # and the upstream's 429s are bursty (sub-second) rather than long
-    # cooldowns — `health.eviction` is what handles a sustained failure.
-    retry:
-      attempts: 2
-      backoff: 200ms
-      codes: [429, 500, 502, 503]
-
+    # ── Retries live in the hedge service (hedge/server.mjs), which sits
+    #    between this gateway and the upstream. It repeats 429/5xx itself AND
+    #    starts a second attempt when a stream stalls, which a status-based
+    #    retry here cannot do: the upstream takes ~61s to return its 500.
+    #    Retrying the same statuses here too would multiply attempts (3 x 3).
     # ── Timeouts. requestTimeout bounds time-to-response-headers across
     #    retries (aligned with Caddy's 300s response_header_timeout);
     #    responseIdleTimeout kills a stream whose upstream stalls
@@ -112,8 +90,14 @@ llm:
     #    empty-answer 502 (guardrails/server.mjs, ported from edge/).
     #    Shared here so every model is covered; failOpen so a guardrail
     #    outage degrades to the old upstream 400, never to a full outage.
+    #
+    # WHY streaming IS Disabled. Enabled holds text back until the webhook has
+    # seen it: a short answer reached the client only once it was finished,
+    # and half of a long one was withheld. It bought nothing, because neither a
+    # mask nor the empty-answer reject takes effect on a streamed response.
+    # Non-streaming answers are still repaired and rejected.
     guardrails:
-      streaming: Enabled
+      streaming: Disabled
       request:
         - webhook:
             target:
@@ -167,8 +151,9 @@ llm:
         # Portal chat pins `minimal` per turn (lib/chat/preset.ts), so a user
         # preset that raises effort still wins; this sets the API / Claude
         # Desktop default, which used to inherit the upstream's own 'high'.
-        reasoning_effort: 'has(llmRequest.reasoning_effort) ? llmRequest.reasoning_effort : "minimal"'
-        reasoning: 'has(llmRequest.input) && !has(llmRequest.reasoning_effort) ? {"effort": "minimal"} : nil'
+        # Responses callers express effort as `reasoning.effort`; it wins too.
+        reasoning_effort: 'has(llmRequest.reasoning_effort) ? llmRequest.reasoning_effort : (has(llmRequest.reasoning) && has(llmRequest.reasoning.effort) && llmRequest.reasoning.effort != null ? llmRequest.reasoning.effort : "minimal")'
+        reasoning: 'has(llmRequest.input) ? {"effort": has(llmRequest.reasoning_effort) ? llmRequest.reasoning_effort : (has(llmRequest.reasoning) && has(llmRequest.reasoning.effort) && llmRequest.reasoning.effort != null ? llmRequest.reasoning.effort : "minimal")} : nil'
         # Verbosity floor (2026-12-23): default `low` when the caller sent
         # none — decode time is total-minus-TTFT, and this upstream's
         # default answers run long (one paired probe: 2142 output tokens
@@ -180,6 +165,7 @@ llm:
         input: 'has(llmRequest.input) && type(llmRequest.input) == list ? llmRequest.input.filter(i, !(has(i.type) && (i.type == "input_file" || (i.type == "input_image" && has(i.file_id))))) : llmRequest.input'
         max_tokens: "has(llmRequest.max_tokens) ? math.least(65536, math.greatest(llmRequest.max_tokens, 4000)) : llmRequest.max_tokens"
         max_completion_tokens: "has(llmRequest.max_completion_tokens) ? math.least(65536, math.greatest(llmRequest.max_completion_tokens, 4000)) : llmRequest.max_completion_tokens"
+        max_output_tokens: "has(llmRequest.max_output_tokens) ? math.least(65536, math.greatest(llmRequest.max_output_tokens, 4000)) : llmRequest.max_output_tokens"
       health:
         eviction:
           consecutiveFailures: 4
@@ -220,8 +206,9 @@ llm:
         # Portal chat pins `minimal` per turn (lib/chat/preset.ts), so a user
         # preset that raises effort still wins; this sets the API / Claude
         # Desktop default, which used to inherit the upstream's own 'high'.
-        reasoning_effort: 'has(llmRequest.reasoning_effort) ? llmRequest.reasoning_effort : "minimal"'
-        reasoning: 'has(llmRequest.input) && !has(llmRequest.reasoning_effort) ? {"effort": "minimal"} : nil'
+        # Responses callers express effort as `reasoning.effort`; it wins too.
+        reasoning_effort: 'has(llmRequest.reasoning_effort) ? llmRequest.reasoning_effort : (has(llmRequest.reasoning) && has(llmRequest.reasoning.effort) && llmRequest.reasoning.effort != null ? llmRequest.reasoning.effort : "minimal")'
+        reasoning: 'has(llmRequest.input) ? {"effort": has(llmRequest.reasoning_effort) ? llmRequest.reasoning_effort : (has(llmRequest.reasoning) && has(llmRequest.reasoning.effort) && llmRequest.reasoning.effort != null ? llmRequest.reasoning.effort : "minimal")} : nil'
         # Verbosity floor (2026-12-23): default `low` when the caller sent
         # none — decode time is total-minus-TTFT, and this upstream's
         # default answers run long (one paired probe: 2142 output tokens
@@ -233,6 +220,7 @@ llm:
         input: 'has(llmRequest.input) && type(llmRequest.input) == list ? llmRequest.input.filter(i, !(has(i.type) && (i.type == "input_file" || (i.type == "input_image" && has(i.file_id))))) : llmRequest.input'
         max_tokens: "has(llmRequest.max_tokens) ? math.least(65536, math.greatest(llmRequest.max_tokens, 4000)) : llmRequest.max_tokens"
         max_completion_tokens: "has(llmRequest.max_completion_tokens) ? math.least(65536, math.greatest(llmRequest.max_completion_tokens, 4000)) : llmRequest.max_completion_tokens"
+        max_output_tokens: "has(llmRequest.max_output_tokens) ? math.least(65536, math.greatest(llmRequest.max_output_tokens, 4000)) : llmRequest.max_output_tokens"
       health:
         eviction:
           consecutiveFailures: 4
@@ -273,8 +261,9 @@ llm:
         # Portal chat pins `minimal` per turn (lib/chat/preset.ts), so a user
         # preset that raises effort still wins; this sets the API / Claude
         # Desktop default, which used to inherit the upstream's own 'high'.
-        reasoning_effort: 'has(llmRequest.reasoning_effort) ? llmRequest.reasoning_effort : "minimal"'
-        reasoning: 'has(llmRequest.input) && !has(llmRequest.reasoning_effort) ? {"effort": "minimal"} : nil'
+        # Responses callers express effort as `reasoning.effort`; it wins too.
+        reasoning_effort: 'has(llmRequest.reasoning_effort) ? llmRequest.reasoning_effort : (has(llmRequest.reasoning) && has(llmRequest.reasoning.effort) && llmRequest.reasoning.effort != null ? llmRequest.reasoning.effort : "minimal")'
+        reasoning: 'has(llmRequest.input) ? {"effort": has(llmRequest.reasoning_effort) ? llmRequest.reasoning_effort : (has(llmRequest.reasoning) && has(llmRequest.reasoning.effort) && llmRequest.reasoning.effort != null ? llmRequest.reasoning.effort : "minimal")} : nil'
         # Verbosity floor (2026-12-23): default `low` when the caller sent
         # none — decode time is total-minus-TTFT, and this upstream's
         # default answers run long (one paired probe: 2142 output tokens
@@ -286,6 +275,7 @@ llm:
         input: 'has(llmRequest.input) && type(llmRequest.input) == list ? llmRequest.input.filter(i, !(has(i.type) && (i.type == "input_file" || (i.type == "input_image" && has(i.file_id))))) : llmRequest.input'
         max_tokens: "has(llmRequest.max_tokens) ? math.least(65536, math.greatest(llmRequest.max_tokens, 4000)) : llmRequest.max_tokens"
         max_completion_tokens: "has(llmRequest.max_completion_tokens) ? math.least(65536, math.greatest(llmRequest.max_completion_tokens, 4000)) : llmRequest.max_completion_tokens"
+        max_output_tokens: "has(llmRequest.max_output_tokens) ? math.least(65536, math.greatest(llmRequest.max_output_tokens, 4000)) : llmRequest.max_output_tokens"
       health:
         eviction:
           consecutiveFailures: 4
@@ -326,8 +316,9 @@ llm:
         # Portal chat pins `minimal` per turn (lib/chat/preset.ts), so a user
         # preset that raises effort still wins; this sets the API / Claude
         # Desktop default, which used to inherit the upstream's own 'high'.
-        reasoning_effort: 'has(llmRequest.reasoning_effort) ? llmRequest.reasoning_effort : "minimal"'
-        reasoning: 'has(llmRequest.input) && !has(llmRequest.reasoning_effort) ? {"effort": "minimal"} : nil'
+        # Responses callers express effort as `reasoning.effort`; it wins too.
+        reasoning_effort: 'has(llmRequest.reasoning_effort) ? llmRequest.reasoning_effort : (has(llmRequest.reasoning) && has(llmRequest.reasoning.effort) && llmRequest.reasoning.effort != null ? llmRequest.reasoning.effort : "minimal")'
+        reasoning: 'has(llmRequest.input) ? {"effort": has(llmRequest.reasoning_effort) ? llmRequest.reasoning_effort : (has(llmRequest.reasoning) && has(llmRequest.reasoning.effort) && llmRequest.reasoning.effort != null ? llmRequest.reasoning.effort : "minimal")} : nil'
         # Verbosity floor (2026-12-23): default `low` when the caller sent
         # none — decode time is total-minus-TTFT, and this upstream's
         # default answers run long (one paired probe: 2142 output tokens
@@ -339,6 +330,7 @@ llm:
         input: 'has(llmRequest.input) && type(llmRequest.input) == list ? llmRequest.input.filter(i, !(has(i.type) && (i.type == "input_file" || (i.type == "input_image" && has(i.file_id))))) : llmRequest.input'
         max_tokens: "has(llmRequest.max_tokens) ? math.least(65536, math.greatest(llmRequest.max_tokens, 4000)) : llmRequest.max_tokens"
         max_completion_tokens: "has(llmRequest.max_completion_tokens) ? math.least(65536, math.greatest(llmRequest.max_completion_tokens, 4000)) : llmRequest.max_completion_tokens"
+        max_output_tokens: "has(llmRequest.max_output_tokens) ? math.least(65536, math.greatest(llmRequest.max_output_tokens, 4000)) : llmRequest.max_output_tokens"
       health:
         eviction:
           consecutiveFailures: 4
@@ -379,8 +371,9 @@ llm:
         # Portal chat pins `minimal` per turn (lib/chat/preset.ts), so a user
         # preset that raises effort still wins; this sets the API / Claude
         # Desktop default, which used to inherit the upstream's own 'high'.
-        reasoning_effort: 'has(llmRequest.reasoning_effort) ? llmRequest.reasoning_effort : "minimal"'
-        reasoning: 'has(llmRequest.input) && !has(llmRequest.reasoning_effort) ? {"effort": "minimal"} : nil'
+        # Responses callers express effort as `reasoning.effort`; it wins too.
+        reasoning_effort: 'has(llmRequest.reasoning_effort) ? llmRequest.reasoning_effort : (has(llmRequest.reasoning) && has(llmRequest.reasoning.effort) && llmRequest.reasoning.effort != null ? llmRequest.reasoning.effort : "minimal")'
+        reasoning: 'has(llmRequest.input) ? {"effort": has(llmRequest.reasoning_effort) ? llmRequest.reasoning_effort : (has(llmRequest.reasoning) && has(llmRequest.reasoning.effort) && llmRequest.reasoning.effort != null ? llmRequest.reasoning.effort : "minimal")} : nil'
         # Verbosity floor (2026-12-23): default `low` when the caller sent
         # none — decode time is total-minus-TTFT, and this upstream's
         # default answers run long (one paired probe: 2142 output tokens
@@ -392,6 +385,7 @@ llm:
         input: 'has(llmRequest.input) && type(llmRequest.input) == list ? llmRequest.input.filter(i, !(has(i.type) && (i.type == "input_file" || (i.type == "input_image" && has(i.file_id))))) : llmRequest.input'
         max_tokens: "has(llmRequest.max_tokens) ? math.least(65536, math.greatest(llmRequest.max_tokens, 4000)) : llmRequest.max_tokens"
         max_completion_tokens: "has(llmRequest.max_completion_tokens) ? math.least(65536, math.greatest(llmRequest.max_completion_tokens, 4000)) : llmRequest.max_completion_tokens"
+        max_output_tokens: "has(llmRequest.max_output_tokens) ? math.least(65536, math.greatest(llmRequest.max_output_tokens, 4000)) : llmRequest.max_output_tokens"
       health:
         eviction:
           consecutiveFailures: 4
@@ -430,8 +424,9 @@ llm:
         # Portal chat pins `minimal` per turn (lib/chat/preset.ts), so a user
         # preset that raises effort still wins; this sets the API / Claude
         # Desktop default, which used to inherit the upstream's own 'high'.
-        reasoning_effort: 'has(llmRequest.reasoning_effort) ? llmRequest.reasoning_effort : "minimal"'
-        reasoning: 'has(llmRequest.input) && !has(llmRequest.reasoning_effort) ? {"effort": "minimal"} : nil'
+        # Responses callers express effort as `reasoning.effort`; it wins too.
+        reasoning_effort: 'has(llmRequest.reasoning_effort) ? llmRequest.reasoning_effort : (has(llmRequest.reasoning) && has(llmRequest.reasoning.effort) && llmRequest.reasoning.effort != null ? llmRequest.reasoning.effort : "minimal")'
+        reasoning: 'has(llmRequest.input) ? {"effort": has(llmRequest.reasoning_effort) ? llmRequest.reasoning_effort : (has(llmRequest.reasoning) && has(llmRequest.reasoning.effort) && llmRequest.reasoning.effort != null ? llmRequest.reasoning.effort : "minimal")} : nil'
         # Verbosity floor (2026-12-23): default `low` when the caller sent
         # none — decode time is total-minus-TTFT, and this upstream's
         # default answers run long (one paired probe: 2142 output tokens
@@ -443,6 +438,7 @@ llm:
         input: 'has(llmRequest.input) && type(llmRequest.input) == list ? llmRequest.input.filter(i, !(has(i.type) && (i.type == "input_file" || (i.type == "input_image" && has(i.file_id))))) : llmRequest.input'
         max_tokens: "has(llmRequest.max_tokens) ? math.least(65536, math.greatest(llmRequest.max_tokens, 4000)) : llmRequest.max_tokens"
         max_completion_tokens: "has(llmRequest.max_completion_tokens) ? math.least(65536, math.greatest(llmRequest.max_completion_tokens, 4000)) : llmRequest.max_completion_tokens"
+        max_output_tokens: "has(llmRequest.max_output_tokens) ? math.least(65536, math.greatest(llmRequest.max_output_tokens, 4000)) : llmRequest.max_output_tokens"
       health:
         eviction:
           consecutiveFailures: 4
@@ -481,8 +477,9 @@ llm:
         # Portal chat pins `minimal` per turn (lib/chat/preset.ts), so a user
         # preset that raises effort still wins; this sets the API / Claude
         # Desktop default, which used to inherit the upstream's own 'high'.
-        reasoning_effort: 'has(llmRequest.reasoning_effort) ? llmRequest.reasoning_effort : "minimal"'
-        reasoning: 'has(llmRequest.input) && !has(llmRequest.reasoning_effort) ? {"effort": "minimal"} : nil'
+        # Responses callers express effort as `reasoning.effort`; it wins too.
+        reasoning_effort: 'has(llmRequest.reasoning_effort) ? llmRequest.reasoning_effort : (has(llmRequest.reasoning) && has(llmRequest.reasoning.effort) && llmRequest.reasoning.effort != null ? llmRequest.reasoning.effort : "minimal")'
+        reasoning: 'has(llmRequest.input) ? {"effort": has(llmRequest.reasoning_effort) ? llmRequest.reasoning_effort : (has(llmRequest.reasoning) && has(llmRequest.reasoning.effort) && llmRequest.reasoning.effort != null ? llmRequest.reasoning.effort : "minimal")} : nil'
         # Verbosity floor (2026-12-23): default `low` when the caller sent
         # none — decode time is total-minus-TTFT, and this upstream's
         # default answers run long (one paired probe: 2142 output tokens
@@ -494,6 +491,7 @@ llm:
         input: 'has(llmRequest.input) && type(llmRequest.input) == list ? llmRequest.input.filter(i, !(has(i.type) && (i.type == "input_file" || (i.type == "input_image" && has(i.file_id))))) : llmRequest.input'
         max_tokens: "has(llmRequest.max_tokens) ? math.least(65536, math.greatest(llmRequest.max_tokens, 4000)) : llmRequest.max_tokens"
         max_completion_tokens: "has(llmRequest.max_completion_tokens) ? math.least(65536, math.greatest(llmRequest.max_completion_tokens, 4000)) : llmRequest.max_completion_tokens"
+        max_output_tokens: "has(llmRequest.max_output_tokens) ? math.least(65536, math.greatest(llmRequest.max_output_tokens, 4000)) : llmRequest.max_output_tokens"
       health:
         eviction:
           consecutiveFailures: 4
@@ -532,8 +530,9 @@ llm:
         # Portal chat pins `minimal` per turn (lib/chat/preset.ts), so a user
         # preset that raises effort still wins; this sets the API / Claude
         # Desktop default, which used to inherit the upstream's own 'high'.
-        reasoning_effort: 'has(llmRequest.reasoning_effort) ? llmRequest.reasoning_effort : "minimal"'
-        reasoning: 'has(llmRequest.input) && !has(llmRequest.reasoning_effort) ? {"effort": "minimal"} : nil'
+        # Responses callers express effort as `reasoning.effort`; it wins too.
+        reasoning_effort: 'has(llmRequest.reasoning_effort) ? llmRequest.reasoning_effort : (has(llmRequest.reasoning) && has(llmRequest.reasoning.effort) && llmRequest.reasoning.effort != null ? llmRequest.reasoning.effort : "minimal")'
+        reasoning: 'has(llmRequest.input) ? {"effort": has(llmRequest.reasoning_effort) ? llmRequest.reasoning_effort : (has(llmRequest.reasoning) && has(llmRequest.reasoning.effort) && llmRequest.reasoning.effort != null ? llmRequest.reasoning.effort : "minimal")} : nil'
         # Verbosity floor (2026-12-23): default `low` when the caller sent
         # none — decode time is total-minus-TTFT, and this upstream's
         # default answers run long (one paired probe: 2142 output tokens
@@ -545,6 +544,7 @@ llm:
         input: 'has(llmRequest.input) && type(llmRequest.input) == list ? llmRequest.input.filter(i, !(has(i.type) && (i.type == "input_file" || (i.type == "input_image" && has(i.file_id))))) : llmRequest.input'
         max_tokens: "has(llmRequest.max_tokens) ? math.least(65536, math.greatest(llmRequest.max_tokens, 4000)) : llmRequest.max_tokens"
         max_completion_tokens: "has(llmRequest.max_completion_tokens) ? math.least(65536, math.greatest(llmRequest.max_completion_tokens, 4000)) : llmRequest.max_completion_tokens"
+        max_output_tokens: "has(llmRequest.max_output_tokens) ? math.least(65536, math.greatest(llmRequest.max_output_tokens, 4000)) : llmRequest.max_output_tokens"
       health:
         eviction:
           consecutiveFailures: 4

@@ -51,7 +51,8 @@ services:
       # Container-network only. Never add a ports: entry for 15000.
       AGW_ADMIN_ADDR: "0.0.0.0:15000"
       GUARDRAILS_URL: http://guardrails:8090
-      UPSTREAM_BASE_URL: ${UPSTREAM_BASE_URL:?set in .env}
+      # Through the hedge service, which forwards to the real upstream.
+      UPSTREAM_BASE_URL: http://hedge:8091/v1
       UPSTREAM_API_KEY: ${UPSTREAM_API_KEY:?set in .env}
       ENGINE_INFERENCE_URL: http://engine:8099/v1
       ENGINE_TOKEN: ${ENGINE_TOKEN:?set in .env}
@@ -66,6 +67,8 @@ services:
         condition: service_started
       guardrails:
         condition: service_started
+      hedge:
+        condition: service_healthy
 
   # ── guardrails: identity prior/repair + empty-answer webhook. No
   #    published port: only agentgateway (compose network) calls it.
@@ -78,6 +81,23 @@ services:
     restart: unless-stopped
     environment:
       PORT: "8090"
+
+  # ── hedge: repeats stalled or failed upstream attempts (hedge/server.mjs).
+  #    No published port: it forwards the upstream key it is handed, so only
+  #    agentgateway (compose network) may reach it.
+  hedge:
+    build:
+      context: ./hedge
+    restart: unless-stopped
+    environment:
+      PORT: "8091"
+      UPSTREAM_BASE_URL: ${UPSTREAM_BASE_URL:?set in .env}
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "-", "http://127.0.0.1:8091/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
 
   portal:
     build:

@@ -216,6 +216,11 @@ export const server = http.createServer((req, res) => {
   });
 });
 
+// Outlives agentgateway's idle pool. At Node's 5s default the server closed a
+// connection just as the gateway reused it; the gateway then failed open and
+// the turn went upstream with no identity prior.
+server.keepAliveTimeout = 120_000;
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   server.listen(PORT, HOST, () => {
     // No credentials, no prompts in the log — readiness only.

@@ -215,6 +215,9 @@ jobs:
       - name: Test the guardrails webhook
         run: make verify-guardrails
 
+      - name: Test the upstream hedge
+        run: make verify-hedge
+
       # The engine links `ort`'s prebuilt C++ onnxruntime. Two failures live
       # ONLY in the Linux image and pass on a developer's macOS build: a
       # missing `g++` at link time (-lstdc++) and a missing `libstdc++6` at

@@ -98,6 +98,10 @@ describe('http surface', () => {
   });
   after(() => server.close());
 
+  it('keeps idle connections open longer than the gateway pools them', () => {
+    assert.ok(server.keepAliveTimeout >= 120_000);
+  });
+
   it('answers /health and mask/request round-trips', async () => {
     const health = await (await fetch(`${base}/health`)).json();
     assert.equal(health.status, 'ok');

@@ -285,41 +285,32 @@ describe('agentgateway config+catalog <-> prices/models.yaml', () => {
   });
 
   it('keeps retries in one policy layer — no per-model retry compounding', () => {
-    // agentgateway equivalent of the 2026-12-13 retry inversion: retries
-    // live ONLY in llm.policies.retry (attempts after the first try,
-    // server-error codes only). A per-model retry field would compound
-    // with it exactly the way LiteLLM deployment+router retries did.
-    //
-    // The exact values are a latency decision, asserted here so a future
-    // edit cannot silently restore the slow shape (2026-12-13 perf pass):
-    //   attempts 2  — a stalled upstream attempt is independent of the
-    //                 next (2026-12-23: 500 at ~61s, then 200 in ~5s on
-    //                 retry, zero chunks streamed either way). At the
-    //                 ~50% stall rate measured that day, one retry still
-    //                 failed a quarter of turns; two retries bound the
-    //                 worst case at 3 × ~61s ≈ 183s < requestTimeout 300s
-    //                 and cost nothing when the upstream is healthy.
-    //   codes       — 429/503 are "come back later". 500/502 joined them
-    //                 on 2026-12-23: the upstream stalls BEFORE the first
-    //                 token and answers a bare 500 at ~61s (zero chunks
-    //                 streamed, no token usage logged), so the retry
-    //                 cannot duplicate a visible generation — a started
-    //                 stream has already committed its 200 downstream.
+    // Retries live ONLY in the hedge service (hedge/server.mjs), which can
+    // also repeat a stalled stream that has produced no status to retry on.
+    // A gateway or per-model retry on top would multiply its attempts, and
+    // the upstream can take ~61s to fail each one.
     const cfg = parseYaml(readFileSync(AGW_YAML, 'utf8')) as {
-      llm: { policies?: { retry?: { attempts?: number; codes?: number[] } }; models: Array<Record<string, any>> };
+      llm: { policies?: { retry?: unknown }; models: Array<Record<string, any>> };
     };
-    expect(cfg.llm.policies?.retry?.attempts, 'llm.policies.retry.attempts').toBe(2);
-    expect(cfg.llm.policies?.retry?.codes, 'retry codes: throttle + pre-token upstream failures').toEqual([429, 500, 502, 503]);
-    expect(
-      cfg.llm.policies?.retry?.attempts,
-      'more than two additional attempts multiplies worst-case TTFB by (attempts + 1) past the 300s requestTimeout',
-    ).toBeLessThanOrEqual(2);
+    const compose = parseYaml(readFileSync(new URL('docker-compose.yml', REPO_ROOT), 'utf8')) as {
+      services: Record<string, { environment?: Record<string, string>; ports?: unknown }>;
+    };
+    expect(cfg.llm.policies?.retry, 'llm.policies.retry').toBeUndefined();
+    expect(compose.services.agentgateway?.environment?.UPSTREAM_BASE_URL).toBe('http://hedge:8091/v1');
+    expect(compose.services.hedge?.ports, 'hedge must not be published').toBeUndefined();
     for (const m of cfg.llm.models) {
       expect(m.retry, `${m.name} must not carry its own retry policy`).toBeUndefined();
     }
     for (const d of deployments.filter((x) => x.mode === 'chat')) {
       expect(d.cooldown, `${d.bare} has no eviction cooldown`).toBeGreaterThan(0);
     }
+  });
+
+  it('does not hold streamed text back for the response guard', () => {
+    const cfg = parseYaml(readFileSync(AGW_YAML, 'utf8')) as {
+      llm: { policies?: { guardrails?: { streaming?: string } } };
+    };
+    expect(cfg.llm.policies?.guardrails?.streaming).toBe('Disabled');
   });
 
   it('pins the reasoning floor on every chat alias — it IS the TTFT floor', () => {

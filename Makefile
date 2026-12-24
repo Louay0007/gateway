@@ -325,6 +325,17 @@ verify-guardrails: ## Test the guardrail webhook (identity prior/repair, empty-a
 	fi
 	@echo "  guardrails OK"
 
+verify-hedge: ## Test the upstream hedge (stall, retry, cancel, streaming)
+	@if command -v node >/dev/null 2>&1; then \
+	  node --test --test-timeout=15000 hedge/hedge.test.mjs || exit 1; \
+	elif command -v docker >/dev/null 2>&1; then \
+	  docker run --rm -v "$(CURDIR)/hedge:/app:ro" -w /app node:22-alpine \
+	    node --test --test-timeout=15000 hedge.test.mjs || exit 1; \
+	else \
+	  echo "  verify-hedge: neither node nor docker available" >&2; exit 1; \
+	fi
+	@echo "  hedge OK"
+
 verify-edge: verify-guardrails ## Back-compat alias (the edge is deleted)
 
 verify-config: ## Validate config files parse
