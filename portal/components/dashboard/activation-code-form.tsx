@@ -12,7 +12,7 @@ import { toast } from "sonner";
 /**
  * ActivationCodeForm — apply a single-use code for one paid month.
  *
- * Same shape as `components/trial/redeem-form.tsx`, on purpose: the two
+ * Kept deliberately small, like the other code forms: the two
  * cards on /dashboard/redeem look alike and behave alike. On success the
  * response names the plan and the end date, and `router.refresh()`
  * reloads the server-rendered page so the active plan shows at once.

@@ -26,6 +26,23 @@ interface ChangelogEntry {
 
 const entries: ChangelogEntry[] = [
   {
+    version: 'v1.14.0',
+    date: 'Dec 24, 2026',
+    title: 'One Free Plan, With No End Date',
+    description:
+      'The 3-day trial is gone. Every account without a paid plan is on the free plan: 30 chat messages a day, for as long as you like.',
+    details: [
+      {
+        heading: 'What the free plan includes',
+        body: 'Fast and Smart in the web chat, 30 messages a day, reset at midnight Tunis time. The counter moves as soon as you send. API keys come with a paid plan.',
+      },
+      {
+        heading: 'A simpler free dashboard',
+        body: 'Free accounts see their messages for today, billing and settings. API keys, usage and API docs open with a paid plan.',
+      },
+    ],
+  },
+  {
     version: 'v1.13.0',
     date: 'Dec 24, 2026',
     title: 'Clearer Limits, Faster Replies and a Cleaner Dashboard',

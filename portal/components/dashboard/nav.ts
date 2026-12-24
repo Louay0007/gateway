@@ -24,6 +24,8 @@ export type NavItem = {
   href: string;
   icon: LucideIcon;
   staffOnly?: boolean;
+  /** Hidden from free accounts, who have no API to manage. */
+  planOnly?: boolean;
 };
 
 /** The product surface — the customer's whole job list. */
@@ -52,10 +54,10 @@ export type NavItem = {
 export const navMain: NavItem[] = [
   { title: "Chat", key: "nav.chat", href: "/chat", icon: MessageSquare },
   { title: "Overview", key: "nav.dashboard", href: "/dashboard", icon: LayoutDashboard },
-  { title: "Usage", key: "nav.usage", href: "/dashboard/usage", icon: BarChart3 },
-  { title: "API keys", key: "nav.keys", href: "/dashboard/keys", icon: KeyRound },
+  { title: "Usage", key: "nav.usage", href: "/dashboard/usage", planOnly: true, icon: BarChart3 },
+  { title: "API keys", key: "nav.keys", href: "/dashboard/keys", planOnly: true, icon: KeyRound },
   { title: "Billing", key: "nav.billing", href: "/dashboard/billing", icon: CreditCard },
-  { title: "Docs", key: "nav.docs", href: "/dashboard/docs", icon: BookOpen },
+  { title: "Docs", key: "nav.docs", href: "/dashboard/docs", planOnly: true, icon: BookOpen },
 ];
 
 /**

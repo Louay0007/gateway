@@ -1,16 +1,12 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { AlertCircle, CheckCircle2 } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
 
 import { auth } from "@/auth";
 import { requireActiveOrg } from "@/lib/auth/authorize";
-import { RedeemForm } from "@/components/trial/redeem-form";
 import { ActivationCodeForm } from "@/components/dashboard/activation-code-form";
-import { getTrialStatus, hasRedeemableTrialCode } from "@/lib/trial/service";
 import { livePaidMonthEnd } from "@/lib/activation-codes/service";
-import { getAllowedModels } from "@/lib/entitlements/allowed-models";
-import { whatsappPlanLink } from "@/lib/whatsapp";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { Panel } from "@/components/dashboard/panel";
@@ -18,19 +14,11 @@ import { Panel } from "@/components/dashboard/panel";
 export const metadata: Metadata = { title: "Redeem a Code" };
 
 /**
- * /dashboard/redeem — apply a code.
+ * /dashboard/redeem — apply an activation code (0073): one paid month of Zaino
+ * Pro or Max, bought over WhatsApp.
  *
- * TWO KINDS OF CODE, TWO CARDS:
- *
- *   1. Activation code (0073) — a Zaino Pro or Zaino Max paid MONTH bought
- *      over WhatsApp. Staff sends the single-use `ZN-PRO-…` code after
- *      payment; applying it starts one month at that moment.
- *   2. Trial code (0017) — a promotional free trial on the hidden `trial`
- *      plan. Unchanged behaviour.
- *
- * The activation card is hidden while a paid month is still running: a code
- * applied then is refused (409) and kept for the next month, so the card
- * says so instead of offering a form that cannot succeed.
+ * The form is hidden while a paid month is still running: a code applied then
+ * is refused (409) and kept for the next month.
  */
 export default async function RedeemPage() {
   const session = await auth();
@@ -44,13 +32,7 @@ export default async function RedeemPage() {
     redirect("/sign-up");
   }
 
-  const [trial, campaignEndedRaw, paidMonth, wall] = await Promise.all([
-    getTrialStatus(orgId),
-    hasRedeemableTrialCode(),
-    livePaidMonthEnd(orgId),
-    getAllowedModels(orgId),
-  ]);
-  const campaignEnded = !campaignEndedRaw;
+  const paidMonth = await livePaidMonthEnd(orgId);
   const paidEndLabel = paidMonth
     ? new Date(paidMonth.endsAt).toLocaleDateString("en-GB", {
         day: "numeric",
@@ -66,8 +48,8 @@ export default async function RedeemPage() {
         size="console"
         lede={
           paidMonth
-            ? "Your plan is active. Keep an activation code for your next month; a trial code still works below."
-            : "Have a code? An activation code from your WhatsApp purchase starts one month of Zaino Pro or Zaino Max. A trial code unlocks a free trial."
+            ? "Your plan is active. Keep an activation code for your next month."
+            : "Have a code? An activation code from your WhatsApp purchase starts one month of Zaino Pro or Zaino Max."
         }
       />
 
@@ -96,80 +78,6 @@ export default async function RedeemPage() {
         </Panel>
       )}
 
-      {/* ── Trial code (existing) ────────────────────────────────────── */}
-      {trial?.active ? (
-        <Panel
-          className="border-success/30 bg-success/5"
-          header={
-            <span className="flex items-center gap-2 text-success">
-              <CheckCircle2 className="size-4" aria-hidden />
-              Trial active
-            </span>
-          }
-          description={`Expires ${new Date(trial.expiresAt!).toLocaleDateString("en-TN", {
-            year: "numeric",
-            month: "long",
-            day: "numeric",
-          })}.`}
-        >
-          <div className="grid gap-4">
-            <dl className="grid gap-3 text-sm sm:grid-cols-2">
-              <div className="grid gap-0.5">
-                <dt className="text-xs text-muted-foreground">Days remaining</dt>
-                <dd className="font-medium tabular-nums">
-                  {trial.daysRemaining} day{trial.daysRemaining !== 1 ? "s" : ""}
-                </dd>
-              </div>
-              <div className="grid gap-0.5">
-                <dt className="text-xs text-muted-foreground">Prompts left</dt>
-                <dd className="font-medium tabular-nums">
-                  {wall.promptLimit === null
-                    ? "Unlimited"
-                    : `${Math.max(0, wall.promptLimit - (wall.promptsUsed ?? 0))} of ${wall.promptLimit}`}
-                </dd>
-              </div>
-            </dl>
-            <div>
-              <Button size="sm" nativeButton={false} render={<Link href="/dashboard/keys" />}>
-                Go to API keys
-              </Button>
-            </div>
-          </div>
-        </Panel>
-      ) : (
-        <>
-          <Panel
-            header="Enter a trial code"
-            description="Paste the trial code you received and redeem it."
-          >
-            <RedeemForm />
-          </Panel>
-
-          {campaignEnded ? (
-            <Panel
-              className="border-warning/30 bg-warning/5"
-              header={
-                <span className="flex items-center gap-2 text-warning">
-                  <AlertCircle className="size-4" aria-hidden />
-                  No trial campaign running
-                </span>
-              }
-              description="The free trial campaign has ended. A paid plan is the way in now."
-            >
-              <Button
-                size="sm"
-                variant="outline"
-                nativeButton={false}
-                render={
-                  <a href={whatsappPlanLink()} target="_blank" rel="noopener noreferrer" />
-                }
-              >
-                Buy a plan on WhatsApp
-              </Button>
-            </Panel>
-          ) : null}
-        </>
-      )}
     </div>
   );
 }

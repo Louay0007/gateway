@@ -86,7 +86,8 @@ export async function financialSummary(
     SELECT COALESCE(sum(ur.cost_customer_usd), 0)::float8 AS usage_revenue,
            COALESCE(sum(ur.cost_upstream_usd), 0)::float8 AS upstream_cost,
            count(*)::bigint                              AS requests,
-           COALESCE(sum(ur.prompt_count), 0)::bigint      AS prompts,
+           (COALESCE(count(DISTINCT CASE WHEN ur.prompt_count > 0 THEN ur.prompt_id END), 0)
+            + COALESCE(sum(CASE WHEN ur.prompt_id IS NULL AND ur.prompt_count > 0 THEN ur.prompt_count ELSE 0 END), 0))::bigint AS prompts,
            COALESCE(sum(ur.input_tokens), 0)::bigint     AS input_tokens,
            COALESCE(sum(ur.output_tokens), 0)::bigint    AS output_tokens,
            COALESCE(sum(ur.cache_read_tokens), 0)::bigint AS cache_read_tokens
@@ -199,7 +200,8 @@ export async function financialSeries(
       SELECT (occurred_at AT TIME ZONE 'UTC')::date AS day,
              sum(cost_customer_usd)::float8 AS revenue,
              sum(cost_upstream_usd)::float8   AS upstream,
-             COALESCE(sum(prompt_count), 0)::int AS prompts,
+             (COALESCE(count(DISTINCT CASE WHEN prompt_count > 0 THEN prompt_id END), 0)
+              + COALESCE(sum(CASE WHEN prompt_id IS NULL AND prompt_count > 0 THEN prompt_count ELSE 0 END), 0))::int AS prompts,
              count(*)::int                    AS requests
         FROM usage_records
        WHERE occurred_at > now() - (${days} * interval '1 day')
@@ -365,7 +367,8 @@ export async function orgEconomics(
   const rows = (await db.execute(sql`
     SELECT o.id::text, o.name, o.slug, o.status::text AS status,
            p.code AS plan_code,
-           COALESCE(sum(ur.prompt_count), 0)::int      AS prompts,
+           (COALESCE(count(DISTINCT CASE WHEN ur.prompt_count > 0 THEN ur.prompt_id END), 0)
+            + COALESCE(sum(CASE WHEN ur.prompt_id IS NULL AND ur.prompt_count > 0 THEN ur.prompt_count ELSE 0 END), 0))::int AS prompts,
            count(ur.id)::int                            AS requests,
            COALESCE(sum(ur.input_tokens), 0)::bigint     AS input_tokens,
            COALESCE(sum(ur.output_tokens), 0)::bigint    AS output_tokens,

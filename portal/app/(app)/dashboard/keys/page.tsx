@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { KeysView } from "@/components/dashboard/keys-view";
+import { requirePlan } from "@/lib/dashboard/require-plan";
 
 export const metadata: Metadata = { title: "API Keys" };
 
@@ -11,6 +12,9 @@ export const metadata: Metadata = { title: "API Keys" };
  * The shell header already names the page; a second `h2` here would repeat
  * it with no action attached to it.
  */
-export default function KeysPage() {
+export const dynamic = "force-dynamic";
+
+export default async function KeysPage() {
+  await requirePlan();
   return <KeysView />;
 }

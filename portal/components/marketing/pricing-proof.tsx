@@ -82,7 +82,7 @@ export function PricingProof() {
               <span className="font-medium tabular-nums text-foreground">
                 {entry.name} at {Math.round(entry.priceTndMillimes / 1000)} DT
               </span>{" "}
-              a month, and the trial — 3 days, no card — starts the moment you sign up.
+              a month. Until then the free plan gives you 30 chat messages a day, no card.
             </p>
           </div>
 

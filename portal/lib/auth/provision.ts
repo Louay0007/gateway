@@ -28,7 +28,6 @@ import { db } from '@/db';
 import { organizations, organizationMembers, users } from '@/db/schema';
 import { slugCandidates, slugify } from '@/lib/org/slug';
 import { log } from '@/lib/log';
-import { startSignupTrial } from '@/lib/trial/auto-start';
 
 // Re-exported so callers importing from provision keep working.
 export { slugify, slugCandidates } from '@/lib/org/slug';
@@ -127,19 +126,6 @@ export async function ensurePersonalOrg(userId: string): Promise<{
   // 4. No gateway object to create (see DEFAULT_MODELS note above). The
   //    first key mint (chat or API) creates the org's gateway presence
   //    with its metadata, allowlist attached at birth.
-
-  // Start the free trial the marketing page promises.
-  //
-  // ONLY on the `created` path: an existing member has already been here, and
-  // a trial must never overwrite a subscription they bought. The call is
-  // idempotent and swallows its own failures, so a trial misconfiguration
-  // leaves the account at the paywall rather than breaking sign-up.
-  //
-  // This replaces the old behaviour of leaving a brand-new account with no
-  // subscription at all — which meant a visitor who read "3-day trial, no
-  // card" landed on "Choose a plan", and the only route to the trial was a
-  // promo code published on no page.
-  await startSignupTrial(created.id);
 
   return { organizationId: created.id, created: true };
 }

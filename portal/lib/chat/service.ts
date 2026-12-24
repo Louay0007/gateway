@@ -480,6 +480,25 @@ export async function supersedeLastAnswer(conversationId: string): Promise<void>
   `);
 }
 
+/**
+ * The id of the user message a regenerate is answering: the latest
+ * non-superseded user row in the conversation. Used as the gateway prompt
+ * identity so a regenerate collapses onto the original prompt in the ledger
+ * instead of minting a new body-hash prompt.
+ */
+export async function latestUserMessageId(conversationId: string): Promise<string | null> {
+  const rows = (await db.execute(sql`
+    SELECT id
+      FROM messages
+     WHERE conversation_id = ${conversationId}::uuid
+       AND role = 'user'
+       AND COALESCE(meta->>'superseded', 'false') <> 'true'
+     ORDER BY created_at DESC, id DESC
+     LIMIT 1
+  `)) as unknown as { id: string }[];
+  return rows[0]?.id ?? null;
+}
+
 export async function appendMessage(input: {
   conversationId: string;
   role: MessageRow['role'];

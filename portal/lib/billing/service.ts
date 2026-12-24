@@ -839,9 +839,14 @@ export async function usageHistory(
     // Latency is deliberately absent: `latency_ms` is written NULL by the
     // collector (it is not measured), so an average over it would be a
     // fabricated number with a real-looking unit.
+    // Same definition the prompt wall uses (COUNT DISTINCT human turns):
+    // SUM(prompt_count) counts every request, and an agent loop makes many
+    // requests per typed message, so the Usage page's "Prompts" figure would
+    // run ahead of the plan meter it claims to show.
     db.execute(sql`
       SELECT count(*)::int                              AS requests,
-             coalesce(sum(u.prompt_count), 0)::int        AS prompts,
+             (coalesce(count(DISTINCT CASE WHEN u.prompt_count > 0 THEN u.prompt_id END), 0)
+              + coalesce(sum(CASE WHEN u.prompt_id IS NULL AND u.prompt_count > 0 THEN u.prompt_count ELSE 0 END), 0))::int AS prompts,
              coalesce(sum(u.input_tokens), 0)::bigint     AS input_tokens,
              coalesce(sum(u.output_tokens), 0)::bigint    AS output_tokens,
              coalesce(sum(u.cache_read_tokens), 0)::bigint AS cache_read_tokens,
@@ -1029,6 +1034,7 @@ export async function usageHistorySeries(
     WITH filtered AS (
       SELECT date_trunc(${unit}, u.occurred_at) AS bucket,
              u.prompt_count,
+             u.prompt_id,
              u.input_tokens,
              u.fresh_input_tokens,
              u.output_tokens,
@@ -1045,7 +1051,8 @@ export async function usageHistorySeries(
     )
     SELECT gs AS bucket,
            count(u.bucket)::int                          AS requests,
-           coalesce(sum(u.prompt_count), 0)::int          AS prompts,
+           (coalesce(count(DISTINCT CASE WHEN u.prompt_count > 0 THEN u.prompt_id END), 0)
+            + coalesce(sum(CASE WHEN u.prompt_id IS NULL AND u.prompt_count > 0 THEN u.prompt_count ELSE 0 END), 0))::int AS prompts,
            coalesce(sum(u.input_tokens), 0)::bigint      AS input_tokens,
            coalesce(sum(u.output_tokens), 0)::bigint     AS output_tokens,
            coalesce(sum(u.cache_read_tokens), 0)::bigint AS cache_read_tokens,

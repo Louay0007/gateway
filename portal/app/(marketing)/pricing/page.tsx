@@ -8,7 +8,7 @@ import { PricingPlans } from "@/components/marketing/pricing-plans";
 import { whatsappPlanLink } from "@/lib/whatsapp";
 import { PricingFaq } from "@/components/marketing/pricing-faq";
 import { PricingProof } from "@/components/marketing/pricing-proof";
-import { PLAN_FACTS, TRIAL_LABEL, planPromo, CHAT_DAILY_FREE } from "@/lib/pricing/facts";
+import { PLAN_FACTS, planPromo, CHAT_DAILY_FREE } from "@/lib/pricing/facts";
 import { tndPrice } from "@/lib/dashboard/format";
 
 export const metadata: Metadata = {
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   // and denying it in the body is the kind of drift this page's neighbours
   // exist to prevent.
   description:
-    "A free tier plus three paid plans priced in Tunisian dinars. Free chats 30 messages a day, no card; paid plans add unlimited chat and API prompts. 3-day trial, no card, paid plans arranged on WhatsApp.",
+    "A free tier plus three paid plans priced in Tunisian dinars. Free chats 30 messages a day, no card; paid plans add unlimited chat and API prompts. Paid plans arranged on WhatsApp.",
   alternates: { canonical: "/pricing" },
 };
 
@@ -155,7 +155,7 @@ export default async function PricingPage() {
                   href="/sign-up"
                   className="inline-flex h-11 items-center rounded-full bg-foreground px-5 text-sm font-medium text-background transition-opacity hover:opacity-90"
                 >
-                  Start the {TRIAL_LABEL.replace(", no card", "")}
+                  Start for free
                 </Link>
                 <a
                   href={whatsappPlanLink()}
@@ -175,7 +175,7 @@ export default async function PricingPage() {
                   </span>
                 </Link>
                 <span className="text-[13px] text-muted-foreground">
-                  No card for the trial · Cancel in the dashboard
+                  No card for the free plan
                 </span>
               </div>
             </div>
@@ -207,8 +207,8 @@ export default async function PricingPage() {
                   Still deciding?
                 </p>
                 <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                  Three days, no card. It is the cheapest way to find out
-                  whether the gateway fits how you work.
+                  The free plan needs no card. Chat 30 messages a day and see
+                  whether Zaino fits how you work.
                 </p>
               </div>
               <div className="flex flex-wrap gap-3 text-sm">
@@ -216,7 +216,7 @@ export default async function PricingPage() {
                   href="/sign-up"
                   className="inline-flex h-10 items-center rounded-full bg-foreground px-5 font-medium text-background transition-opacity hover:opacity-90"
                 >
-                  Start the trial
+                  Start for free
                 </Link>
                 <Link
                   href="/contact"

@@ -100,8 +100,27 @@ describe('promptCountForSpendRow — the measured count wins', () => {
   });
 
   it('never bills a prompt for a non-inference route or a failure', () => {
-    expect(promptCountForSpendRow('models', 200, { zaino_user_messages: 2 })).toBe(2);
+    // The measured header must NOT override the route/status rules: a
+    // `/v1/models` call and a 401/403/500 with the header still present are
+    // not human prompts. Production held these as prompt_count = 1 before.
+    expect(promptCountForSpendRow('models', 200, { zaino_user_messages: 2 })).toBe(0);
     expect(promptCountForSpendRow('models', 200, undefined)).toBe(0);
+    expect(promptCountForSpendRow('count_tokens', 200, { zaino_user_messages: 1 })).toBe(0);
     expect(promptCountForSpendRow('chat', 429, undefined)).toBe(0);
+    expect(promptCountForSpendRow('chat', 401, { zaino_user_messages: 1 })).toBe(0);
+    expect(promptCountForSpendRow('messages', 500, { zaino_user_messages: 1 })).toBe(0);
+    expect(promptCountForSpendRow('chat', 200, { zaino_user_messages: 1 })).toBe(1);
+  });
+
+  it('the single-row rule accepts any 2xx, not only 200', () => {
+    expect(promptCountForRow('chat', 201)).toBe(1);
+    expect(promptCountForRow('chat', 206)).toBe(1);
+    expect(promptCountForRow('chat', 299)).toBe(1);
+    expect(promptCountForRow('chat', 300)).toBe(0);
+  });
+
+  it('count_tokens is never inference even through the request rule', () => {
+    expect(promptCountForRow('count_tokens', 200)).toBe(0);
+    expect(isInferenceRoute('count_tokens')).toBe(false);
   });
 });

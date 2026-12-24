@@ -204,7 +204,7 @@ export function Playground({ signedIn = false }: { signedIn?: boolean }) {
               <>
                 No key yet?{" "}
                 <a href="/sign-up" className="font-medium text-foreground underline underline-offset-4">
-                  Start a 3-day trial
+                  Create a free account
                 </a>
                 .
               </>

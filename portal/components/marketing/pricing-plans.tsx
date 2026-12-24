@@ -18,7 +18,7 @@ import {
   type PlanCode,
   type PlanFacts,
   RATES,
-  TRIAL_LABEL,
+  FREE_LABEL,
 } from "@/lib/pricing/facts";
 
 /**
@@ -356,7 +356,7 @@ function PlanCard({ plan }: { plan: PlanFacts }) {
           <ArrowRight />
         </Button>
         <p className="mt-2.5 text-center text-[11px] text-muted-foreground">
-          {plan.prompts === null ? "A reply within one working day" : TRIAL_LABEL}
+          {plan.prompts === null ? "A reply within one working day" : FREE_LABEL}
         </p>
       </div>
     </article>

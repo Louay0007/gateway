@@ -164,17 +164,28 @@ export function isInferenceRoute(route: string | null | undefined): boolean {
 }
 
 /**
- * Prompt rule: 1 successful inference request = 1 prompt, 0 otherwise.
+ * Prompt rule: 1 human message = 1 prompt, 0 otherwise.
  *
  * Failures never count — a 429, a rejected `__not_allowed__`, or a row
- * whose status is unknown (NULL) is 0. Only `statusCode === 200` counts.
+ * whose status is unknown (NULL) is 0. Only a 2xx counts: 200 for a
+ * completed response, and 4xx/5xx/empty are never prompts. (The old rule
+ * pinned `=== 200`; a 2xx response is the same fact and a future 201/206
+ * must not silently drop the count.)
+ *
+ * `messages/count_tokens` must NOT count: it is an Anthropic token-counting
+ * call, not an inference call. The ledger route for it is `count_tokens`,
+ * so it is not an inference route and never reaches this branch; the guard
+ * is kept here as a second belt for callers that pass the wire path raw.
+ *
  * Idempotent by construction: depends only on this row, no per-key memory.
  */
 export function promptCountForRow(
   route: string | null | undefined,
   statusCode: number | null | undefined,
 ): number {
-  return isInferenceRoute(route) && statusCode === 200 ? 1 : 0;
+  if (route === 'count_tokens') return 0;
+  if (typeof statusCode !== 'number' || statusCode < 200 || statusCode >= 300) return 0;
+  return isInferenceRoute(route) ? 1 : 0;
 }
 
 /**
@@ -193,9 +204,13 @@ export function promptCountForRow(
  * Two aggregates over the same window, not a correlated subquery: this runs in
  * the enforcement loop and must not scan per row.
  */
+// Only SUCCESSFUL HUMAN turns count: 2xx on an inference route with
+// `prompt_count > 0`. Failures never spend a prompt; a tool continuation
+// (prompt_count = 0) and a non-inference call (models, count_tokens) are not
+// human prompts even if they carry a prompt_id.
 export const PROMPTS_USED_SQL = `
-  COALESCE(COUNT(DISTINCT u.prompt_id), 0)
-  + COALESCE(SUM(CASE WHEN u.prompt_id IS NULL THEN u.prompt_count ELSE 0 END), 0)
+  COALESCE(COUNT(DISTINCT CASE WHEN u.prompt_count > 0 THEN u.prompt_id END), 0)
+  + COALESCE(SUM(CASE WHEN u.prompt_id IS NULL AND u.prompt_count > 0 THEN u.prompt_count ELSE 0 END), 0)
 `;
 
 /**
@@ -209,8 +224,8 @@ export const PROMPTS_USED_SQL = `
  */
 export const PROMPTS_USED_BY_ORG_SQL = `
   SELECT u.organization_id AS organization_id,
-         COALESCE(COUNT(DISTINCT u.prompt_id), 0)
-         + COALESCE(SUM(CASE WHEN u.prompt_id IS NULL THEN u.prompt_count ELSE 0 END), 0) AS prompts
+         COALESCE(COUNT(DISTINCT CASE WHEN u.prompt_count > 0 THEN u.prompt_id END), 0)
+         + COALESCE(SUM(CASE WHEN u.prompt_id IS NULL AND u.prompt_count > 0 THEN u.prompt_count ELSE 0 END), 0) AS prompts
     FROM usage_records u
    WHERE u.organization_id = :org_id
      AND u.occurred_at >= :window_start
@@ -219,27 +234,36 @@ export const PROMPTS_USED_BY_ORG_SQL = `
 `;
 
 /**
- * Prompts for a spend row: the measured human-message count when the edge
- * supplied one, else the request rule above.
+ * Prompts for a spend row: the measured human-message count for a successful
+ * inference request, else the request rule above.
  *
- * WHY THE MEASURED VALUE WINS. `promptCountForRow` returns 1 per REQUEST, but
- * an agent client (Claude Code, Desktop, Codex, OpenCode) issues one request
- * per tool round trip, so one typed message becomes many requests. The edge
- * counts the human messages actually sent and carries the number in
- * `x-litellm-spend-logs-metadata` (edge/user-messages.mjs). Measured on
- * production 2026-12-08: 6,075 billed against 155 typed.
+ * FAILURES AND NON-INFERENCE ROUTES ARE ALWAYS 0. A prompt is a human message
+ * that produced an answer: a 401, a 403, a 429, a 500 or a `/v1/models` call
+ * carries no human text and must never consume quota, even when the client
+ * sent the `zaino_user_messages` header. The old rule returned the measured
+ * value unconditionally — measured on production 2026-12-24, 401/500/403
+ * chat rows and every `/v1/models` row carried `prompt_count = 1`.
  *
- * WHY THE FALLBACK STAYS. Rows written before the edge change, and any request
- * that bypasses the edge, carry no header. A billing column that drops to zero
- * on a deploy is worse than one that is occasionally generous, so an absent
- * or malformed value keeps the old rule. A measured `0` is honoured — it means
- * the client replayed history or continued a tool loop and sent nobody.
+ * THE MEASURED VALUE STILL WINS ON A 2xx INFERENCE ROW. An agent client
+ * (Claude Code, Desktop, Codex, OpenCode) issues one request per tool round
+ * trip, so one typed message becomes many requests; the client's count says
+ * how many human messages that request carried. A measured `0` is honoured —
+ * it means a tool continuation with no human text.
+ *
+ * THE FALLBACK STAYS for an absent or malformed value: rows written before the
+ * header existed, or traffic that bypasses the edge, count 1 per successful
+ * inference request.
  */
 export function promptCountForSpendRow(
   route: string | null | undefined,
   statusCode: number | null | undefined,
   spendLogsMetadata: Record<string, unknown> | null | undefined,
 ): number {
+  // Only a 2xx inference response can be a prompt. A failed request never
+  // consumes quota, whatever the client said about its message count.
+  const requestCount = promptCountForRow(route, statusCode);
+  if (requestCount === 0) return 0;
+
   const raw = spendLogsMetadata?.zaino_user_messages;
   // Reject anything that is not a count. `Number(null)` and `Number('')` are
   // both 0, which would silently bill a missing value as "no messages" — the
@@ -248,7 +272,7 @@ export function promptCountForSpendRow(
     const measured = Number(raw);
     if (Number.isInteger(measured) && measured >= 0) return measured;
   }
-  return promptCountForRow(route, statusCode);
+  return requestCount;
 }
 
 export function routeForCallType(callType: string | null | undefined, endpoint?: string | null): string {

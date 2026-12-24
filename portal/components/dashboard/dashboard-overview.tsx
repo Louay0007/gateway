@@ -106,6 +106,36 @@ export function DashboardOverview() {
   if (keysApi.error) return <ErrorState error={keysApi.error} onRetry={keysApi.reload} />;
   if (!b) return null;
 
+  // A free account has one number that matters and one way to get more.
+  if (noPlan) {
+    return (
+      <>
+        <RefreshingBar show={shellRefreshing} />
+        <PageHeader
+          size="console"
+          lede="Your free plan."
+          actions={
+            <Button size="sm" nativeButton={false} render={<Link href="/chat" />}>
+              Open chat
+            </Button>
+          }
+        />
+        {dailyChat ? <FreeChatMeter used={dailyChat.used} limit={dailyChat.limit} /> : null}
+        <PaywallState
+          cta={
+            <Button
+              size="sm"
+              nativeButton={false}
+              render={<a href={whatsappPlanLink()} target="_blank" rel="noopener noreferrer" />}
+            >
+              Message us on WhatsApp
+            </Button>
+          }
+        />
+      </>
+    );
+  }
+
   return (
     <>
       <RefreshingBar show={shellRefreshing || keysApi.refreshing} />
@@ -139,7 +169,7 @@ export function DashboardOverview() {
       {/* Only when something needs doing: a healthy account reads the same
           answer off the meter below, and saying it twice buries the warning
           on the day there is one. */}
-      {kind !== "free" && !["healthy", "unlimited"].includes(quotaTone(b.promptsUsed ?? 0, b.promptLimit)) ? (
+      {!["healthy", "unlimited"].includes(quotaTone(b.promptsUsed ?? 0, b.promptLimit)) ? (
         <StatusStrip
           promptLimit={b.promptLimit}
           promptsUsed={b.promptsUsed}
@@ -153,7 +183,7 @@ export function DashboardOverview() {
 
       {/* Checklist first: a new account's job is a next step, not a
           dashboard reading zero. It renders nothing once complete. */}
-      {plan && !noPlan ? (
+      {plan ? (
         <GettingStarted
           hasPlan
           trial={{
@@ -163,26 +193,6 @@ export function DashboardOverview() {
           }}
           keyCount={keys.filter((k) => !k.revokedAt).length}
           hasAnyRequest={(recent.data?.rows?.length ?? 0) > 0}
-        />
-      ) : null}
-
-      {noPlan ? (
-        <PaywallState
-          cta={
-            <Button
-              size="sm"
-              nativeButton={false}
-              render={
-                <a
-                  href={whatsappPlanLink()}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                />
-              }
-            >
-              Message us on WhatsApp
-            </Button>
-          }
         />
       ) : null}
 
@@ -209,9 +219,7 @@ export function DashboardOverview() {
           },
         ]}
         footer={
-          noPlan ? (
-            dailyChat ? <FreeChatMeter used={dailyChat.used} limit={dailyChat.limit} /> : null
-          ) : plan ? (
+          plan ? (
             <div className="grid gap-3">
               <QuotaPoolMeter
                 kind={kind}
@@ -239,11 +247,8 @@ export function DashboardOverview() {
       <div className="grid gap-6 lg:grid-cols-2">
         <OverviewKeysPanel
           keys={keys}
-          // A free account (no subscription row) has no plan to name: say
-          // "Free tier" rather than the old "your plan", and surface 0 keys
-          // so the panel matches the wall (free has no API keys, 0066).
-          planName={noPlan ? "Free tier" : (plan?.name ?? "your plan")}
-          maxKeys={noPlan ? 0 : (plan?.maxKeys ?? keys.length)}
+          planName={plan?.name ?? "your plan"}
+          maxKeys={plan?.maxKeys ?? keys.length}
         />
         <RecentActivity rows={recent.data?.rows ?? []} keys={keys} />
       </div>

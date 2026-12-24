@@ -51,9 +51,9 @@ export default async function PlaygroundPage() {
                 href={user ? "/dashboard/keys" : "/sign-up"}
                 className="font-medium text-foreground underline underline-offset-4"
               >
-                {user ? "Open your keys" : "Start the 3-day trial"}
+                {user ? "Open your keys" : "Create a free account"}
               </Link>
-              {user ? "." : " — or chat free, 30 messages a day."}
+              {user ? "." : " to chat free, 30 messages a day. API keys come with a paid plan."}
             </p>
           </div>
         </section>

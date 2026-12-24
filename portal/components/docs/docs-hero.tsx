@@ -112,7 +112,7 @@ export function DocsCta({ dashboard = false }: { dashboard?: boolean }) {
           <p className="mt-2 text-[15px] leading-relaxed text-foreground/75">
             {dashboard
               ? "Mint a key on the keys page — it inherits your plan's tiers and limits."
-              : "Create an account to chat free, 30 messages a day. Need an API key? Start the 3-day trial or message us on WhatsApp to arrange a plan."}
+              : "Create an account to chat free, 30 messages a day. Need an API key? It comes with a paid plan: message us on WhatsApp to arrange one."}
           </p>
         </div>
         <Button

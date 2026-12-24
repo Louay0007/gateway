@@ -638,6 +638,14 @@ export function ChatView({
       return [...base, { id: assistantId, role: "assistant", content: "" }];
     });
     setStreaming(true);
+    // The server counts the message before calling the model; show it now and
+    // let the refresh after the turn correct a refused or failed send.
+    if (!regenerate) {
+      setUsageNow((u) => ({
+        ...u,
+        dailyChat: u.dailyChat && { ...u.dailyChat, used: Math.min(u.dailyChat.limit, u.dailyChat.used + 1) },
+      }));
+    }
 
     const controller = new AbortController();
     abortRef.current = controller;

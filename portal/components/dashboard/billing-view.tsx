@@ -42,11 +42,8 @@ export function BillingView() {
   const daysLeft = activeMonth
     ? Math.max(0, Math.ceil((endMs - Date.now()) / 86_400_000))
     : 0;
-  const trialActive =
-    sub?.status === "trialing" && Number.isFinite(endMs) && endMs > Date.now();
-
-  // The trial plan is not for sale, so never offer to sell it.
-  const buyName = !trialActive && plan?.name ? plan.name : "Zaino Pro or Max";
+  const buyName =
+    b.account.kind !== "free" && plan?.name ? plan.name : "Zaino Pro or Max";
 
   return (
     <>
@@ -118,15 +115,9 @@ export function BillingView() {
         <Panel
           header="Activate your plan"
           description={
-            trialActive && sub?.currentPeriodEnd
-              ? `Your free trial runs until ${formatDateFr(sub.currentPeriodEnd)}.${
-                  b.promptLimit
-                    ? ` ${Math.max(0, b.promptLimit - (b.promptsUsed ?? 0))} of ${b.promptLimit} prompts left, shared by chat and API.`
-                    : ""
-                } A paid activation code can be applied after the trial.`
-              : b.account.kind === "free" && b.account.dailyChat
-                ? `You are on the free plan: ${Math.max(0, b.account.dailyChat.limit - b.account.dailyChat.used)} of ${b.account.dailyChat.limit} chat messages left today. Paste an activation code for unlimited chat and API access.`
-                : "Paste the code you received on WhatsApp. It works once and starts one month from today. Only the account owner can apply it, and your email must be confirmed."
+            b.account.kind === "free" && b.account.dailyChat
+              ? `You are on the free plan: ${Math.max(0, b.account.dailyChat.limit - b.account.dailyChat.used)} of ${b.account.dailyChat.limit} chat messages left today. Paste an activation code for unlimited chat and API access.`
+              : "Paste the code you received on WhatsApp. It works once and starts one month from today. Only the account owner can apply it, and your email must be confirmed."
           }
           footer={
             <div className="flex w-full flex-wrap items-center justify-between gap-3">

@@ -83,11 +83,23 @@ describe('routeForPath', () => {
   it('maps wire paths to ledger routes', () => {
     expect(routeForPath('/v1/chat/completions')).toBe('chat');
     expect(routeForPath('/v1/messages')).toBe('messages');
-    expect(routeForPath('/v1/messages/count_tokens')).toBe('messages');
+    // `count_tokens` is an Anthropic token-counting call, not inference:
+    // its own label keeps it out of every prompt count.
+    expect(routeForPath('/v1/messages/count_tokens')).toBe('count_tokens');
     expect(routeForPath('/v1/responses')).toBe('responses');
     expect(routeForPath('/v1/embeddings')).toBe('embed');
     expect(routeForPath('/v1/rerank')).toBe('rerank');
     expect(routeForPath('/v1/models')).toBe('models');
     expect(routeForPath(null)).toBe('unknown');
+  });
+
+  it('strips a query string before matching', () => {
+    // Claude Code calls `/v1/messages?beta=true`; without stripping, every
+    // such row landed as `unknown` (production 2026-12-24: 1,070 rows) and
+    // was excluded from the prompt meter.
+    expect(routeForPath('/v1/messages?beta=true')).toBe('messages');
+    expect(routeForPath('/v1/chat/completions?key=zn-x')).toBe('chat');
+    expect(routeForPath('/v1/models?limit=1000')).toBe('models');
+    expect(routeForPath('/v1/messages#frag')).toBe('messages');
   });
 });

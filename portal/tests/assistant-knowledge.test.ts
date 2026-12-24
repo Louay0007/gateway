@@ -18,7 +18,7 @@ import { describe, expect, it } from 'vitest';
 
 import { ASSISTANT_KNOWLEDGE } from '@/lib/assistant/knowledge';
 import { buildAssistantSystemPrompt } from '@/lib/assistant/prompt';
-import { PLAN_FACTS, TRIAL_DAYS } from '@/lib/pricing/facts';
+import { PLAN_FACTS } from '@/lib/pricing/facts';
 import { WHATSAPP_DISPLAY } from '@/lib/whatsapp';
 
 const PORTAL = join(__dirname, '..');
@@ -42,7 +42,7 @@ describe('assistant knowledge — plan figures', () => {
   }
 
   it('quotes the trial length the product actually grants', () => {
-    expect(ASSISTANT_KNOWLEDGE).toContain(`${TRIAL_DAYS}-day trial`);
+    expect(ASSISTANT_KNOWLEDGE).toContain('no time-limited trial');
   });
 
   it('prints the WhatsApp number the rest of the product prints', () => {

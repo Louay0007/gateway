@@ -56,7 +56,7 @@ const CTA = ({ className }: CTAProps) => {
                   Ready to stop counting tokens?
                 </h2>
                 <p className="max-w-2xl mx-auto text-mkt-body">
-                  One key, every model, no throttling. Start with a free trial.
+                  One key, every model, no throttling. Start with the free plan.
                 </p>
               </div>
               <Button

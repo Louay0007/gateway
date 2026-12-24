@@ -18,7 +18,7 @@
  * customer must never be answered from the brochure.
  */
 
-import { PLAN_FACTS, TRIAL_DAYS, CHAT_DAILY_FREE } from "@/lib/pricing/facts";
+import { PLAN_FACTS, CHAT_DAILY_FREE } from "@/lib/pricing/facts";
 import { WHATSAPP_DISPLAY } from "@/lib/whatsapp";
 
 /** How the WhatsApp number is written in an answer ("message us on WhatsApp"). */
@@ -48,7 +48,7 @@ export const ASSISTANT_KNOWLEDGE = [
   "# Plans and prices",
   ...PLAN_FACTS.map(planLine),
   `- There is also a FREE tier: ${CHAT_DAILY_FREE} chat messages a day on the Fast and Smart models, no card, no API keys. Messages reset at midnight, Tunis time. It is what every new account has before paying.`,
-  `- Every new account starts with a ${TRIAL_DAYS}-day trial with no card required.`,
+  "- There is no time-limited trial: the free tier never expires, and API access needs a paid plan.",
   "",
   "# How billing works",
   "- Every paid plan is arranged over WhatsApp with the team and activated by hand; there is no online checkout button.",
@@ -69,7 +69,7 @@ export const ASSISTANT_KNOWLEDGE = [
   "Every request is TLS-encrypted end to end. We do not log prompt or response bodies, and we do not train on your data. The spend ledger records token counts and cost, never content.",
   "",
   "# Getting started",
-  "Create an account, start the free trial, and mint an API key from the dashboard. The docs show the one-line change to point an existing OpenAI or Anthropic client at Zaino.",
+  "Create a free account to chat. For API access, arrange a paid plan on WhatsApp, then mint an API key from the dashboard. The docs show the one-line change to point an existing OpenAI or Anthropic client at Zaino.",
   "",
   "# Contacting a human",
   `- WhatsApp ${WHATSAPP_DISPLAY} — the fastest route, Mon–Sat on Tunis time. This is the right answer for custom pricing, contracts, refunds, a stuck payment, or a problem with the product.`,

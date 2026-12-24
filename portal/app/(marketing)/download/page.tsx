@@ -94,7 +94,7 @@ const REQUIREMENTS = [
   { label: 'Editor', value: `VS Code ${VS_CODE_VERSION}` },
   { label: 'Platforms', value: 'macOS, Windows, Linux' },
   { label: 'Network', value: 'api.zaino-ai.com' },
-  { label: 'Account', value: 'Any active Zaino plan (or the 3-day trial)' },
+  { label: 'Account', value: 'Any active paid Zaino plan' },
 ] as const;
 
 const INSTALL_COMMAND = `code --install-extension ~/Downloads/zaino-1.0.2.vsix`;
@@ -147,7 +147,7 @@ const CLI_REQUIREMENTS = [
   { label: 'Runtime', value: `Node.js ${CLI.node} or newer (Bun is not needed)` },
   { label: 'Package', value: `npm: ${CLI.package} · current v${CLI.version}` },
   { label: 'Platforms', value: 'macOS (Apple Silicon, Intel), Linux, Windows — arm64 and x64' },
-  { label: 'Account', value: 'Any active Zaino plan (or the 3-day trial)' },
+  { label: 'Account', value: 'Any active paid Zaino plan' },
 ] as const;
 
 /** The four chat aliases. The alias IS the model id — never a vendor name. */
@@ -483,14 +483,14 @@ export default async function DownloadPage() {
         <section className="mt-16 border-t border-mkt-line pt-8">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <p className="max-w-[46ch] text-sm leading-relaxed text-mkt-muted">
-              No plan yet? The trial is three days, needs no card, and works in
-              all three clients.
+              No plan yet? Chat is free, 30 messages a day. These clients use an
+              API key, which comes with a paid plan.
             </p>
             <Link
               href="/sign-up"
               className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-mkt-ink px-4 text-sm font-medium text-mkt-bg transition-opacity hover:opacity-90"
             >
-              Start the trial
+              Create a free account
               <ArrowRight className="size-4" aria-hidden />
             </Link>
           </div>

@@ -63,7 +63,9 @@ import { Button } from "@/components/ui/button";
 export function AppSidebar({ isStaff = false }: { isStaff?: boolean } = {}) {
   const t = useT();
   const { state } = useSidebar();
-  const { org } = useShellIdentity();
+  const { org, bundle } = useShellIdentity();
+  // Unknown counts as locked, so a free account never sees links flash in.
+  const hasPlan = bundle ? bundle.account.kind !== "free" : false;
   const pathname = usePathname();
   const collapsed = state === "collapsed";
   const active = (href: string) => {
@@ -98,7 +100,7 @@ export function AppSidebar({ isStaff = false }: { isStaff?: boolean } = {}) {
           <SidebarGroupLabel>{t("nav.platform")}</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {navMain.map((item) => (
+              {navMain.filter((item) => !item.planOnly || hasPlan).map((item) => (
                 <SidebarMenuItem key={item.href}>
                   <SidebarMenuButton
                     render={<Link href={item.href} />}

@@ -56,7 +56,7 @@ export function GettingStarted({
           : "Plan active"
         : "Choose a plan",
       done: hasPlan,
-      hint: hasPlan ? null : "Any plan opens the gateway. 3-day trial, no card.",
+      hint: hasPlan ? null : "A paid plan opens the API.",
       href: hasPlan ? null : whatsappPlanLink(),
       cta: hasPlan ? null : "Message us on WhatsApp",
     },

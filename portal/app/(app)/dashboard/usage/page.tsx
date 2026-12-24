@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { UsageView } from "@/components/dashboard/usage-view";
+import { requirePlan } from "@/lib/dashboard/require-plan";
 
 export const metadata: Metadata = { title: "Usage Analytics" };
 
@@ -12,6 +13,9 @@ export const metadata: Metadata = { title: "Usage Analytics" };
  * the lede and the filter actions. A third title would be the third copy of
  * the same word on one screen.
  */
-export default function UsagePage() {
+export const dynamic = "force-dynamic";
+
+export default async function UsagePage() {
+  await requirePlan();
   return <UsageView />;
 }

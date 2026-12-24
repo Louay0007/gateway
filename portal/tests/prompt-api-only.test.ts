@@ -14,17 +14,30 @@ const wall = readFileSync('lib/entitlements/allowed-models.ts', 'utf8');
 const billing = readFileSync('lib/billing/service.ts', 'utf8');
 
 describe('the prompt wall counts the API only', () => {
-  it('the wall filters to API routes', () => {
-    expect(wall).toContain("u.route IN ('messages','responses')");
+  it('the wall admits only SUCCESSFUL inference rows', () => {
+    // Corrected 2026-12-24: failures (401/403/500) and non-inference routes
+    // (models, count_tokens) never spend a prompt, whatever headers came in.
+    expect(wall).toContain('u.status_code >= 200 AND u.status_code < 300');
+    expect(wall).toContain("u.route IN ('chat','messages','responses','chat_completions')");
   });
 
-  it('the wall excludes the chat key, as a second belt', () => {
+  it('the wall counts only HUMAN turns (prompt_count > 0)', () => {
+    // The portal's background memory-extraction calls and agent tool
+    // continuations carry prompt_count = 0; their prompt_id must not be
+    // COUNTed as a distinct human prompt.
+    expect(wall).toContain('WHEN u.prompt_count > 0 THEN u.prompt_id');
+  });
+
+  it('the wall excludes the chat key for paid, not chat routes', () => {
+    // Paid chat is unlimited because its rows are billed on the portal's
+    // own chat key. An SDK calling /v1/chat/completions is API traffic and
+    // must count against the allowance.
     expect(wall).toContain("SELECT id FROM api_keys WHERE kind = 'chat'");
   });
 
   it('a trial counts chat and API together', () => {
     expect(wall).toContain("kind === 'trial'");
-    expect(wall).toContain('u.prompt_count = 0');
+    expect(wall).toContain('const keyFilter');
   });
 
   it('the dashboard reads the wall rather than counting again', () => {

@@ -72,6 +72,7 @@ import {
   finishMessage,
   getConversation,
   historyForModel,
+  latestUserMessageId,
   supersedeLastAnswer,
 } from '@/lib/chat/service';
 import { loadInstructions } from '@/lib/chat/instructions';
@@ -277,8 +278,15 @@ export async function POST(request: Request): Promise<Response> {
   // credential and the upstream call. Refunded if the turn produces no
   // answer. Paid and trial accounts carry `limit: 0` here and are never
   // walled by it — their chat is unlimited (paid) or metered by prompts.
+  //
+  // A REGENERATE does not spend a second message: it re-answers the same
+  // human turn, so its reservation is skipped entirely (and the earlier
+  // reservation for that turn already counted it). Charging again would
+  // make one typed question use two of a free user's 30 a day.
   const freeLimit =
-    wall.kind === 'free' && wall.dailyChat && wall.dailyChat.limit > 0 ? wall.dailyChat.limit : 0;
+    wall.kind === 'free' && wall.dailyChat && wall.dailyChat.limit > 0 && !regenerate
+      ? wall.dailyChat.limit
+      : 0;
   const dailyPromise =
     freeLimit > 0 ? reserveFreeChatTurn(ctx.userId, freeLimit) : Promise.resolve(null);
   let settings: Awaited<ReturnType<typeof resolveSettings>>;
@@ -511,6 +519,13 @@ export async function POST(request: Request): Promise<Response> {
     });
   }
 
+  // A regenerate answers the EXISTING last user turn, so its prompt identity
+  // is that row's id — not a fresh body hash. Using null here made every
+  // regenerate a new `sha256(bodyPrefix)` prompt_id: the ledger counted the
+  // same human message a second time, and a free user lost a daily message
+  // for a retry. `latestUserMessageId` reads the row the model is answering.
+  const regenerateTurnId = regenerate ? await latestUserMessageId(conversationId) : null;
+
   const userMessageId = regenerate
     ? null
     : await appendMessage({
@@ -559,9 +574,10 @@ export async function POST(request: Request): Promise<Response> {
       entitled: wall.entitled,
       messages: contextMessages,
       // The typed message's row id: one prompt, even if this turn is retried
-      // without its images. Null on a regenerate, which starts no new message
-      // and so is the same prompt as the turn being regenerated.
-      turnKey: userMessageId,
+      // without its images. On a regenerate the id is the EXISTING user row
+      // (`regenerateTurnId`), so the retry collapses onto the original prompt
+      // instead of minting a second one.
+      turnKey: userMessageId ?? regenerateTurnId,
       settings,
       signal: upstreamAbort.signal,
     });

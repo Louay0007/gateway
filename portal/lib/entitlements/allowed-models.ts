@@ -381,37 +381,47 @@ export async function getAllowedModels(
   // meter. The extra aggregate runs only for pinned orgs, which are
   // temporary by construction (they end at current_period_end).
   //
-  // Counted DISTINCT on `prompt_id` so a retried request cannot bill a second
-  // prompt (0059), plus the rows with no id via `prompt_count` so a missing id
-  // never reads as "unused". `null` allowance = no prompt wall.
+  // Counted DISTINCT on `prompt_id` among SUCCESSFUL HUMAN turns (2xx
+  // inference route with `prompt_count > 0`), plus the no-id rows via
+  // `prompt_count` so a missing id never reads as "unused". `null` allowance
+  // = no prompt wall. The SQL below carries the full qualification.
   //
   // WHAT COUNTS DEPENDS ON THE KIND. Paid chat is unlimited, so a paid
-  // account's prompts meter the API only: chat rows (`route='chat'`, or the
-  // portal's own `kind='chat'` key) are left out. A trial's prompts are shared
-  // by chat and API, so every human message counts; only the portal's
-  // background calls (memory extraction), which carry no message, do not.
+  // account's prompts meter the API only — excluded by key kind (`chat`),
+  // not by route, so an SDK on /v1/chat/completions still counts.
   const rawPromptLimit = Number((row.prompt_limits as Record<string, unknown>)?.all ?? 0);
   const catalogPromptLimit =
     Number.isFinite(rawPromptLimit) && rawPromptLimit > 0 ? rawPromptLimit : null;
   const promptLimit = pinned ? null : catalogPromptLimit;
   let promptsUsed = 0;
   if (catalogPromptLimit !== null) {
+    // WHAT COUNTS AS A PROMPT (0066, corrected 2026-12-24):
+    //
+    //   - a SUCCESSFUL inference request: 2xx on chat/messages/responses.
+    //     Failures (401/403/500) and non-inference calls (models,
+    //     count_tokens) never spend a prompt, whatever the client headers
+    //     said — the old rule let the measured header override both.
+    //   - a HUMAN message: `prompt_count > 0`. The portal's background calls
+    //     (memory extraction) and agent tool-continuation turns carry
+    //     `prompt_count = 0` and must not be COUNTed as a distinct prompt_id
+    //     even though they carry one.
+    //
+    const keyFilter =
+      kind === 'trial'
+        ? sql``
+        : sql`AND (u.api_key_id IS NULL OR u.api_key_id NOT IN (
+              SELECT id FROM api_keys WHERE kind = 'chat'
+            ))`;
     const promptRows = (await db.execute(sql`
-      SELECT COALESCE(COUNT(DISTINCT u.prompt_id), 0)
-           + COALESCE(SUM(CASE WHEN u.prompt_id IS NULL THEN u.prompt_count ELSE 0 END), 0) AS prompts
+      SELECT COALESCE(COUNT(DISTINCT CASE WHEN u.prompt_count > 0 THEN u.prompt_id END), 0)
+           + COALESCE(SUM(CASE WHEN u.prompt_id IS NULL AND u.prompt_count > 0 THEN u.prompt_count ELSE 0 END), 0) AS prompts
         FROM usage_records u
        WHERE u.organization_id = ${organizationId}::uuid
          AND u.occurred_at >= ${window.start.toISOString()}::timestamptz
          AND u.occurred_at <  ${window.end.toISOString()}::timestamptz
-         ${
-           kind === 'trial'
-             ? sql`AND NOT (u.prompt_count = 0 AND u.api_key_id IS NOT NULL AND u.api_key_id IN (
-                 SELECT id FROM api_keys WHERE kind = 'chat'))`
-             : sql`AND u.route IN ('messages','responses')
-                 AND (u.api_key_id IS NULL OR u.api_key_id NOT IN (
-                   SELECT id FROM api_keys WHERE kind = 'chat'
-                 ))`
-         }
+         AND u.status_code >= 200 AND u.status_code < 300
+         AND u.route IN ('chat','messages','responses','chat_completions')
+         ${keyFilter}
     `)) as unknown as { prompts: string | number }[];
     promptsUsed = Number(promptRows[0]?.prompts ?? 0);
   }

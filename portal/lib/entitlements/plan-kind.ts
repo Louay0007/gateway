@@ -57,8 +57,8 @@ export function planKindFor(
   //    shop and it can use the free chat — it cannot spend.
   if (status === 'incomplete') return 'free';
 
-  // 4. The trial keeps its meter while it is live.
-  if (planCode === 'trial') return 'trial';
+  // 4. The trial is retired: a row still on that plan is a free account.
+  if (planCode === 'trial') return 'free';
 
   // 5. No subscription row at all = the free tier.
   if (!planCode) return 'free';

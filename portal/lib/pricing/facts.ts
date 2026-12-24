@@ -15,19 +15,8 @@
 
 import { DECEMBER_PROMO, promoActive, promoPriceMillimes } from "@/lib/billing/promo";
 
-/**
- * The free-trial length, in days — and the ONE place a page may quote it.
- *
- * It must match `plans.trial_days` for the trial row (0061 sets 3). It used to
- * be written by hand on three surfaces and two of them said SEVEN: the pricing
- * cards promised a week the product does not grant. A trial length is a
- * commercial promise, so the number lives with the other catalog facts and
- * every page reads it from here.
- */
-export const TRIAL_DAYS = 3;
-
-/** "3-day trial, no card" — the phrase every surface prints. */
-export const TRIAL_LABEL = `${TRIAL_DAYS}-day trial, no card`;
+/** The phrase the pricing surfaces print under a paid plan. */
+export const FREE_LABEL = "Free plan first, no card";
 
 /**
  * The free tier's daily chat allowance, in messages.
@@ -402,14 +391,6 @@ export const COMPARISON: {
           pro: "By arrangement",
           max: "By arrangement",
           enterprise: "Yes"
-        },
-      },
-      {
-        label: "Trial",
-        values: {
-          pro: TRIAL_LABEL,
-          max: TRIAL_LABEL,
-          enterprise: "By arrangement"
         },
       },
     ],

@@ -35,9 +35,9 @@ describe('planKindFor', () => {
     expect(planKindFor('trial', 'canceled')).toBe('free');
   });
 
-  it('a live trial is TRIAL (metered)', () => {
-    expect(planKindFor('trial', 'trialing')).toBe('trial');
-    expect(planKindFor('trial', 'active')).toBe('trial');
+  it('a row still on the retired trial plan is free', () => {
+    expect(planKindFor('trial', 'trialing')).toBe('free');
+    expect(planKindFor('trial', 'active')).toBe('free');
   });
 
   it('paused is CUT — a hold, not a downgrade', () => {

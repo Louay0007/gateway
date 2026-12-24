@@ -425,7 +425,15 @@ export function UsageView() {
                           <Badge variant="secondary">{row.model}</Badge>
                         </TableCell>
                         <TableCell className="text-xs text-muted-foreground">
-                          {row.route === 'chat' ? 'Chat' : row.route === 'responses' ? 'Response' : row.route === 'messages' ? 'Messages' : row.route}
+                          {row.route === 'chat'
+                            ? 'Chat'
+                            : row.route === 'responses'
+                              ? 'Response'
+                              : row.route === 'messages'
+                                ? 'Messages'
+                                : row.route === 'count_tokens'
+                                  ? 'Tokens'
+                                  : row.route}
                         </TableCell>
                         <TableCell
                           className="max-w-0 truncate text-muted-foreground"

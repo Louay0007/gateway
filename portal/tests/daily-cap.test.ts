@@ -33,8 +33,8 @@ describe('token caps do not gate', () => {
   });
 
   it('bounds the trial together, so a spent trial stops chat too', () => {
-    // The trial is the ONE kind where chat and API share the meter; its 50
-    // prompts are an evaluation, not a free month of Pro.
+    // The trial is the ONE kind where chat and API share the meter; its daily
+    // messages are an evaluation, not a free month of Pro.
     expect(src).toContain("const meteredTogether = kind === 'trial';");
   });
 
@@ -53,13 +53,14 @@ describe('token caps do not gate', () => {
     expect(src).toContain('usedTokensBy');
   });
 
-  it('counts prompts the way the plan sells them — API routes only', () => {
-    // DISTINCT on prompt_id (0059) plus pre-0059 rows that carried only
-    // prompt_count. And since 0066 the count is filtered to API routes, so a
-    // paid customer's unlimited chat never appears against the allowance.
-    expect(src).toContain('COUNT(DISTINCT u.prompt_id)');
-    expect(src).toContain('u.prompt_count');
-    expect(src).toContain("u.route IN ('messages','responses')");
+  it('counts prompts the way the plan sells them — successful human inference only', () => {
+    // DISTINCT on prompt_id among 2xx human turns on inference routes, plus
+    // pre-0059 rows that carried only prompt_count. The account kind (not
+    // the route) decides whether chat-key traffic counts.
+    expect(src).toContain('COUNT(DISTINCT CASE WHEN u.prompt_count > 0 THEN u.prompt_id END)');
+    expect(src).toContain('u.prompt_count > 0');
+    expect(src).toContain('u.status_code >= 200 AND u.status_code < 300');
+    expect(src).toContain("u.route IN ('chat','messages','responses','chat_completions')");
     expect(src).toContain("kind = 'chat'");
   });
 

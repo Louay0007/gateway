@@ -110,7 +110,6 @@ describe("console layout — no duplicated utilities", () => {
     const files = [
       "app/(app)/layout.tsx",
       "app/(app)/dashboard/redeem/page.tsx",
-      "components/trial/redeem-form.tsx",
       "components/dashboard/plan-card.tsx",
     ];
     const offenders: string[] = [];

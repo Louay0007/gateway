@@ -68,7 +68,7 @@ export const NAV_GROUPS: NavGroup[] = [
         label: "Pricing",
         key: "navmkt.link.pricing",
         href: "/pricing",
-        hint: "Three plans, priced in dinars. 3-day trial, no card.",
+        hint: "Three plans, priced in dinars. Free plan, no card.",
       },
       {
         label: "Models",

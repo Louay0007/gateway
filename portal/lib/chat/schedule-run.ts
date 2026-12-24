@@ -179,7 +179,11 @@ async function runOne(job: {
     const result = await completeOnce({
       alias: job.alias,
       gatewayKey: credential.gatewayKey,
-      turnKey: assistantId,
+      // The PROMPT identity is the user message's row id, matching the web
+      // chat (`turnKey: userMessageId`). Passing the assistant id made the
+      // ledger row a second key for the same turn and broke the message-id
+      // backfill join, which keys on the user row.
+      turnKey: userMessageId,
       messages: [{ role: 'user', content: job.prompt }],
       maxOutputTokens: MAX_OUTPUT_TOKENS,
       timeoutMs: 180_000,

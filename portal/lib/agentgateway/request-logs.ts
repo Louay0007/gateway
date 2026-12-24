@@ -149,8 +149,12 @@ export function mapRequestLogRow(row: RequestLogRow): NormalizedLog {
       null,
     responseModel: row.gen_ai_response_model ?? row.gen_ai_request_model ?? null,
     path:
+      // `zaino_route` is `request.path` as the gateway saw it WITHOUT the
+      // query string (verified template: no `?beta=true`). Prefer it; fall
+      // back to `http.path` for older rows, which `routeForPath` strips.
+      (typeof attributes.zaino_route === 'string' && (attributes.zaino_route as string)) ||
       (typeof attributes['http.path'] === 'string' && (attributes['http.path'] as string)) ||
-      (typeof attributes.zaino_route === 'string' ? (attributes.zaino_route as string) : null),
+      null,
     inputTokens,
     outputTokens: num(row.output_tokens),
     cacheReadTokens,
@@ -253,11 +257,20 @@ export async function getSpendLogs(input: {
  * Ledger route for a request path. Mirrors lib/pricing/alias.ts
  * routeForCallType's canonical names; kept local to avoid a cycle
  * (alias.ts reads prices/, this module is read by client.ts).
+ *
+ * QUERY STRINGS ARE STRIPPED FIRST. Clients like Claude Code call
+ * `/v1/messages?beta=true`; matching on the raw string sent every one of
+ * those rows to `unknown`, which collapsed the route AND the prompt count
+ * (`unknown` is not an inference route). Measured in production on
+ * 2026-12-24: 866 `frontier|unknown` rows and 1,070 `unknown` rows overall,
+ * all from paths carrying a query.
  */
 export function routeForPath(path: string | null | undefined): string {
-  const p = (path ?? '').trim();
+  const p = (path ?? '').trim().split(/[?#]/, 1)[0] ?? '';
   if (p.endsWith('/chat/completions')) return 'chat';
-  if (p.endsWith('/messages/count_tokens')) return 'messages';
+  // Token counting is NOT inference: its own label keeps it out of every
+  // prompt count (isInferenceRoute only admits chat/messages/responses).
+  if (p.endsWith('/messages/count_tokens')) return 'count_tokens';
   if (p.endsWith('/messages')) return 'messages';
   if (p.endsWith('/responses')) return 'responses';
   if (p.endsWith('/embeddings')) return 'embed';
