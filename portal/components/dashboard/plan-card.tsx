@@ -1,3 +1,5 @@
+"use client";
+
 /**
  * PlanCard — individual plan display for the paywall and plan comparison.
  *
@@ -11,6 +13,7 @@ import { Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { useT } from '@/lib/i18n/client';
 
 interface PlanCardProps {
   name: string;
@@ -56,12 +59,14 @@ export function PlanCard({
   isRecommended = false,
   isCurrent = false,
   ctaLabel,
-  recommendedLabel = 'Recommended',
+  recommendedLabel,
   onChoose,
   ctaHref,
   ctaExternal = false,
   disabled = false,
 }: PlanCardProps) {
+  const t = useT();
+  const recommended = recommendedLabel ?? t('shell.paywall.recommended');
   return (
     // The badge sits OUTSIDE the top edge, so the card must not clip it.
     // `Card` carries `overflow-hidden` for its own rounded corners, and
@@ -72,7 +77,7 @@ export function PlanCard({
     <div className={`grid h-full ${isRecommended ? 'grid-rows-[auto_1fr]' : 'grid-rows-[1fr]'}`}>
       {isRecommended && (
         <div className="relative z-10 flex justify-center">
-          <Badge className="translate-y-2 bg-success text-white hover:bg-success/90">{recommendedLabel}</Badge>
+          <Badge className="translate-y-2 bg-success text-white hover:bg-success/90">{recommended}</Badge>
         </div>
       )}
       <Card
@@ -115,7 +120,7 @@ export function PlanCard({
         <CardFooter>
           {isCurrent ? (
             <Button variant="outline" className="w-full" disabled>
-              Current plan
+              {t('shell.paywall.current')}
             </Button>
           ) : ctaHref ? (
             <Button

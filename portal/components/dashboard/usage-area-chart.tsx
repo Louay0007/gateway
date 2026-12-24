@@ -14,6 +14,7 @@ import {
   type ChartConfig,
 } from "@/components/ui/chart";
 import type { UsageSeriesPoint } from "@/lib/api/types";
+import { useLocale, useT } from "@/lib/i18n/client";
 
 /**
  * UsageAreaChart — requests and blended tokens over time, from a REAL series.
@@ -47,6 +48,8 @@ export function UsageAreaChart({
   rangeLabel?: string | null;
   emptyNote?: string;
 }) {
+  const t = useT();
+  const locale = useLocale();
   const data = useMemo(
     () =>
       points.map((p) => ({
@@ -60,18 +63,19 @@ export function UsageAreaChart({
   // chart-2/chart-3 sit mid-scale in both themes; chart-1 (87% lightness)
   // disappears on white.
   const chartConfig = {
-    requests: { label: "Requests", color: "var(--chart-4)" },
-    tokens: { label: "Tokens", color: "var(--chart-2)" },
+    requests: { label: t("shell.chart.requests"), color: "var(--chart-4)" },
+    tokens: { label: t("shell.chart.tokens"), color: "var(--chart-2)" },
   } satisfies ChartConfig;
 
-  const perLabel = bucket === "hour" ? "hour" : "day";
+  const perLabel = bucket === "hour" ? t("shell.chart.perHour") : t("shell.chart.perDay");
+  const intlLocale = locale === "fr" ? "fr-FR" : "en-US";
   const fmtTick = (value: string) =>
     bucket === "hour"
-      ? new Date(value).toLocaleTimeString("en-US", {
+      ? new Date(value).toLocaleTimeString(intlLocale, {
           hour: "numeric",
           timeZone: "UTC",
         })
-      : new Date(value).toLocaleDateString("en-US", {
+      : new Date(value).toLocaleDateString(intlLocale, {
           month: "short",
           day: "numeric",
           timeZone: "UTC",
@@ -83,18 +87,18 @@ export function UsageAreaChart({
 
   return (
     <Panel
-      header="Traffic"
+      header={t("shell.chart.title")}
       description={
         rangeLabel
-          ? `Requests and tokens per ${perLabel} · ${rangeLabel}`
-          : `Requests and tokens per ${perLabel}, from your ledger`
+          ? t("shell.chart.description", { per: perLabel, range: rangeLabel })
+          : t("shell.chart.descriptionNoRange", { per: perLabel })
       }
       contentClassName="px-5 py-5 sm:px-6"
     >
         {data.length === 0 || allZero ? (
           <div className="flex h-64 flex-col items-center justify-center gap-2 text-center">
             <p className="text-sm text-muted-foreground">
-              No traffic in this window.
+              {t("shell.chart.empty")}
             </p>
             {emptyNote ? (
               <p className="max-w-sm text-xs text-muted-foreground">{emptyNote}</p>
@@ -104,7 +108,7 @@ export function UsageAreaChart({
           <ChartContainer
             config={chartConfig}
             className="aspect-auto h-64 w-full"
-            aria-label={`Requests and tokens per ${perLabel}`}
+            aria-label={t("shell.chart.aria", { per: perLabel })}
           >
             <AreaChart
               data={data}
@@ -146,13 +150,13 @@ export function UsageAreaChart({
                   <ChartTooltipContent
                     labelFormatter={(value) =>
                       bucket === "hour"
-                        ? new Date(String(value)).toLocaleString("en-US", {
+                        ? new Date(String(value)).toLocaleString(intlLocale, {
                             month: "short",
                             day: "numeric",
                             hour: "numeric",
                             timeZone: "UTC",
                           })
-                        : new Date(String(value)).toLocaleDateString("en-US", {
+                        : new Date(String(value)).toLocaleDateString(intlLocale, {
                             month: "short",
                             day: "numeric",
                             timeZone: "UTC",

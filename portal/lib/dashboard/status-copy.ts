@@ -18,10 +18,19 @@
  * they never decide the tone, headline or CTA.
  */
 import { quotaPercent, quotaTone, type QuotaTone } from "@/lib/dashboard/quota-tone";
+import { getDictionary } from "@/lib/i18n/dictionaries";
 
 /** Prompts are small counts — never abbreviated to "1.2k" like tokens. */
 const promptsFormat = (value: number): string =>
   new Intl.NumberFormat("en-US").format(value);
+
+export type StatusTranslator = (key: string, vars?: Record<string, string>) => string;
+
+const defaultT: StatusTranslator = (key, vars) => {
+  const raw = getDictionary("en")[key] ?? key;
+  if (!vars) return raw;
+  return raw.replace(/\{(\w+)\}/g, (m, name: string) => vars[name] ?? m);
+};
 
 export interface StatusCopyInput {
   /** THE QUOTA. Null = this plan has no prompt wall (unlimited). */
@@ -37,6 +46,8 @@ export interface StatusCopyInput {
   noPlan?: boolean;
   /** Paid prompts meter the API only; a trial's are shared with chat. */
   kind?: "paid" | "trial" | "free" | "cut";
+  /** Translator for the reader's locale; defaults to English. */
+  t?: StatusTranslator;
 }
 
 export interface StatusCopy {
@@ -56,8 +67,14 @@ export function statusCopy({
   daysLeft,
   noPlan = false,
   kind,
+  t = defaultT,
 }: StatusCopyInput): StatusCopy {
-  const noun = kind === "paid" ? "API prompts" : kind === "trial" ? "trial prompts" : "prompts";
+  const noun =
+    kind === "paid"
+      ? t("shell.status.nounPaid")
+      : kind === "trial"
+        ? t("shell.status.nounTrial")
+        : t("shell.status.nounDefault");
   const used = Math.max(0, promptsUsed ?? 0);
   const tone: QuotaTone = noPlan ? "blocked" : quotaTone(used, promptLimit);
   const percent = quotaPercent(used, promptLimit);
@@ -71,38 +88,50 @@ export function statusCopy({
   let detail: string | null;
 
   if (noPlan) {
-    headline = "No active plan";
-    detail = "Pick a plan to mint a key and send your first request.";
+    headline = t("shell.status.noPlanHeadline");
+    detail = t("shell.status.noPlanDetail");
   } else if (tone === "unlimited") {
-    headline = "No prompt limit on this plan";
-    detail = resets ? `Billing period ends ${resets}.` : null;
+    headline = t("shell.status.unlimitedHeadline");
+    detail = resets ? t("shell.status.periodEnds", { date: resets }) : null;
   } else if (tone === "blocked") {
-    headline = `Out of ${noun} for this period`;
-    const until = resets ? `until renewal on ${resets}` : "until renewal";
+    headline = t("shell.status.outOf", { noun });
+    const until = resets
+      ? t("shell.status.untilRenewalOn", { date: resets })
+      : t("shell.status.untilRenewal");
     detail =
       kind === "paid"
-        ? `API calls are paused ${until}. Chat stays unlimited.`
+        ? t("shell.status.pausedPaid", { until })
         : kind === "trial"
-          ? "Chat and API are paused. Activate a plan to continue."
-          : `Every model is paused ${until}.`;
+          ? t("shell.status.pausedTrial")
+          : t("shell.status.pausedAll", { until });
   } else if (tone === "warning" || tone === "watching") {
-    headline = `${percent}% used — ${promptsFormat(remaining ?? 0)} ${noun} left`;
+    headline = t("shell.status.usedLeft", {
+      percent: String(percent),
+      remaining: promptsFormat(remaining ?? 0),
+      noun,
+    });
     detail =
       daysLeft !== null && daysLeft > 0
-        ? `about ${daysLeft} day${daysLeft === 1 ? "" : "s"} left at this rate`
+        ? t(daysLeft === 1 ? "shell.status.daysLeft" : "shell.status.daysLeftPlural", {
+            days: String(daysLeft),
+          })
         : resets
-          ? `resets ${resets}`
+          ? t("shell.status.resets", { date: resets })
           : null;
   } else {
-    headline = `${promptsFormat(remaining ?? 0)} of ${promptsFormat(limit ?? 0)} ${noun} left`;
-    detail = resets ? `resets ${resets}` : null;
+    headline = t("shell.status.leftOf", {
+      remaining: promptsFormat(remaining ?? 0),
+      limit: promptsFormat(limit ?? 0),
+      noun,
+    });
+    detail = resets ? t("shell.status.resets", { date: resets }) : null;
   }
 
   const cta =
     tone === "blocked" || tone === "warning" || noPlan
-      ? { label: "Upgrade", href: "/dashboard/billing" }
+      ? { label: t("shell.status.upgrade"), href: "/dashboard/billing" }
       : tone === "watching"
-        ? { label: "Add prompts", href: "/dashboard/billing" }
+        ? { label: t("shell.status.addPrompts"), href: "/dashboard/billing" }
         : null;
 
   return { tone, percent, headline, detail, cta };

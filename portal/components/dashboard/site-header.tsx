@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 
 import { signOutAction } from "@/lib/auth/actions";
-import { titleForPath } from "@/components/dashboard/nav";
+import { titleKeyForPath } from "@/components/dashboard/nav";
 import { useShellIdentity } from "@/components/dashboard/shell-identity";
 import { relativeTime, usd } from "@/lib/dashboard/format";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -77,7 +77,7 @@ export function SiteHeader() {
     <header className="sticky top-0 z-20 flex h-[calc(4rem+env(safe-area-inset-top))] shrink-0 items-center gap-1.5 border-b bg-background/95 px-2.5 pt-[env(safe-area-inset-top)] backdrop-blur supports-[backdrop-filter]:bg-background/80 sm:gap-3 sm:px-6">
       <SidebarTrigger aria-label={t("nav.openMenu")} className="size-9 shrink-0 sm:size-7" />
       <h1 className="min-w-0 flex-1 truncate text-[15px] font-semibold sm:text-lg">
-        {t(titleForPath(pathname))}
+        {t(titleKeyForPath(pathname))}
       </h1>
       <div className="flex shrink-0 items-center gap-0 sm:gap-1">
         {/* Between search and account: a preference belongs with the account
@@ -106,7 +106,7 @@ export function SiteHeader() {
           size="icon"
           onClick={() => setSearchOpen(true)}
           className="size-9 sm:hidden"
-          aria-label="Search"
+          aria-label={t("shell.header.searchAria")}
         >
           <Search />
         </Button>
@@ -124,6 +124,7 @@ export function SiteHeader() {
 }
 
 function HeaderThemeToggle() {
+  const t = useT();
   const { resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = React.useState(false);
   React.useEffect(() => setMounted(true), []);
@@ -135,7 +136,7 @@ function HeaderThemeToggle() {
       size="icon"
       onClick={() => setTheme(dark ? "light" : "dark")}
       className="size-9 sm:size-8"
-      aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+      aria-label={dark ? t("shell.header.switchLight") : t("shell.header.switchDark")}
     >
       {mounted && dark ? <Moon /> : <Sun />}
     </Button>
@@ -159,6 +160,7 @@ function HeaderThemeToggle() {
  */
 function AccountStatusMenu() {
   const t = useT();
+  const locale = useLocale();
   const { bundle } = useShellIdentity();
   const plan = bundle?.plan ?? null;
   const spent = bundle?.usage.costCustomerUsd ?? 0;
@@ -169,14 +171,34 @@ function AccountStatusMenu() {
     bundle?.entitlement?.status === "failed" || bundle?.state === "past_due";
 
   const facts: { label: string; value: string }[] = [
-    { label: "Plan", value: plan?.name ?? "None" },
-    { label: "Spend this period", value: `${usd(spent)}${included && plan ? ` of ${usd(plan?.includedSpendCents ? plan.includedSpendCents / 100 : 0)} (${pct}%)` : ""}` },
-    { label: "Active keys", value: `${bundle?.keys.active ?? 0}${bundle?.keys.max ? ` of ${bundle.keys.max}` : ""}` },
+    { label: t("shell.header.plan"), value: plan?.name ?? t("common.none") },
     {
-      label: "Gateway limits",
+      label: t("shell.header.spendPeriod"),
+      value:
+        included && plan
+          ? t("shell.header.spendOf", {
+              spent: usd(spent),
+              included: usd(plan.includedSpendCents / 100),
+              pct: String(pct),
+            })
+          : usd(spent),
+    },
+    {
+      label: t("shell.header.activeKeys"),
+      value: bundle?.keys.max
+        ? t("shell.header.keysOf", {
+            active: String(bundle.keys.active ?? 0),
+            max: String(bundle.keys.max),
+          })
+        : String(bundle?.keys.active ?? 0),
+    },
+    {
+      label: t("shell.header.gatewayLimits"),
       value: bundle?.entitlement?.syncedAt
-        ? `synced ${relativeTime(bundle.entitlement.syncedAt)}`
-        : "not synced yet",
+        ? t("shell.header.synced", {
+            when: relativeTime(bundle.entitlement.syncedAt, locale),
+          })
+        : t("shell.header.notSynced"),
     },
   ];
 
@@ -220,8 +242,8 @@ function AccountStatusMenu() {
             <DropdownMenuSeparator />
             <p className="px-2 py-1.5 text-xs text-destructive">
               {bundle?.entitlement?.status === "failed"
-                ? "We could not apply your limits to the gateway. We keep retrying."
-                : "A payment failed. Access continues during the grace period."}
+                ? t("shell.header.entitlementFailed")
+                : t("shell.header.paymentFailed")}
             </p>
           </>
         ) : null}
@@ -240,7 +262,7 @@ function HeaderUserMenu({ onNavigate }: { onNavigate: () => void }) {
           <Button variant="ghost" size="icon" className="ml-0.5 size-9 rounded-full sm:ml-1 sm:size-8" aria-label={t("nav.account")}>
             <Avatar className="size-8 shrink-0">
               {user?.image ? (
-                <AvatarImage src={user.image} alt={user.name || "Account"} />
+                <AvatarImage src={user.image} alt={user.name || t("nav.account")} />
               ) : null}
               <AvatarFallback className="text-xs font-medium">
                 {user ? user.initials : "…"}
@@ -256,7 +278,7 @@ function HeaderUserMenu({ onNavigate }: { onNavigate: () => void }) {
               {user?.name || user?.email || t("nav.account")}
             </span>
             <span className="truncate text-xs text-muted-foreground">
-              {[user?.email, role ? `Role: ${role}` : null].filter(Boolean).join("  •  ")}
+              {[user?.email, role ? t("common.role", { role }) : null].filter(Boolean).join("  •  ")}
             </span>
           </DropdownMenuLabel>
         </DropdownMenuGroup>
@@ -290,7 +312,7 @@ function SearchDialog({
 
   const items = React.useMemo(
     () => [
-      { label: t("nav.dashboard"), href: "/dashboard", hint: t("header.search.overview") },
+      { label: t("nav.overview"), href: "/dashboard", hint: t("header.search.overview") },
       { label: t("nav.docs"), href: "/dashboard/docs", hint: t("header.search.docs") },
       { label: t("nav.usage"), href: "/dashboard/usage", hint: t("header.search.usage") },
       { label: t("nav.keys"), href: "/dashboard/keys", hint: t("header.search.keys") },
@@ -315,7 +337,7 @@ function SearchDialog({
     >
       <CommandInput placeholder={t("header.searchPlaceholder")} />
       <CommandList>
-        <CommandEmpty>No pages match.</CommandEmpty>
+        <CommandEmpty>{t("shell.header.noPages")}</CommandEmpty>
         <CommandGroup>
           {items.map((item) => (
             <CommandItem
@@ -333,7 +355,7 @@ function SearchDialog({
       </CommandList>
       <div className="flex items-center gap-2 border-t px-3 py-2 text-xs text-muted-foreground">
         <KeyRound className="size-3" />
-        Pages only — API keys are managed on the keys page.
+        {t("shell.header.pagesOnly")}
       </div>
     </CommandDialog>
   );

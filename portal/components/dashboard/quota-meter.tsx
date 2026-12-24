@@ -1,7 +1,10 @@
+"use client";
+
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 import { compact } from "@/lib/dashboard/format";
 import { quotaPercent, quotaTone } from "@/lib/dashboard/quota-tone";
+import { useLocale, useT } from "@/lib/i18n/client";
 
 /**
  * The quota meter and the exhausted banner.
@@ -62,6 +65,7 @@ export function QuotaPoolMeter({
   poolUsedTokens: number;
   className?: string;
 }) {
+  const t = useT();
   const unlimited =
     typeof promptLimit !== 'number' || !Number.isFinite(promptLimit) || promptLimit <= 0;
   const used = Math.max(0, promptsUsed ?? 0);
@@ -88,25 +92,41 @@ export function QuotaPoolMeter({
     <div className={cn("grid gap-2", className)}>
       <div className="flex items-center justify-between gap-2 text-sm">
         <span className="flex items-center gap-2 font-medium">
-          {kind === 'paid' ? 'API prompts' : kind === 'trial' ? 'Trial prompts' : 'Prompts'}
+          {kind === 'paid'
+            ? t('shell.quota.apiPrompts')
+            : kind === 'trial'
+              ? t('shell.quota.trialPrompts')
+              : t('shell.quota.prompts')}
           {exhausted ? (
             <span className="inline-flex items-center rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">
-              Out of prompts
+              {t('shell.quota.outOfPrompts')}
             </span>
           ) : null}
         </span>
         <span className="text-xs text-muted-foreground tabular-nums">
           {unlimited ? (
-            <>{promptsFormat(used)} used · no limit</>
+            <>{t('shell.quota.usedNoLimit', { used: promptsFormat(used) })}</>
           ) : (
-            <>{promptsFormat(remaining)} of {promptsFormat(limit)} left</>
+            <>
+              {t('shell.quota.leftOf', {
+                remaining: promptsFormat(remaining),
+                limit: promptsFormat(limit),
+              })}
+            </>
           )}
         </span>
       </div>
       {unlimited ? null : (
         <Progress
           value={exhausted ? 100 : percent}
-          aria-label={`Monthly prompts: ${exhausted ? 100 : percent}% of ${limit} used${exhausted ? ' (allowance spent)' : ''}`}
+          aria-label={
+            exhausted
+              ? t('shell.quota.ariaExhausted', { limit: promptsFormat(limit) })
+              : t('shell.quota.aria', {
+                  percent: String(percent),
+                  limit: promptsFormat(limit),
+                })
+          }
           size="lg"
           className={cn("w-full", tone)}
         />
@@ -114,12 +134,13 @@ export function QuotaPoolMeter({
       {/* One line for what else a developer needs to know: tokens are spend,
           not a limit, and every route draws this same bar. */}
       <p className="text-xs leading-relaxed text-muted-foreground tabular-nums">
-        {kind === 'paid'
-          ? 'Chat is unlimited. Only API calls (Claude Code, Desktop, SDKs) count here.'
-          : 'Chat, API and Claude Desktop all count here.'}
+        {kind === 'paid' ? t('shell.quota.paidNote') : t('shell.quota.trialNote')}
         {typeof poolTokens === 'number' && poolTokens > 0
-          ? ` ${tokensCompact(tokensSpent)} of ${tokensCompact(poolTokens)} tokens used; going over does not block you.`
-          : ` ${tokensCompact(tokensSpent)} tokens used.`}
+          ? ` ${t('shell.quota.tokensOf', {
+              spent: tokensCompact(tokensSpent),
+              pool: tokensCompact(poolTokens),
+            })}`
+          : ` ${t('shell.quota.tokensUsed', { spent: tokensCompact(tokensSpent) })}`}
       </p>
     </div>
   );
@@ -127,25 +148,30 @@ export function QuotaPoolMeter({
 
 /** The free tier's one limit: chat messages per day. */
 export function FreeChatMeter({ used, limit }: { used: number; limit: number }) {
+  const t = useT();
   const spent = Math.min(Math.max(0, used), limit);
   const percent = limit > 0 ? Math.round((spent / limit) * 100) : 0;
   return (
     <div className="grid gap-2">
       <div className="flex items-center justify-between gap-2 text-sm">
-        <span className="font-medium">Chat messages today</span>
+        <span className="font-medium">{t('shell.quota.chatToday')}</span>
         <span className="text-xs text-muted-foreground tabular-nums">
-          {promptsFormat(limit - spent)} of {promptsFormat(limit)} left
+          {t('shell.quota.chatLeft', {
+            remaining: promptsFormat(limit - spent),
+            limit: promptsFormat(limit),
+          })}
         </span>
       </div>
       <Progress
         value={percent}
         size="lg"
-        aria-label={`Daily messages: ${spent} of ${limit} used`}
+        aria-label={t('shell.quota.chatAria', {
+          used: promptsFormat(spent),
+          limit: promptsFormat(limit),
+        })}
         className="w-full"
       />
-      <p className="text-xs text-muted-foreground">
-        Fast and Smart. Resets at midnight, Tunis time. No API keys on the free plan.
-      </p>
+      <p className="text-xs text-muted-foreground">{t('shell.quota.chatNote')}</p>
     </div>
   );
 }
@@ -174,6 +200,8 @@ export function QuotaExhaustedBanner({
   resetDate?: string | null;
   className?: string;
 }) {
+  const t = useT();
+  const locale = useLocale();
   if (typeof promptLimit !== 'number' || !Number.isFinite(promptLimit) || promptLimit <= 0) {
     return null;
   }
@@ -189,19 +217,24 @@ export function QuotaExhaustedBanner({
       )}
     >
       <span className="font-medium">
-        {kind === 'paid' ? 'Out of API prompts. Chat stays unlimited' : 'Out of prompts for this period'}
+        {kind === 'paid' ? t('shell.quota.exhaustedPaid') : t('shell.quota.exhausted')}
       </span>
       <span className="text-muted-foreground">
         {resetDate
-          ? `— resets ${new Date(resetDate).toLocaleDateString('en-US', {
-              month: 'long',
-              day: 'numeric',
-              timeZone: 'UTC',
-            })}. Upgrade for more or wait for renewal.`
-          : '— upgrade for more or wait for renewal.'}
+          ? t('shell.quota.resets', {
+              date: new Date(resetDate).toLocaleDateString(
+                locale === 'fr' ? 'fr-FR' : 'en-US',
+                {
+                  month: 'long',
+                  day: 'numeric',
+                  timeZone: 'UTC',
+                },
+              ),
+            })
+          : t('shell.quota.resetsNoDate')}
       </span>
       <span className="inline-flex items-center rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">
-        {promptsFormat(promptLimit)} prompts used
+        {t('shell.quota.promptsUsed', { count: promptsFormat(promptLimit) })}
       </span>
     </div>
   );

@@ -4,6 +4,7 @@ import { useMemo } from "react";
 
 import { cn } from "@/lib/utils";
 import type { UsageSeriesPoint } from "@/lib/api/types";
+import { useLocale, useT } from "@/lib/i18n/client";
 
 /**
  * RequestSpark — the shape behind a request count.
@@ -29,6 +30,8 @@ export function RequestSpark({
   points: UsageSeriesPoint[];
   className?: string;
 }) {
+  const t = useT();
+  const locale = useLocale();
   const { bars, peak } = useMemo(() => {
     const values = points.map((p) => p.requests);
     const peak = Math.max(1, ...values);
@@ -48,12 +51,16 @@ export function RequestSpark({
   }
 
   const total = points.reduce((n, p) => n + p.requests, 0);
+  const nf = new Intl.NumberFormat(locale === "fr" ? "fr-FR" : "en-US");
 
   return (
     <div
       role="img"
-      aria-label={`Last 24 hours: ${total.toLocaleString()} requests, peak ${peak.toLocaleString()} in one hour`}
-      title={`Last 24 hours — peak ${peak.toLocaleString()} requests/hour`}
+      aria-label={t("shell.spark.aria", {
+        total: nf.format(total),
+        peak: nf.format(peak),
+      })}
+      title={t("shell.spark.title", { peak: nf.format(peak) })}
       className={cn("flex h-6 items-end gap-px", className)}
     >
       {bars.map((height, i) => (

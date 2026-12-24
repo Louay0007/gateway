@@ -1,3 +1,5 @@
+"use client";
+
 import * as React from "react";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -11,6 +13,7 @@ import {
 import { Panel, PanelTable } from "@/components/dashboard/panel";
 import type { KeyView, UsageRowView } from "@/lib/api/types";
 import { relativeTime } from "@/lib/dashboard/format";
+import { useLocale, useT } from "@/lib/i18n/client";
 
 /**
  * RecentActivity — the latest gateway calls.
@@ -33,6 +36,8 @@ export function RecentActivity({
   rows: UsageRowView[];
   keys: KeyView[];
 }) {
+  const t = useT();
+  const locale = useLocale();
   const nameFor = React.useMemo(() => {
     const map = new Map(keys.map((k) => [k.id, k.name] as const));
     return (apiKeyId: string | null) =>
@@ -41,13 +46,13 @@ export function RecentActivity({
 
   return (
     <Panel
-      header="Recent activity"
-      description="The latest gateway calls — metered by blended tokens"
+      header={t("shell.activity.title")}
+      description={t("shell.activity.description")}
       contentClassName="p-0"
     >
       {rows.length === 0 ? (
         <p className="px-5 py-10 text-center text-sm text-muted-foreground sm:px-6">
-          Nothing yet. Your first gateway call will appear here.
+          {t("shell.activity.empty")}
         </p>
       ) : (
         <PanelTable>
@@ -55,11 +60,11 @@ export function RecentActivity({
             <TableHeader>
               <TableRow className="hover:bg-transparent">
                 <TableHead className="w-10 pl-4 sm:pl-6">
-                  <span className="sr-only">Key</span>
+                  <span className="sr-only">{t("shell.activity.key")}</span>
                 </TableHead>
-                <TableHead>Call</TableHead>
-                <TableHead>Result</TableHead>
-                <TableHead className="pr-4 text-right sm:pr-6">Time</TableHead>
+                <TableHead>{t("shell.activity.call")}</TableHead>
+                <TableHead>{t("shell.activity.result")}</TableHead>
+                <TableHead className="pr-4 text-right sm:pr-6">{t("shell.activity.time")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -74,9 +79,9 @@ export function RecentActivity({
                     </TableCell>
                     <TableCell className="w-full max-w-0 whitespace-normal">
                       <p className="min-w-0 truncate text-sm">
-                        <span className="font-medium">{keyName ?? "A deleted key"}</span>{" "}
+                        <span className="font-medium">{keyName ?? t("shell.activity.deletedKey")}</span>{" "}
                         <span className="text-muted-foreground">
-                          {describe(row)}
+                          {describe(row, t)}
                         </span>{" "}
                         <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">
                           {row.route}
@@ -85,11 +90,11 @@ export function RecentActivity({
                     </TableCell>
                     <TableCell>
                       <Badge variant={statusVariant(row.statusCode)} className="h-5">
-                        {row.statusCode ?? "failed"}
+                        {row.statusCode ?? t("shell.activity.failed")}
                       </Badge>
                     </TableCell>
                     <TableCell className="pr-4 text-right text-xs whitespace-nowrap text-muted-foreground tabular-nums sm:pr-6">
-                      {relativeTime(row.occurredAt)}
+                      {relativeTime(row.occurredAt, locale)}
                     </TableCell>
                   </TableRow>
                 );
@@ -103,11 +108,14 @@ export function RecentActivity({
 }
 
 /** One sentence per row. Only successful calls spend tokens. */
-function describe(row: UsageRowView): string {
-  if (row.statusCode === 429) return "hit a token limit on";
-  if (row.statusCode !== null && row.statusCode >= 400) return "failed on";
-  if (row.statusCode === null) return "failed, no status reported, on";
-  return "spent tokens on";
+function describe(
+  row: UsageRowView,
+  t: (key: string) => string,
+): string {
+  if (row.statusCode === 429) return t("shell.activity.hitLimit");
+  if (row.statusCode !== null && row.statusCode >= 400) return t("shell.activity.failedOn");
+  if (row.statusCode === null) return t("shell.activity.failedNoStatus");
+  return t("shell.activity.spent");
 }
 
 function statusVariant(

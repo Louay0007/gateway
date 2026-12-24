@@ -58,6 +58,8 @@ const en: Dict = {
   'common.showLess': 'Show less',
   'common.home': 'Home',
   'common.lastUpdated': 'Last updated: {date}',
+  'common.role': 'Role: {role}',
+  'common.loadingAria': 'Loading',
 
   // ── Navigation: the product shell ───────────────────────────────────
   'nav.dashboard': 'Dashboard',
@@ -82,7 +84,7 @@ const en: Dict = {
   'nav.signUp': 'Get started',
   'nav.signOut': 'Sign out',
   'nav.redeem': 'Redeem a code',
-  'nav.console': 'Console',
+  'nav.console': 'Operations',
   'nav.account': 'Account',
   'nav.customerView': 'Customer view',
   'nav.menu': 'Menu',
@@ -107,6 +109,178 @@ const en: Dict = {
   'header.search.billing': 'Plan and payments',
   'header.search.settings': 'Account and org',
   'nav.platform': 'Platform',
+
+  // ── Product shell ───────────────────────────────────────────────────
+  'shell.skipToContent': 'Skip to content',
+  'shell.verify.title': 'Confirm your email address',
+  'shell.verify.body':
+    'You can browse, but creating an API key or starting a subscription needs a confirmed address — it is where we send payment updates.',
+
+  'shell.sidebar.dashboardAria': 'Zaino AI dashboard',
+  'shell.sidebar.staff': 'Staff',
+  'shell.sidebar.themeLight': 'Light mode',
+  'shell.sidebar.themeDark': 'Dark mode',
+  'shell.sidebar.light': 'Light',
+  'shell.sidebar.dark': 'Dark',
+  'shell.sidebar.lightAria': 'Light theme — switch to dark mode',
+  'shell.sidebar.darkAria': 'Dark theme — switch to light mode',
+  'shell.sidebar.accountMenu': 'Account menu',
+  'shell.sidebar.accountSettings': 'Account settings',
+  'shell.sidebar.free': 'Free',
+
+  'shell.header.searchAria': 'Search',
+  'shell.header.switchLight': 'Switch to light mode',
+  'shell.header.switchDark': 'Switch to dark mode',
+  'shell.header.plan': 'Plan',
+  'shell.header.spendPeriod': 'Spend this period',
+  'shell.header.spendOf': '{spent} of {included} ({pct}%)',
+  'shell.header.activeKeys': 'Active keys',
+  'shell.header.keysOf': '{active} of {max}',
+  'shell.header.gatewayLimits': 'Gateway limits',
+  'shell.header.synced': 'synced {when}',
+  'shell.header.notSynced': 'not synced yet',
+  'shell.header.entitlementFailed':
+    'We could not apply your limits to the gateway. We keep retrying.',
+  'shell.header.paymentFailed':
+    'A payment failed. Access continues during the grace period.',
+  'shell.header.noPages': 'No pages match.',
+  'shell.header.pagesOnly': 'Pages only — API keys are managed on the keys page.',
+
+  'shell.states.loadError': "We couldn't load this",
+  'shell.states.noResultsTitle': 'Nothing matches {what}',
+  'shell.states.noResultsBody':
+    'Try a wider date range, or clear the filters to see everything.',
+  'shell.states.clearFilters': 'Clear filters',
+  'shell.states.paywallTitle': 'Choose a plan on WhatsApp to unlock your keys',
+  'shell.states.paywallBody':
+    'This account has no active subscription. Message us on WhatsApp to arrange a plan and unlock API keys.',
+  'shell.states.updating': 'Updating…',
+
+  'shell.quota.apiPrompts': 'API prompts',
+  'shell.quota.trialPrompts': 'Trial prompts',
+  'shell.quota.prompts': 'Prompts',
+  'shell.quota.outOfPrompts': 'Out of prompts',
+  'shell.quota.usedNoLimit': '{used} used · no limit',
+  'shell.quota.leftOf': '{remaining} of {limit} left',
+  'shell.quota.aria': 'Monthly prompts: {percent}% of {limit} used',
+  'shell.quota.ariaExhausted':
+    'Monthly prompts: 100% of {limit} used (allowance spent)',
+  'shell.quota.paidNote':
+    'Chat is unlimited. Only API calls (Claude Code, Desktop, SDKs) count here.',
+  'shell.quota.trialNote': 'Chat, API and Claude Desktop all count here.',
+  'shell.quota.tokensOf':
+    '{spent} of {pool} tokens used; going over does not block you.',
+  'shell.quota.tokensUsed': '{spent} tokens used.',
+  'shell.quota.chatToday': 'Chat messages today',
+  'shell.quota.chatLeft': '{remaining} of {limit} left',
+  'shell.quota.chatAria': 'Daily messages: {used} of {limit} used',
+  'shell.quota.chatNote':
+    'Fast and Smart. Resets at midnight, Tunis time. No API keys on the free plan.',
+  'shell.quota.exhaustedPaid': 'Out of API prompts. Chat stays unlimited',
+  'shell.quota.exhausted': 'Out of prompts for this period',
+  'shell.quota.resets':
+    '— resets {date}. Upgrade for more or wait for renewal.',
+  'shell.quota.resetsNoDate': '— upgrade for more or wait for renewal.',
+  'shell.quota.promptsUsed': '{count} prompts used',
+
+  'shell.status.noPlanHeadline': 'No active plan',
+  'shell.status.noPlanDetail':
+    'Pick a plan to mint a key and send your first request.',
+  'shell.status.unlimitedHeadline': 'No prompt limit on this plan',
+  'shell.status.periodEnds': 'Billing period ends {date}.',
+  'shell.status.outOf': 'Out of {noun} for this period',
+  'shell.status.nounPaid': 'API prompts',
+  'shell.status.nounTrial': 'trial prompts',
+  'shell.status.nounDefault': 'prompts',
+  'shell.status.untilRenewalOn': 'until renewal on {date}',
+  'shell.status.untilRenewal': 'until renewal',
+  'shell.status.pausedPaid':
+    'API calls are paused {until}. Chat stays unlimited.',
+  'shell.status.pausedTrial':
+    'Chat and API are paused. Activate a plan to continue.',
+  'shell.status.pausedAll': 'Every model is paused {until}.',
+  'shell.status.usedLeft': '{percent}% used — {remaining} {noun} left',
+  'shell.status.daysLeft': 'about {days} day left at this rate',
+  'shell.status.daysLeftPlural': 'about {days} days left at this rate',
+  'shell.status.resets': 'resets {date}',
+  'shell.status.leftOf': '{remaining} of {limit} {noun} left',
+  'shell.status.upgrade': 'Upgrade',
+  'shell.status.addPrompts': 'Add prompts',
+
+  'shell.start.title': 'Finish setting up',
+  'shell.start.done': '{done} of {total} done',
+  'shell.start.aria': 'Onboarding: {done} of {total} steps done',
+  'shell.start.account': 'Create your account',
+  'shell.start.trialActive': 'Trial active — {allowance}, {days} day left',
+  'shell.start.trialActivePlural': 'Trial active — {allowance}, {days} days left',
+  'shell.start.planActive': 'Plan active',
+  'shell.start.choosePlan': 'Choose a plan',
+  'shell.start.planHint': 'A paid plan opens the API.',
+  'shell.start.whatsapp': 'Message us on WhatsApp',
+  'shell.start.createKey': 'Create an API key',
+  'shell.start.createKeyHint': 'A zn- key is shown once, when you mint it.',
+  'shell.start.createKeyCta': 'Create key',
+  'shell.start.firstRequest': 'Send your first request',
+  'shell.start.firstRequestHint':
+    'Pick your tool on /connect and paste the block — it ends with a test that proves a 200.',
+  'shell.start.openConnect': 'Open /connect',
+  'shell.start.allowance': '{count} prompts',
+  'shell.start.yourAllowance': 'your allowance',
+
+  'shell.activity.title': 'Recent activity',
+  'shell.activity.description':
+    'The latest gateway calls — metered by blended tokens',
+  'shell.activity.empty':
+    'Nothing yet. Your first gateway call will appear here.',
+  'shell.activity.key': 'Key',
+  'shell.activity.call': 'Call',
+  'shell.activity.result': 'Result',
+  'shell.activity.time': 'Time',
+  'shell.activity.deletedKey': 'A deleted key',
+  'shell.activity.failed': 'failed',
+  'shell.activity.hitLimit': 'hit a token limit on',
+  'shell.activity.failedOn': 'failed on',
+  'shell.activity.failedNoStatus': 'failed, no status reported, on',
+  'shell.activity.spent': 'spent tokens on',
+
+  'shell.keys.title': 'API keys',
+  'shell.keys.description': '{count} of {max} active on {plan}',
+  'shell.keys.manage': 'Manage',
+  'shell.keys.aria': 'Key slots used: {percent}%',
+  'shell.keys.emptyTitle': 'No keys yet',
+  'shell.keys.emptyBody': 'Create one to start calling the gateway.',
+  'shell.keys.create': 'Create a key',
+
+  'shell.spark.aria':
+    'Last 24 hours: {total} requests, peak {peak} in one hour',
+  'shell.spark.title': 'Last 24 hours — peak {peak} requests/hour',
+
+  'shell.chart.title': 'Traffic',
+  'shell.chart.description': 'Requests and tokens per {per} · {range}',
+  'shell.chart.descriptionNoRange':
+    'Requests and tokens per {per}, from your ledger',
+  'shell.chart.perHour': 'hour',
+  'shell.chart.perDay': 'day',
+  'shell.chart.requests': 'Requests',
+  'shell.chart.tokens': 'Tokens',
+  'shell.chart.empty': 'No traffic in this window.',
+  'shell.chart.aria': 'Requests and tokens per {per}',
+
+  'shell.error.title': 'This screen failed to load',
+  'shell.error.body':
+    'Your account, keys and usage are untouched, and nothing was charged. The navigation still works if you need a different page.',
+  'shell.error.reference': 'Reference: {digest}',
+  'shell.error.overview': 'Dashboard overview',
+
+  'shell.paywall.title': 'Choose your plan',
+  'shell.paywall.subtitle':
+    'Simple prompt budgets. Pay only for what you use.',
+  'shell.paywall.perMonthShort': 'mo',
+  'shell.paywall.promo': '{percent}% off — {label}',
+  'shell.paywall.current': 'Current plan',
+  'shell.paywall.recommended': 'Recommended',
+  'shell.paywall.promptsCount': '{count} prompts',
+
   'admin.operations': 'Operations',
   'admin.signIn.heading': 'Operations Console',
   'admin.signIn.signedOut': 'Signed out. Sign in again to continue.',
@@ -1299,6 +1473,8 @@ const fr: Dict = {
   'common.showLess': 'Afficher moins',
   'common.home': 'Accueil',
   'common.lastUpdated': 'Dernière mise à jour : {date}',
+  'common.role': 'Rôle : {role}',
+  'common.loadingAria': 'Chargement',
 
   // ── Navigation ──────────────────────────────────────────────────────
   'nav.dashboard': 'Tableau de bord',
@@ -1323,7 +1499,7 @@ const fr: Dict = {
   'nav.signUp': 'Commencer',
   'nav.signOut': 'Se déconnecter',
   'nav.redeem': 'Utiliser un code',
-  'nav.console': 'Console',
+  'nav.console': 'Opérations',
   'nav.account': 'Compte',
   'nav.customerView': 'Vue client',
   'nav.menu': 'Menu',
@@ -1348,6 +1524,183 @@ const fr: Dict = {
   'header.search.billing': 'Plan et paiements',
   'header.search.settings': 'Compte et organisation',
   'nav.platform': 'Plateforme',
+
+  // ── Coque produit ───────────────────────────────────────────────────
+  'shell.skipToContent': 'Aller au contenu',
+  'shell.verify.title': 'Confirmez votre adresse e-mail',
+  'shell.verify.body':
+    'Vous pouvez naviguer, mais créer une clé API ou démarrer un abonnement exige une adresse confirmée — c’est là que nous envoyons les mises à jour de paiement.',
+
+  'shell.sidebar.dashboardAria': 'Tableau de bord Zaino AI',
+  'shell.sidebar.staff': 'Équipe',
+  'shell.sidebar.themeLight': 'Mode clair',
+  'shell.sidebar.themeDark': 'Mode sombre',
+  'shell.sidebar.light': 'Clair',
+  'shell.sidebar.dark': 'Sombre',
+  'shell.sidebar.lightAria': 'Thème clair — passer en mode sombre',
+  'shell.sidebar.darkAria': 'Thème sombre — passer en mode clair',
+  'shell.sidebar.accountMenu': 'Menu du compte',
+  'shell.sidebar.accountSettings': 'Paramètres du compte',
+  'shell.sidebar.free': 'Gratuit',
+
+  'shell.header.searchAria': 'Rechercher',
+  'shell.header.switchLight': 'Passer en mode clair',
+  'shell.header.switchDark': 'Passer en mode sombre',
+  'shell.header.plan': 'Forfait',
+  'shell.header.spendPeriod': 'Dépenses sur cette période',
+  'shell.header.spendOf': '{spent} sur {included} ({pct} %)',
+  'shell.header.activeKeys': 'Clés actives',
+  'shell.header.keysOf': '{active} sur {max}',
+  'shell.header.gatewayLimits': 'Limites de la passerelle',
+  'shell.header.synced': 'synchronisé {when}',
+  'shell.header.notSynced': 'pas encore synchronisé',
+  'shell.header.entitlementFailed':
+    'Nous n’avons pas pu appliquer vos limites à la passerelle. Nous réessayons.',
+  'shell.header.paymentFailed':
+    'Un paiement a échoué. L’accès continue pendant la période de grâce.',
+  'shell.header.noPages': 'Aucune page ne correspond.',
+  'shell.header.pagesOnly':
+    'Pages uniquement — les clés API se gèrent sur la page des clés.',
+
+  'shell.states.loadError': 'Nous n’avons pas pu charger ceci',
+  'shell.states.noResultsTitle': 'Rien ne correspond à {what}',
+  'shell.states.noResultsBody':
+    'Essayez une plage de dates plus large, ou effacez les filtres pour tout voir.',
+  'shell.states.clearFilters': 'Effacer les filtres',
+  'shell.states.paywallTitle':
+    'Choisissez un forfait sur WhatsApp pour débloquer vos clés',
+  'shell.states.paywallBody':
+    'Ce compte n’a pas d’abonnement actif. Écrivez-nous sur WhatsApp pour convenir d’un forfait et débloquer les clés API.',
+  'shell.states.updating': 'Mise à jour…',
+
+  'shell.quota.apiPrompts': 'Prompts API',
+  'shell.quota.trialPrompts': 'Prompts d’essai',
+  'shell.quota.prompts': 'Prompts',
+  'shell.quota.outOfPrompts': 'Plus de prompts',
+  'shell.quota.usedNoLimit': '{used} utilisés · sans limite',
+  'shell.quota.leftOf': '{remaining} sur {limit} restants',
+  'shell.quota.aria': 'Prompts mensuels : {percent} % sur {limit} utilisés',
+  'shell.quota.ariaExhausted':
+    'Prompts mensuels : 100 % sur {limit} utilisés (enveloppe épuisée)',
+  'shell.quota.paidNote':
+    'Le chat est illimité. Seuls les appels API (Claude Code, Desktop, SDK) comptent ici.',
+  'shell.quota.trialNote': 'Chat, API et Claude Desktop comptent tous ici.',
+  'shell.quota.tokensOf':
+    '{spent} sur {pool} jetons utilisés ; dépasser ne vous bloque pas.',
+  'shell.quota.tokensUsed': '{spent} jetons utilisés.',
+  'shell.quota.chatToday': 'Messages de chat aujourd’hui',
+  'shell.quota.chatLeft': '{remaining} sur {limit} restants',
+  'shell.quota.chatAria': 'Messages quotidiens : {used} sur {limit} utilisés',
+  'shell.quota.chatNote':
+    'Fast et Smart. Réinitialisation à minuit, heure de Tunis. Pas de clés API sur le forfait gratuit.',
+  'shell.quota.exhaustedPaid': 'Plus de prompts API. Le chat reste illimité',
+  'shell.quota.exhausted': 'Plus de prompts pour cette période',
+  'shell.quota.resets':
+    '— réinitialisation le {date}. Passez à un forfait supérieur ou attendez le renouvellement.',
+  'shell.quota.resetsNoDate':
+    '— passez à un forfait supérieur ou attendez le renouvellement.',
+  'shell.quota.promptsUsed': '{count} prompts utilisés',
+
+  'shell.status.noPlanHeadline': 'Aucun forfait actif',
+  'shell.status.noPlanDetail':
+    'Choisissez un forfait pour créer une clé et envoyer votre première requête.',
+  'shell.status.unlimitedHeadline': 'Aucune limite de prompts sur ce forfait',
+  'shell.status.periodEnds': 'La période de facturation se termine le {date}.',
+  'shell.status.outOf': 'Plus de {noun} pour cette période',
+  'shell.status.nounPaid': 'prompts API',
+  'shell.status.nounTrial': 'prompts d’essai',
+  'shell.status.nounDefault': 'prompts',
+  'shell.status.untilRenewalOn': 'jusqu’au renouvellement le {date}',
+  'shell.status.untilRenewal': 'jusqu’au renouvellement',
+  'shell.status.pausedPaid':
+    'Les appels API sont en pause {until}. Le chat reste illimité.',
+  'shell.status.pausedTrial':
+    'Le chat et l’API sont en pause. Activez un forfait pour continuer.',
+  'shell.status.pausedAll': 'Tous les modèles sont en pause {until}.',
+  'shell.status.usedLeft': '{percent} % utilisés — {remaining} {noun} restants',
+  'shell.status.daysLeft': 'environ {days} jour restant à ce rythme',
+  'shell.status.daysLeftPlural': 'environ {days} jours restants à ce rythme',
+  'shell.status.resets': 'réinitialisation le {date}',
+  'shell.status.leftOf': '{remaining} sur {limit} {noun} restants',
+  'shell.status.upgrade': 'Mettre à niveau',
+  'shell.status.addPrompts': 'Ajouter des prompts',
+
+  'shell.start.title': 'Terminez la configuration',
+  'shell.start.done': '{done} sur {total} terminés',
+  'shell.start.aria': 'Prise en main : {done} sur {total} étapes terminées',
+  'shell.start.account': 'Créez votre compte',
+  'shell.start.trialActive': 'Essai actif — {allowance}, {days} jour restant',
+  'shell.start.trialActivePlural':
+    'Essai actif — {allowance}, {days} jours restants',
+  'shell.start.planActive': 'Forfait actif',
+  'shell.start.choosePlan': 'Choisissez un forfait',
+  'shell.start.planHint': 'Un forfait payant ouvre l’API.',
+  'shell.start.whatsapp': 'Écrivez-nous sur WhatsApp',
+  'shell.start.createKey': 'Créez une clé API',
+  'shell.start.createKeyHint':
+    'Une clé zn- s’affiche une seule fois, au moment de sa création.',
+  'shell.start.createKeyCta': 'Créer une clé',
+  'shell.start.firstRequest': 'Envoyez votre première requête',
+  'shell.start.firstRequestHint':
+    'Choisissez votre outil sur /connect et collez le bloc — il se termine par un test qui prouve un 200.',
+  'shell.start.openConnect': 'Ouvrir /connect',
+  'shell.start.allowance': '{count} prompts',
+  'shell.start.yourAllowance': 'votre enveloppe',
+
+  'shell.activity.title': 'Activité récente',
+  'shell.activity.description':
+    'Les derniers appels à la passerelle — mesurés en jetons mixtes',
+  'shell.activity.empty':
+    'Rien pour l’instant. Votre premier appel à la passerelle apparaîtra ici.',
+  'shell.activity.key': 'Clé',
+  'shell.activity.call': 'Appel',
+  'shell.activity.result': 'Résultat',
+  'shell.activity.time': 'Heure',
+  'shell.activity.deletedKey': 'Une clé supprimée',
+  'shell.activity.failed': 'échec',
+  'shell.activity.hitLimit': 'a atteint une limite de jetons sur',
+  'shell.activity.failedOn': 'a échoué sur',
+  'shell.activity.failedNoStatus': 'a échoué, sans statut rapporté, sur',
+  'shell.activity.spent': 'a dépensé des jetons sur',
+
+  'shell.keys.title': 'Clés API',
+  'shell.keys.description': '{count} sur {max} actives sur {plan}',
+  'shell.keys.manage': 'Gérer',
+  'shell.keys.aria': 'Emplacements de clés utilisés : {percent} %',
+  'shell.keys.emptyTitle': 'Aucune clé pour l’instant',
+  'shell.keys.emptyBody': 'Créez-en une pour commencer à appeler la passerelle.',
+  'shell.keys.create': 'Créer une clé',
+
+  'shell.spark.aria':
+    'Dernières 24 heures : {total} requêtes, pic {peak} en une heure',
+  'shell.spark.title': 'Dernières 24 heures — pic {peak} requêtes/heure',
+
+  'shell.chart.title': 'Trafic',
+  'shell.chart.description': 'Requêtes et jetons par {per} · {range}',
+  'shell.chart.descriptionNoRange':
+    'Requêtes et jetons par {per}, depuis votre grand livre',
+  'shell.chart.perHour': 'heure',
+  'shell.chart.perDay': 'jour',
+  'shell.chart.requests': 'Requêtes',
+  'shell.chart.tokens': 'Jetons',
+  'shell.chart.empty': 'Aucun trafic sur cette fenêtre.',
+  'shell.chart.aria': 'Requêtes et jetons par {per}',
+
+  'shell.error.title': 'Cet écran n’a pas pu se charger',
+  'shell.error.body':
+    'Votre compte, vos clés et votre consommation sont intacts, et rien n’a été facturé. La navigation fonctionne toujours si vous avez besoin d’une autre page.',
+  'shell.error.reference': 'Référence : {digest}',
+  'shell.error.overview': 'Vue d’ensemble',
+
+  'shell.paywall.title': 'Choisissez votre forfait',
+  'shell.paywall.subtitle':
+    'Des enveloppes de prompts simples. Payez seulement ce que vous utilisez.',
+  'shell.paywall.perMonthShort': 'mois',
+  'shell.paywall.promo': '−{percent} % — {label}',
+  'shell.paywall.current': 'Forfait actuel',
+  'shell.paywall.recommended': 'Recommandé',
+  'shell.paywall.promptsCount': '{count} prompts',
+
   'admin.operations': 'Opérations',
   'admin.signIn.heading': 'Console d’opérations',
   'admin.signIn.signedOut': 'Déconnecté. Reconnectez-vous pour continuer.',

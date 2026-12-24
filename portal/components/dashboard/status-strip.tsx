@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { daysRemainingAtRate, type QuotaTone } from "@/lib/dashboard/quota-tone";
 import { statusCopy } from "@/lib/dashboard/status-copy";
+import { useLocale, useT } from "@/lib/i18n/client";
 
 /**
  * StatusStrip — the one sentence at the top of the Overview.
@@ -73,11 +74,14 @@ const TONE_ICON: Record<QuotaTone, React.ComponentType<{ className?: string }>> 
   unlimited: CircleCheck,
 };
 
-function longDate(iso: string | null | undefined): string | null {
+function longDate(
+  iso: string | null | undefined,
+  locale: "en" | "fr",
+): string | null {
   if (!iso) return null;
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return null;
-  return d.toLocaleDateString("en-US", {
+  return d.toLocaleDateString(locale === "fr" ? "fr-FR" : "en-US", {
     month: "long",
     day: "numeric",
     timeZone: "UTC",
@@ -96,7 +100,9 @@ export function StatusStrip({
   className,
   now,
 }: StatusStripProps) {
-  const resets = longDate(periodEnd);
+  const t = useT();
+  const locale = useLocale();
+  const resets = longDate(periodEnd, locale);
   // The burn rate is measured against the QUOTA (prompts), not token spend.
   // daysRemainingAtRate works on any positive limit, so pass the prompt
   // allowance and the prompts used this period.
@@ -121,6 +127,7 @@ export function StatusStrip({
     daysLeft,
     noPlan,
     kind,
+    t,
   });
 
   const Icon = TONE_ICON[tone];

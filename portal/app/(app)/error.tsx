@@ -5,6 +5,7 @@ import Link from "next/link";
 import { RefreshCw, TriangleAlert } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { useT } from "@/lib/i18n/client";
 
 /**
  * Error boundary for the signed-in app shell.
@@ -24,6 +25,7 @@ export default function AppError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const t = useT();
   useEffect(() => {
     console.error("app route error", error.digest ?? error.message);
   }, [error]);
@@ -34,24 +36,23 @@ export default function AppError({
         <TriangleAlert className="size-5 text-destructive" aria-hidden />
       </span>
       <h2 className="mt-4 text-xl font-semibold tracking-tight text-foreground">
-        This screen failed to load
+        {t("shell.error.title")}
       </h2>
       <p className="mt-2 max-w-prose text-sm leading-relaxed text-muted-foreground">
-        Your account, keys and usage are untouched, and nothing was charged.
-        The navigation still works if you need a different page.
+        {t("shell.error.body")}
       </p>
       {error.digest ? (
         <p className="mt-3 font-mono text-xs text-muted-foreground">
-          Reference: {error.digest}
+          {t("shell.error.reference", { digest: error.digest })}
         </p>
       ) : null}
       <div className="mt-6 flex flex-wrap gap-3">
         <Button onClick={reset}>
           <RefreshCw className="size-4" aria-hidden />
-          Try again
+          {t("common.retry")}
         </Button>
         <Button variant="outline" nativeButton={false} render={<Link href="/dashboard" />}>
-          Dashboard overview
+          {t("shell.error.overview")}
         </Button>
       </div>
     </div>

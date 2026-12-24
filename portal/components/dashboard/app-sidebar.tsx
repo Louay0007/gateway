@@ -83,7 +83,7 @@ export function AppSidebar({ isStaff = false }: { isStaff?: boolean } = {}) {
       <SidebarHeader className="h-16 justify-center border-b border-sidebar-border">
         <Link
           href="/dashboard"
-          aria-label="Zaino AI dashboard"
+          aria-label={t("shell.sidebar.dashboardAria")}
           className={cn(
             "flex items-center rounded-md focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-none",
             collapsed && "justify-center",
@@ -137,7 +137,7 @@ export function AppSidebar({ isStaff = false }: { isStaff?: boolean } = {}) {
                       variant="outline"
                       className="pointer-events-none absolute top-1.5 right-1.5 group-data-[collapsible=icon]:hidden"
                     >
-                      Staff
+                      {t("shell.sidebar.staff")}
                     </Badge>
                   ) : null}
                 </SidebarMenuItem>
@@ -161,6 +161,7 @@ export function AppSidebar({ isStaff = false }: { isStaff?: boolean } = {}) {
 }
 
 function ThemeToggle({ collapsed }: { collapsed: boolean }) {
+  const t = useT();
   const { resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = React.useState(false);
   React.useEffect(() => setMounted(true), []);
@@ -170,16 +171,16 @@ function ThemeToggle({ collapsed }: { collapsed: boolean }) {
     <SidebarMenu>
       <SidebarMenuItem>
         <SidebarMenuButton
-          tooltip={dark ? "Light mode" : "Dark mode"}
+          tooltip={dark ? t("shell.sidebar.themeLight") : t("shell.sidebar.themeDark")}
           onClick={() => setTheme(dark ? "light" : "dark")}
           // The accessible name MUST contain the visible label ("Light" /
           // "Dark") or axe flags a label-content-name mismatch: a screen
           // reader user hears a name that shares no word with what is on
           // screen. Keep the visible word and append the action.
-          aria-label={dark ? "Dark theme — switch to light mode" : "Light theme — switch to dark mode"}
+          aria-label={dark ? t("shell.sidebar.darkAria") : t("shell.sidebar.lightAria")}
         >
           {mounted && dark ? <Moon /> : <Sun />}
-          <span>{dark ? "Dark" : "Light"}</span>
+          <span>{dark ? t("shell.sidebar.dark") : t("shell.sidebar.light")}</span>
         </SidebarMenuButton>
       </SidebarMenuItem>
     </SidebarMenu>
@@ -187,10 +188,11 @@ function ThemeToggle({ collapsed }: { collapsed: boolean }) {
 }
 
 function UserMenu({ collapsed }: { collapsed: boolean }) {
+  const t = useT();
   const { isMobile } = useSidebar();
   const { org, role, user, bundle } = useShellIdentity();
   const planLabel =
-    bundle?.account.kind === "free" ? "Free" : (bundle?.plan?.name ?? null);
+    bundle?.account.kind === "free" ? t("shell.sidebar.free") : (bundle?.plan?.name ?? null);
 
   return (
     <DropdownMenu>
@@ -199,11 +201,11 @@ function UserMenu({ collapsed }: { collapsed: boolean }) {
           <button
             type="button"
             className="flex w-full items-center gap-2 rounded-md p-2 text-left text-sm outline-none ring-sidebar-ring transition-colors hover:bg-sidebar-accent focus-visible:ring-2 aria-expanded:bg-sidebar-accent"
-            aria-label="Account menu"
+            aria-label={t("shell.sidebar.accountMenu")}
           >
           {user?.image ? (
             <Avatar className="size-8 shrink-0">
-              <AvatarImage src={user.image} alt={user.name || "Account"} />
+              <AvatarImage src={user.image} alt={user.name || t("nav.account")} />
               <AvatarFallback className="text-xs font-medium">
                 {user ? user.initials : "…"}
               </AvatarFallback>
@@ -218,7 +220,7 @@ function UserMenu({ collapsed }: { collapsed: boolean }) {
           {!collapsed || isMobile ? (
             <span className="grid min-w-0 flex-1 leading-tight">
               <span className="flex items-center gap-1.5">
-                <span className="truncate font-medium">{(user?.name || org?.name) ?? "Account"}</span>
+                <span className="truncate font-medium">{(user?.name || org?.name) ?? t("nav.account")}</span>
                 {planLabel ? (
                   <Badge variant="secondary" className="shrink-0 text-[10px]">
                     {planLabel}
@@ -236,14 +238,14 @@ function UserMenu({ collapsed }: { collapsed: boolean }) {
       <DropdownMenuContent side={isMobile ? "bottom" : "right"} align="end" className="w-56">
         <DropdownMenuGroup>
           <DropdownMenuLabel className="grid gap-0.5 font-normal">
-            <span className="text-sm font-medium">{org?.name ?? "Account"}</span>
-            <span className="text-xs text-muted-foreground">{role ? `Role: ${role}` : ""}</span>
+            <span className="text-sm font-medium">{org?.name ?? t("nav.account")}</span>
+            <span className="text-xs text-muted-foreground">{role ? t("common.role", { role }) : ""}</span>
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem render={<Link href="/dashboard/settings?tab=profile" />}>
           <UserRound />
-          Account settings
+          {t("shell.sidebar.accountSettings")}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <form action={signOutAction}>
@@ -253,7 +255,7 @@ function UserMenu({ collapsed }: { collapsed: boolean }) {
             className="w-full justify-start gap-2 px-2 py-1.5 text-sm text-destructive hover:bg-destructive/10 hover:text-destructive"
           >
             <LogOut />
-            Sign out
+            {t("nav.signOut")}
           </Button>
         </form>
       </DropdownMenuContent>

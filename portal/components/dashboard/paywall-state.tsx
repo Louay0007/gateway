@@ -1,3 +1,5 @@
+"use client";
+
 /**
  * PaywallState — professional plan comparison for users without an active subscription.
  *
@@ -107,9 +109,9 @@ export function PaywallState({
   return (
     <div className="grid gap-6">
       <div className="text-center">
-        <h3 className="text-lg font-semibold tracking-tight">Choose your plan</h3>
+        <h3 className="text-lg font-semibold tracking-tight">{t('shell.paywall.title')}</h3>
         <p className="mt-1 text-sm text-muted-foreground">
-          Simple prompt budgets. Pay only for what you use.
+          {t('shell.paywall.subtitle')}
         </p>
       </div>
 
@@ -152,12 +154,19 @@ export function PaywallState({
               name={plan.name}
               priceLabel={priceUsd}
               priceTndLabel={priceTnd}
-              intervalLabel="mo"
+              intervalLabel={t('shell.paywall.perMonthShort')}
               originalPriceLabel={
                 plan.promo ? usdPrice(plan.promo.originalPriceCents) : undefined
               }
-              promoLabel={plan.promo ? `${plan.promo.percentOff}% off — ${plan.promo.label}` : undefined}
-              recommendedLabel={t('billing.plan.recommended')}
+              promoLabel={
+                plan.promo
+                  ? t('shell.paywall.promo', {
+                      percent: String(plan.promo.percentOff),
+                      label: plan.promo.label,
+                    })
+                  : undefined
+              }
+              recommendedLabel={t('shell.paywall.recommended')}
               features={features}
               isRecommended={isPro}
               ctaLabel={t('billing.plan.talkToUs')}

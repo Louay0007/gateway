@@ -1,3 +1,5 @@
+"use client";
+
 import * as React from "react";
 import { ArrowsClockwise, Wallet, Warning } from "@phosphor-icons/react";
 
@@ -5,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { ApiError } from "@/lib/api/use-api";
+import { useT } from "@/lib/i18n/client";
 
 /**
  * The states every live panel needs.
@@ -22,14 +25,15 @@ import type { ApiError } from "@/lib/api/use-api";
  */
 
 export function PanelSkeleton({ rows = 3 }: { rows?: number }) {
+  const t = useT();
   return (
     <div
       role="status"
       aria-live="polite"
-      aria-label="Loading"
+      aria-label={t("common.loadingAria")}
       className="grid gap-3 rounded-xl border border-border bg-card p-6"
     >
-      <span className="sr-only">Loading…</span>
+      <span className="sr-only">{t("common.loading")}</span>
       {Array.from({ length: rows }).map((_, i) => (
         <div key={i} className="flex items-center gap-4">
           <Skeleton className="h-8 w-8 rounded-lg" />
@@ -57,6 +61,7 @@ export function ErrorState({
   onRetry?: () => void;
   className?: string;
 }) {
+  const t = useT();
   return (
     <div
       role="alert"
@@ -65,7 +70,7 @@ export function ErrorState({
       <Warning className="mx-auto size-5 text-destructive" aria-hidden />
       <div>
         <p className="text-sm font-medium text-foreground">
-          We couldn&apos;t load this
+          {t("shell.states.loadError")}
         </p>
         <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
           {error.message}
@@ -75,7 +80,7 @@ export function ErrorState({
         <div className="flex justify-center">
           <Button variant="outline" size="sm" onClick={onRetry}>
             <ArrowsClockwise />
-            Try again
+            {t("common.retry")}
           </Button>
         </div>
       ) : null}
@@ -114,15 +119,16 @@ export function NoResultsState({
   what: string;
   onClear?: () => void;
 }) {
+  const t = useT();
   return (
     <EmptyState
       variant="no-results"
-      title={`Nothing matches ${what}`}
-      body="Try a wider date range, or clear the filters to see everything."
+      title={t("shell.states.noResultsTitle", { what })}
+      body={t("shell.states.noResultsBody")}
       action={
         onClear ? (
           <Button variant="outline" size="sm" onClick={onClear}>
-            Clear filters
+            {t("shell.states.clearFilters")}
           </Button>
         ) : null
       }
@@ -140,16 +146,16 @@ export function NoResultsState({
  * route out has to be on this page.
  */
 export function PaywallState({ cta }: { cta?: React.ReactNode }) {
+  const t = useT();
   return (
     <div className="grid gap-3 rounded-xl border border-primary/30 bg-primary/5 px-6 py-10 text-center">
       <Wallet className="mx-auto size-5 text-primary" aria-hidden />
       <div>
         <p className="text-sm font-medium text-foreground">
-          Choose a plan on WhatsApp to unlock your keys
+          {t("shell.states.paywallTitle")}
         </p>
         <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
-          This account has no active subscription. Message us on WhatsApp to arrange
-          a plan and unlock API keys.
+          {t("shell.states.paywallBody")}
         </p>
       </div>
       {cta ? <div className="flex justify-center pt-1">{cta}</div> : null}
@@ -164,6 +170,7 @@ export function PaywallState({ cta }: { cta?: React.ReactNode }) {
  * column, so it adds no gap and nothing moves when a refresh starts.
  */
 export function RefreshingBar({ show }: { show: boolean }) {
+  const t = useT();
   return (
     <div
       role="status"
@@ -171,7 +178,7 @@ export function RefreshingBar({ show }: { show: boolean }) {
       aria-hidden={!show}
       className="pointer-events-none fixed inset-x-0 top-0 z-50 h-0.5 overflow-hidden"
     >
-      <span className="sr-only">{show ? "Updating…" : ""}</span>
+      <span className="sr-only">{show ? t("shell.states.updating") : ""}</span>
       <span
         className={`absolute inset-0 rounded-full bg-primary transition-opacity duration-200 ${
           show ? "animate-pulse opacity-100" : "opacity-0"

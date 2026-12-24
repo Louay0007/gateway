@@ -57,6 +57,12 @@ const dayFormatter = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC",
 });
 
+const dayFormatterFr = new Intl.DateTimeFormat("fr-FR", {
+  month: "short",
+  day: "numeric",
+  timeZone: "UTC",
+});
+
 const dayTimeFormatter = new Intl.DateTimeFormat("en-US", {
   month: "short",
   day: "numeric",
@@ -67,10 +73,15 @@ const dayTimeFormatter = new Intl.DateTimeFormat("en-US", {
 });
 
 /** "Sep 13" — chart axes, day buckets. */
-export function shortDate(iso: string | null | undefined): string {
+export function shortDate(
+  iso: string | null | undefined,
+  locale: "en" | "fr" = "en",
+): string {
   if (!iso) return "—";
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "—" : dayFormatter.format(d);
+  return Number.isNaN(d.getTime())
+    ? "—"
+    : (locale === "fr" ? dayFormatterFr : dayFormatter).format(d);
 }
 
 /**
@@ -95,19 +106,22 @@ export function dateTime(iso: string | null | undefined): string {
 }
 
 /** "3m ago" / "2h ago" / "Oct 3" — last-used columns. */
-export function relativeTime(iso: string | null): string {
-  if (!iso) return "Never";
+export function relativeTime(
+  iso: string | null,
+  locale: "en" | "fr" = "en",
+): string {
+  if (!iso) return locale === "fr" ? "Jamais" : "Never";
   const then = new Date(iso).getTime();
-  if (Number.isNaN(then)) return "Never";
+  if (Number.isNaN(then)) return locale === "fr" ? "Jamais" : "Never";
   const seconds = Math.max(0, Math.round((Date.now() - then) / 1000));
-  if (seconds < 60) return "Just now";
+  if (seconds < 60) return locale === "fr" ? "à l’instant" : "Just now";
   const minutes = Math.round(seconds / 60);
-  if (minutes < 60) return `${minutes}m ago`;
+  if (minutes < 60) return locale === "fr" ? `il y a ${minutes} min` : `${minutes}m ago`;
   const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
+  if (hours < 24) return locale === "fr" ? `il y a ${hours} h` : `${hours}h ago`;
   const days = Math.round(hours / 24);
-  if (days < 30) return `${days}d ago`;
-  return shortDate(iso);
+  if (days < 30) return locale === "fr" ? `il y a ${days} j` : `${days}d ago`;
+  return shortDate(iso, locale);
 }
 
 /**
@@ -117,9 +131,13 @@ export function relativeTime(iso: string | null): string {
  * happened to arrive, so a quiet range still reads as the range the
  * customer selected rather than collapsing to nothing.
  */
-export function rangeLabel(from?: string | null, to?: string | null): string | null {
+export function rangeLabel(
+  from?: string | null,
+  to?: string | null,
+  locale: "en" | "fr" = "en",
+): string | null {
   if (!from || !to) return null;
-  return `${shortDate(from)} → ${shortDate(to)}`;
+  return `${shortDate(from, locale)} → ${shortDate(to, locale)}`;
 }
 
 /**

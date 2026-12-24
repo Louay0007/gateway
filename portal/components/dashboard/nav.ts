@@ -53,7 +53,7 @@ export type NavItem = {
  */
 export const navMain: NavItem[] = [
   { title: "Chat", key: "nav.chat", href: "/chat", icon: MessageSquare },
-  { title: "Overview", key: "nav.dashboard", href: "/dashboard", icon: LayoutDashboard },
+  { title: "Overview", key: "nav.overview", href: "/dashboard", icon: LayoutDashboard },
   { title: "Usage", key: "nav.usage", href: "/dashboard/usage", planOnly: true, icon: BarChart3 },
   { title: "API keys", key: "nav.keys", href: "/dashboard/keys", planOnly: true, icon: KeyRound },
   { title: "Billing", key: "nav.billing", href: "/dashboard/billing", icon: CreditCard },
@@ -92,16 +92,25 @@ export const navSecondary: NavItem[] = [
   },
 ];
 
-/** Pathname → the header's page title. Falls back to the nav match. */
-export function titleForPath(pathname: string): string {
+function matchForPath(pathname: string): NavItem | undefined {
   const all = [...navMain, ...navSecondary];
   // An entry may carry a query to pick a landing tab
   // (`/dashboard/settings?tab=profile`). `usePathname()` never returns a
   // query, so matching the raw href found nothing and every such page
   // titled itself "Dashboard".
   const path = (href: string) => href.split("?")[0];
-  const match =
+  return (
     all.find((item) => pathname === path(item.href)) ??
-    all.find((item) => pathname.startsWith(`${path(item.href)}/`));
-  return match?.title ?? "Dashboard";
+    all.find((item) => pathname.startsWith(`${path(item.href)}/`))
+  );
+}
+
+/** Pathname → the header's page title. Falls back to the nav match. */
+export function titleForPath(pathname: string): string {
+  return matchForPath(pathname)?.title ?? "Dashboard";
+}
+
+/** Pathname → the dictionary key for the header's page title. */
+export function titleKeyForPath(pathname: string): string {
+  return matchForPath(pathname)?.key ?? "nav.dashboard";
 }

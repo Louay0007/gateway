@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 
@@ -8,6 +10,7 @@ import { Panel } from "@/components/dashboard/panel";
 import { FirstUseState } from "@/components/dashboard/states";
 import type { KeyView } from "@/lib/api/types";
 import { relativeTime } from "@/lib/dashboard/format";
+import { useLocale, useT } from "@/lib/i18n/client";
 
 /**
  * OverviewKeysPanel — the overview's half of the "keys + activity" row.
@@ -28,12 +31,18 @@ export function OverviewKeysPanel({
   planName: string;
   maxKeys: number;
 }) {
+  const t = useT();
+  const locale = useLocale();
   const usedPct = maxKeys > 0 ? Math.min(100, Math.round((keys.length / maxKeys) * 100)) : 0;
 
   return (
     <Panel
-      header="API keys"
-      description={`${keys.length} of ${maxKeys} active on ${planName}`}
+      header={t("shell.keys.title")}
+      description={t("shell.keys.description", {
+        count: String(keys.length),
+        max: String(maxKeys),
+        plan: planName,
+      })}
       action={
         <Button
           variant="ghost"
@@ -41,7 +50,7 @@ export function OverviewKeysPanel({
           nativeButton={false}
           render={<Link href="/dashboard/keys" />}
         >
-          Manage
+          {t("shell.keys.manage")}
           <ArrowUpRight />
         </Button>
       }
@@ -50,7 +59,7 @@ export function OverviewKeysPanel({
         {keys.length > 0 ? (
           <Progress
             value={usedPct}
-            aria-label={`Key slots used: ${usedPct}%`}
+            aria-label={t("shell.keys.aria", { percent: String(usedPct) })}
             size="sm"
           />
         ) : null}
@@ -58,11 +67,11 @@ export function OverviewKeysPanel({
         {keys.length === 0 ? (
           <FirstUseState
             className="border-0 py-6"
-            title="No keys yet"
-            body="Create one to start calling the gateway."
+            title={t("shell.keys.emptyTitle")}
+            body={t("shell.keys.emptyBody")}
             action={
               <Button size="sm" nativeButton={false} render={<Link href="/dashboard/keys" />}>
-                Create a key
+                {t("shell.keys.create")}
               </Button>
             }
           />
@@ -89,7 +98,7 @@ export function OverviewKeysPanel({
                     </Badge>
                   ) : null}
                   <span className="text-xs text-muted-foreground">
-                    {relativeTime(key.lastUsedAt)}
+                    {relativeTime(key.lastUsedAt, locale)}
                   </span>
                 </div>
               </li>

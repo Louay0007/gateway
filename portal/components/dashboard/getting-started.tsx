@@ -5,6 +5,7 @@ import Link from "next/link";
 import { whatsappPlanLink } from "@/lib/whatsapp";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { useT } from "@/lib/i18n/client";
 
 /**
  * GettingStarted — the onboarding checklist on /dashboard.
@@ -41,9 +42,10 @@ export function GettingStarted({
   keyCount,
   hasAnyRequest,
 }: GettingStartedProps) {
+  const t = useT();
   const steps = [
     {
-      label: "Create your account",
+      label: t("shell.start.account"),
       done: true,
       hint: null,
       href: null,
@@ -52,29 +54,35 @@ export function GettingStarted({
     {
       label: hasPlan
         ? trial.active && trial.daysRemaining != null
-          ? `Trial active — ${trial.allowance ?? "your allowance"}, ${trial.daysRemaining} day${trial.daysRemaining === 1 ? "" : "s"} left`
-          : "Plan active"
-        : "Choose a plan",
+          ? t(
+              trial.daysRemaining === 1
+                ? "shell.start.trialActive"
+                : "shell.start.trialActivePlural",
+              {
+                allowance: trial.allowance ?? t("shell.start.yourAllowance"),
+                days: String(trial.daysRemaining),
+              },
+            )
+          : t("shell.start.planActive")
+        : t("shell.start.choosePlan"),
       done: hasPlan,
-      hint: hasPlan ? null : "A paid plan opens the API.",
+      hint: hasPlan ? null : t("shell.start.planHint"),
       href: hasPlan ? null : whatsappPlanLink(),
-      cta: hasPlan ? null : "Message us on WhatsApp",
+      cta: hasPlan ? null : t("shell.start.whatsapp"),
     },
     {
-      label: "Create an API key",
+      label: t("shell.start.createKey"),
       done: keyCount > 0,
-      hint: keyCount > 0 ? null : "A zn- key is shown once, when you mint it.",
+      hint: keyCount > 0 ? null : t("shell.start.createKeyHint"),
       href: keyCount > 0 ? null : "/dashboard/keys",
-      cta: keyCount > 0 ? null : "Create key",
+      cta: keyCount > 0 ? null : t("shell.start.createKeyCta"),
     },
     {
-      label: "Send your first request",
+      label: t("shell.start.firstRequest"),
       done: hasAnyRequest,
-      hint: hasAnyRequest
-        ? null
-        : "Pick your tool on /connect and paste the block — it ends with a test that proves a 200.",
+      hint: hasAnyRequest ? null : t("shell.start.firstRequestHint"),
       href: hasAnyRequest ? null : "/connect",
-      cta: hasAnyRequest ? null : "Open /connect",
+      cta: hasAnyRequest ? null : t("shell.start.openConnect"),
     },
   ];
 
@@ -94,16 +102,19 @@ export function GettingStarted({
             id="getting-started-title"
             className="text-base font-medium text-foreground"
           >
-            Finish setting up
+            {t("shell.start.title")}
           </h2>
           <p className="text-xs tabular-nums text-muted-foreground">
-            {done} of {steps.length} done
+            {t("shell.start.done", { done: String(done), total: String(steps.length) })}
           </p>
         </div>
         <Progress
           value={pct}
           size="sm"
-          aria-label={`Onboarding: ${done} of ${steps.length} steps done`}
+          aria-label={t("shell.start.aria", {
+            done: String(done),
+            total: String(steps.length),
+          })}
         />
       </div>
 

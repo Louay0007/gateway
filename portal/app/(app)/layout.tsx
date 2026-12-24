@@ -14,6 +14,7 @@ import { currentStaffRole, currentUser } from "@/lib/auth/authorize";
 import { ensureSessionReady } from "@/lib/auth/provision";
 import { isEmailVerified } from "@/lib/auth/verify-email";
 import { ResendVerification } from "@/components/auth/verify-email-forms";
+import { getT } from "@/lib/i18n/server";
 import { MailWarning } from "lucide-react";
 
 /**
@@ -72,6 +73,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   await ensureSessionReady(user.id);
 
   const verified = await isEmailVerified(user.id);
+  const { t } = await getT();
 
   return (
     <TooltipProvider delay={400}>
@@ -81,7 +83,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           href="#main-content"
           className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:shadow-md"
         >
-          Skip to content
+          {t("shell.skipToContent")}
         </a>
         <AppSidebar isStaff={isStaff} />
         <SidebarInset id="main-content" className="min-w-0 min-h-0">
@@ -95,11 +97,9 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
                   <div className="flex items-start gap-3">
                     <MailWarning className="mt-0.5 size-5 shrink-0 text-warning" aria-hidden />
                     <div>
-                      <p className="text-sm font-medium text-foreground">Confirm your email address</p>
+                      <p className="text-sm font-medium text-foreground">{t("shell.verify.title")}</p>
                       <p className="mt-0.5 text-sm text-foreground">
-                        You can browse, but creating an API key or starting a
-                        subscription needs a confirmed address — it is where we
-                        send payment updates.
+                        {t("shell.verify.body")}
                       </p>
                     </div>
                   </div>
