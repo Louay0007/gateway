@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { formatContext, formatTokens } from "@/lib/models/format";
 import type { CatalogModel } from "@/lib/models/catalog";
+import { useT } from "@/lib/i18n/client";
 
 /**
  * ModelCard — one alias, priced and measured.
@@ -36,8 +37,11 @@ export function ModelCard({
   /** Position in the ladder; drives the restrained emphasis on the default. */
   index?: number;
 }) {
+  const t = useT();
   const [copied, setCopied] = React.useState(false);
   const isDefault = model.alias === "smart";
+  const tagline = t(`models.tier.${model.alias}.tagline`);
+  const bestFor = model.bestFor.map((_, i) => t(`models.tier.${model.alias}.bestFor.${i}`));
 
   React.useEffect(() => {
     if (!copied) return;
@@ -82,7 +86,7 @@ export function ModelCard({
             variant="ghost"
             size="icon-xs"
             onClick={() => void copyAlias()}
-            aria-label={copied ? "Copied" : `Copy the ${model.alias} alias`}
+            aria-label={copied ? t("models.card.copied") : t("models.card.copy", { alias: model.alias })}
             className="shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
           >
             {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
@@ -97,7 +101,7 @@ export function ModelCard({
       </div>
 
       <p className="mt-1.5 min-h-[2.25rem] text-[13px] leading-relaxed text-muted-foreground">
-        {model.tagline}
+        {tagline}
       </p>
 
       {/* The one figure that leads. Input is what a request costs before it
@@ -106,26 +110,26 @@ export function ModelCard({
         <span className="text-[1.75rem] leading-none font-semibold tracking-[-0.03em] tabular-nums text-foreground">
           {model.inputPerMtok}
         </span>
-        <span className="text-[11px] text-muted-foreground">/ 1M in</span>
+        <span className="text-[11px] text-muted-foreground">{t("models.card.perMillionIn")}</span>
       </p>
 
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 border-t border-border pt-3 text-[11px]">
         <div className="flex items-baseline justify-between gap-2">
-          <dt className="text-muted-foreground">Output</dt>
+          <dt className="text-muted-foreground">{t("models.card.output")}</dt>
           <dd className="font-mono tabular-nums text-foreground">
             {model.outputPerMtok}
           </dd>
         </div>
         <div className="flex items-baseline justify-between gap-2">
-          <dt className="text-muted-foreground">Cache</dt>
+          <dt className="text-muted-foreground">{t("models.card.cache")}</dt>
           <dd className="font-mono tabular-nums text-muted-foreground">
             {model.cacheReadPerMtok}
           </dd>
         </div>
       </dl>
 
-      <ul className="mt-4 flex flex-wrap gap-1.5" aria-label={`${model.alias} use cases`}>
-        {model.bestFor.map((b) => (
+      <ul className="mt-4 flex flex-wrap gap-1.5" aria-label={t("models.card.useCases", { alias: model.alias })}>
+        {bestFor.map((b) => (
           <li
             key={b}
             className="rounded-md bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground"
@@ -139,8 +143,10 @@ export function ModelCard({
           the footer. A number nobody can copy is the point of the card. */}
       <div className="mt-auto grid gap-1 border-t border-border pt-3 text-[11px]">
         <span className="text-muted-foreground">
-          {formatContext(model.contextWindow)} context ·{" "}
-          {formatContext(model.maxOutputTokens)} out
+          {t("models.card.context", {
+            context: formatContext(model.contextWindow),
+            output: formatContext(model.maxOutputTokens),
+          })}
         </span>
         {/* ABSENT, NOT "unavailable". When the volume read fails, printing the
             same sentence on all four cards is four lines of noise that read as
@@ -153,7 +159,7 @@ export function ModelCard({
             <span className="font-medium text-foreground">
               {formatTokens(model.servedLast7d)}
             </span>{" "}
-            tokens served · 7 days
+            {t("models.card.served")}
           </span>
         ) : null}
       </div>

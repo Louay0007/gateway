@@ -887,6 +887,52 @@ const en: Dict = {
   'changelog.heading': 'Changelog',
   'changelog.subtitle':
     'Product updates, new features, and improvements across Zaino AI integrations and the desktop app.',
+
+  // ── Models ──────────────────────────────────────────────────────────
+  'models.meta.title': 'Models',
+  'models.meta.description':
+    'Four tiers — fast, smart, frontier, fable — with per-million token rates and the volume each actually served in the last seven days.',
+  'models.eyebrow': 'Models',
+  'models.title': 'Four tiers. You never pick the engine.',
+  'models.lede':
+    'An alias is a promise about capability, not a vendor name. The engine behind it can change without you touching a line of code, which is why no model vendor appears anywhere on this page.',
+  'models.volume.before': 'tokens served across all four tiers in the last seven days. Measured from the same ledger your dashboard reads.',
+  'models.ratesNote':
+    'Rates are per 1M tokens, in USD, and are Zaino’s published retail rates — not the upstream vendor’s list prices, which differ and are not what you are billed. Your plan’s allowance is what meters a request; tokens are reported for cost only. Volume is measured over the last seven days across every customer — the same ledger the dashboard reads.',
+  'models.matrix.title': 'Which tiers come with which plan',
+  'models.matrix.lede':
+    'Every plan includes one shared pool of tokens. The pool is spendable on any tier the plan unlocks, in any proportion — not a separate allowance per tier.',
+  'models.matrix.plan': 'Plan',
+  'models.matrix.pool': 'Shared pool',
+  'models.matrix.perMonth': '/ mo',
+  'models.matrix.included': 'included',
+  'models.matrix.notIncluded': 'not included',
+  'models.matrix.try': 'Try a tier in the playground',
+  'models.matrix.seePricing': 'See pricing',
+  'models.card.copy': 'Copy the {alias} alias',
+  'models.card.copied': 'Copied',
+  'models.card.perMillionIn': '/ 1M in',
+  'models.card.output': 'Output',
+  'models.card.cache': 'Cache',
+  'models.card.useCases': '{alias} use cases',
+  'models.card.context': '{context} context · {output} out',
+  'models.card.served': 'tokens served · 7 days',
+  'models.tier.fast.tagline': 'High-volume work — drafts, classification, bulk transforms.',
+  'models.tier.smart.tagline': 'Everyday balanced tier — the default for most integrations.',
+  'models.tier.frontier.tagline': 'Mythos-class reasoning for the hardest long-running workloads.',
+  'models.tier.fable.tagline': 'Longest-horizon reasoning — whole-task runs that other tiers drop.',
+  'models.tier.fast.bestFor.0': 'Chat & copilots',
+  'models.tier.fast.bestFor.1': 'Bulk jobs',
+  'models.tier.fast.bestFor.2': 'First drafts',
+  'models.tier.smart.bestFor.0': 'Agents',
+  'models.tier.smart.bestFor.1': 'Tool calling',
+  'models.tier.smart.bestFor.2': 'Support bots',
+  'models.tier.frontier.bestFor.0': 'Deep reasoning',
+  'models.tier.frontier.bestFor.1': 'Multi-step agents',
+  'models.tier.frontier.bestFor.2': 'Hard tasks',
+  'models.tier.fable.bestFor.0': 'Whole-task runs',
+  'models.tier.fable.bestFor.1': 'Long agents',
+  'models.tier.fable.bestFor.2': 'Deepest reasoning',
 };
 
 const fr: Dict = {
@@ -1760,6 +1806,52 @@ const fr: Dict = {
   'changelog.heading': 'Nouveautés',
   'changelog.subtitle':
     'Mises à jour du produit, nouvelles fonctionnalités et améliorations des intégrations Zaino AI et de l’application de bureau.',
+
+  // ── Modèles ─────────────────────────────────────────────────────────
+  'models.meta.title': 'Modèles',
+  'models.meta.description':
+    'Quatre niveaux — fast, smart, frontier, fable — avec les tarifs par million de jetons et le volume réellement servi au cours des sept derniers jours.',
+  'models.eyebrow': 'Modèles',
+  'models.title': 'Quatre niveaux. Vous ne choisissez jamais le moteur.',
+  'models.lede':
+    'Un alias est une promesse de capacité, pas un nom d’éditeur. Le moteur derrière peut changer sans que vous touchiez une ligne de code, c’est pourquoi aucun éditeur de modèles n’apparaît sur cette page.',
+  'models.volume.before': 'jetons servis sur les quatre niveaux au cours des sept derniers jours. Mesuré depuis le même registre que celui que lit votre tableau de bord.',
+  'models.ratesNote':
+    'Les tarifs sont par million de jetons, en USD, et sont les tarifs publics de détail de Zaino — pas les prix catalogue de l’éditeur en amont, qui diffèrent et ne sont pas ce qui vous est facturé. C’est l’enveloppe de votre forfait qui mesure une requête ; les jetons sont rapportés à titre de coût uniquement. Le volume est mesuré sur les sept derniers jours pour tous les clients — le même registre que lit le tableau de bord.',
+  'models.matrix.title': 'Quels niveaux avec quel forfait',
+  'models.matrix.lede':
+    'Chaque forfait comprend une enveloppe partagée de jetons. L’enveloppe est utilisable sur n’importe quel niveau débloqué par le forfait, dans n’importe quelle proportion — pas une enveloppe distincte par niveau.',
+  'models.matrix.plan': 'Forfait',
+  'models.matrix.pool': 'Enveloppe partagée',
+  'models.matrix.perMonth': '/ mois',
+  'models.matrix.included': 'inclus',
+  'models.matrix.notIncluded': 'non inclus',
+  'models.matrix.try': 'Essayer un niveau dans le bac à sable',
+  'models.matrix.seePricing': 'Voir les tarifs',
+  'models.card.copy': 'Copier l’alias {alias}',
+  'models.card.copied': 'Copié',
+  'models.card.perMillionIn': '/ 1M en entrée',
+  'models.card.output': 'Sortie',
+  'models.card.cache': 'Cache',
+  'models.card.useCases': 'Cas d’usage de {alias}',
+  'models.card.context': '{context} de contexte · {output} en sortie',
+  'models.card.served': 'jetons servis · 7 jours',
+  'models.tier.fast.tagline': 'Travail à fort volume — brouillons, classification, transformations en masse.',
+  'models.tier.smart.tagline': 'Niveau équilibré du quotidien — le choix par défaut pour la plupart des intégrations.',
+  'models.tier.frontier.tagline': 'Raisonnement de classe Mythos pour les charges de travail longues les plus difficiles.',
+  'models.tier.fable.tagline': 'Raisonnement à l’horizon le plus long — des tâches entières que les autres niveaux abandonnent.',
+  'models.tier.fast.bestFor.0': 'Chat et copilotes',
+  'models.tier.fast.bestFor.1': 'Traitements en masse',
+  'models.tier.fast.bestFor.2': 'Premiers brouillons',
+  'models.tier.smart.bestFor.0': 'Agents',
+  'models.tier.smart.bestFor.1': 'Appels d’outils',
+  'models.tier.smart.bestFor.2': 'Bots de support',
+  'models.tier.frontier.bestFor.0': 'Raisonnement profond',
+  'models.tier.frontier.bestFor.1': 'Agents multi-étapes',
+  'models.tier.frontier.bestFor.2': 'Tâches difficiles',
+  'models.tier.fable.bestFor.0': 'Tâches entières',
+  'models.tier.fable.bestFor.1': 'Agents longs',
+  'models.tier.fable.bestFor.2': 'Raisonnement le plus profond',
 };
 
 const DICTIONARIES: Record<Locale, Dict> = { en, fr };

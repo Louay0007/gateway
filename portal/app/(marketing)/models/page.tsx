@@ -9,13 +9,16 @@ import { ModelCard } from "@/components/models/model-card";
 import { formatTokens } from "@/lib/models/format";
 import { buildCatalog } from "@/lib/models/catalog";
 import { POOL_PLANS } from "@/components/docs/docs-data";
+import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = {
-  title: "Models",
-  description:
-    "Four tiers — fast, smart, frontier, fable — with per-million token rates and the volume each actually served in the last seven days.",
-  alternates: { canonical: "/models" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return {
+    title: t("models.meta.title"),
+    description: t("models.meta.description"),
+    alternates: { canonical: "/models" },
+  };
+}
 
 /**
  * /models — the catalog.
@@ -41,6 +44,7 @@ export const dynamic = "force-dynamic";
 
 export default async function ModelsPage() {
   const catalog = await buildCatalog();
+  const { t } = await getT();
 
   // Total measured volume across tiers. Shown once, above the grid, because a
   // reader who sees one large honest number believes the four small ones.
@@ -52,8 +56,8 @@ export default async function ModelsPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLdScript(
           breadcrumbJsonLd([
-            { name: "Home", path: "/" },
-            { name: "Models", path: "/models" },
+            { name: t("common.home"), path: "/" },
+            { name: t("models.meta.title"), path: "/models" },
           ]),
         ) }}
       />
@@ -66,15 +70,13 @@ export default async function ModelsPage() {
         <header className="border-b border-border bg-background">
           <div className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
             <p className="text-[11px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
-              Models
+              {t("models.eyebrow")}
             </p>
             <h1 className="mt-4 max-w-3xl text-balance text-4xl font-semibold leading-[1.05] tracking-[-0.03em] text-foreground sm:text-5xl">
-              Four tiers. You never pick the engine.
+              {t("models.title")}
             </h1>
             <p className="mt-5 max-w-[62ch] text-base leading-relaxed text-muted-foreground">
-              An alias is a promise about capability, not a vendor name. The
-              engine behind it can change without you touching a line of code,
-              which is why no model vendor appears anywhere on this page.
+              {t("models.lede")}
             </p>
 
             {totalServed > 0 ? (
@@ -82,8 +84,7 @@ export default async function ModelsPage() {
                 <span className="font-medium tabular-nums text-foreground">
                   {formatTokens(totalServed)}
                 </span>
-                tokens served across all four tiers in the last seven days.
-                Measured from the same ledger your dashboard reads.
+                {t("models.volume.before")}
               </p>
             ) : null}
           </div>
@@ -105,12 +106,7 @@ export default async function ModelsPage() {
                   rates" told a developer they were the vendor's own numbers —
                   they are not: Haiku-class list is ~10× lower. Say what they
                   are so a comparison against the vendor's page is fair. */}
-              Rates are per 1M tokens, in USD, and are Zaino&apos;s published
-              retail rates — not the upstream vendor&apos;s list prices, which
-              differ and are not what you are billed. Your plan&apos;s allowance
-              is what meters a request; tokens are reported for cost only.
-              Volume is measured over the last seven days across every customer
-              — the same ledger the dashboard reads.
+              {t("models.ratesNote")}
             </p>
           </div>
         </section>
@@ -119,12 +115,10 @@ export default async function ModelsPage() {
           <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
             <div className="max-w-[62ch]">
               <h2 className="text-balance text-xl font-semibold tracking-tight text-foreground">
-                Which tiers come with which plan
+                {t("models.matrix.title")}
               </h2>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                Every plan includes one shared pool of tokens. The pool is
-                spendable on any tier the plan unlocks, in any proportion — not
-                a separate allowance per tier.
+                {t("models.matrix.lede")}
               </p>
             </div>
 
@@ -140,13 +134,13 @@ export default async function ModelsPage() {
                       scope="col"
                       className="px-4 py-2.5 text-[11px] font-medium tracking-[0.08em] text-muted-foreground uppercase"
                     >
-                      Plan
+                      {t("models.matrix.plan")}
                     </th>
                     <th
                       scope="col"
                       className="px-4 py-2.5 text-[11px] font-medium tracking-[0.08em] text-muted-foreground uppercase"
                     >
-                      Shared pool
+                      {t("models.matrix.pool")}
                     </th>
                     {["fast", "smart", "frontier", "fable"].map((alias) => (
                       <th
@@ -174,7 +168,7 @@ export default async function ModelsPage() {
                         {p.label}
                       </th>
                       <td className="px-4 py-2.5 font-mono text-[13px] tabular-nums text-muted-foreground">
-                        {p.promptsLabel} / mo
+                        {p.promptsLabel} {t("models.matrix.perMonth")}
                       </td>
                       {["fast", "smart", "frontier", "fable"].map((alias) => {
                         const included = p.models.includes(alias);
@@ -183,14 +177,14 @@ export default async function ModelsPage() {
                             {included ? (
                               <span
                                 className="font-mono text-[13px] text-foreground"
-                                aria-label="included"
+                                aria-label={t("models.matrix.included")}
                               >
                                 ✓
                               </span>
                             ) : (
                               <span
                                 className="text-muted-foreground/40"
-                                aria-label="not included"
+                                aria-label={t("models.matrix.notIncluded")}
                               >
                                 —
                               </span>
@@ -209,13 +203,13 @@ export default async function ModelsPage() {
                 href="/playground"
                 className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-foreground px-4 font-medium text-background transition-opacity hover:opacity-90"
               >
-                Try a tier in the playground
+                {t("models.matrix.try")}
               </Link>
               <Link
                 href="/pricing"
                 className="inline-flex h-10 items-center rounded-xl border border-border px-4 font-medium text-foreground transition-colors hover:bg-background"
               >
-                See pricing
+                {t("models.matrix.seePricing")}
               </Link>
             </div>
           </div>
