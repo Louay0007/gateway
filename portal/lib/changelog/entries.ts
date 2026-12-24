@@ -26,6 +26,123 @@ interface ChangelogEntry {
 
 const entries: ChangelogEntry[] = [
   {
+    version: 'v1.13.0',
+    date: 'Dec 24, 2026',
+    title: 'Clearer Limits, Faster Replies and a Cleaner Dashboard',
+    description:
+      'Chat and dashboard now show the allowance that applies to your plan. Replies start streaming sooner, and the signed-in pages have a simpler layout.',
+    details: [
+      {
+        heading: 'Your limits, per plan',
+        body: 'The free plan shows the chat messages left today. A trial shows its 50 prompts, shared by chat and API, and chat messages now count against them. Paid plans show unlimited chat and the API prompts left this month.',
+      },
+      {
+        heading: 'Less waiting',
+        body: 'Answers stream from the first word. When a request stalls, the gateway starts another attempt instead of leaving you to wait for an error.',
+      },
+      {
+        heading: 'Redesigned dashboard and settings',
+        body: 'Overview, usage, billing, keys and settings use one layout with even spacing, and each figure appears once. They also fit a phone screen better.',
+      },
+      {
+        heading: 'About, legal notice and newsletter',
+        body: 'New About and Legal Notice pages, and the newsletter form in the footer now works.',
+      },
+      {
+        heading: 'VS Code extension 1.0.2',
+        body: 'A new build is on the download page. It keeps its data in ~/.zaino.',
+      },
+    ],
+  },
+  {
+    version: 'v1.12.0',
+    date: 'Dec 23, 2026',
+    title: 'Chat Fixes: Attachments, Retry and Mobile',
+    description:
+      'Files you attach now reach the model, a failed answer can be retried in one click, and chat works better on a phone.',
+    details: [
+      {
+        heading: 'Attachments that arrive',
+        body: 'Files up to 20 MB are accepted, large photos are resized before upload, and you can preview an image before sending. A file that fails now says why and blocks sending until you remove it.',
+      },
+      {
+        heading: 'Regenerate and editing',
+        body: 'A failed reply has a Regenerate button that asks the same question again. The cursor no longer jumps when you edit the middle of a message.',
+      },
+      {
+        heading: 'Every kind of output',
+        body: 'Generated pages and long answers display properly instead of showing raw markup or being cut short.',
+      },
+      {
+        heading: 'Mobile and sidebar',
+        body: 'Chat and dashboard adapt to narrow screens, and the sidebar collapses properly.',
+      },
+    ],
+  },
+  {
+    version: 'v1.11.0',
+    date: 'Dec 22, 2026',
+    title: 'Plans Activate With a Code, Arranged Over WhatsApp',
+    description:
+      'Card checkout is gone. You arrange payment with us on WhatsApp and receive a single-use code that starts one month of Pro or Max.',
+    details: [
+      {
+        heading: 'Activation codes',
+        body: 'Paste the code on the Billing or Redeem page. It works once and runs for one month from the day you apply it. Only the account owner can apply it, with a confirmed email.',
+      },
+      {
+        heading: 'Invoices by email',
+        body: 'Each activation gets a numbered invoice, sent to you as a PDF and listed on the Billing page.',
+      },
+      {
+        heading: 'A simpler Billing page',
+        body: 'It shows your plan, its price, the start and end dates, the days left and your monthly allowance.',
+      },
+    ],
+  },
+  {
+    version: 'v1.10.0',
+    date: 'Dec 14, 2026',
+    title: 'A Faster Gateway, Mobile Accounts and French',
+    description:
+      'The gateway underneath was replaced, answers start sooner, mobile apps can reach your chats, and the sign-in flow and main navigation are available in French.',
+    details: [
+      {
+        heading: 'Answers without the pause',
+        body: 'Long silent reasoning is off by default on every model, so replies come back directly. You can still ask for more thought with a reasoning effort setting.',
+      },
+      {
+        heading: 'Your chats on mobile',
+        body: 'Mobile clients using your key can reach conversations, projects, memories, scheduled prompts and attachments.',
+      },
+      {
+        heading: 'Delete your account',
+        body: 'A public page at /account/delete explains and starts account deletion, and mobile apps can delete the account directly.',
+      },
+      {
+        heading: 'English and French',
+        body: 'The language switch covers sign-in, the main navigation, plan cards and Settings. Some page text is still English only.',
+      },
+    ],
+  },
+  {
+    version: 'v1.9.0',
+    date: 'Dec 12, 2026',
+    title: 'A Public API, Webhooks and Numbered Invoices',
+    description:
+      'Read your account from your own code with the v1 API, receive signed webhooks, and download numbered invoices.',
+    details: [
+      {
+        heading: 'v1 API and webhooks',
+        body: 'Check your models and usage programmatically, and get signed webhook calls about your account.',
+      },
+      {
+        heading: 'Invoices you can verify',
+        body: 'Invoices are numbered, carry a signed QR code and show the monthly period they cover.',
+      },
+    ],
+  },
+  {
     version: 'v1.8.0',
     date: 'Dec 11, 2026',
     title: 'A Free Tier, Unlimited Chat on Paid Plans, Prompts Meter the API',
