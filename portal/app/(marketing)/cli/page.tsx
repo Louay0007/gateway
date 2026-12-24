@@ -13,27 +13,28 @@ import { SectionRail } from "@/components/marketing/cli/section-rail";
 import { FlagTable } from "@/components/marketing/cli/flag-table";
 import {
   CLI_FACTS,
-  COMMANDS,
   CONNECTOR_COMMANDS,
   SLASH_COMMANDS,
   TOOLS,
-  USE_CASES,
+  cliContentFor,
 } from "@/lib/content/cli";
+import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = {
-  title: "Zaino CLI — the agent in your terminal",
-  description:
-    "Install with npm, sign in once, and run the same agent the VS Code extension runs: plan and act modes, approvals, worktrees, NDJSON for scripts, cron schedules and chat connectors.",
-  alternates: {
-    canonical: "/cli",
-  },
-  openGraph: {
-    title: "Zaino CLI — the agent in your terminal",
-    description:
-      "One package, one sign-in, every run shape: interactive TUI, one-shot, plan, NDJSON, worktree, zen.",
-    url: "/cli",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return {
+    title: t("cli.meta.title"),
+    description: t("cli.meta.description"),
+    alternates: {
+      canonical: "/cli",
+    },
+    openGraph: {
+      title: t("cli.meta.ogTitle"),
+      description: t("cli.meta.ogDescription"),
+      url: "/cli",
+    },
+  };
+}
 
 /**
  * /cli — the surface for the terminal agent.
@@ -69,7 +70,9 @@ export const metadata: Metadata = {
  * behind, a package that 404s, and a CI variable the CLI does not read); this
  * page is the correction, so nothing here is copied from that page.
  */
-export default function CliPage() {
+export default async function CliPage() {
+  const { t, locale } = await getT();
+  const { USE_CASES, COMMANDS } = cliContentFor(locale);
   return (
     <div className="mkt-on-dark min-h-screen bg-[var(--mkt-bg)] text-[var(--mkt-ink)]">
       <SiteNav active="CLI" />
@@ -119,19 +122,16 @@ export default function CliPage() {
               </span>
 
               <h1 className="mt-6 text-4xl font-semibold leading-[1.04] tracking-[-0.035em] sm:text-5xl lg:text-[3.4rem]">
-                <HeroLine words={["The", "agent", "that"]} />
-                <HeroLine words={["lives", "where", "you"]} />
-                <HeroLine words={["already", "work."]} />
+                <HeroLine words={t("cli.hero.headline1").split(" ")} />
+                <HeroLine words={t("cli.hero.headline2").split(" ")} />
+                <HeroLine words={t("cli.hero.headline3").split(" ")} />
               </h1>
 
               <p
                 data-cli-hero-fade
                 className="mt-5 max-w-[56ch] text-base leading-relaxed text-[var(--mkt-body)]"
               >
-                Zaino CLI reads the repository you are standing in, proposes
-                diffs and waits for your approval before it writes. The same
-                agent runs in the VS Code extension, against the same key and
-                the same plan.
+                {t("cli.hero.lede")}
               </p>
 
               <div data-cli-hero-fade className="mt-8 max-w-xl">
@@ -143,12 +143,12 @@ export default function CliPage() {
                 className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px]"
               >
                 <div className="flex items-center gap-1.5">
-                  <dt className="text-white/35">Runtime</dt>
-                  <dd className="text-[var(--mkt-muted)]">Node 22+ · no Bun</dd>
+                  <dt className="text-white/35">{t("cli.hero.runtime")}</dt>
+                  <dd className="text-[var(--mkt-muted)]">{t("cli.hero.runtimeValue")}</dd>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <dt className="text-white/35">Platforms</dt>
-                  <dd className="text-[var(--mkt-muted)]">macOS · Linux · Windows</dd>
+                  <dt className="text-white/35">{t("cli.hero.platforms")}</dt>
+                  <dd className="text-[var(--mkt-muted)]">{t("cli.hero.platformsValue")}</dd>
                 </div>
               </dl>
 
@@ -157,7 +157,7 @@ export default function CliPage() {
                   href="#install"
                   className="group inline-flex h-11 items-center gap-2 rounded-xl bg-[var(--mkt-fill-1)] px-5 text-sm font-medium text-white transition-transform duration-200 hover:-translate-y-0.5 hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70"
                 >
-                  Install in three steps
+                  {t("cli.hero.installCta")}
                   <ArrowRight
                     className="size-4 transition-transform duration-200 group-hover:translate-x-0.5"
                     aria-hidden
@@ -167,7 +167,7 @@ export default function CliPage() {
                   href="/download"
                   className="inline-flex h-11 items-center rounded-xl border border-white/15 px-5 text-sm font-medium text-white transition-colors duration-200 hover:border-white/30 hover:bg-white/[0.04] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70"
                 >
-                  VS Code extension instead
+                  {t("cli.hero.vsCodeCta")}
                 </Link>
               </div>
             </div>
@@ -194,36 +194,33 @@ export default function CliPage() {
         {/* ── Install ───────────────────────────────────────────────── */}
         <Section
           id="install"
-          title="Three steps, and the second one is the only interactive part."
-          lede="The CLI is the official client for the gateway, so Zaino is the only provider it configures. Sign in once and later runs reuse the key."
+          title={t("cli.install.title")}
+          lede={t("cli.install.lede")}
         >
           <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-12">
             <ol
               data-cli-reveal
               className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-7"
             >
-              <Step n={1} title="Install the package">
+              <Step n={1} title={t("cli.install.step1.title")}>
                 <p className="text-[13.5px] leading-relaxed text-[var(--mkt-body)]">
-                  One package puts <Code>zaino</Code> on your PATH. Try it
-                  without a global install with <Code>{CLI_FACTS.oneOff}</Code>.
+                  {t("cli.install.step1.body1")} <Code>zaino</Code> {t("cli.install.step1.body2")} <Code>{CLI_FACTS.oneOff}</Code>.
                 </p>
                 <CommandChip command={CLI_FACTS.install} className="mt-3" />
               </Step>
 
-              <Step n={2} title="Sign in">
+              <Step n={2} title={t("cli.install.step2.title")}>
                 <p className="text-[13.5px] leading-relaxed text-[var(--mkt-body)]">
-                  Prints a short code, opens the browser for approval, and
-                  writes the resulting <Code>zn-</Code> key to{" "}
-                  <Code>{CLI_FACTS.configDir}</Code>. There is nothing to copy.
+                  {t("cli.install.step2.body1")} <Code>zn-</Code> {t("cli.install.step2.body2")}{" "}
+                  <Code>{CLI_FACTS.configDir}</Code>{t("cli.install.step2.body3")}
                 </p>
                 <CommandChip command={CLI_FACTS.signIn} className="mt-3" />
               </Step>
 
-              <Step n={3} title="Prove the path">
+              <Step n={3} title={t("cli.install.step3.title")}>
                 <p className="text-[13.5px] leading-relaxed text-[var(--mkt-body)]">
-                  A one-shot against your own key. If it prints{" "}
-                  <Code>ready</Code>, the gateway, the key and the model alias
-                  are all working, and every run shape below is available.
+                  {t("cli.install.step3.body1")}{" "}
+                  <Code>ready</Code>{t("cli.install.step3.body2")}
                 </p>
                 <CommandChip command={CLI_FACTS.smoke} className="mt-3" />
               </Step>
@@ -234,19 +231,19 @@ export default function CliPage() {
               className="self-start rounded-2xl border border-white/10 bg-white/[0.03] p-5"
             >
               <h3 className="text-sm font-semibold text-white">
-                Where it keeps things
+                {t("cli.install.keepsTitle")}
               </h3>
               <dl className="mt-4 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 text-[13px]">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
-                  <dt className="text-[var(--mkt-muted)]">Config</dt>
+                  <dt className="text-[var(--mkt-muted)]">{t("cli.install.config")}</dt>
                   <dd className="font-mono text-white/80">{CLI_FACTS.configDir}</dd>
                 </div>
                 <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
-                  <dt className="text-[var(--mkt-muted)]">Sessions &amp; state</dt>
+                  <dt className="text-[var(--mkt-muted)]">{t("cli.install.sessions")}</dt>
                   <dd className="font-mono text-white/80">{CLI_FACTS.dataDir}</dd>
                 </div>
                 <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
-                  <dt className="text-[var(--mkt-muted)]">Worktrees</dt>
+                  <dt className="text-[var(--mkt-muted)]">{t("cli.install.worktrees")}</dt>
                   <dd className="font-mono text-white/80">{CLI_FACTS.worktreeDir}</dd>
                 </div>
               </dl>
@@ -255,10 +252,7 @@ export default function CliPage() {
                 <p className="flex items-start gap-2 text-[13px] leading-relaxed text-[var(--mkt-muted)]">
                   <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-white/30" aria-hidden />
                   <span>
-                    npm may print an <Code>allowScripts</Code> notice about the
-                    postinstall step. It is harmless: the step only pre-caches
-                    the binary for a faster first start, and the launcher finds
-                    it without the script.
+                    {t("cli.install.allowScripts1")} <Code>allowScripts</Code> {t("cli.install.allowScripts2")}
                   </span>
                 </p>
                 <CommandChip
@@ -269,8 +263,7 @@ export default function CliPage() {
 
               <div className="mt-5 border-t border-white/10 pt-4">
                 <p className="text-[13px] leading-relaxed text-[var(--mkt-muted)]">
-                  No browser on the box? Export a key instead — the CLI reads
-                  it and skips the device flow.
+                  {t("cli.install.noBrowser")}
                 </p>
                 <CommandChip command="export ZAINO_API_KEY=zn-..." className="mt-3" />
               </div>
@@ -281,8 +274,8 @@ export default function CliPage() {
         {/* ── Run modes ─────────────────────────────────────────────── */}
         <Section
           id="modes"
-          title="Seven ways to run it."
-          lede="The mode is a decision about how much you want the agent to do without asking. Pick a mode and the panel says what it does, how the run ends, and whether a tool call can happen without you."
+          title={t("cli.modes.title")}
+          lede={t("cli.modes.lede")}
         >
           <div data-cli-reveal>
             <RunModeSwitcher />
@@ -292,8 +285,8 @@ export default function CliPage() {
         {/* ── Use cases ─────────────────────────────────────────────── */}
         <Section
           id="use-cases"
-          title="What people actually run."
-          lede="Each of these is a documented form of the command, not a suggestion of what might be possible."
+          title={t("cli.useCases.title")}
+          lede={t("cli.useCases.lede")}
         >
           <div
             data-cli-reveal
@@ -324,32 +317,28 @@ export default function CliPage() {
         {/* ── Approval ──────────────────────────────────────────────── */}
         <Section
           id="approval"
-          title="Who approves the tool calls."
-          lede="This is the setting that decides how much damage a bad run can do, so it is worth reading before your first session on a repository you care about."
+          title={t("cli.approval.title")}
+          lede={t("cli.approval.lede")}
         >
           <div
             data-cli-reveal
             className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-3"
           >
             <ApprovalCard
-              label="Default"
-              title="Auto-approve"
+              label={t("cli.approval.default.label")}
+              title={t("cli.approval.default.title")}
               body={
                 <>
-                  Tool calls run without a prompt, and a one-shot run
-                  (<Code>zaino "…"</Code> or piped stdin) uses yolo mode. This
-                  is the setting that makes scripting pleasant and an
-                  unexpected session sharp.
+                  {t("cli.approval.default.body1")}<Code>zaino "…"</Code>{t("cli.approval.default.body2")}
                 </>
               }
             />
             <ApprovalCard
-              label="Act"
-              title="Ask every time"
+              label={t("cli.approval.act.label")}
+              title={t("cli.approval.act.title")}
               body={
                 <>
-                  <Code>--auto-approve false</Code> puts a review in front of
-                  every tool call:
+                  <Code>--auto-approve false</Code> {t("cli.approval.act.body")}
                 </>
               }
               extra={
@@ -359,21 +348,17 @@ export default function CliPage() {
               }
               foot={
                 <>
-                  <Code>y</Code> or <Code>yes</Code> approves; anything else,
-                  including a bare Enter, rejects.
+                  <Code>y</Code> {t("cli.approval.act.foot1")} <Code>yes</Code> {t("cli.approval.act.foot2")}
                 </>
               }
             />
             <ApprovalCard
-              label="Headless"
-              title="The TTY rule"
+              label={t("cli.approval.headless.label")}
+              title={t("cli.approval.headless.title")}
               body={
                 <>
-                  When stdin and stdout are not a TTY — a CI job, a cron entry,
-                  a pipe — a call that would have required approval is{" "}
-                  <strong className="font-semibold text-white">denied</strong>.
-                  Nothing waits forever on a prompt nobody can answer; a runner
-                  that needs the tools passes <Code>--yolo</Code> deliberately.
+                  {t("cli.approval.headless.body1")}{" "}
+                  <strong className="font-semibold text-white">{t("cli.approval.headless.strong")}</strong>{t("cli.approval.headless.body2")} <Code>--yolo</Code> {t("cli.approval.headless.body3")}
                 </>
               }
             />
@@ -390,10 +375,10 @@ export default function CliPage() {
             className="mt-4 rounded-xl border border-[var(--warning)]/25 bg-[var(--warning)]/[0.06] p-5"
           >
             <h3 className="text-sm font-semibold text-[var(--warning)]">
-              What the agent can do once approved
+              {t("cli.approval.tools.title")}
             </h3>
             <p className="mt-2 max-w-[70ch] text-[13px] leading-relaxed text-white/70">
-              The full tool set, by name, so you know what a yes covers:
+              {t("cli.approval.tools.body")}
             </p>
             <ul className="mt-3 flex flex-wrap gap-1.5">
               {TOOLS.map((tool) => (
@@ -412,8 +397,8 @@ export default function CliPage() {
         {/* ── Flags ─────────────────────────────────────────────────── */}
         <Section
           id="flags"
-          title="Every flag."
-          lede="Taken from zaino --help on the shipping binary. Grouped by what the flag changes rather than alphabetically, because the run flags are the ones you reach for."
+          title={t("cli.flags.title")}
+          lede={t("cli.flags.lede")}
         >
           <FlagTable />
         </Section>
@@ -421,8 +406,8 @@ export default function CliPage() {
         {/* ── Commands ──────────────────────────────────────────────── */}
         <Section
           id="commands"
-          title="Every subcommand."
-          lede="The same list zaino --help prints, one line each. Anything the CLI adds later lands here."
+          title={t("cli.commands.title")}
+          lede={t("cli.commands.lede")}
         >
           <dl
             data-cli-reveal
@@ -455,11 +440,10 @@ export default function CliPage() {
               className="rounded-xl border border-white/10 bg-white/[0.025] p-5"
             >
               <h3 className="text-sm font-semibold text-white">
-                Inside a session
+                {t("cli.commands.sessionTitle")}
               </h3>
               <p className="mt-2 text-[13px] leading-relaxed text-[var(--mkt-body)]">
-                The TUI carries its own slash commands — the ones this build
-                registers itself, before any skill you add:
+                {t("cli.commands.sessionBody")}
               </p>
               <ul className="mt-3 flex flex-wrap gap-1.5">
                 {SLASH_COMMANDS.map((cmd) => (
@@ -472,9 +456,9 @@ export default function CliPage() {
                 ))}
               </ul>
               <p className="mt-3 text-[12.5px] leading-relaxed text-[var(--mkt-muted)]">
-                <Code>/undo</Code> rewinds workspace state to a checkpoint,{" "}
-                <Code>/fork</Code> branches the conversation, and{" "}
-                <Code>/team</Code> changes how the agent splits the work.
+                <Code>/undo</Code> {t("cli.commands.sessionNote1")}{" "}
+                <Code>/fork</Code> {t("cli.commands.sessionNote2")}{" "}
+                <Code>/team</Code> {t("cli.commands.sessionNote3")}
               </p>
             </div>
 
@@ -483,12 +467,10 @@ export default function CliPage() {
               className="rounded-xl border border-white/10 bg-white/[0.025] p-5"
             >
               <h3 className="text-sm font-semibold text-white">
-                Terminal UI dashboard
+                {t("cli.commands.dashboardTitle")}
               </h3>
               <p className="mt-2 text-[13px] leading-relaxed text-[var(--mkt-body)]">
-                The hub daemon can serve a browser dashboard for the sessions
-                it is running. Useful on a remote box where the TUI is awkward
-                and a screen you can leave open is not.
+                {t("cli.commands.dashboardBody")}
               </p>
               <CommandChip
                 command={`zaino hub dashboard --port ${CLI_FACTS.dashboardPort}`}
@@ -501,8 +483,8 @@ export default function CliPage() {
         {/* ── Schedules ─────────────────────────────────────────────── */}
         <Section
           id="schedules"
-          title="Runs nobody has to start."
-          lede="A schedule is a prompt, a working directory and a cron expression. If you omit the provider and model, it reuses the last one you configured, so the schedule runs on the tier you were already using."
+          title={t("cli.schedules.title")}
+          lede={t("cli.schedules.lede")}
         >
           <div
             data-cli-reveal
@@ -520,15 +502,15 @@ export default function CliPage() {
 
             <div data-cli-reveal-item className="self-start">
               <h3 className="text-sm font-semibold text-white">
-                Managing them
+                {t("cli.schedules.managing")}
               </h3>
               <dl className="mt-3 divide-y divide-white/[0.07] border-y border-white/[0.07]">
                 {[
-                  { cmd: 'zaino schedule list', what: 'Every schedule and its next run' },
-                  { cmd: 'zaino schedule trigger <id>', what: 'Run one now, without waiting for cron' },
-                  { cmd: 'zaino schedule history <id>', what: 'Past results, --limit to bound it' },
-                  { cmd: 'zaino schedule export <id>', what: 'Write the schedule as YAML' },
-                  { cmd: 'zaino schedule import <file>', what: 'Load one back, or into another machine' },
+                  { cmd: 'zaino schedule list', what: t('cli.schedules.list') },
+                  { cmd: 'zaino schedule trigger <id>', what: t('cli.schedules.trigger') },
+                  { cmd: 'zaino schedule history <id>', what: t('cli.schedules.history') },
+                  { cmd: 'zaino schedule export <id>', what: t('cli.schedules.export') },
+                  { cmd: 'zaino schedule import <file>', what: t('cli.schedules.import') },
                 ].map((row) => (
                   <div key={row.cmd} className="py-2.5">
                     <dt className="break-words font-mono text-[12px] text-white/90">
@@ -541,8 +523,8 @@ export default function CliPage() {
                 ))}
               </dl>
               <p className="mt-3 text-[12.5px] leading-relaxed text-[var(--mkt-muted)]">
-                Results can also be routed into a chat surface with{" "}
-                <Code>--delivery-adapter</Code> and <Code>--delivery-thread</Code>.
+                {t("cli.schedules.delivery1")}{" "}
+                <Code>--delivery-adapter</Code> {t("cli.schedules.delivery2")} <Code>--delivery-thread</Code>.
               </p>
             </div>
           </div>
@@ -551,8 +533,8 @@ export default function CliPage() {
         {/* ── Connectors ────────────────────────────────────────────── */}
         <Section
           id="connectors"
-          title="The same agent, from a chat window."
-          lede="A connector maps one conversation thread to one session, with the thread's own context. Five surfaces ship today, each a documented adapter."
+          title={t("cli.connectors.title")}
+          lede={t("cli.connectors.lede")}
         >
           <div
             data-cli-reveal
@@ -602,8 +584,7 @@ export default function CliPage() {
                 ))}
               </ul>
               <p className="mt-3 text-[12.5px] leading-relaxed text-[var(--mkt-muted)]">
-                <Code>zaino connect --stop</Code> stops every bridge; add a
-                channel name to stop one.
+                <Code>zaino connect --stop</Code> {t("cli.connectors.stop1")}
               </p>
             </div>
 
@@ -612,11 +593,10 @@ export default function CliPage() {
               className="self-start rounded-xl border border-white/10 bg-white/[0.025] p-5"
             >
               <h3 className="text-sm font-semibold text-white">
-                Commands inside a chat
+                {t("cli.connectors.chatTitle")}
               </h3>
               <p className="mt-2 text-[13px] leading-relaxed text-[var(--mkt-body)]">
-                A chat surface has no keyboard shortcuts, so the connector
-                answers to slash commands instead:
+                {t("cli.connectors.chatBody")}
               </p>
               <ul className="mt-3 flex flex-wrap gap-1.5">
                 {CONNECTOR_COMMANDS.map((cmd) => (
@@ -629,10 +609,8 @@ export default function CliPage() {
                 ))}
               </ul>
               <p className="mt-3 text-[12.5px] leading-relaxed text-[var(--mkt-muted)]">
-                <Code>/yolo</Code> toggles approval per thread and{" "}
-                <Code>/cwd</Code> changes the directory that thread&apos;s agent
-                works in — the two settings that most often need changing
-                mid-conversation.
+                <Code>/yolo</Code> {t("cli.connectors.chatNote1")}{" "}
+                <Code>/cwd</Code> {t("cli.connectors.chatNote2")}
               </p>
             </div>
           </div>
@@ -641,8 +619,8 @@ export default function CliPage() {
         {/* ── CI ────────────────────────────────────────────────────── */}
         <Section
           id="headless"
-          title="Headless, for CI and for pipes."
-          lede="No TTY, no prompts, no human. Two things matter here: the key comes from the environment, and the run has to exit on its own."
+          title={t("cli.headless.title")}
+          lede={t("cli.headless.lede")}
         >
           <div
             data-cli-reveal
@@ -661,9 +639,7 @@ git diff origin/main | zaino --json "review these changes" | jq .
 zaino --yolo --retries 5 "run the tests and fix any failures"`}
               />
               <p className="mt-3 text-[12.5px] leading-relaxed text-[var(--mkt-muted)]">
-                <Code>--verbose</Code> adds elapsed time, token counts and an
-                estimated cost when one is available — the numbers worth
-                capturing from a scheduled run.
+                <Code>--verbose</Code> {t("cli.headless.verbose1")}
               </p>
             </div>
 
@@ -672,15 +648,15 @@ zaino --yolo --retries 5 "run the tests and fix any failures"`}
               className="self-start rounded-xl border border-white/10 bg-white/[0.025] p-5"
             >
               <h3 className="text-sm font-semibold text-white">
-                The environment variables that matter
+                {t("cli.headless.envTitle")}
               </h3>
               <dl className="mt-3 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2.5 text-[12.5px]">
                 {[
-                  ['ZAINO_API_KEY', 'The key used for -P zaino'],
-                  ['ZAINO_DATA_DIR', 'Base directory for sessions and state'],
-                  ['ZAINO_LOG_LEVEL', 'trace → silent, default info'],
-                  ['ZAINO_LOG_PATH', 'Runtime log file path'],
-                  ['ZAINO_SANDBOX', 'Set to 1 to force sandbox mode'],
+                  ['ZAINO_API_KEY', t('cli.headless.env1')],
+                  ['ZAINO_DATA_DIR', t('cli.headless.env2')],
+                  ['ZAINO_LOG_LEVEL', t('cli.headless.env3')],
+                  ['ZAINO_LOG_PATH', t('cli.headless.env4')],
+                  ['ZAINO_SANDBOX', t('cli.headless.env5')],
                 ].map(([name, what]) => (
                   <div key={name} className="flex flex-col gap-0.5">
                     <dt className="break-words font-mono text-[11.5px] text-white/85">
@@ -691,9 +667,7 @@ zaino --yolo --retries 5 "run the tests and fix any failures"`}
                 ))}
               </dl>
               <p className="mt-4 border-t border-white/10 pt-3 text-[12.5px] leading-relaxed text-[var(--mkt-muted)]">
-                <Code>--key</Code> takes precedence over every environment
-                variable, so a one-off run never depends on the shell it
-                inherited.
+                <Code>--key</Code> {t("cli.headless.keyNote1")}
               </p>
             </div>
           </div>
@@ -702,8 +676,8 @@ zaino --yolo --retries 5 "run the tests and fix any failures"`}
         {/* ── Troubleshooting ───────────────────────────────────────── */}
         <Section
           id="trouble"
-          title="When it misbehaves."
-          lede="Three commands cover almost everything, and they diagnose rather than guess."
+          title={t("cli.trouble.title")}
+          lede={t("cli.trouble.lede")}
         >
           <div
             data-cli-reveal
@@ -712,18 +686,18 @@ zaino --yolo --retries 5 "run the tests and fix any failures"`}
             {[
               {
                 cmd: 'zaino doctor',
-                title: 'Diagnose',
-                body: 'Inspects local CLI health: configuration, stale RPC listeners, old processes left by a previous run.',
+                title: t('cli.trouble.doctor.title'),
+                body: t('cli.trouble.doctor.body'),
               },
               {
                 cmd: 'zaino doctor fix',
-                title: 'Clear stale processes',
-                body: 'Kills the listeners and CLI processes a crashed session left behind — the usual cause of a run that will not start.',
+                title: t('cli.trouble.fix.title'),
+                body: t('cli.trouble.fix.body'),
               },
               {
                 cmd: 'zaino doctor log',
-                title: 'Read the log',
-                body: 'Opens the runtime log, or prints the path when ZAINO_LOG_PATH is set.',
+                title: t('cli.trouble.log.title'),
+                body: t('cli.trouble.log.body'),
               },
             ].map((item) => (
               <div
@@ -753,14 +727,10 @@ zaino --yolo --retries 5 "run the tests and fix any failures"`}
               className="rounded-xl border border-white/10 bg-white/[0.025] p-5"
             >
               <h3 className="text-sm font-semibold text-white">
-                Certificate trust
+                {t("cli.trouble.certTitle")}
               </h3>
               <p className="mt-2 text-[13px] leading-relaxed text-[var(--mkt-body)]">
-                The launcher harvests your operating system&apos;s trust store
-                on every start, so the CLI works behind a TLS-inspecting proxy
-                without configuration. A bundle is written beside the config
-                directory and is safe to delete; it is rebuilt on the next run.
-                Run with <Code>ZAINO_DEBUG=1</Code> to see what it loaded.
+                {t("cli.trouble.certBody1")} <Code>ZAINO_DEBUG=1</Code> {t("cli.trouble.certBody2")}
               </p>
             </div>
             <div
@@ -768,17 +738,14 @@ zaino --yolo --retries 5 "run the tests and fix any failures"`}
               className="rounded-xl border border-white/10 bg-white/[0.025] p-5"
             >
               <h3 className="text-sm font-semibold text-white">
-                Keeping it current
+                {t("cli.trouble.updateTitle")}
               </h3>
               <p className="mt-2 text-[13px] leading-relaxed text-[var(--mkt-body)]">
-                <Code>zaino update</Code> checks and installs in place.
-                Upgrading the npm package does the same thing, so a machine that
-                installs with npm never needs the command.
+                <Code>zaino update</Code> {t("cli.trouble.updateBody1")}
               </p>
               <p className="mt-3 text-[13px] leading-relaxed text-[var(--mkt-muted)]">
-                This page documents v{CLI_FACTS.version}.{" "}
-                <Code>zaino --version</Code> is the one authority on what you
-                have.
+                {t("cli.trouble.version1", { version: CLI_FACTS.version })}{" "}
+                <Code>zaino --version</Code> {t("cli.trouble.version2")}
               </p>
             </div>
           </div>
@@ -792,12 +759,10 @@ zaino --yolo --retries 5 "run the tests and fix any failures"`}
           >
             <div>
               <h2 className="text-2xl font-semibold tracking-[-0.02em] text-white">
-                One key, in the terminal and in the editor.
+                {t("cli.close.title")}
               </h2>
               <p className="mt-2 max-w-[58ch] text-sm leading-relaxed text-[var(--mkt-body)]">
-                The CLI draws on the same monthly prompt allowance as the
-                extension and the API: 500 prompts on Pro, 1,000 on Max, three
-                days to try it without a card.
+                {t("cli.close.body")}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
@@ -805,7 +770,7 @@ zaino --yolo --retries 5 "run the tests and fix any failures"`}
                 href="/pricing"
                 className="group inline-flex h-11 items-center gap-2 overflow-hidden rounded-xl bg-[var(--mkt-fill-1)] px-5 text-sm font-medium text-white transition-transform duration-200 hover:-translate-y-0.5"
               >
-                See the plans
+                {t("cli.close.plans")}
                 <ArrowRight
                   className="size-4 transition-transform duration-200 group-hover:translate-x-0.5"
                   aria-hidden
@@ -815,7 +780,7 @@ zaino --yolo --retries 5 "run the tests and fix any failures"`}
                 href="/docs"
                 className="inline-flex h-11 items-center rounded-xl border border-white/15 px-5 text-sm font-medium text-white transition-colors duration-200 hover:border-white/30 hover:bg-white/[0.04]"
               >
-                API docs
+                {t("cli.close.docs")}
               </Link>
             </div>
           </div>

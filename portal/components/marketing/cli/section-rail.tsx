@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 import { Button } from "@/components/ui/button";
-import { SECTIONS } from "@/lib/content/cli";
+import { cliContentFor } from "@/lib/content/cli";
+import { useLocale, useT } from "@/lib/i18n/client";
 
 /**
  * The sticky section rail.
@@ -25,6 +26,9 @@ import { SECTIONS } from "@/lib/content/cli";
  * viewport.
  */
 export function SectionRail() {
+  const locale = useLocale();
+  const t = useT();
+  const { SECTIONS } = cliContentFor(locale);
   const [activeId, setActiveId] = useState<string>(SECTIONS[0]?.id ?? "");
   const [progress, setProgress] = useState(0);
   const [stuck, setStuck] = useState(false);
@@ -107,7 +111,7 @@ export function SectionRail() {
           : "border-transparent bg-transparent",
       ].join(" ")}
     >
-      <nav aria-label="Page sections" className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
+      <nav aria-label={t("cli.rail.aria")} className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
         {/* The rail scrolls horizontally on a phone, where seven labels will
             not fit. The global rule already thins the scrollbar; hiding it
             entirely would remove the only cue that the strip continues, so it

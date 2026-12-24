@@ -5,10 +5,12 @@ import { Search } from "lucide-react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 import { Button } from "@/components/ui/button";
-import { FLAGS } from "@/lib/content/cli";
+import { cliContentFor } from "@/lib/content/cli";
+import { useLocale, useT } from "@/lib/i18n/client";
 
 type Group = "Run" | "Model" | "State";
 const GROUPS: Group[] = ["Run", "Model", "State"];
+const GROUP_LABEL: Record<Group, string> = { Run: "cli.flags.group.run", Model: "cli.flags.group.model", State: "cli.flags.group.state" };
 
 /**
  * The flag table, searchable.
@@ -28,6 +30,9 @@ const GROUPS: Group[] = ["Run", "Model", "State"];
  * clear action, rather than showing a blank panel that looks broken.
  */
 export function FlagTable() {
+  const locale = useLocale();
+  const t = useT();
+  const { FLAGS } = cliContentFor(locale);
   const [query, setQuery] = useState("");
 
   const groups = useMemo(() => {
@@ -63,26 +68,26 @@ export function FlagTable() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <label className="relative flex min-w-0 flex-1 items-center sm:max-w-sm">
           <Search className="pointer-events-none absolute left-3 size-3.5 text-white/35" aria-hidden />
-          <span className="sr-only">Filter flags</span>
+          <span className="sr-only">{t("cli.flags.filterLabel")}</span>
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Filter by flag or description…"
+            placeholder={t("cli.flags.placeholder")}
             className="h-9 w-full min-w-0 rounded-lg border border-white/12 bg-white/[0.04] pl-9 pr-3 font-mono text-[12.5px] text-white placeholder:font-sans placeholder:text-white/35 transition-colors hover:border-white/20 focus:border-[var(--mkt-accent)] focus:bg-white/[0.06] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mkt-accent)]/30"
           />
         </label>
         <p aria-live="polite" className="text-[12px] tabular-nums text-white/40">
           {query.trim()
-            ? `${total} ${total === 1 ? "flag" : "flags"}`
-            : `${FLAGS.length} flags`}
+            ? t(total === 1 ? "cli.flags.countOne" : "cli.flags.countMany", { count: String(total) })
+            : t("cli.flags.countMany", { count: String(FLAGS.length) })}
         </p>
       </div>
 
       {total === 0 ? (
         <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.025] px-5 py-10 text-center">
           <p className="text-[13.5px] text-white/70">
-            No flag matches “{query.trim()}”.
+            {t("cli.flags.noMatch", { query: query.trim() })}
           </p>
           <Button
             type="button"
@@ -90,7 +95,7 @@ export function FlagTable() {
             onClick={() => setQuery("")}
             className="mt-3 border-white/15 bg-transparent text-white/80 hover:bg-white/[0.05] hover:text-white"
           >
-            Clear the filter
+            {t("cli.flags.clear")}
           </Button>
         </div>
       ) : (
@@ -102,7 +107,7 @@ export function FlagTable() {
           {groups.map((g) => (
             <div key={g.group} data-cli-reveal>
               <h3 className="text-[11px] font-semibold tracking-[0.12em] text-white/45 uppercase">
-                {g.group}
+                {t(GROUP_LABEL[g.group])}
               </h3>
               <dl className="mt-3 divide-y divide-white/[0.07] border-y border-white/[0.07]">
                 {g.rows.map((flag) => (

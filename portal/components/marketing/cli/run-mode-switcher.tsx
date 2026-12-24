@@ -5,7 +5,8 @@ import gsap from "gsap";
 
 import { Button } from "@/components/ui/button";
 import { CommandChip } from "@/components/marketing/cli/command-chip";
-import { RUN_MODES } from "@/lib/content/cli";
+import { cliContentFor } from "@/lib/content/cli";
+import { useLocale, useT } from "@/lib/i18n/client";
 
 /**
  * The run-mode switcher.
@@ -27,6 +28,9 @@ import { RUN_MODES } from "@/lib/content/cli";
  * information the motion is delivering.
  */
 export function RunModeSwitcher() {
+  const locale = useLocale();
+  const t = useT();
+  const { RUN_MODES } = cliContentFor(locale);
   const [active, setActive] = useState(0);
   const panel = useRef<HTMLDivElement>(null);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -106,7 +110,7 @@ export function RunModeSwitcher() {
           from lg it becomes the vertical index. */}
       <div
         role="tablist"
-        aria-label="Run modes"
+        aria-label={t("cli.modes.aria")}
         aria-orientation="vertical"
         onKeyDown={onKeyDown}
         className="-mx-1 flex min-w-0 gap-1.5 overflow-x-auto px-1 pb-1 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0 lg:pb-0"
@@ -197,13 +201,13 @@ export function RunModeSwitcher() {
         <dl className="mt-5 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-px overflow-hidden rounded-lg border border-white/10 bg-white/10" data-mode-fade>
           <div className="bg-[var(--mkt-surface)] px-3 py-2.5">
             <dt className="text-[10.5px] font-medium tracking-[0.1em] text-white/35 uppercase">
-              Ends
+              {t("cli.modes.ends")}
             </dt>
             <dd className="mt-0.5 text-[13px] text-white/85">{mode.exits}</dd>
           </div>
           <div className="bg-[var(--mkt-surface)] px-3 py-2.5">
             <dt className="text-[10.5px] font-medium tracking-[0.1em] text-white/35 uppercase">
-              Approval
+              {t("cli.modes.approval")}
             </dt>
             <dd className="mt-0.5 text-[13px] text-white/85">{mode.approval}</dd>
           </div>

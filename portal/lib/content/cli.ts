@@ -46,7 +46,7 @@ export const CLI_FACTS = {
  * run ends by itself, which is the practical difference a reader is scanning
  * for and the one thing the four cards used to bury.
  */
-export const RUN_MODES: {
+export interface RunMode {
   name: string;
   command: string;
   /** The part of the command that selects this mode. Empty for the default. */
@@ -59,7 +59,9 @@ export const RUN_MODES: {
   exits: 'When you quit' | 'When the task ends' | 'Immediately';
   /** Whether a tool call can run without a prompt. */
   approval: 'Every call' | 'Default' | 'Read-only';
-}[] = [
+}
+
+export const RUN_MODES: RunMode[] = [
   {
     name: 'Interactive TUI',
     command: 'zaino',
@@ -138,12 +140,14 @@ export const RUN_MODES: {
  * A use case without a command is a brochure line, so every entry carries
  * one — and each is a form the CLI documents.
  */
-export const USE_CASES: {
+export interface UseCase {
   title: string;
   body: string;
   command: string;
   file: string;
-}[] = [
+}
+
+export const USE_CASES: UseCase[] = [
   {
     title: 'Review a diff before you open the PR',
     body: 'Pipe any diff into a prompt. The agent reads the changes as a reviewer would and reports what it finds — no checkout, no scratch branch.',
@@ -183,7 +187,9 @@ export const USE_CASES: {
 ];
 
 /** The flags from `zaino --help`, in the order the CLI prints them. */
-export const FLAGS: { flag: string; meaning: string; group: 'Run' | 'Model' | 'State' }[] = [
+export interface Flag { flag: string; meaning: string; group: 'Run' | 'Model' | 'State' }
+
+export const FLAGS: Flag[] = [
   { flag: '-p, --plan', meaning: 'Run in plan mode.', group: 'Run' },
   { flag: '-i, --tui', meaning: 'Open the interactive terminal UI.', group: 'Run' },
   { flag: '-y, --yolo', meaning: 'Auto-approve a limited tool set for unsupervised runs. Documented as dangerous outside a sandbox.', group: 'Run' },
@@ -211,7 +217,9 @@ export const FLAGS: { flag: string; meaning: string; group: 'Run' | 'Model' | 'S
 ];
 
 /** The subcommands, each one from `zaino --help`. */
-export const COMMANDS: { command: string; meaning: string }[] = [
+export interface Command { command: string; meaning: string }
+
+export const COMMANDS: Command[] = [
   { command: 'auth [provider]', meaning: 'Sign in, or seed a provider\'s key and model directly.' },
   { command: 'config', meaning: 'Show the current configuration (`--json` for machines).' },
   { command: 'doctor', meaning: 'Diagnose local trouble. Subcommands: `fix` kills stale processes, `log` opens the runtime log.' },
@@ -261,7 +269,9 @@ export const CONNECTOR_COMMANDS = [
 ] as const;
 
 /** Section index for the jump rail under the hero. */
-export const SECTIONS: { id: string; label: string }[] = [
+export interface Section { id: string; label: string }
+
+export const SECTIONS: Section[] = [
   { id: 'install', label: 'Install' },
   { id: 'modes', label: 'Run modes' },
   { id: 'use-cases', label: 'Use cases' },
@@ -273,3 +283,25 @@ export const SECTIONS: { id: string; label: string }[] = [
   { id: 'headless', label: 'CI & scripts' },
   { id: 'trouble', label: 'Troubleshooting' },
 ];
+
+import {
+  RUN_MODES_FR,
+  USE_CASES_FR,
+  FLAGS_FR,
+  COMMANDS_FR,
+  SECTIONS_FR,
+} from './cli.fr';
+
+/** Locale-aware CLI page copy. Commands/flags are shared; prose is translated. */
+export function cliContentFor(locale: 'en' | 'fr') {
+  if (locale === 'fr') {
+    return {
+      RUN_MODES: RUN_MODES_FR,
+      USE_CASES: USE_CASES_FR,
+      FLAGS: FLAGS_FR,
+      COMMANDS: COMMANDS_FR,
+      SECTIONS: SECTIONS_FR,
+    };
+  }
+  return { RUN_MODES, USE_CASES, FLAGS, COMMANDS, SECTIONS };
+}
