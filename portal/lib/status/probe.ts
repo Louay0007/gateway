@@ -18,14 +18,16 @@
  * WHAT IT DOES NOW. Three DISTINCT probes, two of them over the public path:
  *
  *   api     GET https://$API_DOMAIN/v1/models  — anonymous request. A 401 is
- *           the healthy answer: it proves Caddy, the credential edge and
- *           LiteLLM all answered. Any HTTP status counts; only a network
- *           failure or a timeout is "down".
- *   edge    the same host with a deliberately malformed `zn-` key. The edge
- *           rejects it with an `auth_edge_error` body; if the auth-edge were
- *           not in the path, LiteLLM would answer with its own error shape.
- *           So this distinguishes the credential boundary from the gateway
- *           behind it, which the old page never did.
+ *           the healthy answer: it proves Caddy and agentgateway all
+ *           answered. Any HTTP status counts; only a network failure or a
+ *           timeout is "down".
+ *   edge    the same host with a deliberately malformed `zn-` key. The
+ *           gateway's strict apiKey policy refuses an unregistered key with
+ *           401 "authentication failed". (The old auth-edge service that
+ *           answered `auth_edge_error` JSON was removed in the
+ *           agentgateway migration — see docs/agentgateway-migration.md.)
+ *           This proves the credential boundary rejects unknown keys
+ *           instead of letting them through.
  *   portal  GET https://$PORTAL_DOMAIN/api/health — a real portal request,
  *           not a database ping.
  *   database SELECT 1 — kept, and labelled as an internal dependency rather
@@ -132,9 +134,11 @@ async function probeAllUncached(): Promise<ComponentStatus[]> {
     // The public API host, anonymous. A 401 is a healthy gateway answering.
     sample(() => publicReach(`${API_ORIGIN}/v1/models`)),
 
-    // The credential boundary, proven rather than assumed: a `zn-` key with a
-    // body shorter than MIN_BODY is refused BY THE EDGE with `auth_edge_error`.
-    // Any other shape means the request bypassed the edge.
+    // The credential boundary, proven rather than assumed: a `zn-` key that
+    // is not registered must be refused by agentgateway's strict apiKey
+    // policy with 401 — the path is public, the key is not. A 200 here would
+    // mean the auth policy stopped enforcing, and a 404 would mean the path
+    // left the Caddy allowlist.
     sample(async () => {
       const res = await fetch(`${API_ORIGIN}/v1/models`, {
         cache: 'no-store',
@@ -143,10 +147,8 @@ async function probeAllUncached(): Promise<ComponentStatus[]> {
         headers: { authorization: 'Bearer zn-short' },
       });
       if (res.status !== 401) throw new Error(`edge ${res.status}`);
-      const body = (await res.json().catch(() => null)) as
-        | { error?: { type?: string } }
-        | null;
-      if (body?.error?.type !== 'auth_edge_error') throw new Error('edge bypassed');
+      const body = await res.text().catch(() => '');
+      if (!/authentication failed/i.test(body)) throw new Error('edge bypassed');
     }),
 
     // The portal's own liveness route — a real request, not a DB ping.
@@ -173,8 +175,8 @@ async function probeAllUncached(): Promise<ComponentStatus[]> {
     },
     {
       id: 'edge',
-      name: 'Credential edge',
-      what: 'zn- key normalisation on the request path',
+      name: 'Key authentication',
+      what: 'strict zn- key check on api.zaino-ai.com — unknown keys are refused',
       state: stateOf(edge.history, edge.medianMs),
       latencyMs: edge.medianMs,
       history: edge.history,

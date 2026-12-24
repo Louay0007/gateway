@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 export const metadata: Metadata = {
   title: "Status",
   description:
-    "Live reachability and round-trip latency for the Zaino API gateway, credential edge, portal and ledger database.",
+    "Live reachability and round-trip latency for the Zaino API gateway, key authentication, portal and ledger database.",
   alternates: { canonical: "/status" },
 };
 

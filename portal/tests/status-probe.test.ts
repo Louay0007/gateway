@@ -51,8 +51,17 @@ describe('status probes', () => {
     expect(SRC).toContain('cached');
   });
 
-  it('checks the edge with a malformed zn- key, proving the boundary answered', () => {
-    expect(SRC).toContain("Bearer zn-");
-    expect(SRC).toContain('auth_edge_error');
+  it('checks the credential boundary with a malformed zn- key, proving strict auth refused it', () => {
+    // The old assertion pinned `auth_edge_error` from the deleted auth-edge
+    // service (docs/agentgateway-migration.md). agentgateway now answers a
+    // strict 401 with a plain-text body; a 200 or 404 would mean the auth
+    // policy or the Caddy allowlist changed, not that the service is down.
+    // Comments are stripped: the docblock explains what was removed.
+    const code = SRC.split('\n')
+      .filter((l) => !/^\s*(\*|\/\/|\/\*)/.test(l))
+      .join('\n');
+    expect(code).toContain("Bearer zn-");
+    expect(code).toContain('authentication failed');
+    expect(code).not.toContain('auth_edge_error');
   });
 });
