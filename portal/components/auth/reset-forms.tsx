@@ -25,8 +25,7 @@ export function RequestResetForm() {
       <div role="status" className="rounded-lg border border-border bg-muted px-4 py-5 text-center">
         <p className="text-sm font-medium text-foreground">{t("auth.reset.sent")}</p>
         <p className="mt-1 text-sm text-muted-foreground">
-          If an account exists for that address, a reset link is on its way.
-          It expires in 30 minutes.
+          {t("auth.reset.requestSentDetail")}
         </p>
       </div>
     );
@@ -65,7 +64,7 @@ export function CompleteResetForm({ token }: { token: string }) {
       <div role="status" className="rounded-lg border border-border bg-muted px-4 py-5 text-center">
         <p className="text-sm font-medium text-foreground">{t("auth.reset.update")}</p>
         <p className="mt-1 text-sm text-muted-foreground">
-          You can now sign in with the new password.
+          {t("auth.reset.doneDetail")}
         </p>
       </div>
     );

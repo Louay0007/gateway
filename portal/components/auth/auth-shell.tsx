@@ -64,7 +64,7 @@ export async function AuthShell({
         <div className="mb-8 flex min-h-9 items-center justify-between gap-3">
           <Link
             href="/"
-            aria-label="Zaino AI home"
+            aria-label={dict["auth.home"] ?? "Zaino AI home"}
             className="flex rounded-lg focus-visible:ring-2 focus-visible:ring-black/40 focus-visible:outline-none"
           >
             <Logo tone="light" />

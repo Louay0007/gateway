@@ -15,6 +15,7 @@
 
 import { consumeVerificationToken, sendVerificationEmail } from '@/lib/auth/verify-email';
 import { currentUser } from '@/lib/auth/authorize';
+import { getT } from '@/lib/i18n/server';
 
 export interface ConfirmEmailState {
   done?: boolean;
@@ -32,18 +33,15 @@ export async function confirmEmailAction(
   _prev: ConfirmEmailState,
   formData: FormData,
 ): Promise<ConfirmEmailState> {
+  const { t } = await getT();
   const token = String(formData.get('token') ?? '').trim();
   if (!token) {
-    return { error: 'This confirmation link is incomplete.' };
+    return { error: t('auth.verify.errorIncomplete') };
   }
 
   const result = await consumeVerificationToken(token);
   if (!result.ok) {
-    return {
-      error:
-        'This confirmation link is invalid, already used, or has expired. ' +
-        'Sign in and request a new one from your dashboard.',
-    };
+    return { error: t('auth.verify.errorInvalid') };
   }
   return { done: true, email: result.email };
 }
@@ -55,13 +53,14 @@ export async function confirmEmailAction(
 export async function resendVerificationAction(
   _prev: ResendState,
 ): Promise<ResendState> {
+  const { t } = await getT();
   const user = await currentUser();
-  if (!user) return { error: 'Sign in first.' };
+  if (!user) return { error: t('auth.verify.errorSignInFirst') };
 
   const result = await sendVerificationEmail(user.authId);
   if (result.sent) return { done: true };
   if (result.reason === 'already_verified') {
     return { done: true };
   }
-  return { error: 'We could not send the email just now. Try again in a moment.' };
+  return { error: t('auth.verify.errorSendFailed') };
 }

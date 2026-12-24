@@ -14,6 +14,7 @@
 import { z } from 'zod';
 import { completePasswordReset, requestPasswordReset } from '@/lib/auth/reset';
 import { checkThrottle, recordFailure } from '@/lib/auth/throttle';
+import { getT } from '@/lib/i18n/server';
 
 export interface ResetRequestState {
   done?: boolean;
@@ -27,11 +28,8 @@ export interface ResetConfirmState {
   fieldErrors?: { password?: string; confirmPassword?: string };
 }
 
-const emailSchema = z.string().email('Enter a valid email address.').max(320);
-const passwordSchema = z
-  .string()
-  .min(12, 'Use at least 12 characters.')
-  .max(256, 'Password is too long.');
+const emailSchema = z.string().email().max(320);
+const passwordSchema = z.string().min(12).max(256);
 
 /** Reset requests are throttled on the identity — spraying one inbox. */
 function throttleId(email: string): string {
@@ -42,11 +40,12 @@ export async function requestResetAction(
   _prev: ResetRequestState,
   formData: FormData,
 ): Promise<ResetRequestState> {
+  const { t } = await getT();
   const email = String(formData.get('email') ?? '').trim().toLowerCase();
 
   const parsed = emailSchema.safeParse(email);
   if (!parsed.success) {
-    return { fieldErrors: { email: parsed.error.issues[0]?.message } };
+    return { fieldErrors: { email: t('auth.reset.errorEmailInvalid') } };
   }
 
   const state = await checkThrottle(throttleId(email), 'unknown');
@@ -76,6 +75,7 @@ export async function completeResetAction(
   _prev: ResetConfirmState,
   formData: FormData,
 ): Promise<ResetConfirmState> {
+  const { t } = await getT();
   const raw = {
     token: String(formData.get('token') ?? ''),
     password: String(formData.get('password') ?? ''),
@@ -84,12 +84,17 @@ export async function completeResetAction(
 
   const fieldErrors: ResetConfirmState['fieldErrors'] = {};
   if (!raw.token) {
-    return { error: 'This reset link is incomplete. Request a new one.' };
+    return { error: t('auth.reset.errorIncomplete') };
   }
   const pw = passwordSchema.safeParse(raw.password);
-  if (!pw.success) fieldErrors.password = pw.error.issues[0]?.message;
+  if (!pw.success) {
+    fieldErrors.password =
+      raw.password.length > 256
+        ? t('auth.reset.errorPasswordLong')
+        : t('auth.reset.errorPasswordShort');
+  }
   if (raw.password !== raw.confirmPassword) {
-    fieldErrors.confirmPassword = 'The two passwords do not match.';
+    fieldErrors.confirmPassword = t('auth.reset.errorMismatch');
   }
   if (fieldErrors.password || fieldErrors.confirmPassword) {
     return { fieldErrors };
@@ -98,10 +103,7 @@ export async function completeResetAction(
   const result = await completePasswordReset(raw.token, raw.password);
   if (!result.ok) {
     // One message for expired, unknown, and already-used tokens.
-    return {
-      error:
-        'This reset link is invalid or has expired. Request a new one and try again.',
-    };
+    return { error: t('auth.reset.errorInvalid') };
   }
 
   return { done: true };

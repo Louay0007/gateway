@@ -43,7 +43,7 @@ export function ConfirmEmailForm({ token }: { token: string }) {
           {state.error}
         </p>
       ) : null}
-      <AuthSubmitButton label="Confirm my email" pendingLabel="Confirming…" />
+      <AuthSubmitButton label={t("auth.verify.confirm")} pendingLabel={t("auth.verify.confirming")} />
     </form>
   );
 }
@@ -53,12 +53,13 @@ export function ConfirmEmailForm({ token }: { token: string }) {
  * was lost. Sends only to the signed-in identity.
  */
 export function ResendVerification() {
+  const t = useT();
   const [state, action] = useActionState(resendVerificationAction, {} as ResendState);
 
   if (state.done) {
     return (
       <p role="status" className="text-sm text-muted-foreground">
-        Sent. Check your inbox for the confirmation link.
+        {t("auth.verify.resentDetail")}
       </p>
     );
   }
@@ -70,7 +71,7 @@ export function ResendVerification() {
           {state.error}
         </p>
       ) : null}
-      <AuthSubmitButton label="Resend confirmation email" pendingLabel="Sending…" />
+      <AuthSubmitButton label={t("auth.verify.resendButton")} pendingLabel={t("auth.verify.sending")} />
     </form>
   );
 }

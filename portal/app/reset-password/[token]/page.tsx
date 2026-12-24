@@ -2,8 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { CompleteResetForm } from "@/components/auth/reset-forms";
+import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Choose a New Password" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return { title: t("auth.reset.metaChooseTitle") };
+}
 
 export default async function ResetTokenPage({
   params,
@@ -14,6 +18,7 @@ export default async function ResetTokenPage({
 }) {
   const { token: pathToken } = await params;
   const { token: queryToken } = await searchParams;
+  const { t } = await getT();
 
   /**
    * The token is the PATH SEGMENT — that is what `resetLink()` builds, and
@@ -32,13 +37,13 @@ export default async function ResetTokenPage({
 
   return (
     <AuthShell
-      title="Choose a new password"
-      subtitle="This link expires 30 minutes after it was sent."
+      title={t("auth.reset.chooseTitle")}
+      subtitle={t("auth.reset.tokenSubtitle")}
       footer={
         <>
-          Link expired?{" "}
+          {t("auth.reset.expiredPrompt")}{" "}
           <Link href="/reset-password" className="text-black underline-offset-4 hover:underline">
-            Request a new one
+            {t("auth.reset.requestNew")}
           </Link>
         </>
       }

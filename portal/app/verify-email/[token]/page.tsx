@@ -2,8 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { ConfirmEmailForm } from "@/components/auth/verify-email-forms";
+import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Confirm Your Email" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return { title: t("auth.verify.metaTitle") };
+}
 
 /**
  * /verify-email/[token] — the page the confirmation mail links to.
@@ -19,16 +23,17 @@ export default async function VerifyEmailPage({
   params: Promise<{ token: string }>;
 }) {
   const { token } = await params;
+  const { t } = await getT();
 
   return (
     <AuthShell
-      title="Confirm your email"
-      subtitle="Confirming proves you can receive mail at this address — that is where we send payment updates."
+      title={t("auth.verify.title")}
+      subtitle={t("auth.verify.tokenSubtitle")}
       footer={
         <>
-          Back to{" "}
+          {t("auth.verify.backTo")}{" "}
           <Link href="/dashboard" className="text-foreground underline-offset-4 hover:underline">
-            your dashboard
+            {t("auth.verify.yourDashboard")}
           </Link>
         </>
       }
