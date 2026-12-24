@@ -18,8 +18,8 @@
 import { CLI_FACTS } from '@/lib/content/cli';
 
 /** Served by Caddy (`handle_path /downloads/*`) from data/downloads. */
-export const EXTENSION_FILE = '/downloads/zaino-1.0.1.vsix';
-export const EXTENSION_VERSION = '1.0.1';
+export const EXTENSION_FILE = '/downloads/zaino-1.0.2.vsix';
+export const EXTENSION_VERSION = '1.0.2';
 
 /**
  * The official CLI, derived from `CLI_FACTS` — never hand-typed here.

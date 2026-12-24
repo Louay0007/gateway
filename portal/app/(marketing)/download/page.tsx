@@ -97,7 +97,7 @@ const REQUIREMENTS = [
   { label: 'Account', value: 'Any active Zaino plan (or the 3-day trial)' },
 ] as const;
 
-const INSTALL_COMMAND = `code --install-extension ~/Downloads/zaino-1.0.1.vsix`;
+const INSTALL_COMMAND = `code --install-extension ~/Downloads/zaino-1.0.2.vsix`;
 
 const verifyCommand = `code --list-extensions | grep zaino`;
 
@@ -159,7 +159,7 @@ const TIER_ROWS = [
 ] as const;
 
 export default async function DownloadPage() {
-  const extensionPath = join(DOWNLOADS_DIR, 'zaino-1.0.1.vsix');
+  const extensionPath = join(DOWNLOADS_DIR, 'zaino-1.0.2.vsix');
   const size = await sizeLabel(extensionPath);
 
   return (
