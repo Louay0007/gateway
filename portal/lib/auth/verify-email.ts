@@ -21,6 +21,7 @@
  *      already stamped; `sendVerificationEmail` is a no-op for them.
  */
 
+import { getT } from '@/lib/i18n/server';
 import { randomBytes } from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
 import { db } from '@/db';
@@ -98,23 +99,23 @@ export async function sendVerificationEmail(
 
   try {
     const link = verifyLink(raw);
+    const { t } = await getT();
+    const confirm = t('email.verify.confirm', { hours: String(Math.round(VERIFY_TTL_MINUTES / 60)) });
     const bodyText =
-      `Welcome to Zaino AI.\n\n` +
-      `Confirm this address to finish setting up your account (the link is valid ` +
-      `${Math.round(VERIFY_TTL_MINUTES / 60)} hours):\n` +
+      `${t('email.verify.welcome')}\n\n` +
+      `${confirm}\n` +
       `${link}\n\n` +
-      `Until it is confirmed you can browse the dashboard, but you cannot ` +
-      `create an API key or start a subscription.\n\n` +
-      `If you did not create this account, you can ignore this email.`;
+      `${t('email.verify.until')}\n\n` +
+      t('email.verify.ignore');
     const bodyHtml =
-      `<p style="margin:0 0 12px 0;">Welcome to Zaino AI.</p>` +
-      `<p style="margin:0 0 12px 0;">Confirm this address to finish setting up your account (the link is valid ${Math.round(VERIFY_TTL_MINUTES / 60)} hours):</p>` +
-      buttonHtml(link, 'Confirm Email Address') +
-      `<p style="margin:0 0 12px 0;">Until it is confirmed you can browse the dashboard, but you cannot create an API key or start a subscription.</p>` +
-      `<p style="margin:0;color:#666666;font-size:13px;">If you did not create this account, you can ignore this email.</p>`;
+      `<p style="margin:0 0 12px 0;">${t('email.verify.welcome')}</p>` +
+      `<p style="margin:0 0 12px 0;">${confirm}</p>` +
+      buttonHtml(link, t('email.verify.button')) +
+      `<p style="margin:0 0 12px 0;">${t('email.verify.until')}</p>` +
+      `<p style="margin:0;color:#666666;font-size:13px;">${t('email.verify.ignore')}</p>`;
     await sendEmail({
       to: email,
-      subject: 'Confirm your email address',
+      subject: t('email.verify.subject'),
       text: bodyText,
       html: wrapEmail(bodyHtml),
       attachments: logoAttachments(),

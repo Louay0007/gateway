@@ -1,5 +1,6 @@
 "use client";
 
+import { localize } from "@/lib/i18n/messages";
 import * as React from "react";
 import { ImagePlus, Play, Square, RotateCcw, KeyRound, TriangleAlert } from "lucide-react";
 
@@ -85,7 +86,7 @@ export function Playground({ signedIn = false }: { signedIn?: boolean }) {
         const body = (await res.json().catch(() => null)) as
           | { error?: { message?: string } }
           | null;
-        setError(body?.error?.message ?? t("playground.error.requestFailed", { status: String(res.status) }));
+        setError(localize(body?.error?.message) ?? t("playground.error.requestFailed", { status: String(res.status) }));
         return;
       }
 
@@ -355,7 +356,7 @@ export function Playground({ signedIn = false }: { signedIn?: boolean }) {
           className="flex items-start gap-2 rounded-xl border border-destructive/40 bg-destructive/5 px-4 py-3"
         >
           <TriangleAlert className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />
-          <p className="text-sm leading-relaxed text-foreground">{error}</p>
+          <p className="text-sm leading-relaxed text-foreground">{localize(error)}</p>
         </div>
       ) : null}
 

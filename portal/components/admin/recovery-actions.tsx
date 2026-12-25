@@ -1,5 +1,6 @@
 "use client";
 
+import { localize } from "@/lib/i18n/messages";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -47,10 +48,10 @@ export function RecoveryActions({
         | null;
 
       if (!res.ok) {
-        toast.error(data?.error?.message ?? t("admin.recovery.actionFailed"));
+        toast.error(localize(data?.error?.message) ?? t("admin.recovery.actionFailed"));
         return;
       }
-      toast.success(data?.message ?? t("admin.recovery.done"));
+      toast.success(localize(data?.message) ?? t("admin.recovery.done"));
       router.refresh();
     } catch {
       toast.error(t("admin.recovery.networkFailed"));

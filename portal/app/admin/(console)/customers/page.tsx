@@ -16,6 +16,7 @@ import {
 import { searchCustomers } from "@/lib/admin/customers";
 import { dateTime } from "@/lib/dashboard/format";
 import { getT } from "@/lib/i18n/server";
+import { enumLabel } from "@/lib/i18n/enums";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT();
@@ -211,8 +212,8 @@ export default async function AdminCustomersPage({
                             </Link>
                             <span className="text-xs text-muted-foreground">
                               {" "}
-                              · {o.role} · {o.planCode ?? t("admin.customers.noPlan")}
-                              {o.status !== "active" ? ` · ${o.status}` : ""}
+                              · {enumLabel(o.role, t)} · {o.planCode ?? t("admin.customers.noPlan")}
+                              {o.status !== "active" ? ` · ${enumLabel(o.status, t)}` : ""}
                             </span>
                           </span>
                         ))}

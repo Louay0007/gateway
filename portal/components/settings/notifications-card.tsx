@@ -1,5 +1,6 @@
 "use client";
 
+import { localize } from "@/lib/i18n/messages";
 import * as React from "react";
 import { BellSlash } from "@phosphor-icons/react";
 import { toast } from "sonner";
@@ -86,7 +87,7 @@ export function NotificationsCard() {
     });
     setSaving(false);
     if ("error" in res) {
-      toast.error(res.error.message);
+      toast.error(localize(res.error.message));
       prefs.reload();
       return false;
     }

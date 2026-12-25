@@ -1,5 +1,6 @@
 "use client";
 
+import { localize } from "@/lib/i18n/messages";
 import * as React from "react";
 import {
   AlertCircle,
@@ -537,7 +538,7 @@ export function ChatView({
           setChips((prev) =>
             prev.map((c) =>
               c.localId === localId
-                ? { ...c, status: "error", error: body?.error?.message ?? t("chat.view.uploadFailed") }
+                ? { ...c, status: "error", error: localize(body?.error?.message) ?? t("chat.view.uploadFailed") }
                 : c,
             ),
           );
@@ -699,7 +700,7 @@ export function ChatView({
           | { error?: { message?: string } }
           | null;
         const message =
-          body?.error?.message ??
+          localize(body?.error?.message) ??
           (res.status === 402
             ? t("chat.view.errorChoosePlan")
             : t("chat.view.errorServer"));
@@ -1071,7 +1072,7 @@ export function ChatView({
                         : undefined
                   }
                 >
-                  {failure.message}
+                  {localize(failure.message)}
                 </SystemMessage>
               ) : null}
             </MessageScrollerContent>

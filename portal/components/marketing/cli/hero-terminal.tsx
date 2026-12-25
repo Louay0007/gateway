@@ -1,3 +1,6 @@
+"use client";
+
+import { useT } from "@/lib/i18n/client";
 import Image from "next/image";
 
 import { CliTerminal } from "@/components/marketing/cli/cli-terminal";
@@ -28,6 +31,7 @@ import { CLI_FACTS } from "@/lib/content/cli";
  * stability, and `sizes` matches the column it actually renders in.
  */
 export function HeroTerminal() {
+  const t = useT();
   return (
     <figure className="relative overflow-hidden rounded-2xl border border-white/12 bg-[#1e1e1d] shadow-[0_28px_90px_-28px_rgba(0,0,0,0.95)]">
       {/* Chrome: the window says what it is, and the second panel says which
@@ -35,7 +39,7 @@ export function HeroTerminal() {
       <figcaption className="flex items-center justify-between gap-3 border-b border-white/10 bg-[#171716] px-4 py-2.5">
         <span className="flex items-center gap-2 font-mono text-[11px] tracking-[0.04em] text-white/45">
           <span className="size-2 rounded-full bg-white/15" aria-hidden />
-          zaino — interactive session
+          {t("cliTerm.session")}
         </span>
         <span className="rounded border border-white/12 px-1.5 py-0.5 font-mono text-[10px] text-white/35">
           v{CLI_FACTS.version}
@@ -56,7 +60,7 @@ export function HeroTerminal() {
       <div className="relative bg-[#1e1e1d]">
         <Image
           src="/images/cli/tui.png"
-          alt="The Zaino CLI interactive session: the Zaino glyph drawn in ASCII, the prompt “What can I do for you?”, the input line, and the status bar showing Zaino Fable, Plan and Act modes with auto-approve enabled."
+          alt={t("cliTerm.screenshotAlt")}
           width={1027}
           height={729}
           sizes="(max-width: 1024px) 100vw, 560px"

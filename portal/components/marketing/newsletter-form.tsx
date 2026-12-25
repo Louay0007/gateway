@@ -1,5 +1,6 @@
 "use client";
 
+import { localize } from "@/lib/i18n/messages";
 import * as React from "react";
 
 import { Button } from "@/components/ui/button";
@@ -48,7 +49,7 @@ export function NewsletterForm() {
 
     if ("error" in result) {
       setStatus("error");
-      setMessage(result.error.message);
+      setMessage(localize(result.error.message));
       return;
     }
 

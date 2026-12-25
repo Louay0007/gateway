@@ -1,5 +1,6 @@
 "use client";
 
+import { localize } from "@/lib/i18n/messages";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Copy, Plus } from "lucide-react";
@@ -19,6 +20,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { dateTime } from "@/lib/dashboard/format";
 import { useLocale, useT } from "@/lib/i18n/client";
+import { enumLabel } from "@/lib/i18n/enums";
 
 export interface ActivationCodeItem {
   id: string;
@@ -89,7 +91,7 @@ export function ActivationCodeManager({
       });
       const data = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
       if (!res.ok) {
-        toast.error(data?.error?.message ?? t("admin.activation.changeFailed"));
+        toast.error(localize(data?.error?.message) ?? t("admin.activation.changeFailed"));
         return;
       }
       toast.success(
@@ -122,7 +124,7 @@ export function ActivationCodeManager({
         | null;
 
       if (!res.ok || !data?.codes) {
-        toast.error(data?.error?.message ?? t("admin.activation.createFailed"));
+        toast.error(localize(data?.error?.message) ?? t("admin.activation.createFailed"));
         return;
       }
       setCreating(false);
@@ -180,11 +182,11 @@ export function ActivationCodeManager({
                 <td className="p-3 pl-4 font-mono font-medium">…{c.hint}</td>
                 <td className="p-3">
                   {c.planName}
-                  <span className="text-xs text-muted-foreground"> · {c.planInterval}</span>
+                  <span className="text-xs text-muted-foreground"> · {enumLabel(c.planInterval, t)}</span>
                 </td>
                 <td className="p-3">
                   <Badge variant={c.status === "redeemed" ? "default" : c.status === "void" ? "outline" : "secondary"}>
-                    {c.status}
+                    {enumLabel(c.status, t)}
                   </Badge>
                   {c.assignedOrganizationName ? (
                     <span className="mt-1 block text-[10px] text-muted-foreground">

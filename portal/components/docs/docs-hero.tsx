@@ -1,3 +1,5 @@
+import { useT } from "@/lib/i18n/client";
+import { rich } from "@/lib/i18n/rich";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
@@ -16,6 +18,7 @@ import { RequestConsole } from "@/components/docs/docs-console";
  * enumerated in boxes above it.
  */
 export function DocsHero({ dashboard = false }: { dashboard?: boolean }) {
+  const t = useT();
   return (
     <header className="bg-mkt-bg">
       <div
@@ -36,7 +39,7 @@ export function DocsHero({ dashboard = false }: { dashboard?: boolean }) {
                   : "max-w-[15ch] text-[2.75rem] leading-[0.95] sm:text-6xl lg:text-[4.25rem]",
               )}
             >
-              One API for every model.
+              {t("docs.hero.title")}
             </h1>
             <p
               className={cn(
@@ -45,21 +48,15 @@ export function DocsHero({ dashboard = false }: { dashboard?: boolean }) {
               )}
             >
               {dashboard ? (
-                <>
-                  Your key, your plan&apos;s tiers, and the exact configs for
-                  Codex and Claude Code — everything below works with the keys
-                  on your{" "}
-                  <Link href="/dashboard/keys" className="font-medium text-foreground underline decoration-mkt-line-strong underline-offset-4 hover:decoration-mkt-ink">
-                    keys page
-                  </Link>
-                  .
-                </>
+                rich(t("docs.hero.dashboardLead"), {
+                  keysPage: (
+                    <Link href="/dashboard/keys" className="font-medium text-foreground underline decoration-mkt-line-strong underline-offset-4 hover:decoration-mkt-ink">
+                      {t("docs.hero.keysPage")}
+                    </Link>
+                  ),
+                })
               ) : (
-                <>
-                  A single OpenAI- and Anthropic-compatible endpoint with four
-                  model tiers and one monthly prompt allowance per plan. Point any SDK
-                  at it, paste one snippet, and you are calling.
-                </>
+                t("docs.hero.lead")
               )}
             </p>
 
@@ -71,14 +68,14 @@ export function DocsHero({ dashboard = false }: { dashboard?: boolean }) {
                   render={<Link href="/sign-up" />}
                   className="h-12 rounded-full bg-foreground px-6 text-[15px] font-medium text-background hover:bg-foreground/90"
                 >
-                  Get an API key
+                  {t("docs.hero.getKey")}
                   <ArrowRight className="size-4" />
                 </Button>
                 <Link
                   href="#quickstart"
                   className="text-[15px] font-medium text-foreground underline decoration-foreground/30 underline-offset-4 hover:decoration-foreground"
                 >
-                  Jump to the first request
+                  {t("docs.hero.jump")}
                 </Link>
               </div>
             )}
@@ -102,17 +99,18 @@ export function DocsHero({ dashboard = false }: { dashboard?: boolean }) {
  * something, and burying it in the last section made it read as one more fact.
  */
 export function DocsCta({ dashboard = false }: { dashboard?: boolean }) {
+  const t = useT();
   return (
     <div className="mt-20 rounded-2xl bg-muted px-6 py-10 sm:px-10 sm:py-12">
       <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
         <div className="max-w-[46ch]">
           <p className="text-2xl font-semibold tracking-[-0.02em] text-foreground sm:text-[1.75rem]">
-            Ready to make your first call?
+            {t("docs.cta.title")}
           </p>
           <p className="mt-2 text-[15px] leading-relaxed text-foreground/75">
             {dashboard
-              ? "Mint a key on the keys page — it inherits your plan's tiers and limits."
-              : "Create an account to chat free, 30 messages a day. Need an API key? It comes with a paid plan: message us on WhatsApp to arrange one."}
+              ? t("docs.cta.dashboard")
+              : t("docs.cta.public")}
           </p>
         </div>
         <Button
@@ -121,7 +119,7 @@ export function DocsCta({ dashboard = false }: { dashboard?: boolean }) {
           render={<Link href={dashboard ? "/dashboard/keys" : "/sign-up"} />}
           className="h-12 shrink-0 rounded-full bg-foreground px-6 text-[15px] font-medium text-background hover:bg-foreground/90"
         >
-          {dashboard ? "Manage keys" : "Get an API key"}
+          {dashboard ? t("docs.cta.manage") : t("docs.hero.getKey")}
           <ArrowRight className="size-4" />
         </Button>
       </div>

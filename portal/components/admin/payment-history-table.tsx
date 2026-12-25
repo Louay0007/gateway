@@ -16,6 +16,7 @@ import { formatMillimes } from "@/lib/invoices/format";
 import type { CardPaymentRow } from "@/lib/admin/payments";
 import type { InvoiceListRow } from "@/lib/invoices/data";
 import { useLocale, useT } from "@/lib/i18n/client";
+import { enumLabel } from "@/lib/i18n/enums";
 
 /**
  * The activation list on /admin/payments.
@@ -71,7 +72,7 @@ export function PaymentHistoryTable({
                 {p.planCode ?? t("admin.paymentTable.noPlan")}
               </TableCell>
               <TableCell>
-                <Badge variant="outline">{p.status}</Badge>
+                <Badge variant="outline">{enumLabel(p.status, t)}</Badge>
               </TableCell>
               <TableCell className="text-xs text-muted-foreground">{p.rail}</TableCell>
               <TableCell>

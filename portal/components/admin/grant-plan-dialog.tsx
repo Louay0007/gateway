@@ -1,5 +1,6 @@
 "use client";
 
+import { localize } from "@/lib/i18n/messages";
 import * as React from "react";
 import { CalendarClock, Crown } from "lucide-react";
 import { toast } from "sonner";
@@ -23,6 +24,7 @@ import { useLocale, useT } from "@/lib/i18n/client";
 // not pull the plan service (and therefore `db`) into the browser bundle.
 import type { PlanAdminRow } from "@/lib/admin/plans";
 import type { AdminOrgItem } from "@/components/admin/admin-orgs";
+import { enumLabel } from "@/lib/i18n/enums";
 
 /**
  * GrantPlanDialog — put this account on a plan by hand.
@@ -101,7 +103,7 @@ export function GrantPlanDialog({
         | null;
 
       if (!res.ok) {
-        toast.error(data?.error?.message ?? t("admin.grant.failed"));
+        toast.error(localize(data?.error?.message) ?? t("admin.grant.failed"));
         return;
       }
 
@@ -166,7 +168,7 @@ export function GrantPlanDialog({
               <option value="">{t("admin.grant.choosePlan")}</option>
               {plans.map((p) => (
                 <option key={p.id} value={p.code}>
-                  {p.name} — {usd(p.priceCents / 100)}/{p.interval}
+                  {p.name} — {usd(p.priceCents / 100)}/{enumLabel(p.interval, t)}
                   {p.public ? "" : ` ${t("admin.grant.hidden")}`}
                 </option>
               ))}
@@ -186,7 +188,7 @@ export function GrantPlanDialog({
                     </span>
                   ) : (
                     <span>
-                      {t("admin.grant.oneInterval", { interval: selected.interval })}
+                      {t("admin.grant.oneInterval", { interval: enumLabel(selected.interval, t) })}
                     </span>
                   )}
                 </span>

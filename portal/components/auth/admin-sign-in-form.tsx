@@ -1,5 +1,6 @@
 "use client";
 
+import { localize } from "@/lib/i18n/messages";
 import * as React from "react";
 import { useT } from "@/lib/i18n/client";
 import { useActionState } from "react";
@@ -78,7 +79,7 @@ export function AdminSignInForm({
 
           {state.error ? (
             <p role="alert" aria-live="assertive" className="text-sm text-destructive">
-              {state.error}
+              {localize(state.error)}
             </p>
           ) : null}
 

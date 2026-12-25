@@ -6,6 +6,7 @@ import gsap from "gsap";
 import { Button } from "@/components/ui/button";
 import { CommandChip } from "@/components/marketing/cli/command-chip";
 import { cliContentFor } from "@/lib/content/cli";
+import type { RunMode } from "@/lib/content/cli";
 import { useLocale, useT } from "@/lib/i18n/client";
 
 /**
@@ -27,6 +28,18 @@ import { useLocale, useT } from "@/lib/i18n/client";
  * crossfade and no typing, because a mode switch is a state change, not
  * information the motion is delivering.
  */
+const EXIT_KEYS: Record<RunMode["exits"], string> = {
+  "When you quit": "cli.modes.exits.quit",
+  "When the task ends": "cli.modes.exits.done",
+  Immediately: "cli.modes.exits.now",
+};
+
+const APPROVAL_KEYS: Record<RunMode["approval"], string> = {
+  "Every call": "cli.modes.approval.every",
+  Default: "cli.modes.approval.default",
+  "Read-only": "cli.modes.approval.readOnly",
+};
+
 export function RunModeSwitcher() {
   const locale = useLocale();
   const t = useT();
@@ -159,7 +172,7 @@ export function RunModeSwitcher() {
               <span className="grid gap-0.5">
                 <span className="text-[13px] font-medium whitespace-nowrap">{m.name}</span>
                 <span className="hidden text-[11.5px] text-white/35 lg:block">
-                  {m.exits}
+                  {t(EXIT_KEYS[m.exits])}
                 </span>
               </span>
             </Button>
@@ -203,13 +216,13 @@ export function RunModeSwitcher() {
             <dt className="text-[10.5px] font-medium tracking-[0.1em] text-white/35 uppercase">
               {t("cli.modes.ends")}
             </dt>
-            <dd className="mt-0.5 text-[13px] text-white/85">{mode.exits}</dd>
+            <dd className="mt-0.5 text-[13px] text-white/85">{t(EXIT_KEYS[mode.exits])}</dd>
           </div>
           <div className="bg-[var(--mkt-surface)] px-3 py-2.5">
             <dt className="text-[10.5px] font-medium tracking-[0.1em] text-white/35 uppercase">
               {t("cli.modes.approval")}
             </dt>
-            <dd className="mt-0.5 text-[13px] text-white/85">{mode.approval}</dd>
+            <dd className="mt-0.5 text-[13px] text-white/85">{t(APPROVAL_KEYS[mode.approval])}</dd>
           </div>
         </dl>
       </div>

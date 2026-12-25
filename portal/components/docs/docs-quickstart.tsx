@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import * as React from "react";
 import { FlaskConical, Globe } from "lucide-react";
 
@@ -38,16 +39,17 @@ export function Quickstart({
   base: string;
   setBase: (b: string) => void;
 }) {
+  const t = useT();
   return (
     <Section
       id="quickstart"
-      title="Your first request"
-      body="Set one environment variable, pick a tier, paste the snippet. Auth is a Bearer token — your zn-… key, shown once when minted."
+      title={t("docs.quickstart.title")}
+      body={t("docs.quickstart.body")}
     >
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-7 lg:grid-cols-2">
         {/* STEP 1 — the credential. Narrow on purpose: it is one line. */}
         <div className="min-w-0">
-          <StepLabel n={1} text="Credential" />
+          <StepLabel n={1} text={t("docs.quickstart.credential")} />
           <CodeBlock
             className="mt-2.5"
             language="bash"
@@ -58,8 +60,8 @@ export function Quickstart({
 
         {/* STEP 2 — the two choices that rewrite every snippet below. */}
         <div className="min-w-0">
-          <StepLabel n={2} text="Tier & endpoint" />
-          <div className="mt-2.5" role="group" aria-label="Model tier">
+          <StepLabel n={2} text={t("docs.quickstart.tierEndpoint")} />
+          <div className="mt-2.5" role="group" aria-label={t("docs.console.tier")}>
             {/* A segmented control, not four separate chips: these are mutually
                 exclusive choices, and the shape should say so. */}
             <div className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-border bg-muted/40 p-1">
@@ -78,12 +80,12 @@ export function Quickstart({
               ))}
             </div>
           </div>
-          <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="Base URL">
+          <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label={t("docs.quickstart.baseUrl")}>
             <BaseToggle
               active={base === PUBLIC_BASE_URL}
               onClick={() => setBase(PUBLIC_BASE_URL)}
               icon={<Globe className="size-3.5" />}
-              label="Production"
+              label={t("docs.quickstart.production")}
             />
             <code className="font-mono text-xs break-all text-muted-foreground">{base}</code>
           </div>
@@ -92,9 +94,9 @@ export function Quickstart({
         {/* STEP 3 — send it. Full column: this is the payload the page exists
             to deliver, and it is the one thing that should be able to be wide. */}
         <div className="min-w-0 lg:col-span-2">
-          <StepLabel n={3} text="Send it" detail={model} />
+          <StepLabel n={3} text={t("docs.quickstart.send")} detail={model} />
           <Tabs defaultValue="curl" className="mt-2.5">
-            <TabsList aria-label="Snippet language">
+            <TabsList aria-label={t("docs.quickstart.language")}>
               <TabsTrigger value="curl">cURL</TabsTrigger>
               <TabsTrigger value="python">Python</TabsTrigger>
               <TabsTrigger value="ts">TypeScript</TabsTrigger>
@@ -113,8 +115,7 @@ export function Quickstart({
               <CodeBlock language="bash" filename="responses.sh" code={responsesSnippet(base, model)} />
               <p className="mt-2 flex items-start gap-2 text-[0.9375rem] leading-relaxed text-foreground/70">
                 <FlaskConical className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-                The Responses endpoint is translated to chat/completions inside
-                the gateway so metering stays on the priced shape.
+                {t("docs.quickstart.responsesNote")}
               </p>
             </TabsContent>
           </Tabs>
@@ -133,6 +134,7 @@ export function Quickstart({
  * the code beneath it is what the reader came for.
  */
 function StepLabel({ n, text, detail }: { n: number; text: string; detail?: string }) {
+  const t = useT();
   return (
     <p className="flex items-center gap-2.5 text-sm">
       <span className="font-medium text-foreground">{text}</span>
@@ -142,7 +144,7 @@ function StepLabel({ n, text, detail }: { n: number; text: string; detail?: stri
           fast" reads as the parameter it is. */}
       {detail ? (
         <span className="flex items-baseline gap-1.5 text-[0.8125rem] text-muted-foreground">
-          model
+          {t("docs.quickstart.model")}
           <code className="font-mono text-xs font-medium text-foreground">{detail}</code>
         </span>
       ) : null}

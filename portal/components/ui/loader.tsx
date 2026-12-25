@@ -1,5 +1,6 @@
 "use client"
 
+import { useT } from "@/lib/i18n/client";
 import * as React from "react"
 import { cn } from "cn"
 
@@ -26,19 +27,21 @@ import { cn } from "cn"
  * interval with the render.
  */
 const PHASE_START = 7 // seconds before the first phrase rotation
-const PHRASES = ["Reasoning", "Analyzing", "Working through it", "Still working"] as const
+const PHRASES = ["ui.reasoning", "ui.analyzing", "ui.working", "ui.stillWorking"] as const
 
 export function Loader({
-  label = "Thinking",
+  label: labelProp,
   className,
   ...props
 }: React.ComponentProps<"span"> & { label?: string }) {
+  const t = useT()
+  const label = labelProp ?? t("ui.thinking")
   const elapsed = useElapsedSeconds()
   const phaseIndex = Math.min(
     PHRASES.length - 1,
     Math.max(0, Math.floor((elapsed - PHASE_START) / PHASE_START)),
   )
-  const phrase = elapsed >= PHASE_START ? PHRASES[phaseIndex] : label
+  const phrase = elapsed >= PHASE_START ? t(PHRASES[phaseIndex]!) : label
 
   return (
     <span
@@ -47,7 +50,7 @@ export function Loader({
       // Announced once when the turn starts; the later visual changes
       // (seconds ticking, phrase rotating) must not re-announce — a
       // screen reader still gets `aria-busy` on the message log.
-      aria-label={`${label} — the model is working on your request`}
+      aria-label={t("ui.loaderAria", { label })}
       className={cn("thinking-enter inline-flex w-full flex-col gap-3", className)}
       {...props}
     >

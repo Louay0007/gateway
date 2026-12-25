@@ -2,6 +2,9 @@
 
 'use client';
 
+import { localize } from "@/lib/i18n/messages";
+import { useT } from "@/lib/i18n/client";
+import { rich } from "@/lib/i18n/rich";
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -13,6 +16,7 @@ export function ApproveForm({
   userCode: string;
   email: string;
 }) {
+  const t = useT();
   const [status, setStatus] = useState<'idle' | 'submitting' | 'done' | 'error'>('idle');
   const [errorMsg, setErrorMsg] = useState<string>('');
   const [revoked, setRevoked] = useState(0);
@@ -34,7 +38,7 @@ export function ApproveForm({
         const msg =
           typeof body?.error?.message === 'string'
             ? body.error.message
-            : `Approval failed (${res.status})`;
+            : t("device.failedStatus", { status: String(res.status) });
         throw new Error(msg);
       }
       const body = await res.json().catch(() => ({}));
@@ -42,7 +46,7 @@ export function ApproveForm({
       setRevoked(Number.isFinite(count) && count > 0 ? count : 0);
       setStatus('done');
     } catch (e) {
-      setErrorMsg(e instanceof Error ? e.message : 'Approval failed');
+      setErrorMsg(e instanceof Error ? e.message : '');
       setStatus('error');
     }
   }
@@ -50,27 +54,23 @@ export function ApproveForm({
   return (
     <Card className="w-full max-w-md mx-auto mt-12">
       <CardHeader>
-        <CardTitle>Sign in to Zaino Desktop</CardTitle>
+        <CardTitle>{t("device.signInTitle")}</CardTitle>
         <CardDescription>
-          Approve Zaino Desktop for <strong>{email}</strong>. This signs the
-          device into your organization — your key is then collected
-          automatically by the desktop app. Nothing secret is shown on this
-          page.
+          {rich(t("device.signInBody"), { email: <strong>{email}</strong> })}
         </CardDescription>
       </CardHeader>
       <CardContent>
         {status === 'error' ? (
           <p className="text-sm text-destructive">
-            {errorMsg || 'Approval failed — try again, or start a new sign-in in Zaino Desktop.'}
+            {localize(errorMsg) || t("device.failed")}
           </p>
         ) : null}
         <div className="mt-4 mb-2 text-xs text-muted-foreground">
-          Code: <span className="font-mono select-all">{userCode}</span>
+          {t("device.code")} <span className="font-mono select-all">{userCode}</span>
         </div>
         {status === 'done' && revoked > 0 ? (
           <p className="mb-2 text-sm text-muted-foreground">
-            Signed out on {revoked} other {revoked === 1 ? 'computer' : 'computers'}.{' '}
-            Only one device can be signed in at a time.
+            {t(revoked === 1 ? "device.signedOutOne" : "device.signedOutMany", { count: String(revoked) })}
           </p>
         ) : null}
         <Button
@@ -79,10 +79,10 @@ export function ApproveForm({
           className="w-full"
         >
           {status === 'submitting'
-            ? 'Approving…'
+            ? t("device.approving")
             : status === 'done'
-            ? 'Approved'
-            : 'Approve device'}
+            ? t("device.approved")
+            : t("device.approve")}
         </Button>
       </CardContent>
     </Card>

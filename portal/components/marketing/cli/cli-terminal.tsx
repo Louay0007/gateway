@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { RotateCcw } from "lucide-react";
 
@@ -55,6 +56,7 @@ const TRANSCRIPT = SCRIPT.map((s) =>
 ).join("\n");
 
 export function CliTerminal() {
+  const t = useT();
   const [lines, setLines] = useState<string[]>([]);
   const [done, setDone] = useState(false);
   const timer = useRef<number | null>(null);
@@ -144,14 +146,14 @@ export function CliTerminal() {
       <figcaption className="mb-1 flex items-center justify-between gap-3">
         <span className="flex items-center gap-2 font-mono text-[11px] tracking-[0.04em] text-white/45">
           <span className="size-2 rounded-full bg-white/15" aria-hidden />
-          first run
+          {t("cliTerm.firstRun")}
         </span>
         <Button
           type="button"
           variant="ghost"
           size="icon-sm"
           onClick={run}
-          aria-label="Replay the install animation"
+          aria-label={t("cliTerm.replay")}
           className="shrink-0 text-white/40 hover:bg-white/10 hover:text-white"
         >
           <RotateCcw className="size-3.5" aria-hidden />

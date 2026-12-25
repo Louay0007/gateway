@@ -1,10 +1,14 @@
+import { getT } from "@/lib/i18n/server";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { AdminSignInForm } from "@/components/auth/admin-sign-in-form";
 import { currentStaffSession } from "@/lib/auth/staff-session";
 
-export const metadata: Metadata = { title: "Operations Console — Sign in" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return { title: t("meta.adminLogin.title") };
+}
 
 /**
  * `force-dynamic` is load-bearing. This page reads the console session to

@@ -1,5 +1,6 @@
 "use client";
 
+import { localize } from "@/lib/i18n/messages";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -61,7 +62,7 @@ export function KeyRevoke({
       const data = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
 
       if (!res.ok) {
-        toast.error(data?.error?.message ?? t("admin.keyRevoke.failed"));
+        toast.error(localize(data?.error?.message) ?? t("admin.keyRevoke.failed"));
         return;
       }
       toast.success(t("admin.keyRevoke.revoked", { name: keyName }));

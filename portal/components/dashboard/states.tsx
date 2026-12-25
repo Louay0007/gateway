@@ -1,5 +1,6 @@
 "use client";
 
+import { localize } from "@/lib/i18n/messages";
 import * as React from "react";
 import { ArrowsClockwise, Wallet, Warning } from "@phosphor-icons/react";
 
@@ -73,7 +74,7 @@ export function ErrorState({
           {t("shell.states.loadError")}
         </p>
         <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
-          {error.message}
+          {localize(error.message)}
         </p>
       </div>
       {error.recoverable && onRetry ? (

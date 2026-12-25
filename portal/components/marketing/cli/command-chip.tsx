@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import * as React from "react";
 import { Check, Copy } from "lucide-react";
 
@@ -33,6 +34,7 @@ export function CommandChip({
   variant?: "block" | "inline";
   className?: string;
 }) {
+  const t = useT();
   const [copied, setCopied] = React.useState(false);
 
   React.useEffect(() => {
@@ -102,7 +104,7 @@ export function CommandChip({
         variant="ghost"
         size="icon-sm"
         onClick={copy}
-        aria-label={copied ? `${command} — copied` : `Copy ${command}`}
+        aria-label={copied ? t("ui.commandCopied", { command }) : t("ui.copyCommand", { command })}
         className={cn(
           "shrink-0 rounded-md",
           tone === "dark"

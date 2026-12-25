@@ -1,5 +1,6 @@
 "use client";
 
+import { localize } from "@/lib/i18n/messages";
 import * as React from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -113,7 +114,7 @@ export function AssistantLauncher() {
           | { error?: { message?: string } }
           | null;
         setFailed(
-          body?.error?.message ?? t("mkt.assistant.errorServer"),
+          localize(body?.error?.message) ?? t("mkt.assistant.errorServer"),
         );
         setTurns((prev) => prev.filter((t) => t.id !== answerId));
         return;
@@ -312,7 +313,7 @@ export function AssistantLauncher() {
                       role="alert"
                       className="rounded-lg border border-destructive/30 bg-destructive/[0.05] px-3 py-2 text-[13px] leading-relaxed text-foreground"
                     >
-                      {failed}
+                      {localize(failed)}
                     </p>
                   ) : null}
                 </MessageScrollerContent>

@@ -4,7 +4,10 @@ import { AuthShell } from "@/components/auth/auth-shell";
 import { RequestResetForm } from "@/components/auth/reset-forms";
 import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Reset Password" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return { title: t("meta.reset.title") };
+}
 
 export default async function ResetPasswordPage() {
   const { t } = await getT();
@@ -14,9 +17,9 @@ export default async function ResetPasswordPage() {
       subtitle={t("auth.reset.subtitle")}
       footer={
         <>
-          Remembered it?{" "}
+          {t("auth.reset.remembered")}{" "}
           <Link href="/sign-in" className="text-black underline-offset-4 hover:underline">
-            Back to sign in
+            {t("auth.reset.back")}
           </Link>
         </>
       }

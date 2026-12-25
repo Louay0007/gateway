@@ -1,3 +1,4 @@
+import { getT } from "@/lib/i18n/server";
 import type { MetadataRoute } from "next";
 
 /**
@@ -5,12 +6,12 @@ import type { MetadataRoute } from "next";
  * by Next. Beyond installability, a manifest with `name`/`description` is one
  * more place an engine reads the canonical brand string.
  */
-export default function manifest(): MetadataRoute.Manifest {
+export default async function manifest(): Promise<MetadataRoute.Manifest> {
+  const { t } = await getT();
   return {
-    name: "Zaino AI — One API for Every Model",
+    name: t("meta.site.title"),
     short_name: "Zaino AI",
-    description:
-      "A single OpenAI- and Anthropic-compatible API for every model, with usage-based limits, instant keys, and paid plans arranged over WhatsApp.",
+    description: t("meta.site.description"),
     start_url: "/",
     display: "standalone",
     background_color: "#ffffff",

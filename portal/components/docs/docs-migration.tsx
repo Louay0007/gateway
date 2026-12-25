@@ -1,3 +1,5 @@
+import { useT } from "@/lib/i18n/client";
+import { rich } from "@/lib/i18n/rich";
 import { Section } from "@/components/docs/docs-section";
 import { CodeBlock } from "@/components/docs/code-block";
 import { StepLabel } from "@/components/docs/docs-codex";
@@ -19,29 +21,28 @@ import { PUBLIC_BASE_URL, PUBLIC_ORIGIN } from "@/components/docs/docs-data";
  * disagreement.
  */
 export function MigrationSection() {
+  const t = useT();
   return (
     <Section
       id="migration"
-      title="Moving off the old host"
-      body="The public API base is api.zaino-ai.com. A client still pointed at the retired api.zaino.soon.it host gets a DNS or TLS error that reads like an outage, not an address change. Below is the exact command for each shell; your keys, aliases and rates are unchanged."
+      title={t("docs.migration.title")}
+      body={t("docs.migration.body")}
     >
       <p className="text-sm leading-relaxed text-muted-foreground">
-        Each command below swaps the base URL for one shell. If you set the
-        key in a config file instead of an environment variable — an SDK
-        initialiser, a{" "}
-        <code className="rounded bg-muted px-1">.env</code>, a{" "}
-        <code className="rounded bg-muted px-1">docker-compose.yml</code> — do
-        the same substitution in that file, then restart the client.
+        {rich(t("docs.migration.intro"), {
+          env: <code className="rounded bg-muted px-1">.env</code>,
+          compose: <code className="rounded bg-muted px-1">docker-compose.yml</code>,
+        })}
       </p>
 
-      <StepLabel n={1} text="bash · zsh · sh — the current terminal" />
+      <StepLabel n={1} text={t("docs.migration.stepShell")} />
       <CodeBlock
         language="bash"
         code={`export OPENAI_BASE_URL="${PUBLIC_BASE_URL}"
 export ANTHROPIC_BASE_URL="${PUBLIC_ORIGIN}"`}
       />
 
-      <StepLabel n={2} text="…and persist it across logins" />
+      <StepLabel n={2} text={t("docs.migration.stepPersist")} />
       <CodeBlock
         language="bash"
         code={`# zsh (macOS default) — both files, login and non-login shells
@@ -58,7 +59,7 @@ set -Ux ANTHROPIC_BASE_URL "${PUBLIC_ORIGIN}"
 sed -i 's#api\\.zaino\\.soon\\.it#api.zaino-ai.com#g' ~/.config/fish/config.fish`}
       />
 
-      <StepLabel n={4} text="PowerShell (Windows)" />
+      <StepLabel n={4} text={t("docs.migration.stepPowershell")} />
       <CodeBlock
         language="powershell"
         code={`$env:OPENAI_BASE_URL    = "${PUBLIC_BASE_URL}"
@@ -69,7 +70,7 @@ $env:ANTHROPIC_BASE_URL = "${PUBLIC_ORIGIN}"
 [Environment]::SetEnvironmentVariable("ANTHROPIC_BASE_URL", "${PUBLIC_ORIGIN}", "User")`}
       />
 
-      <StepLabel n={5} text="cmd.exe (legacy Windows)" />
+      <StepLabel n={5} text={t("docs.migration.stepCmd")} />
       <CodeBlock
         language="batch"
         code={`set OPENAI_BASE_URL=${PUBLIC_BASE_URL}
@@ -78,7 +79,7 @@ setx OPENAI_BASE_URL "${PUBLIC_BASE_URL}"
 setx ANTHROPIC_BASE_URL "${PUBLIC_ORIGIN}"`}
       />
 
-      <StepLabel n={6} text="Claude Code — reads ANTHROPIC_BASE_URL" />
+      <StepLabel n={6} text={t("docs.migration.stepClaude")} />
       <CodeBlock
         language="bash"
         filename="~/.claude/settings.json"
@@ -87,7 +88,7 @@ setx ANTHROPIC_BASE_URL "${PUBLIC_ORIGIN}"`}
 }`}
       />
 
-      <StepLabel n={7} text="Codex — reads its own TOML" />
+      <StepLabel n={7} text={t("docs.migration.stepCodex")} />
       <CodeBlock
         language="toml"
         filename="~/.codex/config.toml"
@@ -95,9 +96,10 @@ setx ANTHROPIC_BASE_URL "${PUBLIC_ORIGIN}"`}
       />
 
       <p className="text-sm leading-relaxed text-muted-foreground">
-        Then prove it with one call — a <code>200</code> means the host and
-        key are both right; a <code>401</code> means the host is right and
-        the key needs re-checking:
+        {rich(t("docs.migration.prove"), {
+          ok: <code>200</code>,
+          unauthorized: <code>401</code>,
+        })}
       </p>
       <CodeBlock
         language="bash"

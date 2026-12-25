@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import * as React from "react";
 import { ArrowUpRight } from "lucide-react";
 
@@ -30,15 +31,16 @@ import { PUBLIC_BASE_URL } from "@/components/docs/docs-data";
  * eyebrow, no hairline.
  */
 const TIERS = [
-  { alias: "fast", in: "$1.00", out: "$5.00", note: "drafts, bulk" },
-  { alias: "smart", in: "$3.00", out: "$15.00", note: "everyday" },
-  { alias: "frontier", in: "$15.00", out: "$75.00", note: "deep reasoning" },
-  { alias: "fable", in: "$15.00", out: "$75.00", note: "long-horizon" },
+  { alias: "fast", in: "$1.00", out: "$5.00", note: "docs.console.noteFast" },
+  { alias: "smart", in: "$3.00", out: "$15.00", note: "docs.console.noteSmart" },
+  { alias: "frontier", in: "$15.00", out: "$75.00", note: "docs.console.noteFrontier" },
+  { alias: "fable", in: "$15.00", out: "$75.00", note: "docs.console.noteFable" },
 ] as const;
 
 export function RequestConsole({ base = PUBLIC_BASE_URL }: { base?: string }) {
+  const t = useT();
   const [tier, setTier] = React.useState<(typeof TIERS)[number]["alias"]>("smart");
-  const current = TIERS.find((t) => t.alias === tier)!;
+  const current = TIERS.find((row) => row.alias === tier)!;
 
   return (
     <div
@@ -48,23 +50,23 @@ export function RequestConsole({ base = PUBLIC_BASE_URL }: { base?: string }) {
       {/* The stage bar: tier selector left, the endpoint right. One row, real
           controls, the product's own dark surface. */}
       <div className="flex flex-wrap items-center gap-3 border-b border-white/10 px-4 py-3 sm:px-5">
-        <div className="flex items-center gap-1" role="group" aria-label="Model tier">
-          {TIERS.map((t) => (
+        <div className="flex items-center gap-1" role="group" aria-label={t("docs.console.tier")}>
+          {TIERS.map((row) => (
             <Button
-              key={t.alias}
+              key={row.alias}
               type="button"
               variant="toggle"
               size="xs"
-              onClick={() => setTier(t.alias)}
-              aria-pressed={tier === t.alias}
+              onClick={() => setTier(row.alias)}
+              aria-pressed={tier === row.alias}
               className={cn(
                 "rounded-full px-3 py-1 text-[13px]",
-                tier === t.alias
+                tier === row.alias
                   ? "bg-white text-black hover:bg-white/90"
                   : "text-white/55 hover:text-white",
               )}
             >
-              {t.alias}
+              {row.alias}
             </Button>
           ))}
         </div>
@@ -76,7 +78,7 @@ export function RequestConsole({ base = PUBLIC_BASE_URL }: { base?: string }) {
       <div className="grid md:grid-cols-2">
         {/* REQUEST — real, copyable, the shape an SDK sends. */}
         <div className="border-b border-white/10 p-4 sm:p-5 md:border-b-0 md:border-r">
-          <p className="text-[13px] tracking-[0.02em] text-white/45">request</p>
+          <p className="text-[13px] tracking-[0.02em] text-white/45">{t("docs.console.request")}</p>
           <pre className="mt-2 overflow-x-auto font-mono text-[13px] leading-[1.65] text-white/85">
 {`curl ${base.replace(/^https:\/\//, "")}/chat/completions \\
   -H "Authorization: Bearer zn-…" \\
@@ -96,7 +98,7 @@ export function RequestConsole({ base = PUBLIC_BASE_URL }: { base?: string }) {
           <div className="flex items-center gap-2">
             <span className="text-[13px] tracking-[0.02em] text-white/45">200</span>
             <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2 py-0.5 text-[13px] text-white/70">
-              streamed · SSE
+              {t("docs.console.streamed")}
             </span>
           </div>
           <pre className="mt-2 overflow-x-auto font-mono text-[12px] leading-[1.6] text-white/70">
@@ -119,15 +121,15 @@ export function RequestConsole({ base = PUBLIC_BASE_URL }: { base?: string }) {
       {/* The consequence of the choice, in figures — the panel's payoff. */}
       <div className="flex flex-wrap items-center gap-x-6 gap-y-1 border-t border-white/10 px-4 py-3 text-[13px] text-white/55 sm:px-5">
         <span>
-          <span className="text-white/85">{current.note}</span> — {current.alias} tier
+          <span className="text-white/85">{t(current.note)}</span> — {t("docs.console.tierNote", { alias: current.alias })}
         </span>
-        <span>in {current.in}/M</span>
-        <span>out {current.out}/M</span>
+        <span>{t("docs.console.in", { price: current.in })}</span>
+        <span>{t("docs.console.out", { price: current.out })}</span>
         <a
           href="/dashboard/keys"
           className="ml-auto inline-flex items-center gap-1 text-white/80 underline-offset-4 hover:underline"
         >
-          Get a key <ArrowUpRight className="size-3.5" aria-hidden />
+          {t("docs.console.getKey")} <ArrowUpRight className="size-3.5" aria-hidden />
         </a>
       </div>
     </div>

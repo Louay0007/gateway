@@ -33,17 +33,17 @@ export interface RequestLocale {
 }
 
 const readLocale = cache(async (): Promise<Locale> => {
-  const jar = await cookies();
-  const fromCookie = jar.get(LOCALE_COOKIE)?.value;
-  if (isLocale(fromCookie)) return fromCookie;
-
-  // Only look at the header when the cookie is absent — the header parse is
-  // the expensive half and a returning visitor never needs it.
   try {
+    const jar = await cookies();
+    const fromCookie = jar.get(LOCALE_COOKIE)?.value;
+    if (isLocale(fromCookie)) return fromCookie;
+
+    // Only look at the header when the cookie is absent — the header parse is
+    // the expensive half and a returning visitor never needs it.
     const h = await headers();
     return resolveLocale(null, h.get('accept-language'));
   } catch {
-    // `headers()` throws outside a request scope (e.g. a script). The default
+    // `cookies()` and `headers()` throw outside a request scope. The default
     // is the only honest answer there.
     return DEFAULT_LOCALE;
   }

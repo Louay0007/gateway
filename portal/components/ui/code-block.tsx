@@ -1,5 +1,6 @@
 "use client"
 
+import { useT } from "@/lib/i18n/client";
 import * as React from "react"
 import { cn } from "cn"
 import { Check, Copy } from "lucide-react"
@@ -25,6 +26,7 @@ export function CodeBlock({
   /** False while the fence is still streaming. Hides copy. */
   complete?: boolean
 }) {
+  const t = useT();
   const [copied, setCopied] = React.useState(false)
 
   React.useEffect(() => {
@@ -60,10 +62,10 @@ export function CodeBlock({
               "transition-colors hover:text-foreground",
               "focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
             )}
-            aria-label={copied ? "Copied" : "Copy code"}
+            aria-label={copied ? t("common.copied") : t("ui.copyCode")}
           >
             {copied ? <Check className="size-3" aria-hidden /> : <Copy className="size-3" aria-hidden />}
-            {copied ? "Copied" : "Copy"}
+            {copied ? t("common.copied") : t("common.copy")}
           </button>
         ) : null}
       </div>

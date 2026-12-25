@@ -1,5 +1,6 @@
 "use client";
 
+import { localize } from "@/lib/i18n/messages";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Pin, PinOff } from "lucide-react";
@@ -8,6 +9,7 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/lib/i18n/client";
+import { enumLabel } from "@/lib/i18n/enums";
 
 export interface NoteItem {
   id: string;
@@ -61,7 +63,7 @@ export function AccountNotes({
       const data = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
 
       if (!res.ok) {
-        toast.error(data?.error?.message ?? t("admin.notes.saveFailed"));
+        toast.error(localize(data?.error?.message) ?? t("admin.notes.saveFailed"));
         return;
       }
       setBody("");
@@ -85,7 +87,7 @@ export function AccountNotes({
       const data = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
 
       if (!res.ok) {
-        toast.error(data?.error?.message ?? t("admin.notes.changeFailed"));
+        toast.error(localize(data?.error?.message) ?? t("admin.notes.changeFailed"));
         return;
       }
       router.refresh();
@@ -121,7 +123,7 @@ export function AccountNotes({
             >
               {KINDS.map((k) => (
                 <option key={k} value={k}>
-                  {k}
+                  {enumLabel(k, t)}
                 </option>
               ))}
             </select>
@@ -148,7 +150,7 @@ export function AccountNotes({
               <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                 {n.pinned ? <Pin className="size-3" aria-label={t("admin.notes.pinned")} /> : null}
                 <Badge variant="outline" className="text-[10px]">
-                  {n.kind}
+                  {enumLabel(n.kind, t)}
                 </Badge>
                 <span className="font-medium text-foreground">{n.authorUsername}</span>
                 <span>{new Date(n.createdAt).toLocaleString()}</span>

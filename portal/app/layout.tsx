@@ -12,7 +12,7 @@ import { Inter } from 'next/font/google';
 import { cn } from '@/lib/utils';
 import { ThemeProvider } from '@/components/theme-provider';
 import { I18nProvider } from '@/lib/i18n/client';
-import { getLocale } from '@/lib/i18n/server';
+import { getLocale, getT } from '@/lib/i18n/server';
 import { structuredDataGraph } from '@/lib/seo/structured-data';
 import { jsonLdScript } from '@/lib/seo/json-ld';
 import './globals.css';
@@ -52,19 +52,20 @@ export const viewport: Viewport = {
   interactiveWidget: 'resizes-content',
 };
 
-export const metadata: Metadata = {
+export async function generateMetadata(): Promise<Metadata> {
+  const { t, locale } = await getT();
+  return {
   metadataBase: new URL('https://zaino-ai.com'),
   applicationName: 'Zaino AI',
   title: {
-    default: 'Zaino AI — One API for Every Model',
+    default: t('meta.site.title'),
     // A page supplies only its own name; the brand is appended once here.
     // Pages must NOT spell out "| Zaino AI" in their own title or the brand
     // renders twice ("FAQ | Zaino AI | Zaino AI"). The template is the single
     // place the suffix lives.
     template: '%s | Zaino AI',
   },
-  description:
-    'A single OpenAI- and Anthropic-compatible API for every model, with usage-based limits, instant keys, and paid plans arranged over WhatsApp.',
+  description: t('meta.site.description'),
   keywords: [
     'LLM gateway',
     'OpenAI compatible API',
@@ -88,19 +89,17 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     siteName: 'Zaino AI',
-    locale: 'en_US',
+    locale: locale === 'fr' ? 'fr_TN' : 'en_US',
     url: 'https://zaino-ai.com',
-    title: 'Zaino AI — One API for Every Model',
-    description:
-      'A single OpenAI- and Anthropic-compatible API for every model, with usage-based limits, instant keys, and paid plans arranged over WhatsApp.',
+    title: t('meta.site.title'),
+    description: t('meta.site.description'),
   },
   twitter: {
     card: 'summary_large_image',
     site: '@zainoai',
     creator: '@zainoai',
-    title: 'Zaino AI — One API for Every Model',
-    description:
-      'One OpenAI- and Anthropic-compatible API for every model. Usage-based limits, instant keys, paid plans arranged over WhatsApp.',
+    title: t('meta.site.title'),
+    description: t('meta.site.twitter'),
   },
   robots: {
     index: true,
@@ -114,7 +113,8 @@ export const metadata: Metadata = {
     },
   },
   category: 'technology',
-};
+  };
+}
 
 export default async function RootLayout({
   children,

@@ -1,5 +1,6 @@
 "use client";
 
+import { localize } from "@/lib/i18n/messages";
 import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -109,7 +110,7 @@ export function AuthField({
       </div>
       {error ? (
         <p id={errorId} role="alert" aria-live="polite" className="mt-1.5 text-sm text-destructive">
-          {error}
+          {typeof error === "string" ? localize(error) : error}
         </p>
       ) : null}
     </div>

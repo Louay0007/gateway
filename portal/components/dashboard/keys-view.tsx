@@ -1,5 +1,6 @@
 "use client";
 
+import { localize } from "@/lib/i18n/messages";
 import * as React from "react";
 import {
   Check,
@@ -133,7 +134,7 @@ export function KeysView() {
         bundle.reload();
         return;
       }
-      toast.error(result.error.message);
+      toast.error(localize(result.error.message));
       return;
     }
 
@@ -160,7 +161,7 @@ export function KeysView() {
     if ("error" in result) {
       // Revoke is upstream-first: if the gateway refused, the key is STILL
       // LIVE. Saying otherwise would be the worst possible lie here.
-      toast.error(result.error.message);
+      toast.error(localize(result.error.message));
       return;
     }
 

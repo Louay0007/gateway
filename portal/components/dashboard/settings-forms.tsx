@@ -1,5 +1,6 @@
 "use client";
 
+import { localize } from "@/lib/i18n/messages";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Envelope, ShieldCheck } from "@phosphor-icons/react";
@@ -215,7 +216,7 @@ export function ProfileCard() {
           status={
             saveError ? (
               <span role="alert" className="text-destructive">
-                {saveError}
+                {localize(saveError)}
               </span>
             ) : dirty ? (
               t("dash.profile.unsaved")
@@ -238,7 +239,7 @@ export function ProfileCard() {
         hint={
           imageError ? (
             <span role="alert" className="text-destructive">
-              {imageError}
+              {localize(imageError)}
             </span>
           ) : (
             t("dash.profile.pictureHint", {
@@ -491,7 +492,7 @@ export function PasswordCard() {
         hint={
           errors.currentPassword ? (
             <span role="alert" className="text-destructive">
-              {errors.currentPassword}
+              {localize(errors.currentPassword)}
             </span>
           ) : undefined
         }
@@ -512,7 +513,7 @@ export function PasswordCard() {
         hint={
           errors.newPassword ? (
             <span role="alert" className="text-destructive">
-              {errors.newPassword}
+              {localize(errors.newPassword)}
             </span>
           ) : undefined
         }

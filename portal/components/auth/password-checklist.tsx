@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import { Check, Circle } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 
@@ -32,14 +33,15 @@ function longestRun(s: string): number {
 }
 
 export function PasswordChecklist({ password }: { password: string }) {
+  const t = useT();
   const classes = [/[a-z]/, /[A-Z]/, /[0-9]/, /[^a-zA-Z0-9]/].filter((re) =>
     re.test(password),
   ).length;
 
   const checks = [
-    { ok: password.length >= 12, label: "At least 12 characters" },
-    { ok: classes >= 2, label: "Two of: lowercase, uppercase, numbers, symbols" },
-    { ok: longestRun(password) < 6, label: "No long runs of the same character" },
+    { ok: password.length >= 12, label: t("auth.password.length") },
+    { ok: classes >= 2, label: t("auth.password.classes") },
+    { ok: longestRun(password) < 6, label: t("auth.password.runs") },
   ];
 
   return (

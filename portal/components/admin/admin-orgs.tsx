@@ -1,5 +1,6 @@
 "use client";
 
+import { localize } from "@/lib/i18n/messages";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -49,6 +50,7 @@ import { entitlementTone, orgStatusTone } from "@/components/admin/badge-tones";
  */
 import type { AdminOrgRow } from "@/lib/admin/orgs";
 import type { PlanAdminRow } from "@/lib/admin/plans";
+import { enumLabel } from "@/lib/i18n/enums";
 
 export type AdminOrgItem = AdminOrgRow;
 
@@ -129,7 +131,7 @@ export function AdminOrgs({
         | null;
 
       if (!res.ok) {
-        toast.error(data?.error?.message ?? t("admin.orgsTable.actionFailed"));
+        toast.error(localize(data?.error?.message) ?? t("admin.orgsTable.actionFailed"));
         return;
       }
 
@@ -305,7 +307,7 @@ export function AdminOrgs({
                   </span>
                 </TableCell>
                 <TableCell>
-                  <Badge variant={orgStatusTone(o.status)}>{o.status}</Badge>
+                  <Badge variant={orgStatusTone(o.status)}>{enumLabel(o.status, t)}</Badge>
                   {o.subStatus ? (
                     <span className="mt-1 block text-xs text-muted-foreground">
                       {o.subStatus}
@@ -482,7 +484,7 @@ function CreditDialog({
         | { error?: { message?: string } }
         | null;
       if (!res.ok) {
-        toast.error(data?.error?.message ?? t("admin.orgsTable.creditFailed"));
+        toast.error(localize(data?.error?.message) ?? t("admin.orgsTable.creditFailed"));
         return;
       }
       toast.success(t("admin.orgsTable.creditRecorded"));

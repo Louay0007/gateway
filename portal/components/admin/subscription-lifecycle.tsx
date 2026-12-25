@@ -1,5 +1,6 @@
 "use client";
 
+import { localize } from "@/lib/i18n/messages";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -74,7 +75,7 @@ export function SubscriptionLifecycle({
         | null;
 
       if (!res.ok) {
-        toast.error(data?.error?.message ?? t("admin.lifecycle.changeFailed"));
+        toast.error(localize(data?.error?.message) ?? t("admin.lifecycle.changeFailed"));
         return false;
       }
 

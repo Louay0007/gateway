@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale, useT } from "@/lib/i18n/client";
+import { htmlLang } from "@/lib/i18n/config";
 import * as React from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
@@ -45,6 +47,8 @@ export function DocsRail({
   items: readonly DocsRailItem[];
   dashboard?: boolean;
 }) {
+  const t = useT();
+  const tag = htmlLang(useLocale());
   const [active, setActive] = React.useState<string>(items[0]?.id ?? "");
 
   /**
@@ -98,12 +102,12 @@ export function DocsRail({
   const quote = entryPlanQuote();
 
   return (
-    <nav aria-label="On this page" className="hidden lg:block">
+    <nav aria-label={t("docs.rail.onThisPage")} className="hidden lg:block">
       {/* The offset comes from DOCS_STICKY; `top-16` here sat the first link
           behind the 73px navbar. The height cap is the same number twice. */}
       <div className={cn("sticky flex max-h-[calc(100dvh-7rem)] flex-col gap-6", DOCS_STICKY)}>
         <div>
-          <p className="text-[13px] font-medium text-muted-foreground">On this page</p>
+          <p className="text-[13px] font-medium text-muted-foreground">{t("docs.rail.onThisPage")}</p>
 
           <ul className="mt-3 grid gap-0.5">
             {items.map((item) => {
@@ -119,7 +123,7 @@ export function DocsRail({
                         : "block rounded-md py-1.5 text-sm text-mkt-muted transition-colors hover:text-mkt-ink"
                     }
                   >
-                    {item.label}
+                    {t(`docs.nav.${item.id === "claude-code" ? "claudeCode" : item.id}`)}
                   </a>
                 </li>
               );
@@ -129,15 +133,17 @@ export function DocsRail({
 
         <div className="rounded-xl border border-border bg-card p-4">
           <p className="text-sm font-medium text-foreground">
-            {dashboard ? "Your keys" : "Need a key?"}
+            {dashboard ? t("docs.rail.yourKeys") : t("docs.rail.needKey")}
           </p>
           <p className="mt-1.5 text-[0.9375rem] leading-relaxed text-foreground/70">
             {dashboard ? (
-              "Mint one on the keys page — it inherits your plan's tiers and limits."
+              t("docs.rail.mint")
             ) : (
-              <>
-                Minted in seconds, shown once. Plans start at {quote.price} — {quote.prompts}, {quote.keys} API keys.
-              </>
+              t("docs.rail.pitch", {
+                price: t("docs.rail.perMonth", { price: quote.price }),
+                prompts: t("docs.keys.prompts", { count: quote.prompts.toLocaleString(tag) }),
+                keys: String(quote.keys),
+              })
             )}
           </p>
           <Button
@@ -146,7 +152,7 @@ export function DocsRail({
             nativeButton={false}
             render={<Link href={dashboard ? "/dashboard/keys" : "/sign-up"} />}
           >
-            {dashboard ? "Manage keys" : "Get an API key"}
+            {dashboard ? t("docs.cta.manage") : t("docs.hero.getKey")}
             <ArrowRight className="size-3.5" />
           </Button>
         </div>
@@ -168,7 +174,7 @@ export function DocsRail({
  * Called during render rather than hoisted: the promotion window closes on its
  * own, and a module-level read would freeze it at build time.
  */
-function entryPlanQuote(): { price: string; prompts: string; keys: number } {
+function entryPlanQuote(): { price: string; prompts: number; keys: number } {
   const entry = [...PLAN_FACTS]
     .filter((p) => p.priceTndMillimes > 0)
     .sort((a, b) => a.priceTndMillimes - b.priceTndMillimes)[0]!;
@@ -178,8 +184,8 @@ function entryPlanQuote(): { price: string; prompts: string; keys: number } {
   // Passing the arguments the other way round printed "$320 / 40 DT".
   const dinar = promo?.priceMillimes ?? entry.priceTndMillimes;
   return {
-    price: `${tndPrice(dinar)}/mo`,
-    prompts: entry.poolLabel,
+    price: tndPrice(dinar),
+    prompts: parseInt(entry.poolLabel.replace(/,/g, ""), 10),
     keys: entry.maxKeys,
   };
 }

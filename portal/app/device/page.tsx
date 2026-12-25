@@ -11,6 +11,7 @@
  * server to the desktop app only, through the token endpoint.
  */
 
+import { getT } from "@/lib/i18n/server";
 import { redirect } from 'next/navigation';
 import type { Metadata } from "next";
 import { currentUser } from '@/lib/auth/authorize';
@@ -18,7 +19,10 @@ import { store } from '@/lib/auth/device/store';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ApproveForm } from './device-approve-form';
 
-export const metadata: Metadata = { title: "Approve Desktop Sign-In" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return { title: t("meta.device.title") };
+}
 
 export default async function DevicePage({
   searchParams,
@@ -69,95 +73,85 @@ function isExpired(expiresAt: Date | null): boolean {
   return !expiresAt || new Date() >= expiresAt;
 }
 
-function UnknownCode() {
+async function UnknownCode() {
+  const { t } = await getT();
   return (
     <Card className="w-full max-w-md mx-auto mt-12">
       <CardHeader>
-        <CardTitle>Sign-in code not found</CardTitle>
-        <CardDescription>
-          This device-code approval link doesn't match any sign-in request.
-          Start a new sign-in in Zaino Desktop and try again.
-        </CardDescription>
+        <CardTitle>{t("device.notFoundTitle")}</CardTitle>
+        <CardDescription>{t("device.notFoundBody")}</CardDescription>
       </CardHeader>
       <CardContent className="flex justify-end">
         <a href="/dashboard" className="mt-6 block w-fit text-sm text-primary hover:underline">
-          Go to dashboard
+          {t("device.goDashboard")}
         </a>
       </CardContent>
     </Card>
   );
 }
 
-function ExpiredCode() {
+async function ExpiredCode() {
+  const { t } = await getT();
   return (
     <Card className="w-full max-w-md mx-auto mt-12">
       <CardHeader>
-        <CardTitle>Sign-in code expired</CardTitle>
-        <CardDescription>
-          Device codes expire 15 minutes after they are created. Start a new
-          sign-in in Zaino Desktop and approve again promptly.
-        </CardDescription>
+        <CardTitle>{t("device.expiredTitle")}</CardTitle>
+        <CardDescription>{t("device.expiredBody")}</CardDescription>
       </CardHeader>
       <CardContent className="flex justify-end">
         <a href="/dashboard" className="mt-6 block w-fit text-sm text-primary hover:underline">
-          Go to dashboard
+          {t("device.goDashboard")}
         </a>
       </CardContent>
     </Card>
   );
 }
 
-function ConsumedCode() {
+async function ConsumedCode() {
+  const { t } = await getT();
   return (
     <Card className="w-full max-w-md mx-auto mt-12">
       <CardHeader>
-        <CardTitle>Sign-in code already used</CardTitle>
-        <CardDescription>
-          This code was already collected by Zaino Desktop. You are signed
-          in — return to the desktop app.
-        </CardDescription>
+        <CardTitle>{t("device.consumedTitle")}</CardTitle>
+        <CardDescription>{t("device.consumedBody")}</CardDescription>
       </CardHeader>
       <CardContent className="flex justify-end">
         <a href="/dashboard" className="mt-6 block w-fit text-sm text-primary hover:underline">
-          Go to dashboard
+          {t("device.goDashboard")}
         </a>
       </CardContent>
     </Card>
   );
 }
 
-function RevokedCode() {
+async function RevokedCode() {
+  const { t } = await getT();
   return (
     <Card className="w-full max-w-md mx-auto mt-12">
       <CardHeader>
-        <CardTitle>Sign-in code revoked</CardTitle>
-        <CardDescription>
-          This sign-in was cancelled. Start a new sign-in in Zaino Desktop
-          to try again.
-        </CardDescription>
+        <CardTitle>{t("device.revokedTitle")}</CardTitle>
+        <CardDescription>{t("device.revokedBody")}</CardDescription>
       </CardHeader>
       <CardContent className="flex justify-end">
         <a href="/dashboard" className="mt-6 block w-fit text-sm text-primary hover:underline">
-          Go to dashboard
+          {t("device.goDashboard")}
         </a>
       </CardContent>
     </Card>
   );
 }
 
-function ApprovedCode() {
+async function ApprovedCode() {
+  const { t } = await getT();
   return (
     <Card className="w-full max-w-md mx-auto mt-12">
       <CardHeader>
-        <CardTitle>Device approved</CardTitle>
-        <CardDescription>
-          Zaino Desktop can now collect your key and account details. Return
-          to the desktop app — signing in will complete automatically.
-        </CardDescription>
+        <CardTitle>{t("device.approvedTitle")}</CardTitle>
+        <CardDescription>{t("device.approvedBody")}</CardDescription>
       </CardHeader>
       <CardContent className="flex justify-end">
         <a href="/dashboard" className="mt-6 block w-fit text-sm text-primary hover:underline">
-          Go to dashboard
+          {t("device.goDashboard")}
         </a>
       </CardContent>
     </Card>

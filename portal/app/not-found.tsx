@@ -1,3 +1,5 @@
+import { getT } from "@/lib/i18n/server";
+import { rich } from "@/lib/i18n/rich";
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
@@ -14,7 +16,8 @@ import { Button } from "@/components/ui/button";
  * Root-level on purpose. A not-found under `(marketing)` or `(app)` would
  * only catch that group; a mistyped URL can land anywhere.
  */
-export default function NotFound() {
+export default async function NotFound() {
+  const { t } = await getT();
   return (
     <main className="flex min-h-dvh items-center justify-center bg-background px-6 py-24">
       <div className="w-full max-w-lg">
@@ -22,15 +25,14 @@ export default function NotFound() {
           404
         </p>
         <h1 className="mt-3 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-          That page does not exist
+          {t("errors.notFound.title")}
         </h1>
         <p className="mt-3 text-base leading-relaxed text-muted-foreground">
-          The link may be old, or the page may have moved. Nothing is broken
-          on your account — your keys and usage are unaffected.
+          {t("errors.notFound.body")}
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
           <Button size="lg" nativeButton={false} render={<Link href="/" />}>
-            Back to home
+            {t("errors.notFound.home")}
           </Button>
           <Button
             size="lg"
@@ -38,18 +40,20 @@ export default function NotFound() {
             nativeButton={false}
             render={<Link href="/docs" />}
           >
-            Read the docs
+            {t("errors.notFound.docs")}
           </Button>
         </div>
         <p className="mt-8 text-sm text-muted-foreground">
-          Looking for your keys or usage?{" "}
-          <Link
-            href="/dashboard"
-            className="font-medium text-foreground underline underline-offset-4"
-          >
-            Open your dashboard
-          </Link>
-          .
+          {rich(t("errors.notFound.looking"), {
+            link: (
+              <Link
+                href="/dashboard"
+                className="font-medium text-foreground underline underline-offset-4"
+              >
+                {t("errors.notFound.dashboard")}
+              </Link>
+            ),
+          })}
         </p>
       </div>
     </main>

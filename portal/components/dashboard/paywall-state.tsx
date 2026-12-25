@@ -15,8 +15,9 @@
 import { PlanCard } from './plan-card';
 import { whatsappHref } from '@/lib/whatsapp';
 import type { PlanSummary } from '@/lib/billing/state';
-import { useT } from '@/lib/i18n/client';
+import { useLocale, useT } from '@/lib/i18n/client';
 import type { Locale } from '@/lib/i18n/config';
+import { translateMessage } from '@/lib/i18n/messages';
 import { usdPrice, tndPrice, compact } from '@/lib/dashboard/format';
 
 interface PaywallStateProps {
@@ -105,6 +106,7 @@ export function PaywallState({
   disabled = false,
 }: PaywallStateProps) {
   const t = useT();
+  const locale = useLocale();
 
   return (
     <div className="grid gap-6">
@@ -162,7 +164,7 @@ export function PaywallState({
                 plan.promo
                   ? t('shell.paywall.promo', {
                       percent: String(plan.promo.percentOff),
-                      label: plan.promo.label,
+                      label: translateMessage(plan.promo.label, locale),
                     })
                   : undefined
               }

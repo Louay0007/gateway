@@ -1,8 +1,11 @@
+import { useLocale, useT } from "@/lib/i18n/client";
+import { htmlLang } from "@/lib/i18n/config";
+import { rich } from "@/lib/i18n/rich";
 import { ShieldCheck } from "lucide-react";
 
 import { Section } from "@/components/docs/docs-section";
 import { CodeBlock } from "@/components/docs/code-block";
-import { POOL_NOTE, POOL_PLANS } from "@/components/docs/docs-data";
+import { POOL_PLANS } from "@/components/docs/docs-data";
 
 /**
  * Keys & limits — the operational tail: where keys live, how auth behaves at
@@ -14,18 +17,16 @@ import { POOL_NOTE, POOL_PLANS } from "@/components/docs/docs-data";
  * full content column, which is what lets the plan table be a table.
  */
 export function KeysLimitsSection({ dashboard = false }: { dashboard?: boolean }) {
+  const t = useT();
+  const tag = htmlLang(useLocale());
   return (
     <Section
       id="keys"
-      title="Keys, headers, and limits"
+      title={t("docs.keys.title")}
       body={
-        <>
-          Keys are Bearer credentials with a{" "}
-          <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[13px]">zn-</code>{" "}
-          prefix, shown once at creation. The gateway rewrites the prefix at the
-          edge and enforces the plan's model allowlist and prompt allowance on
-          every request — there are no per-minute rate limits to hit.
-        </>
+        rich(t("docs.keys.body"), {
+          prefix: <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[13px]">zn-</code>,
+        })
       }
     >
       {/* Auth and the status codes are two answers to one question — "how does
@@ -34,7 +35,7 @@ export function KeysLimitsSection({ dashboard = false }: { dashboard?: boolean }
         <div className="min-w-0">
           <h3 className="flex items-center gap-2 text-[0.8125rem] font-medium text-muted-foreground">
             <ShieldCheck className="size-3.5" aria-hidden />
-            Auth headers
+            {t("docs.keys.authHeaders")}
           </h3>
           <CodeBlock
             className="mt-2.5"
@@ -43,28 +44,27 @@ export function KeysLimitsSection({ dashboard = false }: { dashboard?: boolean }
             code={`Authorization: Bearer zn-…   # preferred\nx-api-key: zn-…              # equivalent`}
           />
           <p className="mt-2 text-[0.9375rem] leading-relaxed text-foreground/70">
-            Both styles authenticate. Never log, commit, or embed a key in
-            client-side code.
+            {t("docs.keys.authNote")}
           </p>
         </div>
 
         <div className="min-w-0">
           <h3 className="text-[0.8125rem] font-medium text-muted-foreground">
-            When a call is refused
+            {t("docs.keys.refused")}
           </h3>
           <table className="mt-1 w-full border-collapse text-left text-sm">
-            <caption className="sr-only">Gateway status codes and what each one means</caption>
+            <caption className="sr-only">{t("docs.keys.statusCaption")}</caption>
             <tbody>
               {[
-                ["401", "Missing, revoked, or wrong-door key"],
-                ["403", "Tier outside your plan, or the prompt allowance spent"],
+                ["401", t("docs.keys.s401")],
+                ["403", t("docs.keys.s403")],
                 // NOT "Budget, RPM, or TPM ceiling hit". Entitlement sync
                 // pushes rpm/tpm/concurrency as null on purpose (the model
                 // allowlist is the only request-blocking control), so a 429
                 // here is the per-key inference concurrency cap or a LiteLLM
                 // budget — never a per-minute rate that no limiter enforces.
-                ["429", "Too many concurrent inference requests, or a budget cap"],
-                ["402", "No live subscription (dashboard)"],
+                ["429", t("docs.keys.s429")],
+                ["402", t("docs.keys.s402")],
               ].map(([code, meaning]) => (
                 <tr key={code} className="">
                   <th scope="row" className="w-16 py-2.5 align-top">
@@ -84,28 +84,27 @@ export function KeysLimitsSection({ dashboard = false }: { dashboard?: boolean }
           the evidence for it, and a border around both would separate them
           from each other less clearly than the rule above already does. */}
       <div className="min-w-0 pt-2">
-        <h3 className="text-sm font-medium text-foreground">One monthly prompt allowance</h3>
-        <p className="mt-2 max-w-[68ch] text-sm leading-relaxed text-muted-foreground">{POOL_NOTE}</p>
+        <h3 className="text-sm font-medium text-foreground">{t("docs.keys.allowance")}</h3>
+        <p className="mt-2 max-w-[68ch] text-sm leading-relaxed text-muted-foreground">{t("docs.keys.poolNote")}</p>
 
         <div className="mt-4 min-w-0 overflow-x-auto rounded-xl bg-mkt-surface">
           <table className="w-full min-w-[34rem] border-collapse text-left text-sm">
             <caption className="sr-only">
-              Each plan&apos;s monthly token pool, the models it can be spent on,
-              and how many API keys the plan allows.
+              {t("docs.keys.tableCaption")}
             </caption>
             <thead>
               <tr className="bg-black/[0.03]">
                 <th scope="col" className="px-4 py-2.5 text-[0.8125rem] font-medium text-muted-foreground">
-                  Plan
+                  {t("docs.keys.colPlan")}
                 </th>
                 <th scope="col" className="px-4 py-2.5 text-[0.8125rem] font-medium text-muted-foreground">
-                  Pool / month
+                  {t("docs.keys.colPool")}
                 </th>
                 <th scope="col" className="px-4 py-2.5 text-[0.8125rem] font-medium text-muted-foreground">
-                  Spendable on
+                  {t("docs.keys.colModels")}
                 </th>
                 <th scope="col" className="px-4 py-2.5 text-right text-[0.8125rem] font-medium text-muted-foreground">
-                  Keys
+                  {t("docs.keys.colKeys")}
                 </th>
               </tr>
             </thead>
@@ -116,7 +115,9 @@ export function KeysLimitsSection({ dashboard = false }: { dashboard?: boolean }
                     {plan.label}
                   </th>
                   <td className="px-4 py-3 align-middle text-[13px] tabular-nums text-foreground">
-                    {plan.promptsLabel}
+                    {plan.prompts > 0
+                      ? t("docs.keys.prompts", { count: plan.prompts.toLocaleString(tag) })
+                      : t("docs.keys.custom")}
                   </td>
                   <td className="px-4 py-3 align-middle text-[0.8125rem] text-muted-foreground">
                     {/* `·`-joined in a table cell wraps mid-token at narrow
@@ -139,9 +140,7 @@ export function KeysLimitsSection({ dashboard = false }: { dashboard?: boolean }
         </div>
 
         <p className="mt-3 max-w-[68ch] text-[0.9375rem] leading-relaxed text-foreground/70">
-          Usage is summed over the billing period, not per day, and not per
-          model. Cache reads and writes count toward the same pool. Failed
-          requests are never billed.
+          {t("docs.keys.usageNote")}
         </p>
       </div>
     </Section>

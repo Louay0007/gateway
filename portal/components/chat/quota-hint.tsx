@@ -252,8 +252,11 @@ export function QuotaHint({
                 {formatTokens(usage.inputTokens + usage.outputTokens)}
               </p>
               <p className="text-[13px] text-muted-foreground">
-                {formatTokens(usage.inputTokens)} in · {formatTokens(usage.outputTokens)} out ·{" "}
-                {usdPrecise(usage.costUsd)} gateway cost
+                {t("chat.quota.usageLine", {
+                  input: formatTokens(usage.inputTokens),
+                  output: formatTokens(usage.outputTokens),
+                  cost: usdPrecise(usage.costUsd),
+                })}
               </p>
               <p className="text-[12px] leading-relaxed text-muted-foreground/70">
                 {t("chat.quota.rawTokensNote")}

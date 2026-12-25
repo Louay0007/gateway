@@ -32,6 +32,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { enumLabel } from "@/lib/i18n/enums";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT();
@@ -267,7 +268,7 @@ export default async function AdminOrgPage({
                       ) : null}
                     </TableCell>
                     <TableCell className="pr-4">
-                      <Badge variant="secondary">{m.role}</Badge>
+                      <Badge variant="secondary">{enumLabel(m.role, t)}</Badge>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -294,7 +295,7 @@ export default async function AdminOrgPage({
                       <Badge variant="secondary">{s.planCode ?? "—"}</Badge>
                     </TableCell>
                     <TableCell>
-                      <Badge variant={subStatusTone(s.status)}>{s.status}</Badge>
+                      <Badge variant={subStatusTone(s.status)}>{enumLabel(s.status, t)}</Badge>
                       {s.cancelAtPeriodEnd ? (
                         <span className="mt-1 block text-xs text-muted-foreground">
                           {t("admin.org.cancelsAtPeriodEnd")}
@@ -376,7 +377,7 @@ export default async function AdminOrgPage({
                                 : "secondary"
                           }
                         >
-                          {d.status}
+                          {enumLabel(d.status, t)}
                         </Badge>
                         {d.keyRevoked ? (
                           <span className="mt-1 block text-[10px] text-muted-foreground">
@@ -465,7 +466,7 @@ export default async function AdminOrgPage({
                       <TableCell className="pl-4 text-xs">{p.planCode ?? "—"}</TableCell>
                       <TableCell className="text-xs text-muted-foreground">{p.rail}</TableCell>
                       <TableCell>
-                        <Badge variant={paymentTone(p.status)}>{p.status}</Badge>
+                        <Badge variant={paymentTone(p.status)}>{enumLabel(p.status, t)}</Badge>
                       </TableCell>
                       <TableCell className="pr-4 text-right text-xs text-muted-foreground">
                         {dateTime(p.activatedAt, locale)}
@@ -584,7 +585,7 @@ export default async function AdminOrgPage({
                 <li key={a.id} className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-3">
                   <span className="font-mono text-xs">{a.action}</span>
                   <span className="text-xs text-muted-foreground">
-                    {a.actorType === "user" ? t("admin.org.staffActor") : a.actorType} ·{" "}
+                    {a.actorType === "user" ? t("admin.org.staffActor") : enumLabel(a.actorType, t)} ·{" "}
                     {dateTime(a.createdAt, locale)}
                   </span>
                 </li>

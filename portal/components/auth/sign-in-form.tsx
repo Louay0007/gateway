@@ -1,5 +1,6 @@
 "use client";
 
+import { localize } from "@/lib/i18n/messages";
 import { useActionState } from "react";
 import Link from "next/link";
 import { signInAction, type AuthFormState } from "@/lib/auth/actions";
@@ -53,7 +54,7 @@ export function SignInForm({ callbackUrl }: { callbackUrl: string }) {
       </div>
       {state.error ? (
         <p role="alert" aria-live="assertive" className="text-sm text-destructive">
-          {state.error}
+          {localize(state.error)}
         </p>
       ) : null}
       <AuthSubmitButton label={t("auth.signIn.submit")} pendingLabel={t("auth.signIn.submitting")} />

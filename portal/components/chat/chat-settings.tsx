@@ -1,5 +1,6 @@
 "use client";
 
+import { localize } from "@/lib/i18n/messages";
 import * as React from "react";
 import { toast } from "sonner";
 
@@ -103,7 +104,7 @@ export function ChatSettings() {
     setSaving(false);
 
     if ("error" in res) {
-      toast.error(res.error.message);
+      toast.error(localize(res.error.message));
       return;
     }
     setTouched(false);

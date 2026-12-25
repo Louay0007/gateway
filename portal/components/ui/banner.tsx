@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import { type HTMLAttributes, useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { cn } from "cn";
@@ -38,6 +39,7 @@ export function Banner({
   /** For the rainbow variant only, customise the colours. */
   rainbowColors?: string[];
 }) {
+  const t = useT();
   const [open, setOpen] = useState(true);
   const globalKey = id ? `zaino-banner-${id}` : null;
 
@@ -74,7 +76,7 @@ export function Banner({
       {id ? (
         <button
           type="button"
-          aria-label="Close Banner"
+          aria-label={t("ui.closeBanner")}
           onClick={() => {
             setOpen(false);
             if (globalKey) localStorage.setItem(globalKey, "true");

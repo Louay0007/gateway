@@ -1,3 +1,6 @@
+import { useLocale, useT } from "@/lib/i18n/client";
+import { htmlLang } from "@/lib/i18n/config";
+import { rich } from "@/lib/i18n/rich";
 import { AlertTriangle, Check } from "lucide-react";
 
 import { CodeBlock } from "@/components/docs/code-block";
@@ -16,34 +19,38 @@ import { CODEX_RUN, CODEX_TOML, CONTEXT_WINDOW, MAX_OUTPUT_TOKENS } from "@/comp
  * three facts do not need a box, and a box here read as a third snippet.
  */
 export function CodexSection() {
+  const t = useT();
+  const tag = htmlLang(useLocale());
   return (
     <Section
       id="codex"
-      title="Run Codex on Zaino"
-      body="codex-cli 0.156 speaks the Responses API exclusively. The gateway translates it to chat before metering — reasoning deltas stay out of the answer text, streams always terminate, error statuses pass through."
+      title={t("docs.codex.title")}
+      body={t("docs.codex.body")}
     >
       <div className="flex min-w-0 items-center gap-4 rounded-xl bg-mkt-surface px-4 py-3">
         <OpenAILogo />
         <span className="min-w-0">
           <span className="block text-sm font-medium text-foreground">Codex</span>
           <span className="mt-0.5 block text-[13px] break-words text-muted-foreground">
-            0.156.1 verified · wire_api = responses · OpenAI CLI
+            {t("docs.codex.verified")}
           </span>
         </span>
       </div>
 
       <div className="min-w-0">
-        <StepLabel n={1} text="Declare the provider and the tiers" />
+        <StepLabel n={1} text={t("docs.codex.step1")} />
         <CodeBlock language="toml" filename="~/.codex/config.toml" code={CODEX_TOML} />
         <p className="mt-2 max-w-[68ch] text-[0.9375rem] leading-relaxed text-foreground/70">
-          Without <code className="font-mono">[models.*]</code> Codex warns
-          “Model metadata not found”. Context {CONTEXT_WINDOW.toLocaleString()} ·
-          max output {MAX_OUTPUT_TOKENS.toLocaleString()}.
+          {rich(t("docs.codex.metadata"), {
+            section: <code className="font-mono">[models.*]</code>,
+            context: CONTEXT_WINDOW.toLocaleString(tag),
+            output: MAX_OUTPUT_TOKENS.toLocaleString(tag),
+          })}
         </p>
       </div>
 
       <div className="min-w-0">
-        <StepLabel n={2} text="Export the key and run with the override" />
+        <StepLabel n={2} text={t("docs.codex.step2")} />
         <CodeBlock language="bash" filename="run-codex.sh" code={CODEX_RUN} />
         <p className="mt-2 flex max-w-[68ch] items-start gap-2 text-[13px] leading-relaxed text-foreground" role="note">
           {/*
@@ -55,8 +62,9 @@ export function CodexSection() {
           */}
           <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
           <span>
-            <code className="font-mono">-c model=fast</code> is required — without
-            it Codex sends its global default, rejected with 403.
+            {rich(t("docs.codex.required"), {
+              flag: <code className="font-mono">-c model=fast</code>,
+            })}
           </span>
         </p>
       </div>
@@ -65,7 +73,7 @@ export function CodexSection() {
           the list reads as one object without a container competing with the
           snippets above it. */}
       <ul className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 text-sm sm:grid-cols-3">
-        {["Prompt → tool call → answer", "Multi-step file read/write/exec", "Use max_output ≥ 1024"].map((item) => (
+        {[t("docs.codex.capPrompt"), t("docs.codex.capFiles"), t("docs.codex.capOutput")].map((item) => (
           <li key={item} className="flex items-start gap-2.5 px-0 py-3 text-[0.8125rem] sm:px-4">
             <Check className="mt-0.5 size-4 shrink-0 text-foreground" aria-hidden />
             <span className="leading-relaxed">{item}</span>

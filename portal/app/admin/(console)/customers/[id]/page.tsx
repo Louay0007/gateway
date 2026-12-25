@@ -24,6 +24,7 @@ import {
 import { customerDetail } from "@/lib/admin/customers";
 import { compact, dateTime, usd } from "@/lib/dashboard/format";
 import { getT } from "@/lib/i18n/server";
+import { enumLabel } from "@/lib/i18n/enums";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT();
@@ -148,15 +149,15 @@ export default async function AdminCustomerPage({
                         <span className="block font-mono text-xs text-muted-foreground">{o.slug}</span>
                       </TableCell>
                       <TableCell>
-                        <Badge variant="secondary">{o.role}</Badge>
+                        <Badge variant="secondary">{enumLabel(o.role, t)}</Badge>
                       </TableCell>
                       <TableCell className="text-sm">
                         {o.planCode ?? (
-                          <span className="text-muted-foreground">{t("admin.customer.colPlan")}</span>
+                          <span className="text-muted-foreground">{t("admin.customers.noPlan")}</span>
                         )}
                       </TableCell>
                       <TableCell>
-                        <Badge variant={orgStatusTone(o.status)}>{o.status}</Badge>
+                        <Badge variant={orgStatusTone(o.status)}>{enumLabel(o.status, t)}</Badge>
                       </TableCell>
                       <TableCell className="pr-4 text-right">
                         <Link href={`/admin/orgs/${o.orgId}`} className="text-sm underline">
@@ -249,7 +250,7 @@ export default async function AdminCustomerPage({
                       <TableCell className="text-xs">
                         {a.organizationId ? (
                           <Link href={`/admin/orgs/${a.organizationId}`} className="underline">
-                            open
+                            {t("admin.audit.openOrg")}
                           </Link>
                         ) : (
                           <span className="text-muted-foreground">—</span>

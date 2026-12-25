@@ -1,5 +1,6 @@
 "use client";
 
+import { localize } from "@/lib/i18n/messages";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { FolderPlus, Folder, MoreHorizontal, Pencil, Trash2, Check, X } from "lucide-react";
@@ -70,7 +71,7 @@ export function ProjectList({
     });
     setBusy(false);
     if ("error" in res) {
-      toast.error(res.error.message);
+      toast.error(localize(res.error.message));
       return;
     }
     setName("");
@@ -93,7 +94,7 @@ export function ProjectList({
     }
     const res = await apiSend(`/api/chat/projects/${project.id}`, { method: "DELETE" });
     if ("error" in res) {
-      toast.error(res.error.message);
+      toast.error(localize(res.error.message));
       return;
     }
     if (selectedId === project.id) onSelect(null);
@@ -106,7 +107,7 @@ export function ProjectList({
       body: { instructions },
     });
     if ("error" in res) {
-      toast.error(res.error.message);
+      toast.error(localize(res.error.message));
       return;
     }
     setEditing(null);

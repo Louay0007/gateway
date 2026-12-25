@@ -1,5 +1,6 @@
 "use client";
 
+import { localize } from "@/lib/i18n/messages";
 import * as React from "react";
 import { Plus, PushPin, Quotes, Trash } from "@phosphor-icons/react";
 import { toast } from "sonner";
@@ -77,7 +78,7 @@ export function MemoryPanel() {
     });
     setBusy(false);
     if ("error" in res) {
-      toast.error(res.error.message);
+      toast.error(localize(res.error.message));
       return;
     }
     setDraft("");
@@ -89,7 +90,7 @@ export function MemoryPanel() {
     // and the row's absence IS the confirmation.
     const res = await apiSend(`/api/chat/memories/${id}`, { method: "DELETE" });
     if ("error" in res) {
-      toast.error(res.error.message);
+      toast.error(localize(res.error.message));
       reload();
       return;
     }
@@ -102,7 +103,7 @@ export function MemoryPanel() {
       body: { pinned: !memory.pinned },
     });
     if ("error" in res) {
-      toast.error(res.error.message);
+      toast.error(localize(res.error.message));
       return;
     }
     reload();
@@ -113,7 +114,7 @@ export function MemoryPanel() {
     const res = await apiSend("/api/chat/memories", { method: "DELETE" });
     setWiping(false);
     if ("error" in res) {
-      toast.error(res.error.message);
+      toast.error(localize(res.error.message));
       return;
     }
     toast.success(t("chat.memory.cleared"));
@@ -196,7 +197,7 @@ export function MemoryPanel() {
         {error ? (
           <div className="border-t border-border px-5 py-4 sm:px-6">
             <p role="alert" className="text-xs text-destructive">
-              {error.message}
+              {localize(error.message)}
             </p>
           </div>
         ) : null}
@@ -349,7 +350,7 @@ export function InstructionsPanel() {
     });
     setSaving(false);
     if ("error" in res) {
-      toast.error(res.error.message);
+      toast.error(localize(res.error.message));
       return;
     }
     toast.success(t("chat.instructions.saved"));

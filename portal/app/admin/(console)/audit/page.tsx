@@ -22,6 +22,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { enumLabel } from "@/lib/i18n/enums";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT();
@@ -156,7 +157,7 @@ export default async function AdminAuditPage({
                   <TableCell className="font-mono text-xs">{r.action}</TableCell>
                   <TableCell>
                     <Badge variant={r.actorType === "user" ? "default" : "secondary"}>
-                      {r.actorType}
+                      {enumLabel(r.actorType, t)}
                     </Badge>
                   </TableCell>
                   <TableCell className="max-w-40 truncate text-xs">

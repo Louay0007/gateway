@@ -8,11 +8,10 @@ import { SignUpForm } from "@/components/auth/sign-up-form";
 import { SocialBlock, SocialNotice } from "@/components/auth/social-buttons";
 import { offeredProviders } from "@/lib/auth/oauth";
 
-export const metadata: Metadata = {
-  title: "Create Your Zaino AI Account",
-  description:
-    "Sign up for Zaino AI — get instant API keys, usage-based billing, and paid plans arranged over WhatsApp.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return { title: t("meta.signUp.title"), description: t("meta.signUp.description") };
+}
 
 /**
  * /sign-up — same social row as /sign-in (plan §7 lists both).

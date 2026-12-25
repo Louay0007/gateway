@@ -10,7 +10,7 @@ export const RUN_MODES_FR: RunMode[] = [
     name: 'TUI interactive',
     command: 'zaino',
     flag: '',
-    note: 'Une interface terminal complète, avec un bascule plan/act et une demande par outil.',
+    note: 'Une interface terminal complète, avec une bascule plan/act et une demande par outil.',
     detail:
       'Ouvre un chat en streaming dans le répertoire courant : markdown, diffs colorés, historique et mentions de fichiers. `zaino -i "un prompt de départ"` ouvre la même chose avec la conversation déjà commencée.',
     exits: 'When you quit',

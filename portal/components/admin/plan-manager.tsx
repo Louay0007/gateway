@@ -1,5 +1,6 @@
 "use client";
 
+import { localize } from "@/lib/i18n/messages";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Archive, ArchiveRestore, Plus, Pencil } from "lucide-react";
@@ -29,6 +30,7 @@ import { compact, usd, usdPrecise } from "@/lib/dashboard/format";
 
 import type { PlanAdminRow } from "@/lib/admin/plans";
 import { useT } from "@/lib/i18n/client";
+import { enumLabel } from "@/lib/i18n/enums";
 
 const FIELD =
   "h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]";
@@ -74,7 +76,7 @@ export function PlanManager({
       });
       const data = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
       if (!res.ok) {
-        toast.error(data?.error?.message ?? t("admin.planMgr.changeFailed"));
+        toast.error(localize(data?.error?.message) ?? t("admin.planMgr.changeFailed"));
         return;
       }
       toast.success(
@@ -140,7 +142,7 @@ export function PlanManager({
                 <TableCell className="text-right tabular-nums">
                   {usd(p.priceCents / 100)}
                   <span className="block text-xs text-muted-foreground">
-                    {t("admin.planMgr.perInterval", { interval: p.interval })}
+                    {t("admin.planMgr.perInterval", { interval: enumLabel(p.interval, t) })}
                   </span>
                 </TableCell>
                 <TableCell className="text-right tabular-nums">
@@ -334,7 +336,7 @@ function PlanDialog({
       });
       const data = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
       if (!res.ok) {
-        toast.error(data?.error?.message ?? t("admin.planMgr.saveFailed"));
+        toast.error(localize(data?.error?.message) ?? t("admin.planMgr.saveFailed"));
         return;
       }
       toast.success(

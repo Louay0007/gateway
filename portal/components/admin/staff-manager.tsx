@@ -1,5 +1,6 @@
 "use client";
 
+import { localize, translateMessage } from "@/lib/i18n/messages";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { ShieldOff, UserPlus } from "lucide-react";
@@ -36,6 +37,7 @@ import { useLocale, useT } from "@/lib/i18n/client";
 
 import type { StaffRow } from "@/lib/admin/staff";
 import type { StaffRole } from "@/lib/auth/staff-roles";
+import { enumLabel } from "@/lib/i18n/enums";
 
 /**
  * StaffManager — who can reach the console, and revoking that.
@@ -88,7 +90,7 @@ export function StaffManager({
       });
       const data = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
       if (!res.ok) {
-        toast.error(data?.error?.message ?? t("admin.staffMgr.changeFailed"));
+        toast.error(localize(data?.error?.message) ?? t("admin.staffMgr.changeFailed"));
         return;
       }
       toast.success(
@@ -162,13 +164,13 @@ export function StaffManager({
                         <SelectContent>
                           {roles.map((r) => (
                             <SelectItem key={r} value={r}>
-                              {r}
+                              {enumLabel(r, t)}
                             </SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
                     ) : (
-                      <Badge variant={s.revokedAt ? "secondary" : "default"}>{s.role}</Badge>
+                      <Badge variant={s.revokedAt ? "secondary" : "default"}>{enumLabel(s.role, t)}</Badge>
                     )}
                     {isSelf ? (
                       <span className="mt-1 block text-xs text-muted-foreground">
@@ -222,7 +224,7 @@ export function StaffManager({
       <ul className="mt-4 grid gap-1 text-xs text-muted-foreground">
         {roles.map((r) => (
           <li key={r}>
-            <span className="font-medium text-foreground">{r}</span> — {roleSummary[r]}
+            <span className="font-medium text-foreground">{enumLabel(r, t)}</span> — {translateMessage(roleSummary[r], locale)}
           </li>
         ))}
       </ul>
@@ -275,7 +277,7 @@ function GrantDialog({
       });
       const data = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
       if (!res.ok) {
-        toast.error(data?.error?.message ?? t("admin.staffMgr.grantFailed"));
+        toast.error(localize(data?.error?.message) ?? t("admin.staffMgr.grantFailed"));
         return;
       }
       toast.success(t("admin.staffMgr.granted", { email: email.trim() }));

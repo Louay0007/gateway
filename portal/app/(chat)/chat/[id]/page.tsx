@@ -1,3 +1,4 @@
+import { getT } from "@/lib/i18n/server";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -5,7 +6,10 @@ import { ChatView } from "@/components/chat/chat-view";
 import { getConversation, listFeedbackForConversation, listMessages } from "@/lib/chat/service";
 import { loadChatScreen, toChatMessages } from "@/lib/chat/screen";
 
-export const metadata: Metadata = { title: "Chat" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return { title: t("meta.chat.title") };
+}
 export const dynamic = "force-dynamic";
 
 /**

@@ -1,5 +1,6 @@
 "use client"
 
+import { useT } from "@/lib/i18n/client";
 import * as React from "react"
 import { cn } from "cn"
 import { ArrowDown, ArrowUp } from "lucide-react"
@@ -231,6 +232,7 @@ export function MessageScrollerViewport({
   onScroll,
   ...props
 }: React.ComponentProps<"div">) {
+  const t = useT();
   const ctx = useMessageScrollerContext("MessageScrollerViewport")
 
   return (
@@ -240,7 +242,7 @@ export function MessageScrollerViewport({
       // A focusable, named region so a keyboard user can reach the
       // transcript and scroll it without tabbing through every row.
       role="region"
-      aria-label="Messages"
+      aria-label={t("ui.messages")}
       tabIndex={0}
       onScroll={(e) => {
         ctx.notifyScroll()
@@ -338,6 +340,7 @@ export function MessageScrollerButton({
   className,
   ...props
 }: React.ComponentProps<"button"> & { direction?: "start" | "end" }) {
+  const t = useT();
   const ctx = useMessageScrollerContext("MessageScrollerButton")
   const active = direction === "end" ? ctx.scrollable.end : ctx.scrollable.start
 
@@ -373,7 +376,7 @@ export function MessageScrollerButton({
         <ArrowUp className="size-4.5" aria-hidden />
       )}
       <span className="sr-only">
-        {direction === "end" ? "Scroll to end" : "Scroll to start"}
+        {direction === "end" ? t("ui.scrollEnd") : t("ui.scrollStart")}
       </span>
     </button>
   )

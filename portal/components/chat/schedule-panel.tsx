@@ -1,5 +1,6 @@
 "use client";
 
+import { localize } from "@/lib/i18n/messages";
 import * as React from "react";
 import { Calendar, Play, Plus, Trash } from "@phosphor-icons/react";
 import { toast } from "sonner";
@@ -136,7 +137,7 @@ export function SchedulePanel() {
     if ("error" in res) {
       // The wall's own words (402 "choose a plan", 403 "that model is not on
       // your plan") are deliberately forwarded; do not replace them.
-      toast.error(res.error.message);
+      toast.error(localize(res.error.message));
       return;
     }
     setPrompt("");
@@ -146,7 +147,7 @@ export function SchedulePanel() {
   async function patch(id: string, body: { enabled?: boolean }) {
     const res = await apiSend(`/api/chat/scheduled/${id}`, { method: "PATCH", body });
     if ("error" in res) {
-      toast.error(res.error.message);
+      toast.error(localize(res.error.message));
       reload();
       return;
     }
@@ -158,7 +159,7 @@ export function SchedulePanel() {
       method: "POST",
     });
     if ("error" in res) {
-      toast.error(res.error.message);
+      toast.error(localize(res.error.message));
       return;
     }
     toast.success(t("chat.schedule.ran"));
@@ -171,7 +172,7 @@ export function SchedulePanel() {
     const res = await apiSend(`/api/chat/scheduled/${deleting.id}`, { method: "DELETE" });
     setBusy(false);
     if ("error" in res) {
-      toast.error(res.error.message);
+      toast.error(localize(res.error.message));
       return;
     }
     setDeleting(null);
@@ -276,7 +277,7 @@ export function SchedulePanel() {
               <SelectContent>
                 {ALIAS_ORDER.map((a) => (
                   <SelectItem key={a} value={a}>
-                    {ALIAS_META[a].label} — {ALIAS_META[a].blurb}
+                    {ALIAS_META[a].label} — {t(`chat.alias.${a}`)}
                   </SelectItem>
                 ))}
               </SelectContent>

@@ -20,6 +20,7 @@ import { currentStaffRole, staffAtLeast } from "@/lib/auth/authorize";
 import { listSubscriptionLifecycle } from "@/lib/admin/lifecycle";
 import { dateTime, rangeLabel } from "@/lib/dashboard/format";
 import { getT } from "@/lib/i18n/server";
+import { enumLabel } from "@/lib/i18n/enums";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT();
@@ -110,7 +111,7 @@ export default async function AdminSubscriptionsPage({
           <option value="">{t("admin.subscriptions.anyStatus")}</option>
           {STATUSES.map((s) => (
             <option key={s} value={s}>
-              {s}
+              {enumLabel(s, t)}
             </option>
           ))}
         </select>
@@ -166,7 +167,7 @@ export default async function AdminSubscriptionsPage({
                   </TableCell>
                   <TableCell className="text-sm">{s.planCode ?? <span className="text-muted-foreground">—</span>}</TableCell>
                   <TableCell>
-                    <Badge variant={subStatusTone(s.status)}>{s.status}</Badge>
+                    <Badge variant={subStatusTone(s.status)}>{enumLabel(s.status, t)}</Badge>
                     {s.cancelAtPeriodEnd ? (
                       <span className="mt-1 block text-[10px] text-muted-foreground">
                         {t("admin.subscriptions.cancelsAtEnd")}

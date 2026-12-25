@@ -1,5 +1,33 @@
+import { useT } from "@/lib/i18n/client";
 import { Section } from "@/components/docs/docs-section";
 import { TIERS } from "@/components/docs/docs-data";
+
+/** `docs-data` stays English; these map its phrases to their dictionary keys. */
+const PLAN_LABEL_KEYS: Record<string, string> = {
+  "Not sold": "docs.models.notSold",
+  "Every plan": "docs.models.everyPlan",
+};
+
+const TIER_PHRASE_KEYS: Record<string, string> = {
+  "Chat & copilots": "docs.tier.chat",
+  "Bulk jobs": "docs.tier.bulk",
+  "First drafts": "docs.tier.drafts",
+  Agents: "docs.tier.agents",
+  "Tool calling": "docs.tier.tools",
+  "Support bots": "docs.tier.support",
+  "Deep reasoning": "docs.tier.deep",
+  "Multi-step agents": "docs.tier.multiAgents",
+  "Hard tasks": "docs.tier.hard",
+  "Whole-task runs": "docs.tier.wholeTask",
+  "Long agents": "docs.tier.longAgents",
+  "Deepest reasoning": "docs.tier.deepest",
+  Cheapest: "docs.tier.cheapest",
+  "Most used": "docs.tier.mostUsed",
+  Pro: "docs.tier.pro",
+  New: "docs.tier.new",
+};
+
+const tierKey = (phrase: string) => TIER_PHRASE_KEYS[phrase] ?? phrase;
 
 /**
  * Models — the four aliases, as a comparison matrix.
@@ -28,45 +56,39 @@ import { TIERS } from "@/components/docs/docs-data";
  * label travels with the row.
  */
 export function ModelsSection() {
+  const t = useT();
   return (
     <Section
       id="models"
-      title="Four names. That's the whole catalog."
+      title={t("docs.models.title")}
       body={
-        <>
-          You never pick a deployment — you pick a tier and the gateway routes
-          it. Swapping the models behind an alias is a deploy, not a migration,
-          which is why no vendor model name appears anywhere in this catalog.
-          Every plan gets one monthly prompt allowance spendable on any alias the plan
-          includes.
-        </>
+        t("docs.models.body")
       }
     >
       <div className="min-w-0 overflow-x-auto rounded-xl bg-mkt-surface">
         <table className="w-full min-w-[56rem] border-collapse text-left text-sm">
           <caption className="sr-only">
-            The four Zaino model tiers with their rates per million tokens, the
-            plans that include each one, and the workloads each is best for.
+            {t("docs.models.caption")}
           </caption>
           <thead>
             <tr className="bg-black/[0.03]">
               <th scope="col" className="px-4 py-3 text-[0.8125rem] font-medium text-muted-foreground">
-                Alias
+                {t("docs.models.colAlias")}
               </th>
               <th scope="col" className="px-4 py-3 text-[0.8125rem] font-medium text-muted-foreground">
-                Input
+                {t("docs.models.colInput")}
               </th>
               <th scope="col" className="px-4 py-3 text-[0.8125rem] font-medium text-muted-foreground">
-                Output
+                {t("docs.models.colOutput")}
               </th>
               <th scope="col" className="px-4 py-3 text-[0.8125rem] font-medium text-muted-foreground">
-                Cache read
+                {t("docs.models.colCache")}
               </th>
               <th scope="col" className="px-4 py-3 text-[0.8125rem] font-medium text-muted-foreground">
-                Included in
+                {t("docs.models.colPlans")}
               </th>
               <th scope="col" className="px-4 py-3 text-[0.8125rem] font-medium text-muted-foreground">
-                Best for
+                {t("docs.models.colBest")}
               </th>
             </tr>
           </thead>
@@ -84,18 +106,18 @@ export function ModelsSection() {
                     {/* The badge is the tier's position in the ladder, which is
                         the one thing a name like "fast" does not say. */}
                     <span className="text-[0.8125rem] font-medium tracking-wide text-muted-foreground">
-                      {tier.badge}
+                      {t(tierKey(tier.badge))}
                     </span>
                   </span>
                   <span className="mt-1.5 block max-w-[26ch] text-[0.9375rem] leading-relaxed text-foreground/70">
-                    {tier.tagline}
+                    {t(`docs.tier.${tier.alias}Tagline`)}
                   </span>
                 </th>
                 <RateCell value={tier.inputPerMtok} />
                 <RateCell value={tier.outputPerMtok} />
                 <RateCell value={tier.cacheReadPerMtok} />
                 <td className="px-4 py-4 align-top text-[0.8125rem] text-foreground">
-                  {tier.plans}
+                  {t(PLAN_LABEL_KEYS[tier.plans] ?? tier.plans)}
                 </td>
                 <td className="px-4 py-4 align-top">
                   <ul className="flex flex-wrap gap-1.5">
@@ -104,7 +126,7 @@ export function ModelsSection() {
                         key={use}
                         className="rounded-full bg-mkt-surface px-2.5 py-1 text-[0.8125rem] leading-none text-foreground/70"
                       >
-                        {use}
+                        {t(tierKey(use))}
                       </li>
                     ))}
                   </ul>
@@ -119,11 +141,7 @@ export function ModelsSection() {
           tinted box it used to sit in — a box here competed with the table it
           was annotating, which is backwards. */}
       <p className="max-w-[68ch] text-[0.9375rem] leading-relaxed text-foreground/70">
-        Rates are per 1M blended tokens, listed on the alias. Cache reads are
-        billed at the rate shown. Every alias serves 1M context and 64k max
-        output, and your plan&apos;s prompt allowance is what meters a request —
-        tokens are reported for cost, never to withhold a model. Failed
-        requests are never billed.
+        {t("docs.models.footnote")}
       </p>
     </Section>
   );
@@ -137,12 +155,13 @@ export function ModelsSection() {
  * so the decimal points do not line up and the column cannot be scanned.
  */
 function RateCell({ value }: { value: string }) {
+  const t = useT();
   return (
     <td className="px-4 py-4 align-top">
       <span className="text-[0.9375rem] font-medium tabular-nums text-foreground">
         {value}
       </span>
-      <span className="mt-0.5 block text-[0.8125rem] text-muted-foreground">per 1M</span>
+      <span className="mt-0.5 block text-[0.8125rem] text-muted-foreground">{t("docs.models.per1m")}</span>
     </td>
   );
 }

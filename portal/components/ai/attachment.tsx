@@ -1,5 +1,6 @@
 "use client"
 
+import { localize } from "@/lib/i18n/messages";
 import * as React from "react"
 import { cn } from "cn"
 import { FileText, Image as ImageIcon, Loader2, Table2, X } from "lucide-react"
@@ -142,7 +143,7 @@ export function AttachmentRow({
                     carries the rest on hover. */}
                 {chip.status === "error" && chip.error ? (
                   <p className="line-clamp-2 pl-6 text-[11px] leading-snug break-words">
-                    {chip.error}
+                    {localize(chip.error)}
                   </p>
                 ) : null}
               </div>

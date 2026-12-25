@@ -1,5 +1,6 @@
 "use client";
 
+import { localize } from "@/lib/i18n/messages";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
@@ -51,7 +52,7 @@ export function ActivationCodeForm({ onActivated }: { onActivated?: () => void }
       if (res.ok && data?.ok) {
         setStatus("success");
         setMessage(
-          `${data.message ?? t("dash.activation.activatedDefault")} ${t("dash.activation.invoiceOnWay")}` +
+          `${localize(data.message) ?? t("dash.activation.activatedDefault")} ${t("dash.activation.invoiceOnWay")}` +
             (data.syncOk === false ? ` ${t("dash.activation.syncDelay")}` : ""),
         );
         toast.success(t("dash.activation.toast"));
@@ -59,7 +60,7 @@ export function ActivationCodeForm({ onActivated }: { onActivated?: () => void }
         setTimeout(() => router.refresh(), 1200);
       } else {
         setStatus("error");
-        setMessage(data?.error?.message ?? t("dash.activation.errorDefault"));
+        setMessage(localize(data?.error?.message) ?? t("dash.activation.errorDefault"));
       }
     } catch {
       setStatus("error");
@@ -102,14 +103,14 @@ export function ActivationCodeForm({ onActivated }: { onActivated?: () => void }
       {status === "error" && (
         <div className="flex items-start gap-2 rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>{message}</span>
+          <span>{localize(message)}</span>
         </div>
       )}
 
       {status === "success" && (
         <div className="flex items-start gap-2 rounded-md border border-success/30 bg-success/10 p-3 text-sm text-success">
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>{message}</span>
+          <span>{localize(message)}</span>
         </div>
       )}
     </form>

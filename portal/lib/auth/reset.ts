@@ -33,6 +33,7 @@
  * password alongside it.
  */
 
+import { getT } from '@/lib/i18n/server';
 import { randomBytes } from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
 import { db } from '@/db';
@@ -91,20 +92,21 @@ export async function requestPasswordReset(emailRaw: string): Promise<{
 
   try {
     const link = resetLink(raw);
+    const { t } = await getT();
+    const minutes = String(TOKEN_TTL_MINUTES);
     const bodyText =
-      `We received a request to reset the password for ${canonical}.\n\n` +
-      `Open this link to choose a new password (valid ${TOKEN_TTL_MINUTES} minutes):\n` +
+      `${t('email.reset.intro', { email: canonical })}\n\n` +
+      `${t('email.reset.open', { minutes })}\n` +
       `${link}\n\n` +
-      `If you did not request a reset, you can ignore this email — your ` +
-      `password stays as it is, and this link stops working on its own.`;
+      t('email.reset.ignore');
     const bodyHtml =
-      `<p style="margin:0 0 12px 0;">We received a request to reset the password for <strong>${canonical}</strong>.</p>` +
-      `<p style="margin:0 0 12px 0;">Open this link to choose a new password (valid ${TOKEN_TTL_MINUTES} minutes):</p>` +
-      buttonHtml(link, 'Reset Password') +
-      `<p style="margin:0;color:#666666;font-size:13px;">If you did not request a reset, you can ignore this email — your password stays as it is, and this link stops working on its own.</p>`;
+      `<p style="margin:0 0 12px 0;">${t('email.reset.intro', { email: `<strong>${canonical}</strong>` })}</p>` +
+      `<p style="margin:0 0 12px 0;">${t('email.reset.open', { minutes })}</p>` +
+      buttonHtml(link, t('email.reset.button')) +
+      `<p style="margin:0;color:#666666;font-size:13px;">${t('email.reset.ignore')}</p>`;
     await sendEmail({
       to: canonical,
-      subject: 'Reset your password',
+      subject: t('email.reset.subject'),
       text: bodyText,
       html: wrapEmail(bodyHtml),
       attachments: logoAttachments(),

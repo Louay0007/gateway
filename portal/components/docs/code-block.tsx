@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
 import * as React from "react";
 import { Check, Copy } from "lucide-react";
 
@@ -40,6 +41,7 @@ export function CodeBlock({
   filename?: string;
   className?: string;
 }) {
+  const t = useT();
   const [copied, setCopied] = React.useState(false);
 
   React.useEffect(() => {
@@ -111,11 +113,11 @@ export function CodeBlock({
           variant="ghost"
           size="xs"
           onClick={copy}
-          aria-label={copied ? "Copied" : `Copy ${language} snippet`}
+          aria-label={copied ? t("docs.code.copied") : t("docs.code.copyLanguage", { language })}
           className="shrink-0 text-muted-foreground hover:bg-muted hover:text-foreground"
         >
           {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-          {copied ? "Copied" : "Copy"}
+          {copied ? t("docs.code.copied") : t("docs.code.copy")}
         </Button>
       </figcaption>
       <pre className="min-w-0 overflow-x-auto p-4 text-[13px] leading-relaxed text-foreground">

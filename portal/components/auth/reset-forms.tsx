@@ -1,5 +1,6 @@
 "use client";
 
+import { localize } from "@/lib/i18n/messages";
 import { useActionState } from "react";
 import {
   completeResetAction,
@@ -42,7 +43,7 @@ export function RequestResetForm() {
       />
       {state.error ? (
         <p role="alert" aria-live="assertive" className="text-sm text-destructive">
-          {state.error}
+          {localize(state.error)}
         </p>
       ) : null}
       <AuthSubmitButton label={t("auth.reset.submit")} pendingLabel={t("auth.reset.submitting")} />
@@ -90,7 +91,7 @@ export function CompleteResetForm({ token }: { token: string }) {
       />
       {state.error ? (
         <p role="alert" aria-live="assertive" className="text-sm text-destructive">
-          {state.error}
+          {localize(state.error)}
         </p>
       ) : null}
       <AuthSubmitButton label={t("auth.reset.update")} pendingLabel={t("common.saving")} />

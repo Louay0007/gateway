@@ -1,15 +1,19 @@
+import { getT } from "@/lib/i18n/server";
 import type { Metadata } from "next";
 
 import { ChatView } from "@/components/chat/chat-view";
 import { loadChatScreen } from "@/lib/chat/screen";
 
-export const metadata: Metadata = {
-  title: "Chat",
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return {
+  title: t("meta.chat.title"),
   // The signed-in product. robots.txt already disallows /chat, but a page that
   // can be reached by an unauthenticated crawl (redirect or not) must also say
   // noindex, so a shared or proxied URL never lands a login wall in an index.
   robots: { index: false, follow: false },
 };
+}
 export const dynamic = "force-dynamic";
 
 /**

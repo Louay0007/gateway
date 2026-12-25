@@ -8,11 +8,10 @@ import { SocialBlock, SocialNotice } from "@/components/auth/social-buttons";
 import { offeredProviders } from "@/lib/auth/oauth";
 import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = {
-  title: "Sign In to Zaino AI",
-  description:
-    "Sign in to Zaino AI — manage API keys, view usage, and handle billing for your organisation.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return { title: t("meta.signIn.title"), description: t("meta.signIn.description") };
+}
 
 /**
  * /sign-in — signed-in visitors bounce to /chat (an authed user has no

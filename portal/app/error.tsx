@@ -1,5 +1,7 @@
 "use client";
 
+import { useT } from "@/lib/i18n/client";
+import { rich } from "@/lib/i18n/rich";
 import { useEffect } from "react";
 import Link from "next/link";
 import { RefreshCw, TriangleAlert } from "lucide-react";
@@ -29,6 +31,7 @@ export default function RootError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const t = useT();
   useEffect(() => {
     // The server already logged the trace; this ties the client report to
     // it. console.error is deliberate: there is no client log sink yet, and
@@ -43,21 +46,20 @@ export default function RootError({
           <TriangleAlert className="size-5 text-destructive" aria-hidden />
         </span>
         <h1 className="mt-5 text-3xl font-semibold tracking-tight text-foreground">
-          Something went wrong on this page
+          {t("errors.page.title")}
         </h1>
         <p className="mt-3 text-base leading-relaxed text-muted-foreground">
-          This is our bug, not yours. Your account, keys and usage are
-          unaffected — nothing was charged and no request was lost.
+          {t("errors.page.body")}
         </p>
         {error.digest ? (
           <p className="mt-4 font-mono text-xs text-muted-foreground">
-            Reference: {error.digest}
+            {t("errors.page.reference", { id: error.digest })}
           </p>
         ) : null}
         <div className="mt-8 flex flex-wrap gap-3">
           <Button size="lg" onClick={reset}>
             <RefreshCw className="size-4" aria-hidden />
-            Try again
+            {t("errors.page.retry")}
           </Button>
           <Button
             size="lg"
@@ -65,18 +67,20 @@ export default function RootError({
             nativeButton={false}
             render={<Link href="/dashboard" />}
           >
-            Go to dashboard
+            {t("device.goDashboard")}
           </Button>
         </div>
         <p className="mt-8 text-sm text-muted-foreground">
-          Still stuck?{" "}
-          <a
-            href="mailto:team@zaino-ai.com"
-            className="font-medium text-foreground underline underline-offset-4"
-          >
-            Tell us the reference
-          </a>{" "}
-          and we will find it in the logs.
+          {rich(t("errors.page.stuck"), {
+            link: (
+              <a
+                href="mailto:team@zaino-ai.com"
+                className="font-medium text-foreground underline underline-offset-4"
+              >
+                {t("errors.page.tellUs")}
+              </a>
+            ),
+          })}
         </p>
       </div>
     </main>

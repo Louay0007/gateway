@@ -1,0 +1,45 @@
+const VALUES = new Set([
+  'note',
+  'payment',
+  'subscription',
+  'abuse',
+  'user',
+  'system',
+  'provider',
+  'read_only',
+  'support',
+  'admin',
+  'owner',
+  'developer',
+  'billing',
+  'viewer',
+  'active',
+  'suspended',
+  'deleted',
+  'trialing',
+  'past_due',
+  'canceled',
+  'unpaid',
+  'paused',
+  'incomplete',
+  'pending',
+  'synced',
+  'failed',
+  'paid',
+  'succeeded',
+  'refunded',
+  'open',
+  'processed',
+  'void',
+  'redeemed',
+  'unused',
+  'expired',
+  'month',
+  'year',
+]);
+
+/** Display text for a stored status, role or interval; unknown values pass through. */
+export function enumLabel(value: string, t: (key: string) => string): string {
+  if (!VALUES.has(value)) return value;
+  return t(`enum.${value.replace(/_([a-z])/g, (_, c) => c.toUpperCase())}`);
+}

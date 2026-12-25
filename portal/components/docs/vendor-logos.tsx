@@ -44,7 +44,7 @@ export function OpenAILogo({ className }: { className?: string }) {
     <Tile className={className}>
       <Image
         src="/logos/openai-blossom.svg"
-        alt="OpenAI logo"
+        alt="OpenAI"
         width={40}
         height={40}
         className="size-10 object-contain"
@@ -58,7 +58,7 @@ export function AnthropicLogo({ className }: { className?: string }) {
     <Tile className={className}>
       <Image
         src="/logos/anthropic.svg"
-        alt="Anthropic logo"
+        alt="Anthropic"
         width={40}
         height={12}
         className="h-3 w-10 object-contain"
@@ -72,7 +72,7 @@ export function ClaudeLogo({ className }: { className?: string }) {
     <Tile className={className}>
       <Image
         src="/logos/claude-icon.svg"
-        alt="Claude logo"
+        alt="Claude"
         width={44}
         height={44}
         className="size-11 object-contain"

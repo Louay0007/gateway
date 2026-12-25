@@ -40,7 +40,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /** Minimum editor version. The .vsix path and version live in
  *  lib/content/clients so the landing page cannot print a different one. */
-const VS_CODE_VERSION = '1.101 or newer';
+const VS_CODE_VERSION = '1.101';
 
 /** The same directory /api/downloads lists, so both agree on what shipped. */
 const DOWNLOADS_DIR = process.env.DOWNLOADS_DIR || '/app/data/downloads';

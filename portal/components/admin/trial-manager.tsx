@@ -1,5 +1,6 @@
 "use client";
 
+import { localize } from "@/lib/i18n/messages";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
@@ -75,7 +76,7 @@ export function TrialManager({
       const data = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
 
       if (!res.ok) {
-        toast.error(data?.error?.message ?? t("admin.trialMgr.changeFailed"));
+        toast.error(localize(data?.error?.message) ?? t("admin.trialMgr.changeFailed"));
         return;
       }
       toast.success(
@@ -110,7 +111,7 @@ export function TrialManager({
       const data = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
 
       if (!res.ok) {
-        toast.error(data?.error?.message ?? t("admin.trialMgr.createFailed"));
+        toast.error(localize(data?.error?.message) ?? t("admin.trialMgr.createFailed"));
         return;
       }
       toast.success(t("admin.trialMgr.created", { code: code.trim().toUpperCase() }));

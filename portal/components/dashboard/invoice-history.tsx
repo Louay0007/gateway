@@ -1,5 +1,6 @@
 "use client";
 
+import { localize } from "@/lib/i18n/messages";
 import * as React from "react";
 import { FileText, RefreshCw } from "lucide-react";
 
@@ -54,7 +55,7 @@ export function InvoiceHistory({ activations = 0 }: { activations?: number }) {
         </div>
       ) : error ? (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 px-5 py-5 sm:px-6">
-          <p className="text-sm text-destructive">{error.message}</p>
+          <p className="text-sm text-destructive">{localize(error.message)}</p>
           <Button size="sm" variant="outline" onClick={reload}>
             <RefreshCw />
             {t("common.retry")}

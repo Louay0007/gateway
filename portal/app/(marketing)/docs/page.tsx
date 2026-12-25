@@ -4,6 +4,7 @@ import SiteNav from '@/components/marketing/site-nav';
 import { breadcrumbJsonLd, jsonLdScript } from '@/lib/seo/json-ld';
 import ZainoFooter from "@/components/marketing/zaino-footer";
 import { DocsContent } from "@/components/docs/docs-content";
+import { getT } from "@/lib/i18n/server";
 
 /**
  * The docs TOC renders the live Starter price through the promotion
@@ -13,12 +14,14 @@ import { DocsContent } from "@/components/docs/docs-content";
  */
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "API Documentation",
-  description:
-    "First request in two minutes: OpenAI- and Anthropic-compatible snippets, the three model tiers, and exact Codex and Claude Code configs for Zaino.",
-  alternates: { canonical: "/docs" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return {
+    title: t("docs.meta.title"),
+    description: t("docs.meta.description"),
+    alternates: { canonical: "/docs" },
+  };
+}
 
 /**
  * /docs — the public integration guide. Anonymous; every CTA funnels

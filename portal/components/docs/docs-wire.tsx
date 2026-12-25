@@ -1,3 +1,5 @@
+import { useT } from "@/lib/i18n/client";
+import { rich } from "@/lib/i18n/rich";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CodeBlock } from "@/components/docs/code-block";
 import { AnthropicLogo, OpenAILogo } from "@/components/docs/vendor-logos";
@@ -21,26 +23,24 @@ import {
  * rest of the page uses.
  */
 export function OpenAISection({ model, base }: { model: string; base: string }) {
+  const t = useT();
   return (
     <Section
       id="openai"
-      title="OpenAI-compatible chat"
+      title={t("docs.wire.openaiTitle")}
       body={
-        <>
-          Point any OpenAI SDK at the base URL with your{" "}
-          <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[13px]">zn-…</code>{" "}
-          key. Streaming, tool calling, and the tool-result turn all work —
-          verified end to end with agentic CLIs.
-        </>
+        rich(t("docs.wire.openaiBody"), {
+          key: <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[13px]">zn-…</code>,
+        })
       }
     >
       <CompatRow
         mark={<OpenAILogo />}
         name="OpenAI SDK"
-        note="baseURL override only — no code changes beyond the key."
+        note={t("docs.wire.openaiNote")}
       />
       <Tabs defaultValue="python">
-        <TabsList aria-label="OpenAI snippet language">
+        <TabsList aria-label={t("docs.wire.openaiLanguage")}>
           <TabsTrigger value="python">Python</TabsTrigger>
           <TabsTrigger value="ts">TypeScript</TabsTrigger>
           <TabsTrigger value="curl">cURL</TabsTrigger>
@@ -57,9 +57,9 @@ export function OpenAISection({ model, base }: { model: string; base: string }) 
       </Tabs>
       <EndpointsTable
         rows={[
-          ["POST /v1/chat/completions", "Chat, tools, streaming — primary path"],
-          ["GET /v1/models", "Returns [fast, smart, …] per your plan"],
-          ["POST /v1/responses", "Translated to chat before metering (Codex)"],
+          ["POST /v1/chat/completions", t("docs.wire.chatRow")],
+          ["GET /v1/models", t("docs.wire.modelsRow")],
+          ["POST /v1/responses", t("docs.wire.responsesRow")],
         ]}
       />
     </Section>
@@ -67,29 +67,27 @@ export function OpenAISection({ model, base }: { model: string; base: string }) 
 }
 
 export function AnthropicSection({ model, base }: { model: string; base: string }) {
+  const t = useT();
   return (
     <Section
       id="anthropic"
-      title="Anthropic-compatible messages"
+      title={t("docs.wire.anthropicTitle")}
       body={
-        <>
-          The same key drives{" "}
-          <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[13px]">/v1/messages</code>{" "}
-          — native upstream support, valid tool-use arguments, SSE framing, and
-          the tool-result→answer turn all verified.
-        </>
+        rich(t("docs.wire.anthropicBody"), {
+          path: <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[13px]">/v1/messages</code>,
+        })
       }
     >
       <CompatRow
         mark={<AnthropicLogo />}
         name="Anthropic SDK"
-        note="baseURL + key override — messages, tools, streaming."
+        note={t("docs.wire.anthropicNote")}
       />
       <CodeBlock language="typescript" filename="anthropic.ts" code={anthropicSnippet(base, model)} />
       <EndpointsTable
         rows={[
-          ["POST /v1/messages", "Native messages incl. tool calling + SSE"],
-          ["max_tokens ≥ 1024", "Reasoning models can spend small budgets on thinking"],
+          ["POST /v1/messages", t("docs.wire.messagesRow")],
+          ["max_tokens ≥ 1024", t("docs.wire.maxTokensRow")],
         ]}
       />
     </Section>
@@ -105,11 +103,12 @@ export function AnthropicSection({ model, base }: { model: string; base: string 
  * above and below groups it with the snippet it introduces.
  */
 function CompatRow({ mark, name, note }: { mark: React.ReactNode; name: string; note: string }) {
+  const t = useT();
   return (
     <div className="flex min-w-0 items-center gap-4 rounded-xl bg-mkt-surface px-4 py-3">
       {mark}
       <span className="min-w-0">
-        <span className="block text-sm font-medium text-foreground">{name}-compatible</span>
+        <span className="block text-sm font-medium text-foreground">{t("docs.wire.compatible", { name })}</span>
         <span className="mt-0.5 block text-[0.9375rem] leading-relaxed text-foreground/75">
           {note}
         </span>
@@ -127,10 +126,11 @@ function CompatRow({ mark, name, note }: { mark: React.ReactNode; name: string; 
  * token; the description is the only thing that wraps.
  */
 function EndpointsTable({ rows }: { rows: [string, string][] }) {
+  const t = useT();
   return (
     <div className="min-w-0 overflow-x-auto">
       <table className="w-full min-w-[32rem] border-collapse text-left text-sm">
-      <caption className="sr-only">Endpoint and what it answers</caption>
+      <caption className="sr-only">{t("docs.wire.endpointCaption")}</caption>
       <tbody>
         {rows.map(([endpoint, meaning]) => (
           <tr key={endpoint} className="">

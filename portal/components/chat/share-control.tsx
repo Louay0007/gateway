@@ -1,5 +1,6 @@
 "use client";
 
+import { localize } from "@/lib/i18n/messages";
 import * as React from "react";
 import { usePathname } from "next/navigation";
 import { AlertTriangle, Check, Copy, Eye, Link2, Lock, Share2 } from "lucide-react";
@@ -149,7 +150,7 @@ export function ShareControl() {
     );
     setBusy(false);
     if ("error" in res) {
-      toast.error(res.error.message);
+      toast.error(localize(res.error.message));
       return;
     }
     // Absolute, because this is going into a chat with someone else.
@@ -167,7 +168,7 @@ export function ShareControl() {
       { method: "DELETE" },
     );
     if ("error" in res) {
-      toast.error(res.error.message);
+      toast.error(localize(res.error.message));
       return;
     }
     setUrl(null);

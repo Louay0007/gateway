@@ -234,7 +234,7 @@ export function AstryxThemeSync() {
 function SideNavAccount({
   destinations,
 }: {
-  destinations: { title: string; href: string; icon: React.ComponentType }[];
+  destinations: { key: string; href: string; icon: React.ComponentType }[];
 }) {
   const t = useT();
   const { org, user } = useShellIdentity();
@@ -273,7 +273,7 @@ function SideNavAccount({
         {destinations.map((d) => (
           <SideNavItem
             key={d.href}
-            label={d.title}
+            label={t(d.key)}
             href={d.href}
             size="sm"
           />

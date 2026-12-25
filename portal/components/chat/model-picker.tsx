@@ -160,7 +160,7 @@ export function ModelPicker({
                     {m.provider}
                   </span>
                   <span className="mt-1 block text-[13px] leading-relaxed text-muted-foreground">
-                    {spent ? t("chat.model.outOfTokens") : m.blurb}
+                    {spent ? t("chat.model.outOfTokens") : t(`chat.alias.${option.alias}`)}
                   </span>
                 </span>
               </DropdownMenuItem>
