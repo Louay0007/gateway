@@ -82,6 +82,62 @@
 	}
 }
 
+# The portal answers on more than one host, and each needs the same limits.
+(portal_body_limits) {
+	# ── Request body ceilings: ONE per path, by matcher ───────────────
+	# This used to be a blanket `request_body { max_size 2MB }` with a 4MB
+	# carve-out nested inside its `route`. That carve-out was dead config.
+	# Caddy's fixed directive order runs `request_body` BEFORE `route`, so
+	# the blanket ceiling always executed first and the 413 always came from
+	# it — the exception read like it worked and never could.
+	#
+	# Matchers make the exceptions real: exactly one ceiling applies to any
+	# request, and it is chosen by path rather than by nesting.
+	#
+	#   2MB   the control-plane default. The portal takes JSON and form
+	#         posts; a control plane that never handles model payloads
+	#         should not be a file-drop endpoint.
+	#   10MB  /api/chat only. A pasted stack trace or log is the product
+	#         working. The handler's own per-message ceiling is 256KB and
+	#         that is the check with the readable error, so this is the
+	#         outer bound, not the product limit.
+	#   1MB   /api/profile only. The settings page accepts a 10MB profile
+	#         picture and the BROWSER downscales it to a 256px WebP before
+	#         the PATCH — so the body that lands is a few KB, not 10MB, and
+	#         1MB is generous headroom that still refuses a raw megabyte
+	#         upload at the edge rather than in Node. Raising the 2MB
+	#         global instead would turn every control-plane path into a
+	#         file drop for a feature that is already shrunken by the time
+	#         it is sent.
+	#   20MB  /api/attachments only — every file type. The upload route's
+	#         own ceiling is ENGINE_MAX_UPLOAD_BYTES (20MB by default
+	#         across compose, the portal client and the engine), kept in
+	#         step here so the edge never becomes the binding limit with
+	#         a generic 413 where the route could have given a readable
+	#         refusal. This matcher was MISSING for a long time: uploads
+	#         fell into the 2MB default below, so every photo over 2MB
+	#         died at the edge (access log: POST /api/attachments,
+	#         Content-Length 4.3MB, status 413, bytes_read 0) and the
+	#         prompt went out without its attachment.
+	@bodyChat path /api/chat*
+	@bodyAvatar path /api/profile*
+	@bodyUpload path /api/attachments*
+	@bodyDefault not path /api/chat* /api/profile* /api/attachments*
+
+	request_body @bodyDefault {
+		max_size 2MB
+	}
+	request_body @bodyChat {
+		max_size 10MB
+	}
+	request_body @bodyAvatar {
+		max_size 1MB
+	}
+	request_body @bodyUpload {
+		max_size 20MB
+	}
+}
+
 # ── Public API ──────────────────────────────────────────────────────
 {$CADDY_SCHEME:}{$API_DOMAIN} {
 	# SSE must not be compressed: the encoder holds bytes until its block
@@ -201,58 +257,7 @@
 	@compressible not path /api/chat* /api/share/*
 	encode @compressible zstd gzip
 
-	# ── Request body ceilings: ONE per path, by matcher ───────────────
-	# This used to be a blanket `request_body { max_size 2MB }` with a 4MB
-	# carve-out nested inside its `route`. That carve-out was dead config.
-	# Caddy's fixed directive order runs `request_body` BEFORE `route`, so
-	# the blanket ceiling always executed first and the 413 always came from
-	# it — the exception read like it worked and never could.
-	#
-	# Matchers make the exceptions real: exactly one ceiling applies to any
-	# request, and it is chosen by path rather than by nesting.
-	#
-	#   2MB   the control-plane default. The portal takes JSON and form
-	#         posts; a control plane that never handles model payloads
-	#         should not be a file-drop endpoint.
-	#   10MB  /api/chat only. A pasted stack trace or log is the product
-	#         working. The handler's own per-message ceiling is 256KB and
-	#         that is the check with the readable error, so this is the
-	#         outer bound, not the product limit.
-	#   1MB   /api/profile only. The settings page accepts a 10MB profile
-	#         picture and the BROWSER downscales it to a 256px WebP before
-	#         the PATCH — so the body that lands is a few KB, not 10MB, and
-	#         1MB is generous headroom that still refuses a raw megabyte
-	#         upload at the edge rather than in Node. Raising the 2MB
-	#         global instead would turn every control-plane path into a
-	#         file drop for a feature that is already shrunken by the time
-	#         it is sent.
-	#   20MB  /api/attachments only — every file type. The upload route's
-	#         own ceiling is ENGINE_MAX_UPLOAD_BYTES (20MB by default
-	#         across compose, the portal client and the engine), kept in
-	#         step here so the edge never becomes the binding limit with
-	#         a generic 413 where the route could have given a readable
-	#         refusal. This matcher was MISSING for a long time: uploads
-	#         fell into the 2MB default below, so every photo over 2MB
-	#         died at the edge (access log: POST /api/attachments,
-	#         Content-Length 4.3MB, status 413, bytes_read 0) and the
-	#         prompt went out without its attachment.
-	@bodyChat path /api/chat*
-	@bodyAvatar path /api/profile*
-	@bodyUpload path /api/attachments*
-	@bodyDefault not path /api/chat* /api/profile* /api/attachments*
-
-	request_body @bodyDefault {
-		max_size 2MB
-	}
-	request_body @bodyChat {
-		max_size 10MB
-	}
-	request_body @bodyAvatar {
-		max_size 1MB
-	}
-	request_body @bodyUpload {
-		max_size 20MB
-	}
+	import portal_body_limits
 
 	# ── Self-hosted desktop installers (/downloads/*) ─────────────────
 	# Zaino AI Agent .dmg/.exe/.AppImage/.deb/.rpm live in
@@ -476,6 +481,8 @@
 	@cliRoot path /
 	rewrite @cliRoot /cli
 
+	import portal_body_limits
+
 	reverse_proxy {$PORTAL_UPSTREAM:127.0.0.1:3000} {
 		flush_interval -1
 
@@ -512,6 +519,8 @@
 
 	@agentRoot path /
 	rewrite @agentRoot /desktop
+
+	import portal_body_limits
 
 	reverse_proxy {$PORTAL_UPSTREAM:127.0.0.1:3000} {
 		flush_interval -1
