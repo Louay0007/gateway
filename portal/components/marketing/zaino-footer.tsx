@@ -41,6 +41,7 @@ const columns: {
       { labelKey: 'navmkt.link.playground', href: '/playground' },
       { labelKey: 'mkt.footer.docs', href: '/docs' },
       { labelKey: 'mkt.footer.cliExtension', href: '/download' },
+      { labelKey: 'mkt.devices.desktop', href: 'https://agent.zaino-ai.com' },
       { labelKey: 'navmkt.link.changelog', href: '/changelog' },
       { labelKey: 'navmkt.link.faq', href: '/faq' },
     ],

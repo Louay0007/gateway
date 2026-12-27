@@ -1,0 +1,1 @@
+export default function App(){return <header className="site-header"><div className="header-inner"><a className="brand" href="/" aria-label="Zaino AI home"><img src="/logo/zaino-invoice-lockup.png" alt="Zaino AI"/></a><a className="download" href="/desktop/download">Download</a></div></header>}

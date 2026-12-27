@@ -230,6 +230,7 @@ export const PUBLIC_PAGES: readonly string[] = [
   '/models',
   '/playground',
   '/connect',
+  '/desktop',
   '/docs',
   '/changelog',
   '/changelog.xml',

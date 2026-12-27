@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { Monitor } from 'lucide-react';
 import { MacbookPro } from '@/components/ui/macbook-pro';
 import IPhoneMockup from '@/components/ui/iphone-mockup';
 import { Ambient } from '@/components/marketing/ambient';
@@ -170,6 +171,22 @@ export default function DevicesSection({ className }: { className?: string }) {
               >
                 {t('mkt.devices.install')}
               </Link>
+            </div>
+
+            <div className="flex items-center gap-3 rounded-xl border border-mkt-line bg-mkt-surface/70 p-3 sm:col-span-2">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-mkt-line bg-mkt-bg text-mkt-ink">
+                <Monitor className="size-6" aria-hidden="true" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold leading-tight text-mkt-ink">{t('mkt.devices.desktop')}</p>
+                <p className="text-xs leading-relaxed text-mkt-muted">{t('mkt.devices.desktopStatus')}</p>
+              </div>
+              <a
+                href="https://agent.zaino-ai.com"
+                className="shrink-0 rounded-full border border-mkt-line px-3 py-1.5 text-xs font-medium text-mkt-ink transition-colors hover:bg-mkt-ink hover:text-mkt-bg"
+              >
+                {t('mkt.devices.open')}
+              </a>
             </div>
           </div>
         </div>

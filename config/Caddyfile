@@ -502,6 +502,43 @@
 	}
 }
 
+# ── Desktop app (agent.$PORTAL_DOMAIN) ───────────────────────────────
+# The desktop app's page on its own host, the same way the CLI's is above:
+# only the exact root is rewritten, so /desktop/download, the assets and
+# every root-relative link resolve here as they do on the apex.
+{$CADDY_SCHEME:}{$AGENT_DOMAIN} {
+	@compressible not path /api/*
+	encode @compressible zstd gzip
+
+	@agentRoot path /
+	rewrite @agentRoot /desktop
+
+	reverse_proxy {$PORTAL_UPSTREAM:127.0.0.1:3000} {
+		flush_interval -1
+
+		transport http {
+			dial_timeout 10s
+			response_header_timeout 60s
+			read_timeout 120s
+			write_timeout 120s
+			keepalive_interval 30s
+			keepalive_idle_conns_per_host 64
+		}
+	}
+
+	log {
+		output stdout
+		format json
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+}
+
 # ── Operations console (admin.$CONSOLE_DOMAIN) ──────────────────────
 # The staff-facing Next.js console — suspend accounts, read revenue and
 # margin, manage plans and staff.

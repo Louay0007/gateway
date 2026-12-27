@@ -442,6 +442,8 @@ services:
       # the apex; no extra container. Defaulted rather than required so an
       # older .env (without the line) still starts the stack.
       CLI_DOMAIN: ${CLI_DOMAIN:-cli.${PORTAL_DOMAIN}}
+      # agent.$PORTAL_DOMAIN: the desktop app's page, `/` rewritten to /desktop.
+      AGENT_DOMAIN: ${AGENT_DOMAIN:-agent.${PORTAL_DOMAIN}}
       PORTAL_DOMAIN: ${PORTAL_DOMAIN:?set in .env}
       # app.$CODE_DOMAIN relay: the browser connects same-origin over wss://
       # and Caddy forwards to the machine running the backend over an SSH

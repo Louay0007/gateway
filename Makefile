@@ -413,6 +413,7 @@ verify-caddy: ## Validate the Caddyfile against the real caddy binary
 	  -e API_DOMAIN=$$(grep '^API_DOMAIN=' .env 2>/dev/null | cut -d= -f2-) \
 	  -e CODE_DOMAIN=$$(grep '^CODE_DOMAIN=' .env 2>/dev/null | cut -d= -f2-) \
 	  -e CLI_DOMAIN=$$(grep '^CLI_DOMAIN=' .env 2>/dev/null | cut -d= -f2-) \
+	  -e AGENT_DOMAIN=$$(v=$$(grep '^AGENT_DOMAIN=' .env 2>/dev/null | cut -d= -f2-); echo $${v:-agent.localhost}) \
 	  -e PORTAL_DOMAIN=$$(grep '^PORTAL_DOMAIN=' .env 2>/dev/null | cut -d= -f2-) \
 	  -e CONSOLE_DOMAIN=$$(grep '^CONSOLE_DOMAIN=' .env 2>/dev/null | cut -d= -f2-) \
 	  -v "$$PWD/config/Caddyfile:/etc/caddy/Caddyfile:ro" \

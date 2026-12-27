@@ -1,0 +1,31 @@
+@font-face{font-family:Satoshi;src:url('/images/desktop/2f9db392/satoshi.woff2') format('woff2');font-weight:100 900;font-display:swap}
+@scope (.download-root){
+:scope{display:block;max-width:760px;margin:auto;padding:0 16px 96px;font-family:Inter,Arial,sans-serif;color:#171717}
+*{box-sizing:border-box}
+h1,h2,p{margin:0}
+a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+button{font:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,pre:focus-visible{outline:2px solid #a3a3a3;outline-offset:3px}
+.intro{display:flex;flex-direction:column;align-items:center;text-align:center;padding:56px 0 40px}
+h1{font:500 48px/1.15 Satoshi,sans-serif;margin-top:16px}
+.intro p{margin-top:16px;font-size:18px;line-height:28px;color:#525252;max-width:480px}
+.platforms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.platforms button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:20px 8px;border:1px solid #e5e5e5;border-radius:12px;background:#fff}
+.platforms button:hover{background:#fafafa}
+.platforms button[aria-pressed=true]{border-color:#171717;box-shadow:0 0 0 1px #171717}
+.platforms img{width:32px;height:32px}
+.platforms strong{font-weight:600}
+.platforms small{font-size:12px;color:#737373;text-align:center}
+.steps{list-style:none;margin:40px 0 0;padding:0;counter-reset:step}
+.steps li{counter-increment:step;position:relative;padding:0 0 32px 48px;min-width:0}
+.steps li:before{content:counter(step);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:#171717;color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600}
+h2{font:500 22px/30px Satoshi,sans-serif}
+.steps p,.update p{margin-top:8px;font-size:15px;line-height:24px;color:#525252}
+p code{font-size:13px;background:#f5f5f5;border-radius:4px;padding:1px 5px}
+.command{margin-top:12px;border:1px solid #e5e5e5;border-radius:12px;overflow:hidden}
+.command-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 8px 8px 14px;background:#fafafa;border-bottom:1px solid #e5e5e5;font-size:12px;font-weight:500;color:#525252}
+.command-head button{flex:none;height:28px;padding:0 12px;border:0;border-radius:8px;background:#000;color:#fff;font-size:12px}
+pre{margin:0;padding:14px;font-size:13px;line-height:20px;white-space:pre-wrap;overflow-wrap:anywhere}
+.update{border-top:1px solid #e5e5e5;padding-top:32px}
+@media(max-width:600px){h1{font-size:36px}.platforms{gap:8px}.steps li{padding-left:40px}}
+}

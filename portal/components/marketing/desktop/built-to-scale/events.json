@@ -1,0 +1,110 @@
+[
+  {
+    "country": "GB",
+    "city": "London",
+    "latitude": 51.507,
+    "longitude": -0.128
+  },
+  {
+    "country": "US",
+    "city": "New York",
+    "latitude": 40.713,
+    "longitude": -74.006
+  },
+  {
+    "country": "JP",
+    "city": "Tokyo",
+    "latitude": 35.677,
+    "longitude": 139.65
+  },
+  {
+    "country": "BR",
+    "city": "São Paulo",
+    "latitude": -23.551,
+    "longitude": -46.633
+  },
+  {
+    "country": "AU",
+    "city": "Sydney",
+    "latitude": -33.869,
+    "longitude": 151.209
+  },
+  {
+    "country": "SG",
+    "city": "Singapore",
+    "latitude": 1.29,
+    "longitude": 103.85
+  },
+  {
+    "country": "IN",
+    "city": "Bengaluru",
+    "latitude": 12.972,
+    "longitude": 77.595
+  },
+  {
+    "country": "NG",
+    "city": "Lagos",
+    "latitude": 6.524,
+    "longitude": 3.379
+  },
+  {
+    "country": "CA",
+    "city": "Montreal",
+    "latitude": 45.502,
+    "longitude": -73.567
+  },
+  {
+    "country": "US",
+    "city": "San Francisco",
+    "latitude": 37.775,
+    "longitude": -122.419
+  },
+  {
+    "country": "DE",
+    "city": "Berlin",
+    "latitude": 52.52,
+    "longitude": 13.405
+  },
+  {
+    "country": "AE",
+    "city": "Dubai",
+    "latitude": 25.205,
+    "longitude": 55.271
+  },
+  {
+    "country": "SA",
+    "city": "Riyadh",
+    "latitude": 24.714,
+    "longitude": 46.675
+  },
+  {
+    "country": "EG",
+    "city": "Cairo",
+    "latitude": 30.044,
+    "longitude": 31.236
+  },
+  {
+    "country": "MA",
+    "city": "Casablanca",
+    "latitude": 33.573,
+    "longitude": -7.59
+  },
+  {
+    "country": "DZ",
+    "city": "Algiers",
+    "latitude": 36.754,
+    "longitude": 3.059
+  },
+  {
+    "country": "FR",
+    "city": "Paris",
+    "latitude": 48.857,
+    "longitude": 2.352
+  },
+  {
+    "country": "TN",
+    "city": "Tunis",
+    "latitude": 36.806,
+    "longitude": 10.181
+  }
+]
