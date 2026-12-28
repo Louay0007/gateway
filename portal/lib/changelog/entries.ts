@@ -28,6 +28,39 @@ export interface ChangelogEntry {
 
 const entries: ChangelogEntry[] = [
   {
+    version: 'v1.15.0',
+    date: 'Dec 27, 2026',
+    title: 'English and French Everywhere, Plus a Desktop App Page',
+    description:
+      'The language switch now covers every page of the portal, not just sign-in and Settings. There is also a page for the desktop app, and invoices appear the moment you activate a plan.',
+    details: [
+      {
+        heading: 'English and French, everywhere',
+        body: 'Chat, the dashboard, the admin console, pricing, models, docs, download, the CLI, FAQ, contact, status, the legal pages, sign-in, sign-up, device approval and the error pages all switch language now. Nothing is left English only.',
+      },
+      {
+        heading: 'A desktop app page',
+        body: 'agent.zaino-ai.com now has /desktop and /desktop/download: one Docker command runs the app on macOS, Windows or Linux, no installer. It opens in your browser and uses the API key you already have.',
+      },
+      {
+        heading: 'Invoices appear as soon as you activate',
+        body: 'The billing page refreshes its invoice list the moment you apply an activation code, instead of showing the old list until you reload. A returning customer also keeps the receipts from an account they deleted.',
+      },
+      {
+        heading: 'The free limit, as written',
+        body: 'Regenerating an answer now counts as one of your 30 free messages a day, and a free account can no longer mint an API key from a phone sign-in. The limit on the page is the limit you get.',
+      },
+      {
+        heading: 'Coming back after deleting your account',
+        body: 'Signing in again starts a fresh organization instead of landing on dead pages. A suspended account can no longer delete itself to lift the suspension, and a trial code cannot be redeemed twice by deleting and returning.',
+      },
+      {
+        heading: 'Uploads work on every host',
+        body: 'The same upload limits now apply on cli.zaino-ai.com and agent.zaino-ai.com as on the main site, so a large attachment behaves the same whichever host you use.',
+      },
+    ],
+  },
+  {
     version: 'v1.14.0',
     date: 'Dec 24, 2026',
     title: 'One Free Plan, With No End Date',

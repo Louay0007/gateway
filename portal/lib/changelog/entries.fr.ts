@@ -7,6 +7,39 @@ import type { ChangelogEntry } from './entries';
 
 export const CHANGELOG_FR: ChangelogEntry[] = [
   {
+    version: 'v1.15.0',
+    date: '27 déc. 2026',
+    title: 'Anglais et français partout, et une page pour l’application de bureau',
+    description:
+      'Le sélecteur de langue couvre désormais toutes les pages du portail, pas seulement la connexion et les paramètres. Il y a aussi une page pour l’application de bureau, et les factures apparaissent dès l’activation d’un forfait.',
+    details: [
+      {
+        heading: 'Anglais et français, partout',
+        body: 'Le chat, le tableau de bord, la console d’administration, les tarifs, les modèles, la documentation, le téléchargement, la CLI, la FAQ, le contact, l’état du service, les pages légales, la connexion, l’inscription, l’approbation d’appareil et les pages d’erreur changent tous de langue. Plus rien n’est réservé à l’anglais.',
+      },
+      {
+        heading: 'Une page pour l’application de bureau',
+        body: 'agent.zaino-ai.com a désormais /desktop et /desktop/download : une commande Docker lance l’application sur macOS, Windows ou Linux, sans installateur. Elle s’ouvre dans votre navigateur et utilise la clé API que vous avez déjà.',
+      },
+      {
+        heading: 'Les factures apparaissent dès l’activation',
+        body: 'La page Facturation actualise sa liste de factures dès que vous appliquez un code d’activation, au lieu d’afficher l’ancienne liste jusqu’à votre prochain rechargement. Un client de retour conserve aussi les reçus d’un compte qu’il a supprimé.',
+      },
+      {
+        heading: 'La limite gratuite, telle qu’annoncée',
+        body: 'Relancer une réponse compte désormais comme un de vos 30 messages gratuits par jour, et un compte gratuit ne peut plus générer de clé API depuis une connexion par téléphone. La limite affichée est la limite que vous obtenez.',
+      },
+      {
+        heading: 'Revenir après avoir supprimé votre compte',
+        body: 'Se reconnecter crée une nouvelle organisation au lieu d’atterrir sur des pages mortes. Un compte suspendu ne peut plus se supprimer pour lever la suspension, et un code d’essai ne peut plus être réutilisé en supprimant le compte et en revenant.',
+      },
+      {
+        heading: 'Les téléversements fonctionnent sur tous les domaines',
+        body: 'Les mêmes limites de téléversement s’appliquent désormais sur cli.zaino-ai.com et agent.zaino-ai.com que sur le site principal, donc une grande pièce jointe se comporte de la même façon quel que soit le domaine utilisé.',
+      },
+    ],
+  },
+  {
     version: 'v1.14.0',
     date: '24 déc. 2026',
     title: 'Un seul forfait gratuit, sans date de fin',
