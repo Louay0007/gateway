@@ -917,6 +917,10 @@ const en: Dict = {
   'chat.quota.resetsSentence': 'Resets {date}.',
   'chat.quota.trialSummary': '{remaining} of {limit} trial prompts left, shared by chat and API.{resets}',
   'chat.quota.apiSummary': '{remaining} of {limit} API prompts left. Chat is unlimited.{resets}',
+  'chat.quota.unlimitedChat': 'Unlimited chat',
+  'chat.quota.unlimitedSummary': 'Chat is unlimited on your plan. The prompt allowance counts API-key messages only.',
+  'chat.quota.unlimitedNote':
+    'Chat is unlimited on your plan. The prompt allowance counts messages sent with an API key only — chat never spends one.',
   'chat.quota.tokenLabel': '{label} tokens this period',
   'chat.quota.tokenEmpty': 'No {label} tokens left in this window{resets}',
   'chat.quota.tokenSummary': '{percent}% of this window’s {label} budget used{resets}',
@@ -4754,6 +4758,10 @@ const fr: Dict = {
   'chat.quota.resetsSentence': 'Réinitialisation le {date}.',
   'chat.quota.trialSummary': '{remaining} sur {limit} prompts d’essai restants, partagés entre chat et API.{resets}',
   'chat.quota.apiSummary': '{remaining} sur {limit} prompts API restants. Le chat est illimité.{resets}',
+  'chat.quota.unlimitedChat': 'Chat illimité',
+  'chat.quota.unlimitedSummary': 'Le chat est illimité sur votre forfait. L\'autorisation de prompts ne compte que les messages envoyés avec une clé API.',
+  'chat.quota.unlimitedNote':
+    'Le chat est illimité sur votre forfait. L\'autorisation de prompts ne compte que les messages envoyés avec une clé API — le chat n\'en consomme jamais.',
   'chat.quota.tokenLabel': '{label} jetons sur cette période',
   'chat.quota.tokenEmpty': 'Plus de jetons {label} sur cette fenêtre{resets}',
   'chat.quota.tokenSummary': '{percent} % du budget {label} de cette fenêtre utilisé{resets}',

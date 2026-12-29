@@ -169,7 +169,7 @@ export function UsageView() {
     "/api/usage/summary?bucket=hour",
   );
 
-  const bundle = useApi<SubscriptionBundle>("/api/subscription");
+  const bundle = useApi<SubscriptionBundle>("/api/subscription", { pollMs: 30_000 });
   const keysApi = useApi<{ keys: KeyView[] }>("/api/keys");
 
   const rows = usage.data?.rows ?? [];

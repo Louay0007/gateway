@@ -92,7 +92,12 @@ const JOBS: readonly Job[] = [
     // collection. Each is individually idempotent, which is what makes this
     // safe to chain without a transaction.
     name: 'collect_usage',
-    everyMs: 5 * 60_000,
+    // One minute: the dashboard's prompt meter polls every 30s, so a
+    // 5-minute collector made the counter lag the API by up to five
+    // minutes. The 15-minute lookback overlaps every tick and the
+    // dedupe_hash makes re-reads free, so a faster tick costs only
+    // queries, not double-counts.
+    everyMs: 60_000,
     run: async () => {
       const collected = await collectUsage();
 

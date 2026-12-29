@@ -87,7 +87,7 @@ export function KeysView() {
   const { data, error, loading, refreshing, reload, set } = useApi<{
     keys: KeyView[];
   }>("/api/keys");
-  const bundle = useApi<SubscriptionBundle>("/api/subscription");
+  const bundle = useApi<SubscriptionBundle>("/api/subscription", { pollMs: 30_000 });
 
   const [plaintext, setPlaintext] = React.useState<string | null>(null);
   const [createOpen, setCreateOpen] = React.useState(false);

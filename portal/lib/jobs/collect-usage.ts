@@ -83,6 +83,9 @@ export async function collectUsage(opts?: {
 
   const rows = await fetchRequestLogsWindow(from.toISOString(), now.toISOString());
   const orgCache = new Map<string, string | null>();
+  // One org's multiplier is the same for every row in the run; re-reading it
+  // per row made the collector's cost grow with traffic, not with orgs.
+  const multiplierCache = new Map<string, number>();
 
   for (const row of rows) {
     result.scanned++;
@@ -149,7 +152,11 @@ export async function collectUsage(opts?: {
         ).total
       : (n.catalogCostUsd ?? 0);
 
-    const { multiplierBps } = await multiplierForOrg(orgId);
+    const cachedMultiplier = multiplierCache.get(orgId);
+    const multiplierBps =
+      cachedMultiplier ??
+      (await multiplierForOrg(orgId)).multiplierBps;
+    multiplierCache.set(orgId, multiplierBps);
     const customer = upstream * (multiplierBps / 10_000);
 
     // Member attribution: the pinned identity in metadata. A portal user

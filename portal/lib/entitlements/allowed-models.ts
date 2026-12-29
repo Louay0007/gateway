@@ -406,12 +406,20 @@ export async function getAllowedModels(
     //     `prompt_count = 0` and must not be COUNTed as a distinct prompt_id
     //     even though they carry one.
     //
+    // A chat turn is identified by its key, not its route: an SDK on
+    // /v1/chat/completions is API traffic and must count, the portal's
+    // chat is not. Match on the resolved key id, and on the key hash when
+    // the collector could not resolve one — a chat turn with a NULL
+    // api_key_id must still never spend a prompt.
     const keyFilter =
       kind === 'trial'
         ? sql``
-        : sql`AND (u.api_key_id IS NULL OR u.api_key_id NOT IN (
-              SELECT id FROM api_keys WHERE kind = 'chat'
-            ))`;
+        : sql`AND NOT EXISTS (
+              SELECT 1 FROM api_keys k
+               WHERE k.kind = 'chat'
+                 AND (k.id = u.api_key_id
+                      OR (u.api_key_id IS NULL AND k.key_hash = u.upstream_key_hash))
+            )`;
     const promptRows = (await db.execute(sql`
       SELECT COALESCE(COUNT(DISTINCT CASE WHEN u.prompt_count > 0 THEN u.prompt_id END), 0)
            + COALESCE(SUM(CASE WHEN u.prompt_id IS NULL AND u.prompt_count > 0 THEN u.prompt_count ELSE 0 END), 0) AS prompts

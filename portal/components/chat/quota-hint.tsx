@@ -40,7 +40,7 @@ export interface ChatUsage {
  * the same quantity — the bug that made this component worth extracting.
  */
 interface Meter {
-  kind: "free" | "prompts" | "tokens";
+  kind: "free" | "prompts" | "tokens" | "unlimited";
   used: number;
   limit: number;
   /** 0–100, how much of the allowance is spent. */
@@ -53,7 +53,7 @@ interface Meter {
   summary: string;
 }
 
-function resolveMeter({
+export function resolveMeter({
   option,
   kind,
   dailyChat,
@@ -94,36 +94,45 @@ function resolveMeter({
     };
   }
 
-  // PAID / TRIAL — paid prompts meter the API only (chat is unlimited); a
-  // trial's are shared by chat and API.
-  if ((kind === "paid" || kind === "trial") && promptLimit && promptLimit > 0) {
+  // PAID — chat is unlimited, so there is no chat meter to show. The prompt
+  // allowance meters API keys only; printing it here (993/1000) reads as a
+  // chat limit, which is exactly what it is not. The dialog still shows
+  // this conversation's own usage, and the API count lives on the billing
+  // page, where it belongs.
+  if (kind === "paid") {
+    return {
+      kind: "unlimited",
+      used: 0,
+      limit: 0,
+      percent: 0,
+      remaining: 0,
+      label: t("chat.quota.unlimitedChat"),
+      glance: t("chat.quota.unlimitedChat"),
+      summary: t("chat.quota.unlimitedSummary"),
+    };
+  }
+
+  // TRIAL — the prompt meter, labelled as the trial's shared allowance.
+  // A trial's prompts are shared by chat and API, so unlike a paid plan
+  // the counter here really is a chat limit.
+  if (kind === "trial" && promptLimit && promptLimit > 0) {
     const used = Math.max(0, promptsUsed ?? 0);
     const percent = Math.min(100, Math.round((used / promptLimit) * 100));
     const remaining = Math.max(0, promptLimit - used);
-    const trial = kind === "trial";
-    const label = trial ? t("chat.quota.trialLabel") : t("chat.quota.apiLabel");
-    const resets = resetsAt
-      ? ` ${trial ? t("chat.quota.trialEnds", { date: resetsAt }) : t("chat.quota.resetsSentence", { date: resetsAt })}`
-      : "";
+    const resets = resetsAt ? ` ${t("chat.quota.trialEnds", { date: resetsAt })}` : "";
     return {
       kind: "prompts",
       used,
       limit: promptLimit,
       percent,
       remaining,
-      label,
+      label: t("chat.quota.trialLabel"),
       glance: `${remaining}/${promptLimit}`,
-      summary: trial
-        ? t("chat.quota.trialSummary", {
-            remaining: String(remaining),
-            limit: String(promptLimit),
-            resets,
-          })
-        : t("chat.quota.apiSummary", {
-            remaining: String(remaining),
-            limit: String(promptLimit),
-            resets,
-          }),
+      summary: t("chat.quota.trialSummary", {
+        remaining: String(remaining),
+        limit: String(promptLimit),
+        resets,
+      }),
     };
   }
 
@@ -155,11 +164,12 @@ function resolveMeter({
 /**
  * QuotaHint — the composer's budget meter, and the dialog behind it.
  *
- * SINCE 0066 THERE ARE THREE METERS, and only one applies to a given
- * account: the free tier's DAILY message count, the paid API PROMPT
- * allowance (chat is unlimited), or a legacy token pool for a pinned
- * pre-0061 subscription. Resolving which one belongs here, rather than in
- * the caller, keeps the glance, the bar and the dialog reading one number.
+ * SINCE 0066 THERE ARE FOUR METERS, and only one applies to a given
+ * account: the free tier's DAILY message count, a paid plan's UNLIMITED
+ * chat (no meter - the prompt allowance counts API keys only), a trial's
+ * shared prompt count, or a legacy token pool for a pinned pre-0061
+ * subscription. Resolving which one belongs here, rather than in the
+ * caller, keeps the glance, the bar and the dialog reading one number.
  */
 export function QuotaHint({
   option,
@@ -193,9 +203,11 @@ export function QuotaHint({
 
   const title = isFree
     ? t("chat.quota.messagesToday")
-    : meter.kind === "prompts"
-      ? kind === "trial" ? t("chat.quota.trialPrompts") : t("chat.quota.apiPrompts")
-      : t("chat.quota.tokens");
+    : meter.kind === "unlimited"
+      ? t("chat.quota.unlimitedChat")
+      : meter.kind === "prompts"
+        ? t("chat.quota.trialPrompts")
+        : t("chat.quota.tokens");
 
   return (
     <Dialog>
@@ -271,6 +283,11 @@ export function QuotaHint({
 
         <div className="h-px bg-(--chat-hairline)" role="presentation" />
 
+        {meter.kind === "unlimited" ? (
+          <p className="text-[13px] leading-relaxed text-muted-foreground">
+            {t("chat.quota.unlimitedNote")}
+          </p>
+        ) : (
         <div className="grid gap-2">
           <div className="flex items-baseline justify-between gap-3">
             <h3 className="text-[12px] font-medium text-muted-foreground/70">{meter.label}</h3>
@@ -317,18 +334,19 @@ export function QuotaHint({
             ) : null}
           </p>
         </div>
+        )}
 
         {/* The "what this number is" line, by meter kind. Without it the
-            free daily count and the paid API-prompt count look like the same
+            free daily count and the trial prompt count look like the same
             figure with different denominators. */}
         <p className="text-[12px] leading-relaxed text-muted-foreground/60">
           {isFree
             ? t("chat.quota.freeTierNote")
             : meter.kind === "prompts"
-              ? kind === "trial"
-                ? t("chat.quota.trialNote")
-                : t("chat.quota.apiNote")
-              : t("chat.quota.legacyNote")}
+              ? t("chat.quota.trialNote")
+              : meter.kind === "unlimited"
+                ? t("chat.quota.unlimitedNote")
+                : t("chat.quota.legacyNote")}
         </p>
 
         {isFree ? (

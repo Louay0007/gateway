@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { quotaPercent } from '@/lib/chat/quota';
-import { formatCompact, formatTokens } from '@/components/chat/quota-hint';
+import { formatCompact, formatTokens, resolveMeter } from '@/components/chat/quota-hint';
 
 describe('quotaPercent', () => {
   it('is null when the plan has no token budget', () => {
@@ -46,5 +46,45 @@ describe('dialog number formatting', () => {
     expect(formatTokens(21_420)).toBe('21,420');
     expect(formatTokens(980)).toBe('980');
     expect(formatTokens(1_240_000)).toBe('1.24M');
+  });
+});
+
+describe('resolveMeter — paid chat is unlimited', () => {
+  const t = (key: string) => key;
+
+  it('shows no prompt counter for a paid plan, however many prompts are left', () => {
+    // The bug: the composer printed the API allowance (993/1000) as if
+    // it were a chat limit. Chat is unlimited on paid plans; the prompt
+    // allowance counts API keys only.
+    const meter = resolveMeter({
+      kind: 'paid',
+      promptLimit: 1000,
+      promptsUsed: 7,
+      t,
+    });
+    expect(meter?.kind).toBe('unlimited');
+    expect(meter?.glance).toBe('chat.quota.unlimitedChat');
+    expect(meter?.percent).toBe(0);
+  });
+
+  it('still meters a trial, whose prompts are shared by chat and API', () => {
+    const meter = resolveMeter({
+      kind: 'trial',
+      promptLimit: 50,
+      promptsUsed: 10,
+      t,
+    });
+    expect(meter?.kind).toBe('prompts');
+    expect(meter?.glance).toBe('40/50');
+  });
+
+  it('still meters the free tier daily', () => {
+    const meter = resolveMeter({
+      kind: 'free',
+      dailyChat: { used: 5, limit: 30 },
+      t,
+    });
+    expect(meter?.kind).toBe('free');
+    expect(meter?.glance).toBe('25/30');
   });
 });

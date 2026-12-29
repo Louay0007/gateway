@@ -71,7 +71,7 @@ const ShellContext = React.createContext<ShellValue>({
 export function ShellIdentityProvider({ children }: { children: React.ReactNode }) {
   const orgs = useApi<{ orgs: OrgListItem[] }>("/api/orgs");
   const profile = useApi<ProfileView>("/api/profile");
-  const bundle = useApi<SubscriptionBundle>("/api/subscription");
+  const bundle = useApi<SubscriptionBundle>("/api/subscription", { pollMs: 30_000 });
 
   // Stable identity: the provider re-renders on every state change, and a
   // fresh function each render would make `refresh` a new prop for every

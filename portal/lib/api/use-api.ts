@@ -107,7 +107,7 @@ export async function readError(res: Response): Promise<ApiError> {
   return fallback;
 }
 
-export function useApi<T>(path: string | null): UseApiResult<T> {
+export function useApi<T>(path: string | null, opts?: { pollMs?: number }): UseApiResult<T> {
   const [data, setData] = React.useState<T | null>(null);
   const [error, setError] = React.useState<ApiError | null>(null);
   const [loading, setLoading] = React.useState(path !== null);
@@ -121,6 +121,18 @@ export function useApi<T>(path: string | null): UseApiResult<T> {
   // alone never changes, so without this `reload()` would be a no-op that
   // merely blanked the screen.
   const [nonce, setNonce] = React.useState(0);
+
+  // Live counters (the prompt meter) re-read on a timer so an open page
+  // tracks the ledger without a manual refresh. Hidden tabs skip the tick:
+  // a background tab re-reading every 30s is spend nobody sees.
+  const pollMs = opts?.pollMs && opts.pollMs > 0 ? opts.pollMs : 0;
+  React.useEffect(() => {
+    if (path === null || pollMs === 0) return;
+    const id = window.setInterval(() => {
+      if (document.visibilityState !== "hidden") setNonce((n) => n + 1);
+    }, pollMs);
+    return () => window.clearInterval(id);
+  }, [path, pollMs]);
 
   React.useEffect(() => {
     if (path === null) {

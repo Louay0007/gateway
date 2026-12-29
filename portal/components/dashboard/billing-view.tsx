@@ -30,7 +30,7 @@ import { useLocale, useT } from "@/lib/i18n/client";
 export function BillingView() {
   const t = useT();
   const locale = useLocale();
-  const bundle = useApi<SubscriptionBundle>("/api/subscription");
+  const bundle = useApi<SubscriptionBundle>("/api/subscription", { pollMs: 30_000 });
   const [activations, setActivations] = React.useState(0);
   const b = bundle.data;
 
