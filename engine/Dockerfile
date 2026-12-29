@@ -17,36 +17,17 @@
 # ─────────────────────────────────────────────────────────────────────
 
 # ── builder ──────────────────────────────────────────────────────────
-# TRIXIE, NOT BOOKWORM — because of the C++ runtime the link needs.
-#
-# `ort` ships a prebuilt onnxruntime compiled against a modern libstdc++. Its
-# objects reference symbols such as
-#   std::__cxx11::basic_string<wchar_t>::_M_replace_cold
-# that do not exist before GCC 13. Bookworm has GCC 12, so linking fails with
-# "undefined symbol" even after `g++` is installed. Trixie has GCC 14, and
-# both stages move together so the link-time and run-time C++ libraries match.
-#
-# The Rust version is unchanged; only the Debian release moves. The cargo
-# cache mounts below need BuildKit, so this image builds with `docker compose
-# build` / `docker buildx` — not the legacy `docker build` builder.
+# The cargo cache mounts below need BuildKit, so this image builds with
+# `docker compose build` / `docker buildx` — not the legacy `docker build`
+# builder.
 FROM rust:1.99-slim-trixie AS builder
 
 # `pkg-config` and `libssl-dev` are needed by the TLS stack that tantivy's
 # and axum's dependency trees pull in. Omitting them fails deep inside a
 # transitive build with an unhelpful error.
-#
-# `libgomp1` is the OpenMP runtime onnxruntime (through `ort`) links. Without
-# it the binary builds fine and dies at boot with "libgomp.so.1: cannot open
-# shared object object file" — a failure that only appears on a machine other
-# than the builder.
-# `g++` IS REQUIRED TO LINK, NOT TO COMPILE. `ort`'s prebuilt onnxruntime is
-# C++ and the final link asks for `-lstdc++`; without the C++ runtime the build
-# dies with "rust-lld: error: unable to find library -lstdc++" AFTER a
-# two-minute compile. It is invisible on macOS, where clang links libc++ and
-# the flag resolves on its own, so a local build cannot catch it.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
-      pkg-config libssl-dev libgomp1 g++ \
+      pkg-config libssl-dev \
  && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /build
@@ -98,57 +79,12 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
 # what makes this file work with the mounts — the old path silently resolves
 # inside the mount during the build and is gone in the next stage.
 
-# ── model weights ────────────────────────────────────────────────────
-# BAKED AT BUILD, NOT DOWNLOADED AT BOOT. Two failures this prevents:
-#   * a deploy needs Hugging Face to be up, which we cannot promise and the
-#     customer cannot diagnose;
-#   * the first embedding request after a restart pays a 30–90 s download,
-#     which looks like a hang on the one endpoint a retrieval pipeline calls
-#     in a loop.
-# `--download-models` runs BEFORE env parsing (main.rs), so the builder needs
-# no token and the resulting layer carries only public model files.
-#
-# The cache mount is separate from the cargo ones: the weights are ~600 MB and
-# must not be re-fetched on every source change. The final RUN copies them out
-# of the mount into the build context, because a mount's contents are never
-# committed to a layer.
-# WHICH MODELS TO BAKE is a build arg, defaulting to what a deploy actually
-# serves: embeddings on, reranker off (a 4 GB box cannot hold it; see
-# docker-compose.yml). `docker build --build-arg ENGINE_RERANK_ENABLED=1`
-# bakes the reranker for an 8 GB box. The same values are passed to the RUN,
-# because they decide what `--download-models` fetches.
-# BOTH DEFAULT OFF since 0071 — the retrieval aliases are retired and no
-# gateway model group references them. Baking weights the runtime never loads
-# is 465 MB of image for nothing. Pass 1 to bake retrieval back in.
-ARG ENGINE_EMBED_ENABLED=0
-ARG ENGINE_RERANK_ENABLED=0
-RUN --mount=type=cache,target=/root/.cache/zaino-models,sharing=locked \
-    ENGINE_MODEL_DIR=/root/.cache/zaino-models \
-    ENGINE_EMBED_ENABLED=${ENGINE_EMBED_ENABLED} \
-    ENGINE_RERANK_ENABLED=${ENGINE_RERANK_ENABLED} \
-    /build/zaino-engine --download-models \
- && mkdir -p /build/models \
- && cp -a /root/.cache/zaino-models/. /build/models/
-# The downloader writes the Hugging Face cache layout (models--org--name/…).
-# `ENGINE_MODEL_DIR` at runtime points at the SAME directory, and fastembed's
-# loader reads it from there.
-
 # ── runtime ──────────────────────────────────────────────────────────
-# Same Debian release as the builder: `libstdc++6` from trixie is the one the
-# binary was linked against. A bookworm runtime would load an older libstdc++
-# and fail at startup with "version `GLIBCXX_3.4.32' not found".
 FROM debian:trixie-slim AS runner
 
-# `ca-certificates`: TLS to the chat upstream.
-# `libgomp1`: the OpenMP runtime onnxruntime uses at load time.
-# `libstdc++6`: the C++ runtime onnxruntime calls at load time. Needed at
-# RUNTIME as well as link time — the builder's `g++` satisfies the link, but
-# the shipped binary still resolves libstdc++ when it loads the ORT code.
-# debian:bookworm-slim carries it transitively today; naming it means a base
-# image change cannot turn the engine into a boot-time "error while loading
-# shared libraries" on a box already under deployment.
+# `ca-certificates`: TLS for the chat upstream.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ca-certificates libgomp1 libstdc++6 \
+ && apt-get install -y --no-install-recommends ca-certificates \
  && rm -rf /var/lib/apt/lists/*
 
 # Unprivileged: this service parses untrusted documents, so it is the last
@@ -156,23 +92,17 @@ RUN apt-get update \
 RUN useradd --system --uid 10001 --create-home --home-dir /home/engine engine
 
 COPY --from=builder /build/zaino-engine /usr/local/bin/zaino-engine
-# The ONNX weights, read-only at runtime. ROOT-OWNED and 0555 so a compromised
-# process cannot rewrite its own model files and change what every tenant's
-# embeddings mean.
-COPY --from=builder /build/models /var/lib/zaino-engine/models
 
 # Owned by the service user so the tantivy index can be created on first
 # boot; a read-only mount here would fail the writer every request.
 RUN mkdir -p /var/lib/zaino-engine/index \
- && chown -R engine:engine /var/lib/zaino-engine \
- && chmod -R a+rX /var/lib/zaino-engine/models
+ && chown -R engine:engine /var/lib/zaino-engine
 
 USER engine
 WORKDIR /home/engine
 
 ENV ENGINE_PORT=8099 \
     ENGINE_INDEX_DIR=/var/lib/zaino-engine/index \
-    ENGINE_MODEL_DIR=/var/lib/zaino-engine/models \
     RUST_LOG=zaino_engine=info,tower_http=warn
 
 EXPOSE 8099

@@ -24,14 +24,6 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
 thiserror = "2"
 anyhow = "1"
-fastembed = { version = "7.8", default-features = false, features = ["onnx", "ort-download-binaries-native-tls", "hf-hub-native-tls", "fancy-regex"] }
-base64 = "0.22"
-tokenizers = { version = "0.23", default-features = false, features = ["fancy-regex"] }
-# The ONNX Runtime API surface `fastembed` re-exports nowhere. Declared at the
-# SAME pinned version fastembed resolves (Cargo refuses two semver-incompatible
-# copies of a native crate, and `ort` carries the onnxruntime binaries), so
-# this is one dependency, not two.
-ort = { version = "=2.0.0-rc.15", default-features = false, features = ["ndarray", "std", "api-24"] }
 
 [profile.release]
 opt-level = 3

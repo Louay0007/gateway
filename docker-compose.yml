@@ -332,18 +332,10 @@ services:
       context: .
       dockerfile: engine/Dockerfile
       target: runner
-      args:
-        # What the IMAGE BAKES, not what the container runs. Both default OFF
-        # since 0071: the retrieval aliases were retired, so baking ~465 MB
-        # of e5 weights the runtime never loads is pure image bloat. Set
-        # either to 1 to bake it back for a box that serves retrieval again.
-        ENGINE_EMBED_ENABLED: ${ENGINE_EMBED_ENABLED:-0}
-        ENGINE_RERANK_ENABLED: ${ENGINE_RERANK_ENABLED:-0}
     restart: unless-stopped
-    # Extraction and search are cheap. Since 0071 no ONNX weights load, so
-    # the cap is sized for a tantivy index writer plus the parsers, not for
-    # a 465 MB embedding session — cutting it from 2560M to 512M gives the
-    # rest of the box ~2 GB back. The cap still turns a runaway parse into
+    # Extraction and search are cheap: no model weights load, so the cap is
+    # sized for a tantivy index writer plus the parsers. The cap still turns
+    # a runaway parse into
     # one OOM-killed container rather than a swap-thrashed host.
     #
     # `deploy.resources`, NOT `mem_limit`: the latter is dropped by
@@ -361,18 +353,6 @@ services:
       ENGINE_TOKEN: ${ENGINE_TOKEN:?set in .env}
       ENGINE_PORT: "8099"
       ENGINE_INDEX_DIR: /var/lib/zaino-engine/index
-      # Where the ONNX weights were baked at BUILD time (engine/Dockerfile).
-      # No runtime download: a deploy must not depend on Hugging Face being up.
-      ENGINE_MODEL_DIR: /var/lib/zaino-engine/models
-      # RETIRED IN 0071. Embeddings and rerank are no longer served (the
-      # aliases were removed from the gateway config), so the engine loads no
-      # ONNX weights: ~465 MB of resident memory and the same again of image
-      # size are gone. `/extract` and `/search` are unaffected — search is
-      # tantivy BM25 and never used the embedder. Set either to 1 only to
-      # bring retrieval back (they are no longer referenced by any gateway
-      # model group, so the flag alone does not re-expose an alias).
-      ENGINE_EMBED_ENABLED: ${ENGINE_EMBED_ENABLED:-0}
-      ENGINE_RERANK_ENABLED: ${ENGINE_RERANK_ENABLED:-0}
       # Bounds a single upload before any parser is touched.
       ENGINE_MAX_UPLOAD_BYTES: ${ENGINE_MAX_UPLOAD_BYTES:-20971520}
       RUST_LOG: ${RUST_LOG:-zaino_engine=info,tower_http=warn}
