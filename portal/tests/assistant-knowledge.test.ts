@@ -27,20 +27,12 @@ describe('assistant knowledge — plan figures', () => {
   for (const plan of PLAN_FACTS) {
     it(`states ${plan.name}'s dinar price exactly as the catalog does`, () => {
       const dinars = String(plan.priceTndMillimes / 1000);
-      if (plan.priceTndMaxMillimes) {
-        // A band prints both ends: "200–325 DT per month".
-        expect(ASSISTANT_KNOWLEDGE).toContain(
-          `${dinars}–${plan.priceTndMaxMillimes / 1000} DT`,
-        );
-      } else {
-        expect(ASSISTANT_KNOWLEDGE).toContain(`${dinars} DT`);
-      }
+      expect(ASSISTANT_KNOWLEDGE).toContain(`${dinars} DT`);
     });
 
     it(`states ${plan.name}'s prompt allowance exactly as the catalog does`, () => {
       if (plan.priceTndMillimes === 0) {
-        // Only an unpriced plan is a contract; Unlimited is priced and
-        // carries no number, so its allowance is the poolLabel itself.
+        // Only an unpriced plan is a contract.
         expect(ASSISTANT_KNOWLEDGE).toContain(`${plan.name}: a custom contract`);
       } else if (plan.prompts === null) {
         expect(ASSISTANT_KNOWLEDGE).toContain(`${plan.name}:`);

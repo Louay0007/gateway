@@ -19,7 +19,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { addMonthsClamped, periodFor, type PlanInterval, type Period } from '@/lib/admin/grant-schema';
 
 /** Plan prefixes that may carry an activation code (cosmetic; `plan_id` is the authority). */
-export const CHOOSABLE_PLAN_CODES = ['pro', 'max', 'unlimited'] as const;
+export const CHOOSABLE_PLAN_CODES = ['pro', 'max'] as const;
 export type ChoosablePlanCode = (typeof CHOOSABLE_PLAN_CODES)[number];
 
 /** 32 unambiguous characters — no O/0, I/1 (L reads clearly next to 4 in the code's own font). */
@@ -98,9 +98,8 @@ export interface PlanLike {
 }
 
 /**
- * Only Zaino Pro, Zaino Max and Zaino Unlimited, and only their MONTHLY
- * plans, may be sold by activation code. Checked at CREATION (a code is
- * bound to a plan id) and again at REDEMPTION (a plan row could be edited
+ * Only Zaino Pro and Zaino Max, and only their MONTHLY plans, may be sold
+ * by activation code. Checked at CREATION (a code is bound to a plan id) and again at REDEMPTION (a plan row could be edited
  * in between — the console allows editing a plan's interval).
  */
 export function isRedeemablePlan(plan: PlanLike | null | undefined): boolean {

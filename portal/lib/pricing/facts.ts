@@ -39,7 +39,7 @@ export { CHAT_DAILY_FREE } from "./constants";
 import { CHAT_DAILY_FREE } from "./constants";
 
 /** Every plan a customer can buy. The hidden trial plan is not one. */
-export const PLAN_CODES = ["pro", "max", "unlimited", "enterprise"] as const;
+export const PLAN_CODES = ["pro", "max", "enterprise"] as const;
 export type PlanCode = (typeof PLAN_CODES)[number];
 
 /**
@@ -61,16 +61,6 @@ export interface PlanFacts {
   forWhom: string;
   priceUsdCents: number;
   priceTndMillimes: number;
-  /**
-   * The TOP of a price band, when the plan is charged as a range rather
-   * than a single number. Only Unlimited carries one: $80–$130 a month
-   * (200–325 DT at the 2.5 DT/$ the Pro card uses). `priceUsdCents` /
-   * `priceTndMillimes` hold the ENTRY of the band — the price the database
-   * row stores (0078) — and these two hold the other end, so the card can
-   * print the whole band instead of inventing a single price.
-   */
-  priceUsdMaxCents?: number;
-  priceTndMaxMillimes?: number;
   /**
    * Human messages per month. THIS is the product since the prompt ladder:
    * one message the user sends = one prompt, whatever client sends it and
@@ -112,24 +102,6 @@ export const PLAN_FACTS: PlanFacts[] = [
     models: ["fast", "smart", "frontier", "fable"],
     maxKeys: 10,
     headline: "All four models — 2,000 prompts",
-  },
-  {
-    code: "unlimited",
-    name: "Zaino Unlimited",
-    forWhom: "For heavy daily use — agents, long sessions and teams that run out of prompts before the month does.",
-    priceUsdCents: 8000,
-    priceTndMillimes: 200000,
-    priceUsdMaxCents: 13000,
-    priceTndMaxMillimes: 325000,
-    // No published number, and not "custom": the allowance is the absence of
-    // one. `prompt_limits = '{}'` in 0078 means the wall never engages, so
-    // the card prints "Unlimited prompts" and the CTA is a purchase, not
-    // a conversation.
-    prompts: null,
-    poolLabel: "Unlimited prompts",
-    models: ["fast", "smart", "frontier", "fable"],
-    maxKeys: 25,
-    headline: "Unlimited prompts — all four models",
   },
   {
     code: "enterprise",
@@ -251,7 +223,7 @@ export const COMPARISON: {
     rows: [
       {
         label: "Chat",
-        values: { pro: "Unlimited", max: "Unlimited", unlimited: "Unlimited", enterprise: "Unlimited" },
+        values: { pro: "Unlimited", max: "Unlimited", enterprise: "Unlimited" },
         free: `${CHAT_DAILY_FREE} a day`,
       },
       {
@@ -261,7 +233,6 @@ export const COMPARISON: {
         values: {
           pro: "1,000",
           max: "2,000",
-          unlimited: "Unlimited",
           enterprise: "Custom"
         },
         free: "—",
@@ -271,7 +242,6 @@ export const COMPARISON: {
         values: {
           pro: "1 message",
           max: "1 message",
-          unlimited: "1 message",
           enterprise: "1 message"
         },
         free: "—",
@@ -281,7 +251,6 @@ export const COMPARISON: {
         values: {
           pro: "No",
           max: "No",
-          unlimited: "No",
           enterprise: "No"
         },
         free: "—",
@@ -291,7 +260,6 @@ export const COMPARISON: {
         values: {
           pro: "Monthly",
           max: "Monthly",
-          unlimited: "Monthly",
           enterprise: "Monthly"
         },
         free: "Daily, midnight",
@@ -301,7 +269,6 @@ export const COMPARISON: {
         values: {
           pro: "Never",
           max: "Never",
-          unlimited: "Never",
           enterprise: "Never"
         },
         free: "Never",
@@ -316,7 +283,6 @@ export const COMPARISON: {
         values: {
           pro: "Yes",
           max: "Yes",
-          unlimited: "Yes",
           enterprise: "Yes"
         },
       },
@@ -325,7 +291,6 @@ export const COMPARISON: {
         values: {
           pro: "Yes",
           max: "Yes",
-          unlimited: "Yes",
           enterprise: "Yes"
         },
       },
@@ -334,7 +299,6 @@ export const COMPARISON: {
         values: {
           pro: "Yes",
           max: "Yes",
-          unlimited: "Yes",
           enterprise: "Yes"
         },
       },
@@ -343,7 +307,6 @@ export const COMPARISON: {
         values: {
           pro: "—",
           max: "Yes",
-          unlimited: "Yes",
           enterprise: "Yes"
         },
       },
@@ -352,7 +315,6 @@ export const COMPARISON: {
         values: {
           pro: "Yes",
           max: "Yes",
-          unlimited: "Yes",
           enterprise: "Yes"
         },
       },
@@ -361,7 +323,6 @@ export const COMPARISON: {
         values: {
           pro: "Yes",
           max: "Yes",
-          unlimited: "Yes",
           enterprise: "Yes"
         },
       },
@@ -370,7 +331,6 @@ export const COMPARISON: {
         values: {
           pro: "1M",
           max: "1M",
-          unlimited: "1M",
           enterprise: "1M"
         },
       },
@@ -379,7 +339,6 @@ export const COMPARISON: {
         values: {
           pro: "64k",
           max: "64k",
-          unlimited: "64k",
           enterprise: "64k"
         },
       },
@@ -396,7 +355,6 @@ export const COMPARISON: {
         values: {
           pro: "5",
           max: "10",
-          unlimited: "25",
           enterprise: "100"
         },
         free: "—",
@@ -406,7 +364,6 @@ export const COMPARISON: {
         values: {
           pro: "Yes",
           max: "Yes",
-          unlimited: "Yes",
           enterprise: "Yes"
         },
       },
@@ -415,7 +372,6 @@ export const COMPARISON: {
         values: {
           pro: "—",
           max: "—",
-          unlimited: "—",
           enterprise: "Yes"
         },
       },
@@ -431,7 +387,6 @@ export const COMPARISON: {
         values: {
           pro: "WhatsApp",
           max: "WhatsApp",
-          unlimited: "WhatsApp",
           enterprise: "Invoiced"
         },
       },
@@ -444,7 +399,6 @@ export const COMPARISON: {
         values: {
           pro: "By arrangement",
           max: "By arrangement",
-          unlimited: "By arrangement",
           enterprise: "Yes"
         },
       },
@@ -464,7 +418,7 @@ export const PRICING_FAQ: { q: string; a: string }[] = [
   },
   {
     q: "Can I chat as much as I want on a paid plan?",
-    a: "Yes. On Pro, Max, Unlimited and Enterprise the chat is unlimited — the number of messages you send is not metered. The fixed prompts-per-month allowance counts API usage only: the calls you make with an API key from Claude Code, VS Code, or the SDKs. So you can never lose chat because you spent your API prompts, and you can never lose the API because you chatted a lot.",
+    a: "Yes. On Pro, Max and Enterprise the chat is unlimited — the number of messages you send is not metered. The fixed prompts-per-month allowance counts API usage only: the calls you make with an API key from Claude Code, VS Code, or the SDKs. So you can never lose chat because you spent your API prompts, and you can never lose the API because you chatted a lot.",
   },
   {
     q: "What is a prompt?",
@@ -487,8 +441,8 @@ export const PRICING_FAQ: { q: string; a: string }[] = [
     a: "Yes — pay as you go. Message us on WhatsApp and buy a pack of 100, 250, 500 or 1,000 extra prompts. Packs cost more per prompt than the subscription (6 DT for 100, 13 DT for 250, 24 DT for 500, 44 DT for 1,000), and they last until the end of your current period. The subscription stays the better deal for a full month; a pack is for the month that ran out early.",
   },
   {
-    q: "What is the difference between Zaino Pro, Max and Unlimited?",
-    a: "Pro is 1,000 prompts on Fast, Smart and Frontier for 40 DT. Max is 2,000 prompts and adds Fable, the long-horizon agent model, plus more keys, for 70 DT. Unlimited removes the monthly cap entirely — every model, 25 keys, $80–$130 a month (200–325 DT). Everything else — the wire formats, the meter, the invoice — is identical.",
+    q: "What is the difference between Zaino Pro and Max?",
+    a: "Pro is 1,000 prompts on Fast, Smart and Frontier for 40 DT. Max is 2,000 prompts and adds Fable, the long-horizon agent model, plus more keys, for 70 DT. Everything else — the wire formats, the meter, the invoice — is identical.",
   },
   {
     q: "Why does a Frontier prompt cost the same as a Fast one?",
@@ -496,7 +450,7 @@ export const PRICING_FAQ: { q: string; a: string }[] = [
   },
   {
     q: "Which plan should I pick?",
-    a: "Frontier with retrieval, at 1,000 prompts: Zaino Pro at 40 DT. Every model including Fable, plus more keys: Zaino Max at 70 DT. No monthly cap at all: Zaino Unlimited at $80–$130 a month. Contract, invoice and a named contact: Enterprise, which is quoted rather than listed.",
+    a: "Frontier with retrieval, at 1,000 prompts: Zaino Pro at 40 DT. Every model including Fable, plus more keys: Zaino Max at 70 DT. Contract, invoice and a named contact: Enterprise, which is quoted rather than listed.",
   },
   {
     q: "How do I pay from Tunisia?",

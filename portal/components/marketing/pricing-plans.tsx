@@ -72,7 +72,7 @@ const BANDS: { id: string; titleKey: string; blurbKey: string; codes: PlanCode[]
     // ninety pixels apart, word for word. This one answers the question the
     // hero raises but does not settle: what actually separates the tiers.
     blurbKey: "pricing.plans.band.blurb",
-    codes: ["pro", "max", "unlimited", "enterprise"],
+    codes: ["pro", "max", "enterprise"],
   },
 ];
 
@@ -287,27 +287,7 @@ function PlanCard({ plan, freeLabel }: { plan: PlanFacts; freeLabel: string }) {
       {/* Enterprise has no published price — it is a contract. Printing "0 DT"
           or hiding the block would both be wrong, so the slot carries the
           words the buyer needs instead of a number we would have to invent. */}
-      {plan.priceTndMaxMillimes ? (
-        <p className="mt-5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-          <span className="text-[2rem] leading-none font-semibold tracking-[-0.03em] tabular-nums text-foreground">
-            {tndPrice(promo?.priceMillimes ?? plan.priceTndMillimes)}
-            {" – "}
-            {tndPrice(
-              promo
-                ? planPromo({ ...plan, priceTndMillimes: plan.priceTndMaxMillimes })?.priceMillimes ??
-                    plan.priceTndMaxMillimes
-                : plan.priceTndMaxMillimes,
-            )}
-          </span>
-          <span className="text-sm font-medium text-muted-foreground">{t("pricing.plans.perMonth")}</span>
-          <span className="w-full text-[13px] tabular-nums text-muted-foreground">
-            {t("pricing.plans.usdRange", {
-              from: usdPrice(plan.priceUsdCents),
-              to: usdPrice(plan.priceUsdMaxCents ?? plan.priceUsdCents),
-            })}
-          </span>
-        </p>
-      ) : plan.priceTndMillimes > 0 ? (
+      {plan.priceTndMillimes > 0 ? (
         <p className="mt-5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
           <span className="text-[2rem] leading-none font-semibold tracking-[-0.03em] tabular-nums text-foreground">
             {tndPrice(promo?.priceMillimes ?? plan.priceTndMillimes)}
@@ -347,12 +327,10 @@ function PlanCard({ plan, freeLabel }: { plan: PlanFacts; freeLabel: string }) {
           <strong className="font-medium text-foreground">
             {plan.poolLabel}
           </strong>{" "}
-          {plan.priceTndMaxMillimes
-            ? t("pricing.plans.noCap")
-            : plan.prompts === null
-              ? t("pricing.plans.allowance")
-              : t("pricing.plans.perMonthWord")}
-          {plan.priceTndMaxMillimes ? "" : t("pricing.plans.onePrompt")}
+          {plan.prompts === null
+            ? t("pricing.plans.allowance")
+            : t("pricing.plans.perMonthWord")}
+          {t("pricing.plans.onePrompt")}
         </Li>
         <Li>
           {t("pricing.plans.spendableOn")}{" "}

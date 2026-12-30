@@ -56,7 +56,7 @@ const promptSql = readFileSync(
 );
 
 describe('plan facts match the database', () => {
-  it('publishes exactly the four sellable tiers, in price order', () => {
+  it('publishes exactly the three sellable tiers, in price order', () => {
     expect(PLAN_FACTS.map((p) => p.code)).toEqual([...PLAN_CODES]);
     // Cheapest first. `listPlans()` sorts by `plans.sort_order`, and
     // 0046 numbers them in this order, so a mismatch here means somebody
@@ -87,10 +87,9 @@ describe('plan facts match the database', () => {
     // Enterprise carries no published number, and the card prints
     // "Let's talk" for exactly that reason.
     expect(plan('enterprise').prompts).toBeNull();
-    // Unlimited is the opposite of Enterprise: a published band, but no
-    // published number — the allowance is the absence of one (0078).
-    expect(plan('unlimited').prompts).toBeNull();
-    expect(plan('unlimited').poolLabel).toBe('Unlimited prompts');
+    // The ladder is three tiers. 0078's "Unlimited" was a supplier cost
+    // ($80–$130/month), not a plan, and 0079 retired it.
+    expect(PLAN_CODES).not.toContain('unlimited');
   });
 
   it('the trial stays at 1M — it is not a sellable tier', () => {
@@ -108,7 +107,6 @@ describe('plan facts match the database', () => {
     // (embed, embed-query, rerank) were retired in 0071.
     expect(plan('pro').models).toEqual(['fast', 'smart', 'frontier']);
     expect(plan('max').models).toEqual(['fast', 'smart', 'frontier', 'fable']);
-    expect(plan('unlimited').models).toEqual(['fast', 'smart', 'frontier', 'fable']);
     expect(plan('pro').models).not.toContain('fable');
     expect(plan('max').models).toContain('fable');
   });
@@ -116,32 +114,24 @@ describe('plan facts match the database', () => {
   it('prices match the ladder', () => {
     expect([plan('pro').priceUsdCents, plan('pro').priceTndMillimes]).toEqual([1600, 40000]);
     expect([plan('max').priceUsdCents, plan('max').priceTndMillimes]).toEqual([2900, 70000]);
-    // Unlimited is a band, not a price: the entry is what the database
-    // row stores (0078), the top is what the card prints beside it.
-    expect([plan('unlimited').priceUsdCents, plan('unlimited').priceTndMillimes]).toEqual([8000, 200000]);
-    expect([plan('unlimited').priceUsdMaxCents, plan('unlimited').priceTndMaxMillimes]).toEqual([13000, 325000]);
-    expect(plan('unlimited').priceTndMaxMillimes!).toBeGreaterThan(plan('unlimited').priceTndMillimes);
-    expect(plan('unlimited').priceTndMillimes).toBeGreaterThan(plan('max').priceTndMillimes);
     // Enterprise is a conversation, not a price. A zero here is the honest
     // encoding of "no published number", and the card reads it as such.
     expect([plan('enterprise').priceUsdCents, plan('enterprise').priceTndMillimes]).toEqual([0, 0]);
   });
 
-  it('the unlimited tier matches migration 0078', () => {
-    const unlimitedSql = readFileSync(
-      new URL('portal/db/migrations/0078_unlimited_tier.sql', REPO),
+  it('the unlimited tier is retired by migration 0079', () => {
+    const retireSql = readFileSync(
+      new URL('portal/db/migrations/0079_retire_unlimited.sql', REPO),
       'utf8',
     );
-    expect(unlimitedSql).toContain("'unlimited', 'Zaino Unlimited'");
-    expect(unlimitedSql).toContain('8000, 200000');
-    expect(unlimitedSql).toContain("'{}'::jsonb");
-    expect(unlimitedSql).toContain('sort_order = 4');
+    expect(retireSql).toContain("DELETE FROM plans WHERE code = 'unlimited'");
+    expect(retireSql).toContain("sort_order = 3");
+    expect(retireSql).toContain("WHERE code = 'enterprise'");
   });
 
   it('carries the key counts the founder specified', () => {
     expect(plan('pro').maxKeys).toBe(5);
     expect(plan('max').maxKeys).toBe(10);
-    expect(plan('unlimited').maxKeys).toBe(25);
     expect(plan('enterprise').maxKeys).toBe(100);
   });
 
@@ -221,7 +211,6 @@ describe('the comparison table', () => {
     const row = payment.rows.find((r) => r.label === 'Payment')!;
     expect(row.values.pro).toBe('WhatsApp');
     expect(row.values.max).toBe('WhatsApp');
-    expect(row.values.unlimited).toBe('WhatsApp');
     expect(row.values.enterprise).toBe('Invoiced');
   });
 

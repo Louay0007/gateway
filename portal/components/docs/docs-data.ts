@@ -83,16 +83,6 @@ export const POOL_PLANS: {
     maxKeys: 10,
   },
   {
-    code: "unlimited",
-    label: "Zaino Unlimited",
-    prompts: 0,
-    promptsLabel: "Unlimited",
-    priceUsdCents: 8000,
-    priceTndMillimes: 200000,
-    models: ["fast", "smart", "frontier", "fable"],
-    maxKeys: 25,
-  },
-  {
     code: "enterprise",
     label: "Enterprise",
     prompts: 0,
