@@ -22,7 +22,7 @@ export const FAQ_ITEMS_FR: FaqItem[] = [
   {
     question: 'Comment fonctionne la facturation à l’usage ?',
     answer:
-      'Chaque forfait payant comprend un nombre de prompts API par mois, utilisables sur n’importe quel modèle couvert par le forfait : 500 sur Zaino Pro, 1 000 sur Zaino Max. L’enveloppe ne compte que l’API — les messages que vous envoyez avec une clé API depuis Claude Code, VS Code ou les SDK. Le chat est illimité sur un forfait payant et n’est jamais décompté. Un message envoyé à l’API est un prompt — un appel d’outil, une requête réessayée et une conversation rejouée ne coûtent rien de plus. Les jetons sont mesurés et affichés sur votre tableau de bord pour que vous voyiez ce que le mois nous coûte, mais ils ne vous limitent jamais. Seuls les appels d’inférence réussis comptent ; les échecs ne consomment jamais de prompt.',
+      'Chaque forfait payant comprend un nombre de prompts API par mois, utilisables sur n’importe quel modèle couvert par le forfait : 1 000 sur Zaino Pro, 2 000 sur Zaino Max. L’enveloppe ne compte que l’API — les messages que vous envoyez avec une clé API depuis Claude Code, VS Code ou les SDK. Le chat est illimité sur un forfait payant et n’est jamais décompté. Un message envoyé à l’API est un prompt — un appel d’outil, une requête réessayée et une conversation rejouée ne coûtent rien de plus. Les jetons sont mesurés et affichés sur votre tableau de bord pour que vous voyiez ce que le mois nous coûte, mais ils ne vous limitent jamais. Seuls les appels d’inférence réussis comptent ; les échecs ne consomment jamais de prompt.',
   },
   {
     question: 'Que se passe-t-il quand j’ai épuisé mes prompts ?',

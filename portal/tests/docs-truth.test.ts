@@ -78,10 +78,10 @@ describe('docs plan mapping matches the plan table', () => {
     }
   });
 
-  it('fast and frontier are on every sellable plan; fable is Max and Enterprise', () => {
-    // Pro is {fast, smart, frontier} + retrieval. Max adds fable. That is the
-    // only model difference in the catalog, and the cards say so.
-    for (const code of ['pro', 'max', 'enterprise']) {
+  it('fast and frontier are on every sellable plan; fable is Max, Unlimited and Enterprise', () => {
+    // Pro is {fast, smart, frontier} + retrieval. Max and Unlimited add fable.
+    // That is the only model difference in the catalog, and the cards say so.
+    for (const code of ['pro', 'max', 'unlimited', 'enterprise']) {
       expect(modelsFor(code), code).toContain('fast');
       expect(modelsFor(code), code).toContain('frontier');
     }
@@ -90,6 +90,7 @@ describe('docs plan mapping matches the plan table', () => {
     // Enterprise availability is asserted against POOL_PLANS below instead.
     expect(modelsFor('pro')).not.toContain('fable');
     expect(modelsFor('max')).toContain('fable');
+    expect(modelsFor('unlimited')).toContain('fable');
     expect(POOL_PLANS.find((p) => p.code === 'enterprise')?.models).toContain('fable');
   });
 
@@ -104,25 +105,26 @@ describe('docs plan mapping matches the plan table', () => {
 
   it('POOL_PLANS model lists agree with the same mapping', () => {
     const models = (code: string) => POOL_PLANS.find((p) => p.code === code)?.models;
-    // Exactly three plans, and the only model difference between the two
+    // Exactly four plans, and the only model difference between the two
     // priced ones is Fable.
-    expect(POOL_PLANS.map((p) => p.code)).toEqual(['pro', 'max', 'enterprise']);
+    expect(POOL_PLANS.map((p) => p.code)).toEqual(['pro', 'max', 'unlimited', 'enterprise']);
     // Retrieval aliases (embed/embed-query/rerank) retired in 0071.
     expect(models('pro')).toEqual(['fast', 'smart', 'frontier']);
     expect(models('max')).toEqual(['fast', 'smart', 'frontier', 'fable']);
+    expect(models('unlimited')).toEqual(['fast', 'smart', 'frontier', 'fable']);
     expect(models('pro')).not.toContain('fable');
   });
 });
 
-describe('docs allowances match migration 0061', () => {
-  it('every sellable tier publishes the prompt allowance 0061 writes', () => {
+describe('docs allowances match migration 0077', () => {
+  it('every sellable tier publishes the prompt allowance 0077 writes', () => {
     // One message you send is one prompt. The docs must state THAT, not a
     // token count — a reader who budgets in tokens would be planning against
     // a number the wall no longer enforces.
-    const prompts = readFileSync('db/migrations/0061_prompt_plan_ladder.sql', 'utf8');
+    const prompts = readFileSync('db/migrations/0077_prompt_ladder_payg.sql', 'utf8');
     const expected: Record<string, [number, string]> = {
-      pro: [500, '500 prompts'],
-      max: [1000, '1,000 prompts'],
+      pro: [1000, '1,000 prompts'],
+      max: [2000, '2,000 prompts'],
     };
     for (const [code, [count, label]] of Object.entries(expected)) {
       const p = POOL_PLANS.find((x) => x.code === code);
@@ -134,6 +136,13 @@ describe('docs allowances match migration 0061', () => {
     // Enterprise is a contract: no published allowance, and the docs say so.
     const ent = POOL_PLANS.find((x) => x.code === 'enterprise');
     expect(ent?.promptsLabel).toBe('Custom');
+    // Unlimited is the opposite: a published band, no published number.
+    const unl = POOL_PLANS.find((x) => x.code === 'unlimited');
+    expect(unl?.promptsLabel).toBe('Unlimited');
+    expect(unl?.prompts).toBe(0);
+    expect(unl?.priceUsdCents).toBe(8000);
+    expect(unl?.priceTndMillimes).toBe(200000);
+    expect(unl?.maxKeys).toBe(25);
   });
 
   it('the trial publishes the prompt allowance migration 0061 writes', () => {

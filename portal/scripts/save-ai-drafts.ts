@@ -248,7 +248,7 @@ function renderText(t: Target): string {
     `${t.accroche}\n\n` +
     `Ce que Zaino AI apporte :\n` +
     `- Un seul endpoint, quatre paliers (fast, smart, frontier, fable) derrière une seule clé, compatible OpenAI et Anthropic : un SDK, une facture.\n` +
-    `- Facturé en dinars : Pro 40 DT / mois (500 prompts, 5 clés), Max 70 DT / mois (1 000 prompts, 10 clés, tous les modèles).\n` +
+    `- Facturé en dinars : Pro 40 DT / mois (1 000 prompts, 5 clés), Max 70 DT / mois (2 000 prompts, 10 clés, tous les modèles).\n` +
     `- Un prompt = un message envoyé. Un tool call, un retry, une conversation rejouée ne consomment rien. Seule une inférence réussie compte. Le journal garde les tokens et le coût, jamais le contenu.\n\n` +
     `Et pour aller plus loin : partenariat — marge revendeur, intégration dans votre produit, ou un pool de prompts partagé.\n\n` +
     `Le plus simple pour juger : 30 messages de chat par jour, gratuits, sans carte — ou 3 jours d'essai complet, sans carte non plus. Si la qualité ou la latence ne tient pas pour vos projets, vous me le dites, et c'est l'information la plus utile que vous puissiez me donner.\n\n` +

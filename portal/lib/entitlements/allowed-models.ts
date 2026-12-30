@@ -5,10 +5,11 @@
  * hourly backstop) so they cannot disagree.
  *
  * THE WALL IS PROMPTS, AND ONLY PROMPTS (0061). A plan sells a number of
- * human messages — 500 on Pro, 1,000 on Max — counted DISTINCT on
+ * human messages — 1,000 on Pro, 2,000 on Max (0077) — counted DISTINCT on
  * `prompt_id` (0059) so a retry or a tool round trip cannot spend two. When
  * that count reaches the allowance every alias is withdrawn until the period
- * rolls; below it, every entitled alias is allowed.
+ * rolls; below it, every entitled alias is allowed. Pay-as-you-go top-ups
+ * (0077) add to the allowance until the period ends.
  *
  * The token pool and the Tunis-day cap that used to gate this are RETIRED.
  * Token usage is still summed and returned for the dashboard and for cost
@@ -30,6 +31,8 @@ import {
 import { effectForStatus, type Effect } from '@/lib/entitlements/policy';
 import { planKindFor, type PlanKind } from '@/lib/entitlements/plan-kind';
 import { promptAllowanceOf, type PromptAllowance } from '@/lib/entitlements/prompt-allowance';
+import { effectivePromptLimit } from '@/lib/payg/policy';
+import { activeTopupPrompts } from '@/lib/payg/service';
 import { readFreeChatUsage } from '@/lib/chat/daily-quota';
 
 /**
@@ -392,9 +395,16 @@ export async function getAllowedModels(
   const rawPromptLimit = Number((row.prompt_limits as Record<string, unknown>)?.all ?? 0);
   const catalogPromptLimit =
     Number.isFinite(rawPromptLimit) && rawPromptLimit > 0 ? rawPromptLimit : null;
-  const promptLimit = pinned ? null : catalogPromptLimit;
+  // Pay-as-you-go top-ups (0077) add to the plan allowance until the period
+  // ends. The wall and the reported allowance both read the effective
+  // number, so a granted pack lifts the 403 immediately.
+  const topupPrompts = catalogPromptLimit !== null
+    ? await activeTopupPrompts(organizationId)
+    : 0;
+  const effectiveLimit = effectivePromptLimit(catalogPromptLimit, topupPrompts);
+  const promptLimit = pinned ? null : effectiveLimit;
   let promptsUsed = 0;
-  if (catalogPromptLimit !== null) {
+  if (effectiveLimit !== null) {
     // WHAT COUNTS AS A PROMPT (0066, corrected 2026-12-24):
     //
     //   - a SUCCESSFUL inference request: 2xx on chat/messages/responses.
@@ -436,7 +446,7 @@ export async function getAllowedModels(
 
   // ── The prompt wall stops the API, never the chat ───────────────────
   //
-  // Prompts are what the plan is SOLD by — 500 on Pro, 1,000 on Max — but
+  // Prompts are what the plan is SOLD by — 1,000 on Pro, 2,000 on Max — but
   // since 0066 they meter the API only. So exhaustion empties `apiModels`,
   // and `chatModels` stays the full entitled list: a paid customer can spend
   // every prompt on Claude Code and still chat, which is the product.
@@ -467,6 +477,6 @@ export async function getAllowedModels(
     planCode: row.plan_code,
     promptsUsed: promptLimit === null ? null : promptsUsed,
     promptLimit,
-    promptAllowance: promptAllowanceOf(catalogPromptLimit, promptsUsed, promptLimit !== null),
+    promptAllowance: promptAllowanceOf(effectiveLimit, promptsUsed, promptLimit !== null),
   };
 }

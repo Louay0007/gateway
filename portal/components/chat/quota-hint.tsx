@@ -31,7 +31,7 @@ export interface ChatUsage {
  * The meter, resolved to one of three kinds (0066).
  *
  *   free   "23 of 30 messages left today" — resets at midnight Tunis.
- *   paid   "482 of 500 API prompts left this period" — chat is unlimited.
+ *   paid   "482 of 1,000 API prompts left this period" — chat is unlimited.
  *   trial  the same prompt meter, labelled as the trial's shared allowance.
  *   tokens the legacy pinned pre-0061 pool, kept so those rows still show
  *          a number rather than a blank footer.

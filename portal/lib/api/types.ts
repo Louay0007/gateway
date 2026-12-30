@@ -87,6 +87,8 @@ export interface SubscriptionBundle {
    */
   promptsUsed: number | null;
   promptLimit: number | null;
+  /** Pay-as-you-go top-ups granted this period (0077), newest first. */
+  topups: { id: string; prompts: number; priceTndMillimes: number; expiresAt: string }[];
   /** Which allowance applies; `dailyChat` is set on the free tier only. */
   account: {
     kind: "paid" | "trial" | "free" | "cut";

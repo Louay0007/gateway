@@ -5,6 +5,8 @@ import { cn } from "@/lib/utils";
 import { compact } from "@/lib/dashboard/format";
 import { quotaPercent, quotaTone } from "@/lib/dashboard/quota-tone";
 import { useLocale, useT } from "@/lib/i18n/client";
+import { PAYG_PACKS } from "@/lib/payg/policy";
+import { whatsappPaygLink } from "@/lib/whatsapp";
 
 /**
  * The quota meter and the exhausted banner.
@@ -236,6 +238,16 @@ export function QuotaExhaustedBanner({
       <span className="inline-flex items-center rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">
         {t('shell.quota.promptsUsed', { count: promptsFormat(promptLimit) })}
       </span>
+      {kind === 'paid' ? (
+        <a
+          href={whatsappPaygLink(PAYG_PACKS[0]!)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+        >
+          {t('dash.payg.buy')}
+        </a>
+      ) : null}
     </div>
   );
 }

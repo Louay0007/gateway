@@ -44,19 +44,19 @@ const ladderSql = readFileSync(
  */
 const plan = (code: string) => PLAN_FACTS.find((p) => p.code === code)!;
 
-/** The prompt allowance each tier ships (0061) — the ladder's shape now. */
+/** The prompt allowance each tier ships (0077) — the ladder's shape now. */
 const EXPECTED_PROMPTS: Record<string, number> = {
-  pro: 500,
-  max: 1000,
+  pro: 1000,
+  max: 2000,
 };
 
 const promptSql = readFileSync(
-  new URL('portal/db/migrations/0061_prompt_plan_ladder.sql', REPO),
+  new URL('portal/db/migrations/0077_prompt_ladder_payg.sql', REPO),
   'utf8',
 );
 
 describe('plan facts match the database', () => {
-  it('publishes exactly the three sellable tiers, in price order', () => {
+  it('publishes exactly the four sellable tiers, in price order', () => {
     expect(PLAN_FACTS.map((p) => p.code)).toEqual([...PLAN_CODES]);
     // Cheapest first. `listPlans()` sorts by `plans.sort_order`, and
     // 0046 numbers them in this order, so a mismatch here means somebody
@@ -74,20 +74,23 @@ describe('plan facts match the database', () => {
     expect(PLAN_FACTS.at(-1)!.code).toBe('enterprise');
   });
 
-  it('states the prompt allowance 0061 writes for each tier', () => {
+  it('states the prompt allowance 0077 writes for each tier', () => {
     for (const [code, prompts] of Object.entries(EXPECTED_PROMPTS)) {
       expect(plan(code).prompts, code).toBe(prompts);
       // And the migration really writes it, so this file cannot drift into
       // fiction while the database stays behind.
-      // The allowance is written once per tier. Pro is an UPDATE in place
-      // (18 subscriptions reference it); Max is an INSERT. Both must state the
-      // exact number the card shows.
+      // The allowance is written once per tier. Pro and Max are both UPDATEs
+      // in place. Both must state the exact number the card shows.
       expect(promptSql, code).toContain(`'{"all": ${prompts}}'::jsonb`);
       expect(promptSql, code).toContain(`'${code}'`);
     }
     // Enterprise carries no published number, and the card prints
     // "Let's talk" for exactly that reason.
     expect(plan('enterprise').prompts).toBeNull();
+    // Unlimited is the opposite of Enterprise: a published band, but no
+    // published number — the allowance is the absence of one (0078).
+    expect(plan('unlimited').prompts).toBeNull();
+    expect(plan('unlimited').poolLabel).toBe('Unlimited prompts');
   });
 
   it('the trial stays at 1M — it is not a sellable tier', () => {
@@ -105,6 +108,7 @@ describe('plan facts match the database', () => {
     // (embed, embed-query, rerank) were retired in 0071.
     expect(plan('pro').models).toEqual(['fast', 'smart', 'frontier']);
     expect(plan('max').models).toEqual(['fast', 'smart', 'frontier', 'fable']);
+    expect(plan('unlimited').models).toEqual(['fast', 'smart', 'frontier', 'fable']);
     expect(plan('pro').models).not.toContain('fable');
     expect(plan('max').models).toContain('fable');
   });
@@ -112,14 +116,32 @@ describe('plan facts match the database', () => {
   it('prices match the ladder', () => {
     expect([plan('pro').priceUsdCents, plan('pro').priceTndMillimes]).toEqual([1600, 40000]);
     expect([plan('max').priceUsdCents, plan('max').priceTndMillimes]).toEqual([2900, 70000]);
+    // Unlimited is a band, not a price: the entry is what the database
+    // row stores (0078), the top is what the card prints beside it.
+    expect([plan('unlimited').priceUsdCents, plan('unlimited').priceTndMillimes]).toEqual([8000, 200000]);
+    expect([plan('unlimited').priceUsdMaxCents, plan('unlimited').priceTndMaxMillimes]).toEqual([13000, 325000]);
+    expect(plan('unlimited').priceTndMaxMillimes!).toBeGreaterThan(plan('unlimited').priceTndMillimes);
+    expect(plan('unlimited').priceTndMillimes).toBeGreaterThan(plan('max').priceTndMillimes);
     // Enterprise is a conversation, not a price. A zero here is the honest
     // encoding of "no published number", and the card reads it as such.
     expect([plan('enterprise').priceUsdCents, plan('enterprise').priceTndMillimes]).toEqual([0, 0]);
   });
 
+  it('the unlimited tier matches migration 0078', () => {
+    const unlimitedSql = readFileSync(
+      new URL('portal/db/migrations/0078_unlimited_tier.sql', REPO),
+      'utf8',
+    );
+    expect(unlimitedSql).toContain("'unlimited', 'Zaino Unlimited'");
+    expect(unlimitedSql).toContain('8000, 200000');
+    expect(unlimitedSql).toContain("'{}'::jsonb");
+    expect(unlimitedSql).toContain('sort_order = 4');
+  });
+
   it('carries the key counts the founder specified', () => {
     expect(plan('pro').maxKeys).toBe(5);
     expect(plan('max').maxKeys).toBe(10);
+    expect(plan('unlimited').maxKeys).toBe(25);
     expect(plan('enterprise').maxKeys).toBe(100);
   });
 
@@ -139,8 +161,8 @@ describe('the ladder is a ladder', () => {
   });
 
   it('Max is cheaper per prompt than Pro', () => {
-    // The property that makes an upgrade rational. 40/500 = 0.080 DT per
-    // prompt, 70/1000 = 0.070 — Max is 12.5% better per prompt and adds
+    // The property that makes an upgrade rational. 40/1000 = 0.040 DT per
+    // prompt, 70/2000 = 0.035 — Max is 12.5% better per prompt and adds
     // Fable, so nobody is asked to pay more for less.
     const perPrompt = (code: 'pro' | 'max') =>
       plan(code).priceTndMillimes / plan(code).prompts!;
@@ -199,6 +221,7 @@ describe('the comparison table', () => {
     const row = payment.rows.find((r) => r.label === 'Payment')!;
     expect(row.values.pro).toBe('WhatsApp');
     expect(row.values.max).toBe('WhatsApp');
+    expect(row.values.unlimited).toBe('WhatsApp');
     expect(row.values.enterprise).toBe('Invoiced');
   });
 
@@ -275,9 +298,9 @@ describe('the FAQ does the trust work', () => {
     expect(copy).not.toMatch(/seat/i);
   });
 
-  it('is between 8 and 12 questions', () => {
+  it('is between 8 and 13 questions', () => {
     expect(PRICING_FAQ.length).toBeGreaterThanOrEqual(8);
-    expect(PRICING_FAQ.length).toBeLessThanOrEqual(12);
+    expect(PRICING_FAQ.length).toBeLessThanOrEqual(13);
   });
 });
 

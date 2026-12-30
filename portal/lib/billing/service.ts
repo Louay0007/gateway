@@ -57,6 +57,7 @@ import {
   tokensUsedInWindow,
 } from '@/lib/entitlements/quota';
 import { log } from '@/lib/log';
+import { listTopups } from '@/lib/payg/service';
 
 // ───────────────────────────────────────────────────────────────────────
 //  Reading state
@@ -239,6 +240,8 @@ export async function subscriptionBundle(
    */
   promptsUsed: number | null;
   promptLimit: number | null;
+  /** Pay-as-you-go top-ups granted this period (0077), newest first. */
+  topups: { id: string; prompts: number; priceTndMillimes: number; expiresAt: string }[];
   limits: PlanSummary | null;
   keys: { active: number; max: number | null };
 }> {
@@ -415,6 +418,12 @@ export async function subscriptionBundle(
     // Straight from the wall, so the screen and the 403 cannot disagree.
     promptsUsed: wall.promptsUsed,
     promptLimit: wall.promptLimit,
+    topups: (await listTopups(organizationId)).map((t) => ({
+      id: t.id,
+      prompts: t.prompts,
+      priceTndMillimes: t.priceTndMillimes,
+      expiresAt: t.expiresAt,
+    })),
     limits: plan,
     keys: { active: Number(activeKeys[0]?.count ?? 0), max: plan?.maxKeys ?? null },
   };

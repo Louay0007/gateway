@@ -13,11 +13,11 @@ export const PLAN_FACTS_FR: PlanFacts[] = [
     forWhom: 'Pour le travail qui exige les modèles de raisonnement forts, avec la recherche documentaire intégrée.',
     priceUsdCents: 1600,
     priceTndMillimes: 40000,
-    prompts: 500,
-    poolLabel: '500 prompts',
+    prompts: 1000,
+    poolLabel: '1 000 prompts',
     models: ['fast', 'smart', 'frontier'],
     maxKeys: 5,
-    headline: 'Fast, Smart et Frontier — 500 prompts',
+    headline: 'Fast, Smart et Frontier — 1 000 prompts',
   },
   {
     code: 'max',
@@ -25,11 +25,25 @@ export const PLAN_FACTS_FR: PlanFacts[] = [
     forWhom: 'Pour les agents et les longues sessions qui ont besoin de tous les modèles, Fable compris.',
     priceUsdCents: 2900,
     priceTndMillimes: 70000,
-    prompts: 1000,
-    poolLabel: '1 000 prompts',
+    prompts: 2000,
+    poolLabel: '2 000 prompts',
     models: ['fast', 'smart', 'frontier', 'fable'],
     maxKeys: 10,
-    headline: 'Les quatre modèles — 1 000 prompts',
+    headline: 'Les quatre modèles — 2 000 prompts',
+  },
+  {
+    code: 'unlimited',
+    name: 'Zaino Unlimited',
+    forWhom: 'Pour un usage quotidien intense — agents, longues sessions et équipes qui épuisent leurs prompts avant la fin du mois.',
+    priceUsdCents: 8000,
+    priceTndMillimes: 200000,
+    priceUsdMaxCents: 13000,
+    priceTndMaxMillimes: 325000,
+    prompts: null,
+    poolLabel: 'Prompts illimités',
+    models: ['fast', 'smart', 'frontier', 'fable'],
+    maxKeys: 25,
+    headline: 'Prompts illimités — les quatre modèles',
   },
   {
     code: 'enterprise',
@@ -77,32 +91,32 @@ export const COMPARISON_FR: {
     rows: [
       {
         label: 'Chat',
-        values: { pro: 'Illimité', max: 'Illimité', enterprise: 'Illimité' },
+        values: { pro: 'Illimité', max: 'Illimité', unlimited: 'Illimité', enterprise: 'Illimité' },
         free: `${CHAT_DAILY_FREE} par jour`,
       },
       {
         label: 'Prompts API par mois',
-        values: { pro: '500', max: '1 000', enterprise: 'Sur mesure' },
+        values: { pro: '1 000', max: '2 000', unlimited: 'Illimité', enterprise: 'Sur mesure' },
         free: '—',
       },
       {
         label: 'Un prompt, c’est',
-        values: { pro: '1 message', max: '1 message', enterprise: '1 message' },
+        values: { pro: '1 message', max: '1 message', unlimited: '1 message', enterprise: '1 message' },
         free: '—',
       },
       {
         label: 'Compte les appels d’outils et les relances',
-        values: { pro: 'Non', max: 'Non', enterprise: 'Non' },
+        values: { pro: 'Non', max: 'Non', unlimited: 'Non', enterprise: 'Non' },
         free: '—',
       },
       {
         label: 'Réinitialisation',
-        values: { pro: 'Mensuelle', max: 'Mensuelle', enterprise: 'Mensuelle' },
+        values: { pro: 'Mensuelle', max: 'Mensuelle', unlimited: 'Mensuelle', enterprise: 'Mensuelle' },
         free: 'Quotidienne, à minuit',
       },
       {
         label: 'Requêtes échouées facturées',
-        values: { pro: 'Jamais', max: 'Jamais', enterprise: 'Jamais' },
+        values: { pro: 'Jamais', max: 'Jamais', unlimited: 'Jamais', enterprise: 'Jamais' },
         free: 'Jamais',
       },
     ],
@@ -110,14 +124,14 @@ export const COMPARISON_FR: {
   {
     group: 'Modèles',
     rows: [
-      { label: 'Fast', values: { pro: 'Oui', max: 'Oui', enterprise: 'Oui' } },
-      { label: 'Smart', values: { pro: 'Oui', max: 'Oui', enterprise: 'Oui' } },
-      { label: 'Frontier', values: { pro: 'Oui', max: 'Oui', enterprise: 'Oui' } },
-      { label: 'Fable', values: { pro: '—', max: 'Oui', enterprise: 'Oui' } },
-      { label: 'Embeddings', values: { pro: 'Oui', max: 'Oui', enterprise: 'Oui' } },
-      { label: 'Rerank', values: { pro: 'Oui', max: 'Oui', enterprise: 'Oui' } },
-      { label: 'Fenêtre de contexte', values: { pro: '1M', max: '1M', enterprise: '1M' } },
-      { label: 'Sortie maximale', values: { pro: '64k', max: '64k', enterprise: '64k' } },
+      { label: 'Fast', values: { pro: 'Oui', max: 'Oui', unlimited: 'Oui', enterprise: 'Oui' } },
+      { label: 'Smart', values: { pro: 'Oui', max: 'Oui', unlimited: 'Oui', enterprise: 'Oui' } },
+      { label: 'Frontier', values: { pro: 'Oui', max: 'Oui', unlimited: 'Oui', enterprise: 'Oui' } },
+      { label: 'Fable', values: { pro: '—', max: 'Oui', unlimited: 'Oui', enterprise: 'Oui' } },
+      { label: 'Embeddings', values: { pro: 'Oui', max: 'Oui', unlimited: 'Oui', enterprise: 'Oui' } },
+      { label: 'Rerank', values: { pro: 'Oui', max: 'Oui', unlimited: 'Oui', enterprise: 'Oui' } },
+      { label: 'Fenêtre de contexte', values: { pro: '1M', max: '1M', unlimited: '1M', enterprise: '1M' } },
+      { label: 'Sortie maximale', values: { pro: '64k', max: '64k', unlimited: '64k', enterprise: '64k' } },
     ],
   },
   {
@@ -125,11 +139,11 @@ export const COMPARISON_FR: {
     rows: [
       {
         label: 'Clés API',
-        values: { pro: '5', max: '10', enterprise: '100' },
+        values: { pro: '5', max: '10', unlimited: '25', enterprise: '100' },
         free: '—',
       },
-      { label: 'Support prioritaire', values: { pro: 'Oui', max: 'Oui', enterprise: 'Oui' } },
-      { label: 'Interlocuteur nommé', values: { pro: '—', max: '—', enterprise: 'Oui' } },
+      { label: 'Support prioritaire', values: { pro: 'Oui', max: 'Oui', unlimited: 'Oui', enterprise: 'Oui' } },
+      { label: 'Interlocuteur nommé', values: { pro: '—', max: '—', unlimited: '—', enterprise: 'Oui' } },
     ],
   },
   {
@@ -137,11 +151,11 @@ export const COMPARISON_FR: {
     rows: [
       {
         label: 'Paiement',
-        values: { pro: 'WhatsApp', max: 'WhatsApp', enterprise: 'Facturé' },
+        values: { pro: 'WhatsApp', max: 'WhatsApp', unlimited: 'WhatsApp', enterprise: 'Facturé' },
       },
       {
         label: 'Virement ou facture',
-        values: { pro: 'Sur arrangement', max: 'Sur arrangement', enterprise: 'Oui' },
+        values: { pro: 'Sur arrangement', max: 'Sur arrangement', unlimited: 'Sur arrangement', enterprise: 'Oui' },
       },
     ],
   },
@@ -154,7 +168,7 @@ export const PRICING_FAQ_FR: { q: string; a: string }[] = [
   },
   {
     q: 'Puis-je discuter autant que je veux sur un forfait payant ?',
-    a: 'Oui. Sur Pro, Max et Enterprise, le chat est illimité — le nombre de messages que vous envoyez n’est pas décompté. L’enveloppe fixe de prompts par mois ne compte que l’usage de l’API : les appels que vous faites avec une clé API depuis Claude Code, VS Code ou les SDK. Vous ne pouvez donc jamais perdre le chat parce que vous avez dépensé vos prompts API, ni perdre l’API parce que vous avez beaucoup discuté.',
+    a: 'Oui. Sur Pro, Max, Unlimited et Enterprise, le chat est illimité — le nombre de messages que vous envoyez n’est pas décompté. L’enveloppe fixe de prompts par mois ne compte que l’usage de l’API : les appels que vous faites avec une clé API depuis Claude Code, VS Code ou les SDK. Vous ne pouvez donc jamais perdre le chat parce que vous avez dépensé vos prompts API, ni perdre l’API parce que vous avez beaucoup discuté.',
   },
   {
     q: 'Qu’est-ce qu’un prompt ?',
@@ -173,8 +187,12 @@ export const PRICING_FAQ_FR: { q: string; a: string }[] = [
     a: `Deux compteurs, deux réponses. Quand les prompts API du mois sont épuisés, l’API se met en pause jusqu’à la réinitialisation de la période — mais le chat continue de fonctionner, car il est illimité sur un forfait payant. Sur le forfait gratuit, quand les ${CHAT_DAILY_FREE} messages du jour sont épuisés, le chat se met en pause jusqu’à minuit, heure de Tunis. Dans les deux cas, un passage à un forfait supérieur prend effet immédiatement, et le tableau de bord montre ce qu’il reste et quand cela se réinitialise.`,
   },
   {
-    q: 'Quelle est la différence entre Zaino Pro et Zaino Max ?',
-    a: 'Pro, c’est 500 prompts sur Fast, Smart et Frontier pour 40 DT. Max, c’est 1 000 prompts et ajoute Fable, le modèle d’agent à long horizon, plus de clés, pour 70 DT. Tout le reste — les formats d’API, le compteur, la facture — est identique.',
+    q: 'Puis-je acheter des prompts supplémentaires sans attendre le mois prochain ?',
+    a: 'Oui — au fil de l’eau. Écrivez-nous sur WhatsApp et achetez un pack de 100, 250, 500 ou 1 000 prompts supplémentaires. Les packs coûtent plus cher au prompt que le forfait (6 DT pour 100, 13 DT pour 250, 24 DT pour 500, 44 DT pour 1 000), et ils durent jusqu’à la fin de la période en cours. Le forfait reste le meilleur plan pour un mois complet ; un pack sert au mois qui s’est épuisé tôt.',
+  },
+  {
+    q: 'Quelle est la différence entre Zaino Pro, Max et Unlimited ?',
+    a: 'Pro, c’est 1 000 prompts sur Fast, Smart et Frontier pour 40 DT. Max, c’est 2 000 prompts et ajoute Fable, le modèle d’agent à long horizon, plus de clés, pour 70 DT. Unlimited supprime la limite mensuelle — tous les modèles, 25 clés, 80–130 $ par mois (200–325 DT). Tout le reste — les formats d’API, le compteur, la facture — est identique.',
   },
   {
     q: 'Pourquoi un prompt Frontier coûte-t-il autant qu’un prompt Fast ?',
@@ -182,7 +200,7 @@ export const PRICING_FAQ_FR: { q: string; a: string }[] = [
   },
   {
     q: 'Quel forfait choisir ?',
-    a: 'Frontier avec recherche documentaire, à 500 prompts : Zaino Pro à 40 DT. Tous les modèles, Fable compris, plus de clés : Zaino Max à 70 DT. Contrat, facture et interlocuteur nommé : Enterprise, qui est chiffré plutôt que listé.',
+    a: 'Frontier avec recherche documentaire, à 1 000 prompts : Zaino Pro à 40 DT. Tous les modèles, Fable compris, plus de clés : Zaino Max à 70 DT. Aucune limite mensuelle : Zaino Unlimited à 80–130 $ par mois. Contrat, facture et interlocuteur nommé : Enterprise, qui est chiffré plutôt que listé.',
   },
   {
     q: 'Comment payer depuis la Tunisie ?',

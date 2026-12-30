@@ -44,3 +44,18 @@ export function whatsappPlanLink(planName?: string | null): string {
 export function whatsappHref(plan: { name?: string | null } | null): string {
   return whatsappPlanLink(plan?.name);
 }
+
+/**
+ * A pay-as-you-go top-up request, already naming the pack.
+ *
+ * The customer taps a pack in the dashboard; WhatsApp opens with the pack,
+ * its prompt count and its price already written, so staff only confirm
+ * the payment and grant it. The message carries no account id — staff
+ * match the chat to the account, as with every plan sale.
+ */
+export function whatsappPaygLink(pack: { prompts: number; priceTndMillimes: number }): string {
+  const dt = pack.priceTndMillimes / 1000;
+  return whatsappLink(
+    `Hello Zaino, I would like to buy ${pack.prompts.toLocaleString('en-US')} extra prompts for ${dt} DT (pay as you go).`,
+  );
+}

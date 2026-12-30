@@ -78,7 +78,7 @@ describe('code format', () => {
 
 describe('plan eligibility', () => {
   it('only Pro and Max, and only monthly', () => {
-    expect(CHOOSABLE_PLAN_CODES).toEqual(['pro', 'max']);
+    expect(CHOOSABLE_PLAN_CODES).toEqual(['pro', 'max', 'unlimited']);
     expect(isRedeemablePlan({ code: 'pro', interval: 'month' })).toBe(true);
     expect(isRedeemablePlan({ code: 'max', interval: 'month' })).toBe(true);
     expect(isRedeemablePlan({ code: 'pro', interval: 'year' })).toBe(false);

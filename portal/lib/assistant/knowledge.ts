@@ -30,10 +30,15 @@ export const ASSISTANT_BILLING_EMAIL = "team@zaino-ai.com";
 function planLine(plan: (typeof PLAN_FACTS)[number]): string {
   const priceDt = plan.priceTndMillimes / 1000;
   const priceUsd = plan.priceUsdCents / 100;
+  // A priced plan states its price and allowance. Only an unpriced plan
+  // (Enterprise) is a contract — Unlimited has prompts: null too, but it is
+  // priced, and calling it "custom" would hide the $80–$130 band.
   const price =
-    plan.prompts === null
-      ? "a custom contract, quoted on request"
-      : `${priceDt} DT per month (about $${priceUsd}), ${plan.poolLabel}`;
+    plan.priceTndMillimes > 0
+      ? plan.priceTndMaxMillimes
+        ? `${priceDt}–${plan.priceTndMaxMillimes / 1000} DT per month (about $${priceUsd}–$${(plan.priceUsdMaxCents ?? plan.priceUsdCents) / 100}), ${plan.poolLabel}`
+        : `${priceDt} DT per month (about $${priceUsd}), ${plan.poolLabel}`
+      : "a custom contract, quoted on request";
   return `- ${plan.name}: ${price}. ${plan.forWhom} Included models: ${plan.models.join(", ")}. Keys: ${plan.maxKeys}.`;
 }
 

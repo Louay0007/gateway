@@ -862,6 +862,29 @@ export const activationCodes = pgTable('activation_codes', {
   unusedIdx: index('activation_codes_unused_idx').on(t.active, t.createdAt),
 }));
 
+/**
+ * Pay-as-you-go prompt top-ups (0077).
+ *
+ * A customer who finishes the month's prompts buys a pack over WhatsApp;
+ * staff grant it here and the wall adds `prompts` to the plan allowance
+ * until `expiresAt` (the period end at grant time). Prices and pack sizes
+ * live in `lib/payg/policy.ts` — this table only records what was granted.
+ * `prompts` / `priceTndMillimes` are snapshots, so a later price change
+ * never rewrites what a customer paid.
+ */
+export const promptTopups = pgTable('prompt_topups', {
+  id:                uuid('id').primaryKey().defaultRandom(),
+  organizationId:    uuid('organization_id').notNull().references(() => organizations.id, { onDelete: 'cascade' }),
+  prompts:           integer('prompts').notNull(),
+  priceTndMillimes:   integer('price_tnd_millimes').notNull(),
+  status:            text('status').notNull().default('active'),
+  grantedBy:         uuid('granted_by').notNull().references(() => staffUsers.id),
+  createdAt:         timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  expiresAt:         timestamp('expires_at', { withTimezone: true }).notNull(),
+}, (t) => ({
+  orgIdx: index('prompt_topups_org_idx').on(t.organizationId, t.expiresAt),
+}));
+
 // ───────────────────────────────────────────────────────────────────────
 //  Chat (0026) — the conversational product.
 //

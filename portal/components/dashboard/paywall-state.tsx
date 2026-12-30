@@ -65,11 +65,11 @@ const PLAN_FEATURES: Record<string, string[]> = {
  */
 const DEFAULT_FEATURE_VALUES: Record<string, Record<string, string>> = {
   pro: {
-    'plan.feat.pool': '500 prompts',
+    'plan.feat.pool': '1,000 prompts',
     'plan.feat.keys': '5',
   },
   max: {
-    'plan.feat.pool': '1,000 prompts',
+    'plan.feat.pool': '2,000 prompts',
     'plan.feat.keys': '10',
   },
   enterprise: {},

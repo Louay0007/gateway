@@ -38,7 +38,7 @@ export const FAQ_ITEMS: FaqItem[] = [
   {
     question: 'How does usage-based billing work?',
     answer:
-      'Each paid plan includes a number of API prompts per month, spendable on any model the plan covers: 500 on Zaino Pro, 1,000 on Zaino Max. The allowance meters the API only — the messages you send with an API key from Claude Code, VS Code, or the SDKs. Chat is unlimited on a paid plan and never counts against it. One message you send to the API is one prompt — a tool call, a retried request and a replayed conversation all cost nothing extra. Tokens are metered and shown on your dashboard so you can see what the month costs us, but they never limit you. Only successful inference calls count; failures never consume a prompt.',
+      'Each paid plan includes a number of API prompts per month, spendable on any model the plan covers: 1,000 on Zaino Pro, 2,000 on Zaino Max. The allowance meters the API only — the messages you send with an API key from Claude Code, VS Code, or the SDKs. Chat is unlimited on a paid plan and never counts against it. One message you send to the API is one prompt — a tool call, a retried request and a replayed conversation all cost nothing extra. Tokens are metered and shown on your dashboard so you can see what the month costs us, but they never limit you. Only successful inference calls count; failures never consume a prompt.',
   },
   {
     question: 'What happens when I run out of prompts?',

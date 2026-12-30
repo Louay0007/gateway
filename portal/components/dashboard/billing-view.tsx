@@ -10,6 +10,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Panel } from "@/components/dashboard/panel";
 import { ErrorState, PanelSkeleton, RefreshingBar } from "@/components/dashboard/states";
 import { ActivationCodeForm } from "@/components/dashboard/activation-code-form";
+import { PaygPanel } from "@/components/dashboard/payg-panel";
 import { InvoiceHistory } from "@/components/dashboard/invoice-history";
 import { WhatsAppIcon } from "@/assets/icons/whatsapp";
 import { useApi } from "@/lib/api/use-api";
@@ -77,8 +78,9 @@ export function BillingView() {
       ) : null}
 
       {activeMonth && plan ? (
-        <Panel
-          header={
+        <>
+          <Panel
+            header={
             <span className="flex flex-wrap items-center gap-2">
               {plan.name}
               <Badge variant="secondary" className="bg-success/10 text-success">
@@ -135,6 +137,8 @@ export function BillingView() {
             />
           </dl>
         </Panel>
+          <PaygPanel topups={b.topups ?? []} />
+        </>
       ) : (
         <Panel
           header={t("dash.billing.activateTitle")}

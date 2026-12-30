@@ -166,7 +166,7 @@ export function DocsRail({
  *
  * DERIVED, NOT TYPED. This quoted Starter at $15 / 50 DT with "50M shared
  * tokens, 3 API keys" — a plan migration 0061 retired, at a price and a quota
- * the product no longer sells. Plans start at Pro now (32 DT, 500 prompts,
+ * the product no longer sells. Plans start at Pro now (40 DT, 1,000 prompts,
  * 5 keys), so a docs page advertising Starter sent a developer to a checkout
  * that could not honour it. Reading PLAN_FACTS means the rail follows the
  * ladder instead of remembering it.
