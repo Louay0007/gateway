@@ -1,0 +1,108 @@
+@font-face {
+  font-family: ZainoGothic;
+  src: url('/fonts/zaino-gothic.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+html { font-size: 15px; }
+@media (min-width: 900px) {html { font-size: 16px; }}
+@scope (.download-call-to-action-root) {
+* { box-sizing: border-box; }
+:scope {
+  margin: 0;
+  background: #f7f7f4;
+  color: #26251e;
+  font-family: ZainoGothic, system-ui, 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.5;
+}
+.download-cta { padding: 4.2rem 1.25rem 8.4rem; }
+.container { max-width: 1300px; margin-inline: auto; }
+.content { max-width: 50.64rem; margin-inline: auto; text-align: center; }
+h2 {
+  font-size: 3.25rem;
+  line-height: 1.15;
+  letter-spacing: -.025em;
+  font-weight: 400;
+  text-wrap: balance;
+  margin: 0 0 1.4rem;
+}
+.actions { display: flex; justify-content: center; align-items: center; }
+.button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  border: 1px solid #26251e;
+  border-radius: 9999px;
+  padding: .89em 1.45em .91em;
+  background: #26251e;
+  color: #f7f7f4;
+  font-size: 1rem;
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+}
+.button:hover { background: #3b3a33; border-color: #3b3a33; }
+.button:focus-visible { outline: 2px solid #26251e; outline-offset: .3ch; }
+.button:active { background: #26251e; }
+.button-icon { display: inline-flex; padding-inline-start: .25em; }
+.download-icon { font-feature-settings: 'ss08'; }
+.desktop { display: none; }
+.promo {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+  gap: .5rem 1rem; margin: 2.2rem auto 0; max-width: 34rem;
+  font-size: .9375rem; line-height: 1.5; color: #6f6e66;
+}
+.promo-badge {
+  border-radius: 9999px; background: #26251e; color: #f7f7f4;
+  padding: .2rem .6rem; font-size: .6875rem; font-weight: 600;
+  letter-spacing: .08em; text-transform: uppercase;
+}
+.promo strong { color: #26251e; font-weight: 600; }
+.price-anchor {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .75rem; list-style: none; margin: 1.6rem auto 0; padding: 0;
+  max-width: 50rem;
+}
+.price-anchor li {
+  display: flex; flex-direction: column; gap: .15rem;
+  padding: 1rem; border-radius: 4px; background: #f2f1ed; text-align: left;
+  box-shadow: inset 0 0 0 1px rgb(38 37 30 / .06);
+}
+.anchor-label { font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; color: #6f6e66; }
+.anchor-value { font-size: 1.375rem; line-height: 1.2; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.anchor-note { font-size: .8125rem; line-height: 1.4; color: #6f6e66; }
+.anchor-foot { margin: 1.2rem auto 0; max-width: 44rem; font-size: .9375rem; line-height: 1.6; color: #6f6e66; }
+.anchor-foot a { color: #26251e; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.mini-faq { margin: 2.4rem auto 0; max-width: 44rem; text-align: left; }
+.mini-faq h3 { margin: 0 0 .9rem; font-size: 1.125rem; font-weight: 600; letter-spacing: -.01em; }
+.mini-faq details {
+  border-bottom: 1px solid rgb(38 37 30 / .1); padding: .9rem 0;
+}
+.mini-faq summary { cursor: pointer; font-weight: 600; list-style: none; }
+.mini-faq summary::-webkit-details-marker { display: none; }
+.mini-faq summary::after { content: '+'; float: right; font-weight: 400; }
+.mini-faq details[open] summary::after { content: '−'; }
+.mini-faq p { margin: .6rem 0 0; font-size: .9375rem; line-height: 1.6; color: #6f6e66; }
+@media (max-width: 659px) {
+.price-anchor { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 419px) {
+.price-anchor { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 419px) {
+h2 { font-size: 2.75rem; }
+}
+@media (min-width: 420px) {
+h2 { font-size: 4.5rem; line-height: 1.1; letter-spacing: -.03em; }
+}
+@media (min-width: 660px) {
+.desktop { display: inline-flex; }
+.mobile { display: none; }
+}
+@media (min-width: 900px) {
+.button { padding: .78em 1.35em .8em; }
+}
+}

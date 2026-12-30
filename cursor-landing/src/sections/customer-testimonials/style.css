@@ -1,0 +1,31 @@
+@font-face {font-family:ZainoGothic;src:url('/fonts/zaino-gothic.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
+html {font-size:16px;-webkit-font-smoothing:antialiased;text-size-adjust:none}
+@media(max-width:899px) {html {font-size:15px}}
+@scope (.customer-testimonials-root) {
+* {box-sizing:border-box}
+:scope {margin:0;background:#f7f7f4;color:#26251e;font-family:ZainoGothic,Arial,sans-serif;font-size:1rem;line-height:1.5rem}
+h2,p,figure,blockquote {margin:0;font-weight:400}
+.testimonials {padding:4.2rem 1.25rem;overflow:hidden}
+.container {max-width:1300px;margin:0 auto}
+h2 {font-size:2.25rem;line-height:1.2;letter-spacing:-.045rem;text-align:center;text-wrap:balance;margin:0 auto 3.5rem;max-width:810.24px}
+.testimonial-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.625rem;align-items:stretch}
+.testimonial-card {position:relative;display:flex;flex-direction:column;min-height:180px;padding:calc(1.09375rem - .1rem) 1.09375rem 1.09375rem;background:#f2f1ed;border-radius:4px}
+.testimonial-card::before,.avatar::after {content:"";position:absolute;inset:0;border:1px solid color-mix(in oklab,#26251e 2.5%,transparent);border-radius:inherit;pointer-events:none}
+figure {display:flex;flex-direction:column;height:100%}
+blockquote {flex-grow:1;overflow:hidden}
+blockquote p {font-size:1rem;line-height:1.5rem;letter-spacing:.005rem;text-wrap:pretty;white-space:pre-wrap;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden}
+.author {display:flex;align-items:center;margin-top:2.8rem}
+.avatar {position:relative;flex-shrink:0;width:2.5rem;height:2.5rem;margin-right:.8rem;border-radius:9999px;overflow:hidden}
+.avatar img {display:block;width:100%;height:100%;object-fit:cover}
+figcaption {font-size:.875rem;line-height:1.3125rem;letter-spacing:.00875rem}
+figcaption span {display:block;color:color-mix(in oklab,#26251e 60%,transparent)}
+@media(max-width:899px) {
+.testimonial-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:659px) {
+.testimonials {padding:2.5rem 1rem}
+h2 {font-size:1.75rem}
+.testimonial-grid {grid-template-columns:minmax(0,1fr)}
+blockquote p {-webkit-line-clamp:4}
+}
+}

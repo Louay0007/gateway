@@ -257,6 +257,32 @@
 	@compressible not path /api/chat* /api/share/*
 	encode @compressible zstd gzip
 
+	# ── Official landing page (cursor-landing) ──────────────────────────
+	# The static Vite build in /opt/gateway/data/landing (refreshed by
+	# the deploy workflow) IS zaino-ai.com: it answers at the exact root
+	# and for the files it actually ships. Every other path still
+	# proxies to Next below, so /pricing, /sign-in, /api/* are untouched.
+	#
+	# `file` matcher, not a path list: a path is served from disk only
+	# when the file exists there, so portal-only assets
+	# (/images/claude-mascot.png, /images/cli/*, ...) fall through to the
+	# proxy instead of 404ing behind a shadowed /images/*.
+	root * /opt/gateway/data/landing
+
+	@landingRoot path /
+	handle @landingRoot {
+		file_server
+	}
+
+	@landingFile file /assets/* /zaino-icon.svg /hero/* /images/* /logo/* /logos/* /downloads/*
+	handle @landingFile {
+		file_server
+	}
+
+	# Content-hashed build assets never change under the same name.
+	@landingAsset path /assets/*
+	header @landingAsset Cache-Control "public, max-age=31536000, immutable"
+
 	import portal_body_limits
 
 	# ── Self-hosted desktop installers (/downloads/*) ─────────────────

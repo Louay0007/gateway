@@ -1,0 +1,66 @@
+@font-face {
+  font-family: ZainoGothic;
+  src: url('/fonts/zaino-gothic.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+html { font-size: 15px; }
+@media (min-width: 900px) {html { font-size: 16px; }}
+@scope (.trusted-teams-root) {
+* { box-sizing: border-box; }
+:scope {
+  margin: 0;
+  background: linear-gradient(to bottom, #ffffff 0, #f7f7f4 2.5rem);
+  color: #26251e;
+  font-family: ZainoGothic, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+#trusted-teams { padding: 2.5rem 1.25rem 2.1rem; }
+.container { max-width: 1300px; margin-inline: auto; }
+.protocol-caption {
+  margin: 0 0 1rem;
+  font-size: 0.875rem;
+  line-height: 1.3125rem;
+  text-align: center;
+  color: rgb(38 37 30 / .6);
+}
+.logo-garden {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.46875rem;
+}
+.logo-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 4rem;
+  padding-inline: 0.46875rem;
+  background: #f2f1ed;
+  border-radius: 4px;
+}
+.logo-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgb(38 37 30 / 2.5%);
+  border-radius: inherit;
+  pointer-events: none;
+}
+.logo-card img { display: block; height: 2rem; width: auto; max-width: 100%; object-fit: contain; }
+@media (min-width: 420px) {
+.logo-garden { gap: 0.625rem; }
+}
+@media (min-width: 640px) {
+.logo-card { height: 4.5rem; }
+.logo-card img { height: 2.25rem; }
+}
+@media (min-width: 660px) {
+.logo-card { height: 6.25rem; }
+.logo-card img { height: 2.5rem; }
+}
+@media (min-width: 900px) {
+.logo-garden { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+}
+}

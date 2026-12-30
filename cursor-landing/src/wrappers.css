@@ -1,0 +1,17 @@
+.site-navigation-root { isolation: isolate; position: relative; z-index: 50; }
+.coding-agent-hero-root { isolation: isolate; }
+.trusted-teams-root { isolation: isolate; }
+.uptime-root { isolation: isolate; }
+.agents-turn-ideas-into-code-root { isolation: isolate; }
+.autonomous-parallel-agents-root { isolation: isolate; }
+.agents-across-tools-root { isolation: isolate; }
+.ai-teammates-root { isolation: isolate; }
+.customer-testimonials-root { isolation: isolate; }
+.stay-on-the-frontier-root { isolation: isolate; }
+.changelog-root { isolation: isolate; }
+.research-team-and-careers-root { isolation: isolate; }
+.zaino-team-root { isolation: isolate; }
+.pricing-root { isolation: isolate; }
+.recent-highlights-root { isolation: isolate; }
+.download-call-to-action-root { isolation: isolate; }
+.site-footer-root { isolation: isolate; }

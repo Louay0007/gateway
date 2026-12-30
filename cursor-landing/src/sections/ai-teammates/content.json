@@ -1,0 +1,530 @@
+[
+  {
+    "agent": {
+      "isRunning": false,
+      "isComposingMessage": false,
+      "isGroup": false,
+      "memberIds": [],
+      "id": "chief-of-staff",
+      "name": "Chief",
+      "title": "Right hand",
+      "description": "Runs your day: triages asks, preps decisions, and keeps the rest of the team pointed at what matters.",
+      "lastEntry": {
+        "kind": "text",
+        "text": "booked the venue and sent the confirmation around."
+      },
+      "lastActivityAt": 1792042614507,
+      "hasUnread": false,
+      "status": null,
+      "automations": [
+        {
+          "id": "chief-auto-1",
+          "name": "Morning briefing",
+          "triggerDescription": "Weekdays at 8:00 AM"
+        },
+        {
+          "id": "chief-auto-2",
+          "name": "End-of-week recap",
+          "triggerDescription": "Fridays at 5:00 PM"
+        }
+      ]
+    },
+    "transcript": [
+      {
+        "kind": "system",
+        "id": "chief-1",
+        "timestampMs": 1791337014507,
+        "event": {
+          "type": "created-routine",
+          "name": "Morning briefing",
+          "triggerDescription": "Weekdays at 8:00 AM"
+        }
+      },
+      {
+        "kind": "send-message",
+        "id": "chief-2",
+        "timestampMs": 1792028214507,
+        "message": {
+          "type": "text",
+          "content": "morning briefing:\n✓ **Calendar** → 2pm double-booking resolved · board review kept\n✓ **Deck** → numbers checked against finance's sheet · 2 stale slides flagged\n✓ **Offsite** → 3 venues shortlisted · dates held on each\n\ntwo things need you today: the deck review at 2pm, and a yes/no on the venue. everything else is handled."
+        }
+      },
+      {
+        "kind": "message",
+        "id": "chief-3",
+        "role": "user",
+        "content": "take the venue, i'll do the deck",
+        "timestampMs": 1792039014507
+      },
+      {
+        "kind": "send-message",
+        "id": "chief-4",
+        "timestampMs": 1792039014507,
+        "message": {
+          "type": "text",
+          "content": "the marina house is the pick: seats all 40, the mid-week rate came in 15% under budget, and they'll hold the date until tomorrow."
+        }
+      },
+      {
+        "kind": "message",
+        "id": "chief-5",
+        "role": "user",
+        "content": "book it",
+        "reactions": [
+          "👍"
+        ],
+        "timestampMs": 1792042614507
+      },
+      {
+        "kind": "send-message",
+        "id": "chief-6",
+        "timestampMs": 1792042614507,
+        "message": {
+          "type": "text",
+          "content": "✓ **Venue** → marina house booked · deposit paid\n✓ **Calendar** → invites updated for all 40\n✓ **Holds** → other two released with a thank-you"
+        }
+      },
+      {
+        "kind": "send-message",
+        "id": "chief-7",
+        "timestampMs": 1792042614507,
+        "message": {
+          "type": "text",
+          "content": "booked the venue and sent the confirmation around. you're clear until the 2pm deck review."
+        }
+      }
+    ]
+  },
+  {
+    "agent": {
+      "isRunning": false,
+      "isComposingMessage": false,
+      "isGroup": false,
+      "memberIds": [],
+      "id": "sales-outbound",
+      "name": "New agent",
+      "avatarHue": "yellow",
+      "title": "Sales",
+      "description": "Works the pipeline overnight: researches the prospects worth a look, pulls their context together, and leaves sequences drafted for the morning.",
+      "lastEntry": null,
+      "lastActivityAt": 1792114614507,
+      "hasUnread": false,
+      "status": null
+    },
+    "transcript": []
+  },
+  {
+    "agent": {
+      "isRunning": false,
+      "isComposingMessage": false,
+      "isGroup": false,
+      "memberIds": [],
+      "id": "inbox-manager",
+      "name": "Inbox Manager",
+      "avatarShape": "wedge",
+      "title": "Email triage",
+      "description": "Keeps the inbox at zero: archives noise, drafts replies, and flags real fires.",
+      "lastEntry": {
+        "kind": "text",
+        "text": "sent. inbox at zero, 5 drafts parked for tomorrow."
+      },
+      "lastActivityAt": 1792103814507,
+      "hasUnread": true,
+      "unreadCount": 1,
+      "status": null
+    },
+    "transcript": [
+      {
+        "kind": "message",
+        "id": "inbox-1",
+        "role": "user",
+        "content": "inbox got away from me over the weekend, sweep it?",
+        "timestampMs": 1792100214507
+      },
+      {
+        "kind": "send-message",
+        "id": "inbox-2",
+        "timestampMs": 1792100214507,
+        "message": {
+          "type": "text",
+          "content": "on it. **41 unread** since friday. archiving the noise, drafting the rest."
+        }
+      },
+      {
+        "kind": "send-message",
+        "id": "inbox-3",
+        "timestampMs": 1792103814507,
+        "message": {
+          "type": "text",
+          "content": "✓ **Archived** → 26 newsletters + receipts\n✓ **Replied** → 9 routine threads · scheduling and intros\n✓ **Drafted** → 6 that sound like you · held for your read\n✓ **Flagged** → 1 from dana · contract question"
+        }
+      },
+      {
+        "kind": "send-message",
+        "id": "inbox-4",
+        "timestampMs": 1792103814507,
+        "message": {
+          "type": "text",
+          "content": "dana's asking whether the renewal covers the new seats. her draft answers yes and quotes the contract line. it's at the top of the held pile."
+        }
+      },
+      {
+        "kind": "message",
+        "id": "inbox-5",
+        "role": "user",
+        "content": "send dana's, i'll take the rest tomorrow",
+        "reactions": [
+          "👍"
+        ],
+        "timestampMs": 1792103814507
+      },
+      {
+        "kind": "send-message",
+        "id": "inbox-6",
+        "timestampMs": 1792103814507,
+        "message": {
+          "type": "text",
+          "content": "sent. inbox is at **zero**, with 5 drafts parked for tomorrow."
+        }
+      }
+    ]
+  },
+  {
+    "agent": {
+      "isRunning": false,
+      "isComposingMessage": false,
+      "isGroup": false,
+      "memberIds": [],
+      "id": "account-manager",
+      "name": "Account Manager",
+      "avatarShape": "gem",
+      "title": "Named accounts",
+      "description": "Owns the named accounts: keeps the threads warm and knows what each one is waiting on.",
+      "lastEntry": {
+        "kind": "text",
+        "text": "invite's out to vicky. globex note held in drafts."
+      },
+      "lastActivityAt": 1792096614507,
+      "hasUnread": false,
+      "status": null
+    },
+    "transcript": [
+      {
+        "kind": "message",
+        "id": "account-1",
+        "role": "user",
+        "content": "where are we with acme? renewal can't sneak up on us",
+        "timestampMs": 1792093014507
+      },
+      {
+        "kind": "send-message",
+        "id": "account-2",
+        "timestampMs": 1792093014507,
+        "message": {
+          "type": "text",
+          "content": "pulling usage, open threads, and the exec notes together now."
+        }
+      },
+      {
+        "kind": "send-message",
+        "id": "account-3",
+        "timestampMs": 1792096614507,
+        "message": {
+          "type": "text",
+          "content": "**acme** renews in 60 days:\n✓ **Usage** → 214 seats active · up 18% this quarter\n✓ **Threads** → 2 open · security review + a pricing question\n✓ **Next step** → renewal call with vicky drafted · week of the 18th"
+        }
+      },
+      {
+        "kind": "send-message",
+        "id": "account-4",
+        "timestampMs": 1792096614507,
+        "message": {
+          "type": "text",
+          "content": "globex is the quiet one: nothing since the pilot wrapped. i wrote a re-engagement note that leads with their own pilot numbers. it's in drafts, not sent."
+        }
+      },
+      {
+        "kind": "message",
+        "id": "account-5",
+        "role": "user",
+        "content": "send the acme invite. hold globex until i've read the note",
+        "reactions": [
+          "👍"
+        ],
+        "timestampMs": 1792096614507
+      },
+      {
+        "kind": "system",
+        "id": "account-6",
+        "timestampMs": 1792096614507,
+        "event": {
+          "type": "memory-updated"
+        }
+      },
+      {
+        "kind": "send-message",
+        "id": "account-7",
+        "timestampMs": 1792096614507,
+        "message": {
+          "type": "text",
+          "content": "invite's out to vicky. the globex note is holding in drafts, and quiet-account sends wait for your read from now on."
+        }
+      }
+    ]
+  },
+  {
+    "agent": {
+      "isRunning": false,
+      "isComposingMessage": false,
+      "isGroup": false,
+      "memberIds": [],
+      "id": "talent-scout",
+      "name": "Talent Scout",
+      "title": "Sourcing",
+      "description": "Keeps the candidate pipeline moving: sources profiles, drafts intros, and shortlists who's worth a call.",
+      "lastEntry": {
+        "kind": "text",
+        "text": "3 intros drafted in your voice, held for your ok."
+      },
+      "lastActivityAt": 1792085814507,
+      "hasUnread": false,
+      "status": null
+    },
+    "transcript": [
+      {
+        "kind": "message",
+        "id": "talent-1",
+        "role": "user",
+        "content": "take the platform engineer req: senior, infra-heavy, remote ok. source quietly.",
+        "timestampMs": 1792028214507
+      },
+      {
+        "kind": "send-message",
+        "id": "talent-2",
+        "timestampMs": 1792028214507,
+        "message": {
+          "type": "text",
+          "content": "on it. i'll screen overnight against the req and skip anyone already in the ats."
+        }
+      },
+      {
+        "kind": "send-message",
+        "id": "talent-3",
+        "timestampMs": 1792082214507,
+        "message": {
+          "type": "text",
+          "content": "overnight run:\n✓ **Sourced** → 64 profiles matched the req\n✓ **Skipped** → 11 already in the ats\n✓ **Shortlist** → 12 screened · notes on each"
+        }
+      },
+      {
+        "kind": "send-message",
+        "id": "talent-4",
+        "timestampMs": 1792082214507,
+        "message": {
+          "type": "text",
+          "content": "three worth your time first:\n**Mara Iyer** → scaled ingest 40× at a data startup · writes like an owner\n**Tomás Rivera** → runs a 6-person infra team · wants to build again\n**Grace Osei** → your exact stack end to end · shipped the migration you keep citing"
+        }
+      },
+      {
+        "kind": "message",
+        "id": "talent-5",
+        "role": "user",
+        "content": "strong list, mara especially. draft the intros",
+        "reactions": [
+          "👍"
+        ],
+        "timestampMs": 1792085814507
+      },
+      {
+        "kind": "send-message",
+        "id": "talent-6",
+        "timestampMs": 1792085814507,
+        "message": {
+          "type": "text",
+          "content": "3 intros drafted in your voice and held for your ok. nothing sends until you've read them."
+        }
+      }
+    ]
+  },
+  {
+    "agent": {
+      "isRunning": false,
+      "isComposingMessage": false,
+      "isGroup": false,
+      "memberIds": [],
+      "id": "expense-manager",
+      "name": "Expense Manager",
+      "title": "Receipts & reports",
+      "description": "Files receipts as they land, matches them to trips, and flags anything that doesn't add up.",
+      "lastEntry": {
+        "kind": "text",
+        "text": "report filed. 9 receipts, nothing outstanding."
+      },
+      "lastActivityAt": 1792100214507,
+      "hasUnread": false,
+      "status": null,
+      "automations": [
+        {
+          "id": "expense-auto-1",
+          "name": "Month-end close",
+          "triggerDescription": "Last Friday of the month"
+        }
+      ]
+    },
+    "transcript": [
+      {
+        "kind": "message",
+        "id": "expense-1",
+        "role": "user",
+        "content": "month-end is friday, close out the card for me?",
+        "timestampMs": 1792028214507
+      },
+      {
+        "kind": "send-message",
+        "id": "expense-2",
+        "timestampMs": 1792028214507,
+        "message": {
+          "type": "text",
+          "content": "i'll match every charge to a receipt and file the report. anything that doesn't line up, i ask instead of guessing."
+        }
+      },
+      {
+        "kind": "system",
+        "id": "expense-3",
+        "timestampMs": 1792028214507,
+        "event": {
+          "type": "created-routine",
+          "name": "Month-end close",
+          "triggerDescription": "Last Friday of the month"
+        }
+      },
+      {
+        "kind": "send-message",
+        "id": "expense-4",
+        "timestampMs": 1792096614507,
+        "message": {
+          "type": "text",
+          "content": "✓ **Receipts** → 9 matched to card charges\n✓ **Report** → drafted · $2,340 across 3 trips\n✓ **Flagged** → 1 charge · harbor hotel, $412 twice"
+        }
+      },
+      {
+        "kind": "send-message",
+        "id": "expense-5",
+        "timestampMs": 1792096614507,
+        "message": {
+          "type": "text",
+          "content": "the harbor hotel charged $412 on the 12th and again on the 14th. double-billed, or two separate nights?"
+        }
+      },
+      {
+        "kind": "message",
+        "id": "expense-6",
+        "role": "user",
+        "content": "two nights, mia stayed the second one",
+        "timestampMs": 1792100214507
+      },
+      {
+        "kind": "send-message",
+        "id": "expense-7",
+        "timestampMs": 1792100214507,
+        "message": {
+          "type": "text",
+          "content": "that clears it. report filed: **9 receipts** matched, $2,340 across 3 trips, nothing outstanding."
+        }
+      }
+    ]
+  },
+  {
+    "agent": {
+      "isRunning": false,
+      "isComposingMessage": false,
+      "isGroup": true,
+      "memberIds": [
+        "chief-of-staff",
+        "inbox-manager",
+        "account-manager"
+      ],
+      "id": "offsite-crew",
+      "name": "Offsite crew",
+      "description": "Shared room for wrapping up the offsite: recap, follow-ups, and thanks.",
+      "lastEntry": {
+        "kind": "text",
+        "text": "that leaves the pipeline. i'd spin up a dedicated agent."
+      },
+      "lastActivityAt": 1792093014507,
+      "hasUnread": false,
+      "status": null
+    },
+    "transcript": [
+      {
+        "kind": "message",
+        "id": "crew-1",
+        "role": "user",
+        "content": "let's close out the offsite. what's left?",
+        "timestampMs": 1792089414507
+      },
+      {
+        "kind": "send-message",
+        "id": "crew-2",
+        "timestampMs": 1792089414507,
+        "author": {
+          "id": "account-manager",
+          "name": "Account Manager"
+        },
+        "message": {
+          "type": "text",
+          "content": "recap doc is done and owners are tagged. **3 follow-ups** land this week."
+        }
+      },
+      {
+        "kind": "send-message",
+        "id": "crew-3",
+        "timestampMs": 1792089414507,
+        "author": {
+          "id": "inbox-manager",
+          "name": "Inbox Manager"
+        },
+        "message": {
+          "type": "text",
+          "content": "thank-you notes went out to the venue and the speakers this morning."
+        }
+      },
+      {
+        "kind": "send-message",
+        "id": "crew-4",
+        "timestampMs": 1792093014507,
+        "author": {
+          "id": "chief-of-staff",
+          "name": "Chief"
+        },
+        "reactions": [
+          "👍"
+        ],
+        "message": {
+          "type": "text",
+          "content": "recap's shared. follow-ups, assigned:\n✓ **Acme pricing follow-up** → @[Account Manager] · numbers by thursday\n✓ **Speaker + venue thank-yous** → @[Inbox Manager] · done this morning\n✓ **Final invoice** → me · reconciling against the expense report"
+        }
+      },
+      {
+        "kind": "message",
+        "id": "crew-5",
+        "role": "user",
+        "content": "great close-out. anything we missed?",
+        "timestampMs": 1792093014507
+      },
+      {
+        "kind": "send-message",
+        "id": "crew-6",
+        "timestampMs": 1792093014507,
+        "author": {
+          "id": "chief-of-staff",
+          "name": "Chief"
+        },
+        "message": {
+          "type": "text",
+          "content": "that leaves the pipeline: nobody's touched the quiet accounts. i'd spin up a dedicated agent for outbound."
+        }
+      }
+    ]
+  }
+]

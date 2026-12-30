@@ -1,0 +1,35 @@
+@font-face {font-family:ZainoGothic;src:url('/fonts/zaino-gothic.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@scope (.research-team-and-careers-root) {
+* {box-sizing:border-box}
+:scope {margin:0;background:#f7f7f4;color:#26251e;font-family:ZainoGothic,Arial,sans-serif;font-size:16px;line-height:24px}
+.research-section {padding:67.2px 20px;background:#f7f7f4}
+.research-card {position:relative;max-width:1300px;margin:auto;padding:17.5px;display:grid;grid-template-columns:repeat(24,minmax(0,1fr));column-gap:10px;border-radius:4px;background:#f2f1ed}
+.research-card::before,.research-photo::after {content:'';position:absolute;inset:0;pointer-events:none;border:1px solid rgb(38 37 30 / 2.5%);border-radius:4px;z-index:1}
+.research-copy {grid-column:1 / 9;display:grid;align-items:center;padding:0 30px 0 2.5px}
+.research-copy h3 {margin:0;font-size:22px;line-height:1.3;font-weight:400;letter-spacing:-.11px;text-wrap:pretty}
+.careers-link {display:inline-flex;align-items:center;margin-top:14.933333px;color:#685bfa;text-decoration:none;font-size:16px;line-height:24px}
+.careers-link:hover {color:color-mix(in oklab,#685bfa 75%,transparent)}
+.careers-link:focus-visible {outline:2px solid #26251e;outline-offset:.3ch}
+.link-arrow {display:inline-flex;padding-inline-start:.25em}
+.research-photo {position:relative;grid-column:9 / 25;overflow:hidden;border-radius:4px}
+.research-photo img {display:block;width:100%;height:auto;aspect-ratio:8 / 5;object-fit:cover}
+@media(max-width:899px) {
+.research-card {display:flex;flex-direction:column}
+.research-copy {padding:0}
+.research-copy>div {max-width:65ch}
+.research-photo {margin-top:22.4px}
+}
+@media(max-width:659px) {
+:scope {font-size:15px;line-height:22.5px}
+.research-section {padding:63px 18.75px}
+.research-card {padding:16.40625px}
+.research-copy h3 {font-size:20px;line-height:1.3;letter-spacing:-.11px}
+.careers-link {font-size:15px;line-height:22.5px;margin-top:14px}
+.research-photo {margin-top:21px}
+.research-photo img {aspect-ratio:16 / 9}
+}
+@media(max-width:419px) {
+.research-card {padding-top:12.5625px}
+.research-copy {margin:0 -2.34375px}
+}
+}

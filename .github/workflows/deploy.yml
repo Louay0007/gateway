@@ -245,6 +245,22 @@ jobs:
       #
       # The first build after this change repopulates both mounts and pays
       # that cost once. Nothing else here needs to change.
+      # The official landing page is a static Vite build, not a container:
+      # Caddy serves it from /opt/gateway/data/landing (see the apex
+      # vhost in config/Caddyfile). Build it here, before the stack
+      # restarts, so the edge never reloads onto a missing or stale
+      # directory. node:22-alpine, same image the Makefile falls back to
+      # when the host has no node — the runner is a bare VPS user.
+      - name: Build the official landing page
+        run: |
+          docker run --rm -v "$PWD/cursor-landing:/app" -w /app node:22-alpine \
+            sh -c "npm ci --no-audit --no-fund && npm run build"
+          rm -rf /opt/gateway/data/landing
+          mkdir -p /opt/gateway/data/landing
+          cp -r cursor-landing/dist/. /opt/gateway/data/landing/
+          test -f /opt/gateway/data/landing/index.html
+          echo "landing built: $(du -sh /opt/gateway/data/landing | cut -f1)"
+
       - name: Build and restart the stack
         run: docker compose up -d --build
 
