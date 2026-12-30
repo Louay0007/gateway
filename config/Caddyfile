@@ -274,7 +274,7 @@
 		file_server
 	}
 
-	@landingFile file /assets/* /zaino-icon.svg /hero/* /images/* /logo/* /logos/* /downloads/*
+	@landingFile file /assets/* /fonts/* /zaino-icon.svg /hero/* /images/* /logo/* /logos/* /downloads/*
 	handle @landingFile {
 		file_server
 	}
