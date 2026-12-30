@@ -443,6 +443,9 @@ services:
       # container write. Kept beside downloads so all "data the edge serves"
       # lives under ./data.
       - ./data/code-app:/opt/gateway/data/code-app:ro
+      # The official landing page: the static Vite build, refreshed by
+      # the deploy workflow. Caddy serves it at the apex root only.
+      - ./data/landing:/opt/gateway/data/landing:ro
       - caddydata:/data
       - caddyconfig:/config
     # HOST NETWORKING, and this is load-bearing rather than stylistic.
