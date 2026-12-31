@@ -105,9 +105,9 @@ export default function BannerSection() {
     <Banner variant="muted" isClosable className="banner-demo">
       <div className="banner-demo-inner">
         <p className="banner-demo-text">
-          <a href="https://agent.zaino-ai.com" className="banner-demo-link">
+          <a href="https://zaino-ai.com/changelog" className="banner-demo-link">
             <span className="banner-demo-emoji">✨</span>
-            Introducing the Zaino Desktop app — now available
+            New models live — Fast runs Sonnet 5.5, Smart runs Opus 5.6, Frontier runs GPT 6.3 Astra, Fable runs Fable 5.2
             <ArrowRight
               className="banner-demo-arrow"
               size={16}

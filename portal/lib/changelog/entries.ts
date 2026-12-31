@@ -28,6 +28,35 @@ export interface ChangelogEntry {
 
 const entries: ChangelogEntry[] = [
   {
+    version: 'v1.16.0',
+    date: 'Dec 31, 2026',
+    title: 'New Models Live — Sonnet 5.5, Opus 5.6, GPT 6.3 Astra and Fable 5.2',
+    description:
+      'The four Zaino aliases now run on new engines: Fast on Sonnet 5.5, Smart on Opus 5.6, Frontier on GPT 6.3 Astra and Fable on Fable 5.2. Same names, same prices, same keys — only the engines underneath changed.',
+    details: [
+      {
+        heading: 'Fast runs Sonnet 5.5',
+        body: 'Fast is now powered by Sonnet 5.5, the lightest of the four engines. It stays the high-volume tier for drafts, classification and bulk work, at the same $1.00 / $5.00 per Mtok. Request it with "model": "fast".',
+      },
+      {
+        heading: 'Smart runs Opus 5.6',
+        body: 'Smart is now powered by Opus 5.6, the everyday coding tier for agents, tool calling and support bots. Prices are unchanged at $3.00 / $15.00 per Mtok. Request it with "model": "smart".',
+      },
+      {
+        heading: 'Frontier runs GPT 6.3 Astra',
+        body: 'Frontier is now powered by GPT 6.3 Astra, the deepest-reasoning tier for long-running workloads and hard tasks. Prices are unchanged at $15.00 / $75.00 per Mtok. Request it with "model": "frontier".',
+      },
+      {
+        heading: 'Fable runs Fable 5.2',
+        body: 'Fable is now powered by Fable 5.2, the long-horizon agent tier for Max and Enterprise. Prices are unchanged at $15.00 / $75.00 per Mtok. Request it with "model": "fable".',
+      },
+      {
+        heading: 'Nothing else changed',
+        body: 'The aliases, prices, keys and 256,000-token context window are exactly as before. The gateway now talks to a new upstream directly, and all four wire formats — Anthropic Messages, OpenAI Chat Completions, OpenAI Responses and Gemini — work on every tier.',
+      },
+    ],
+  },
+  {
     version: 'v1.15.0',
     date: 'Dec 27, 2026',
     title: 'English and French Everywhere, Plus a Desktop App Page',

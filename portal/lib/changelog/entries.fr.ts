@@ -1,11 +1,40 @@
 /**
- * French changelog — the same 17 entries as `entries.ts`, same order, same
+ * French changelog — the same 18 entries as `entries.ts`, same order, same
  * versions and dates. Kept as a parallel array so `changelogFor(locale)`
  * returns either and the page renders one list.
  */
 import type { ChangelogEntry } from './entries';
 
 export const CHANGELOG_FR: ChangelogEntry[] = [
+  {
+    version: 'v1.16.0',
+    date: '31 déc. 2026',
+    title: 'Nouveaux modèles en ligne — Sonnet 5.5, Opus 5.6, GPT 6.3 Astra et Fable 5.2',
+    description:
+      'Les quatre alias Zaino tournent désormais sur de nouveaux moteurs : Fast sur Sonnet 5.5, Smart sur Opus 5.6, Frontier sur GPT 6.3 Astra et Fable sur Fable 5.2. Mêmes noms, mêmes prix, mêmes clés — seuls les moteurs en dessous ont changé.',
+    details: [
+      {
+        heading: 'Fast tourne sur Sonnet 5.5',
+        body: 'Fast est désormais propulsé par Sonnet 5.5, le plus léger des quatre moteurs. Il reste le niveau à fort volume pour les brouillons, la classification et les traitements en masse, au même prix de 1,00 $ / 5,00 $ par Mtok. Demandez-le avec "model": "fast".',
+      },
+      {
+        heading: 'Smart tourne sur Opus 5.6',
+        body: 'Smart est désormais propulsé par Opus 5.6, le niveau de codage quotidien pour les agents, l’appel d’outils et les bots de support. Les prix sont inchangés à 3,00 $ / 15,00 $ par Mtok. Demandez-le avec "model": "smart".',
+      },
+      {
+        heading: 'Frontier tourne sur GPT 6.3 Astra',
+        body: 'Frontier est désormais propulsé par GPT 6.3 Astra, le niveau de raisonnement le plus profond pour les charges de travail longues et les tâches difficiles. Les prix sont inchangés à 15,00 $ / 75,00 $ par Mtok. Demandez-le avec "model": "frontier".',
+      },
+      {
+        heading: 'Fable tourne sur Fable 5.2',
+        body: 'Fable est désormais propulsé par Fable 5.2, le niveau d’agents à long horizon pour Max et Enterprise. Les prix sont inchangés à 15,00 $ / 75,00 $ par Mtok. Demandez-le avec "model": "fable".',
+      },
+      {
+        heading: 'Rien d’autre n’a changé',
+        body: 'Les alias, les prix, les clés et la fenêtre de contexte de 256 000 tokens sont exactement les mêmes. La passerelle parle désormais directement à un nouvel upstream, et les quatre formats de fil — Anthropic Messages, OpenAI Chat Completions, OpenAI Responses et Gemini — fonctionnent sur chaque niveau.',
+      },
+    ],
+  },
   {
     version: 'v1.15.0',
     date: '27 déc. 2026',
