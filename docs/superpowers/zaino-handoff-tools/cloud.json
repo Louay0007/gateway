@@ -1,0 +1,142 @@
+{
+ "cmp": [
+  {
+   "left": "(^|\\b)([bB]ackend|active|b|payload|activeBackend|initialBackend)\\??\\.kind$",
+   "value": "cloud",
+   "is": false
+  },
+  {
+   "left": "(^|\\b)([bB]ackend|active|b|payload|activeBackend|initialBackend)\\??\\.kind$",
+   "value": "local",
+   "is": true
+  }
+ ],
+ "calls": {
+  "getLockedCloudHost": null,
+  "getLockedCloudAuthMode": null,
+  "isOpenHandsCloudHost": false,
+  "shouldUseMainAppCookieAuth": false,
+  "isLockedToCloud": false,
+  "useAutomationPermissions": {
+   "canView": true,
+   "canManage": true,
+   "userId": null,
+   "isLoading": false
+  },
+  "useIsAutomationOwner": true,
+  "useAutomationCreatorFilterUserId": null,
+  "useCanManageCanvasApps": true,
+  "useCanManageOrgProfiles": true,
+  "useNativeGitIntegrations": {
+   "getNativeIntegration": {
+    "$fn": null
+   },
+   "builtInIntegrations": null,
+   "isJiraEnabled": false,
+   "isLinearEnabled": false,
+   "isSlackEnabled": false,
+   "deploymentMode": null,
+   "isLoading": false
+  },
+  "useBuiltInIntegrationConnections": {
+   "isSlackConnected": false,
+   "isJiraConnected": false
+  },
+  "useAllHandsModeEnabled": false,
+  "useSharedConversationDiscovery": false,
+  "useWorklogsSupported": {
+   "isSupported": false,
+   "isLoading": false
+  },
+  "useCloudMcpSettingsUrl": {
+   "url": null,
+   "isLoading": false
+  },
+  "useBudgetLimitError": null,
+  "useServiceAccountRunAsEnabled": false,
+  "useCloudGitProviders": {
+   "data": "@undefined",
+   "isLoading": false,
+   "isError": false,
+   "isFetching": false,
+   "isPending": false,
+   "isSuccess": false,
+   "error": null
+  },
+  "useCloudIntegrationsConfig": {
+   "data": "@undefined",
+   "isLoading": false,
+   "isError": false,
+   "isFetching": false,
+   "isPending": false,
+   "isSuccess": false,
+   "error": null
+  },
+  "useCloudLicenseStatus": {
+   "data": "@undefined",
+   "isLoading": false,
+   "isError": false,
+   "isFetching": false,
+   "isPending": false,
+   "isSuccess": false,
+   "error": null
+  },
+  "useCloudOrgMember": {
+   "data": "@undefined",
+   "isLoading": false,
+   "isError": false,
+   "isFetching": false,
+   "isPending": false,
+   "isSuccess": false,
+   "error": null
+  },
+  "useCloudSandbox": {
+   "data": "@undefined",
+   "isLoading": false,
+   "isError": false,
+   "isFetching": false,
+   "isPending": false,
+   "isSuccess": false,
+   "error": null
+  },
+  "useAgentProfileLaunchOptions": {
+   "data": "@undefined",
+   "isLoading": false,
+   "isError": false,
+   "isFetching": false,
+   "isPending": false,
+   "isSuccess": false,
+   "error": null
+  },
+  "useServiceAccounts": {
+   "data": "@undefined",
+   "isLoading": false,
+   "isError": false,
+   "isFetching": false,
+   "isPending": false,
+   "isSuccess": false,
+   "error": null
+  },
+  "useCloudOrganizations": {
+   "data": "@undefined",
+   "isLoading": false,
+   "isError": false,
+   "isFetching": false,
+   "isPending": false,
+   "isSuccess": false,
+   "error": null
+  },
+  "agentProfileSupportsSecretRefs": true,
+  "agentProfileSupportsInstructions": true,
+  "agentProfileSupportsTools": true,
+  "agentProfileSupportsSkills": true,
+  "agentProfileSupportsRouter": true,
+  "useAgentProfileAvailability": true,
+  "useUnifiedAgentProfilesAvailability": true,
+  "getMarsBridge": null
+ },
+ "props": {
+  "marsSessionId": "@undefined",
+  "marsConfigId": "@undefined"
+ }
+}

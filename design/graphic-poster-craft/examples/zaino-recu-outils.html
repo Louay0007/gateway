@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zaino — Garde ton outil. Paie en dinars.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./zaino-cartes.css" />
+  <style>
+    .card { position: absolute; left: 130px; top: 466px; width: 820px; padding: 40px 52px; z-index: 3;
+      background: var(--sheet); border: 1px solid rgba(10,10,10,.1); font-family: var(--font-mono);
+      font-size: 28px; box-shadow: 0 2px 4px rgba(10,10,10,.05), 0 14px 28px rgba(10,10,10,.1); }
+    .card p { display: flex; justify-content: space-between; align-items: center; white-space: nowrap; }
+    .card p + p { margin-top: 22px; }
+    .card hr { border: 0; border-top: 2px dashed rgba(10,10,10,.3); margin: 28px 0; }
+    .card .tool { font-size: 40px; font-weight: 700; }
+    .card .tool span:first-child { display: flex; align-items: center; gap: 22px; }
+    .card .tool img { width: 48px; height: 48px; filter: brightness(0); }
+    .card .total { font-size: 68px; font-weight: 700; }
+    .card .slot { justify-content: flex-end; margin-top: 30px; }
+    .card .rstamp { position: static; font-size: 34px; }
+    .legal { position: absolute; left: 80px; right: 80px; top: 1158px; z-index: 7; text-align: center;
+      font-size: 20px; color: var(--ink-60); }
+  </style>
+</head>
+<body>
+  <main id="poster" role="img" aria-label="Reçu Zaino : Claude Code et Codex, 500 prompts, total 40 DT par mois, payé en dinars.">
+    <div class="layer-bg"></div>
+    <p class="stamp-top left">ZAINO · REÇU N° 025</p>
+    <p class="stamp-top right">12.2026</p>
+    <div class="rule rule-head"></div>
+    <h1 class="headline" style="font-size: 100px; line-height: 1;">Garde ton outil.<br />Paie en dinars.</h1>
+
+    <div class="card">
+      <p class="tool"><span><img src="./assets/tool-logos/claude-icon.svg" alt="" />Claude Code</span><span>✓</span></p>
+      <p class="tool"><span><img src="./assets/tool-logos/openai-blossom.svg" alt="" />Codex</span><span>✓</span></p>
+      <hr />
+      <p><span>FORFAIT</span><span>ZAINO PRO</span></p>
+      <p><span>PROMPTS</span><span>500</span></p>
+      <p><span>NIVEAUX</span><span>FAST · SMART · FRONTIER</span></p>
+      <hr />
+      <p class="total"><span>PAR MOIS</span><span>40 DT</span></p>
+      <p class="slot"><span class="rstamp rstamp--violet" style="--srot: -5deg;">Payé en dinars</span></p>
+    </div>
+
+    <p class="legal">Compatible. Aucune affiliation avec Anthropic ou OpenAI.</p>
+    <div class="rule rule-foot"></div>
+    <footer class="foot">
+      <p class="foot-text">zaino-ai.com · 3 jours sans carte</p>
+      <img src="../assets/zaino-logo/zaino-glyph-black.svg" alt="" />
+    </footer>
+  </main>
+</body>
+</html>

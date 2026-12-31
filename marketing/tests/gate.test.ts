@@ -96,7 +96,7 @@ test("a number outside the facts is rejected, and named", () => {
 });
 
 test("every published fact number is allowed", () => {
-  const text = "Pro 40 DT, 500 prompts, 5 clés. Max 70 DT, 1000 prompts, 10 clés. 30 gratuits, 3 jours.";
+  const text = "Pro 40 DT, 1000 prompts, 5 clés. Max 70 DT, 2000 prompts, 10 clés. 30 gratuits, 3 jours.";
   const g = gate(draft(), text, []);
   assert.equal(g.ok, true, g.reason);
 });

@@ -139,7 +139,7 @@ const FIXTURES: Record<string, Draft> = {
       "Un tool call = 0 prompt",
       "Une inférence réussie compte",
     ],
-    cta: "500 prompts sur Pro, 1000 sur Max.",
+    cta: "1 000 prompts sur Pro, 2 000 sur Max.",
     hashtags: ["Dev", "Agents", "IA"],
   },
   privacy: {
@@ -172,7 +172,7 @@ const FIXTURES: Record<string, Draft> = {
     what: "Une boucle d'agent n'a pas besoin d'un prompt par appel — seulement d'un par réussite.",
     how: [
       "Max ajoute le modèle longue-horizon",
-      "1000 prompts par mois",
+      "2 000 prompts par mois",
       "Retry et replay sans consommation",
     ],
     cta: "70 DT par mois, en dinars.",

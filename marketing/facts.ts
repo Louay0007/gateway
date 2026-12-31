@@ -28,8 +28,8 @@ export const TRIAL_DAYS = 3;
 export const CHAT_DAILY_FREE = 30;
 
 export const PLANS: Plan[] = [
-  { name: "Zaino Pro", tnd: 40, usd: 16, prompts: 500, keys: 5, models: ["Fast", "Smart", "Frontier"] },
-  { name: "Zaino Max", tnd: 70, usd: 29, prompts: 1000, keys: 10, models: ["Fast", "Smart", "Frontier", "Fable"] },
+  { name: "Zaino Pro", tnd: 40, usd: 16, prompts: 1000, keys: 5, models: ["Fast", "Smart", "Frontier"] },
+  { name: "Zaino Max", tnd: 70, usd: 29, prompts: 2000, keys: 10, models: ["Fast", "Smart", "Frontier", "Fable"] },
 ];
 
 /** The one-line promise. Short on purpose: it is the "what" slot of a post. */
@@ -66,11 +66,11 @@ export const ALLOWED_NUMBERS: ReadonlySet<string> = new Set([
   "30",    // free messages / day
   "40",    // Pro, DT
   "16",    // Pro, USD reference
-  "500",   // Pro prompts
+  "1000",  // Pro prompts
   "5",     // Pro keys
   "70",    // Max, DT
   "29",    // Max, USD reference
-  "1000",  // Max prompts
+  "2000",  // Max prompts
   "10",    // Max keys
   "2025",
   "2026",

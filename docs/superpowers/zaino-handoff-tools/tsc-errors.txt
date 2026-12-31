@@ -1,0 +1,668 @@
+__tests__/api/agent-server-compatibility-bundled-pin.test.ts(59,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/api/agent-server-conversation-service-condense.test.ts(9,32): error TS2307: Cannot find module '#/api/cloud/proxy' or its corresponding type declarations.
+__tests__/api/agent-server-conversation-service-condense.test.ts(38,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/api/agent-server-conversation-service.test.ts(27,43): error TS2307: Cannot find module '#/api/cloud/organization-suspension-store' or its corresponding type declarations.
+__tests__/api/agent-server-conversation-service.test.ts(157,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/api/agent-server-conversation-service.test.ts(2213,9): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/api/agent-server-conversation-service.test.ts(2255,7): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/api/agent-server-git-service.test.ts(8,32): error TS2307: Cannot find module '#/api/cloud/proxy' or its corresponding type declarations.
+__tests__/api/agent-server-git-service.test.ts(295,7): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/api/automation-service.test.ts(94,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/api/backend-registry/active-store.test.ts(50,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/api/backend-registry/storage.test.ts(49,9): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/api/backend-registry/url-selection.test.ts(25,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/api/backend-registry/url-selection.test.ts(176,5): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/api/bash-service.test.ts(10,32): error TS2307: Cannot find module '#/api/cloud/proxy' or its corresponding type declarations.
+__tests__/api/bash-service.test.ts(48,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/api/cloud-conversation-service.test.ts(14,8): error TS2307: Cannot find module '#/api/cloud/conversation-service.api' or its corresponding type declarations.
+__tests__/api/cloud-conversation-service.test.ts(27,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/api/cloud/agent-profiles-service.test.ts(9,8): error TS2307: Cannot find module '#/api/cloud/agent-profiles-service.api' or its corresponding type declarations.
+__tests__/api/cloud/all-hands-service.test.ts(12,8): error TS2307: Cannot find module '#/api/cloud/all-hands-service.api' or its corresponding type declarations.
+__tests__/api/cloud/all-hands-service.test.ts(24,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/api/cloud/conversation-create.test.ts(20,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/api/cloud/conversation-delete.test.ts(16,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/api/cloud/conversation-download.test.ts(20,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/api/cloud/conversation-pause.test.ts(22,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/api/cloud/conversation-public-flag.test.ts(20,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/api/cloud/conversation-runtime-info.test.ts(20,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/api/cloud/conversation-title.test.ts(38,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/api/cloud/git-service.test.ts(14,8): error TS2307: Cannot find module '#/api/cloud/git-service.api' or its corresponding type declarations.
+__tests__/api/cloud/git-service.test.ts(50,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/api/cloud/gitlab-relay-service.test.ts(8,49): error TS2307: Cannot find module '#/api/cloud/gitlab-relay-service.api' or its corresponding type declarations.
+__tests__/api/cloud/gitlab-relay-service.test.ts(16,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/api/cloud/mcp-service.test.ts(12,8): error TS2307: Cannot find module '#/api/cloud/mcp-service.api' or its corresponding type declarations.
+__tests__/api/cloud/mcp-service.test.ts(24,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/api/cloud/meta-profiles-service.test.ts(22,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/api/cloud/organization-me.test.ts(8,40): error TS2307: Cannot find module '#/api/cloud/organization-service.api' or its corresponding type declarations.
+__tests__/api/cloud/organization-me.test.ts(16,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/api/cloud/organization-service.test.ts(12,8): error TS2307: Cannot find module '#/api/cloud/organization-service.api' or its corresponding type declarations.
+__tests__/api/cloud/organization-service.test.ts(20,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/api/cloud/organization-service.test.ts(174,24): error TS7006: Parameter 'account' implicitly has an 'any' type.
+__tests__/api/cloud/profiles-service.test.ts(22,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/api/cloud/proxy.test.ts(7,32): error TS2307: Cannot find module '#/api/cloud/proxy' or its corresponding type declarations.
+__tests__/api/cloud/proxy.test.ts(8,43): error TS2307: Cannot find module '#/api/cloud/organization-suspension-store' or its corresponding type declarations.
+__tests__/api/cloud/proxy.test.ts(16,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/api/cloud/proxy.test.ts(24,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/api/cloud/proxy.test.ts(32,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/api/cloud/sandbox-service.test.ts(7,40): error TS2307: Cannot find module '#/api/cloud/sandbox-service.api' or its corresponding type declarations.
+__tests__/api/cloud/sandbox-service.test.ts(16,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/api/cloud/secrets-service.test.ts(20,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/api/cloud/settings-service.test.ts(15,8): error TS2307: Cannot find module '#/api/cloud/settings-service.api' or its corresponding type declarations.
+__tests__/api/cloud/settings-service.test.ts(24,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/api/cloud/shared-conversation-service.test.ts(12,8): error TS2307: Cannot find module '#/api/cloud/shared-conversation-service.api' or its corresponding type declarations.
+__tests__/api/cloud/shared-conversation-service.test.ts(24,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/api/cloud/skills-service.test.ts(16,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/api/config-service.test.ts(21,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/api/conversation-file-upload.test.ts(43,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/api/device-flow-client.test.ts(7,8): error TS2307: Cannot find module '../../src/api/device-flow-client' or its corresponding type declarations.
+__tests__/api/event-service.test.ts(9,32): error TS2307: Cannot find module '#/api/cloud/proxy' or its corresponding type declarations.
+__tests__/api/event-service.test.ts(35,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/api/git-provider-items-service.test.ts(24,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/api/git-service.test.ts(3,34): error TS2307: Cannot find module '#/api/cloud/git-service.api' or its corresponding type declarations.
+__tests__/api/git-service.test.ts(53,7): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/api/git-service.test.ts(431,41): error TS2307: Cannot find module '#/api/cloud/git-service.api' or its corresponding type declarations.
+__tests__/api/git-service.test.ts(441,13): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/api/hooks-service.test.ts(36,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/api/main-app-auth.test.ts(10,8): error TS2307: Cannot find module '#/api/main-app-auth' or its corresponding type declarations.
+__tests__/api/mcp-service/mcp-service.api.test.ts(65,7): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/api/runtime-service/agent-server-runtime-service.test.ts(10,32): error TS2307: Cannot find module '#/api/cloud/proxy' or its corresponding type declarations.
+__tests__/api/runtime-service/agent-server-runtime-service.test.ts(52,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/api/settings-service.test.ts(34,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/automations/automation-list-row.permissions.test.tsx(14,8): error TS2307: Cannot find module '#/api/cloud/organization-service.api' or its corresponding type declarations.
+__tests__/components/automations/automation-list-row.permissions.test.tsx(25,19): error TS2307: Cannot find module '#/api/cloud/organization-service.api' or its corresponding type declarations.
+__tests__/components/automations/automation-list-row.permissions.test.tsx(42,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/automations/automation-setup-panel.test.tsx(203,40): error TS2307: Cannot find module '#/hooks/use-automation-permissions' or its corresponding type declarations.
+__tests__/components/automations/automation-setup-panel.test.tsx(2727,7): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/automations/automation-setup-panel.test.tsx(2863,7): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/automations/automation-setup-panel.test.tsx(3336,9): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/automations/automation-setup-panel.test.tsx(3942,9): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/automations/automation-setup-panel.test.tsx(5661,7): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/automations/change-run-as-modal.test.tsx(6,42): error TS2307: Cannot find module '#/api/cloud/types' or its corresponding type declarations.
+__tests__/components/automations/detail/run-logs-modal-script-run.test.tsx(73,7): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/automations/recommended-automations.test.tsx(100,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/backends/add-backend-modal.test.tsx(5,38): error TS2307: Cannot find module '#/api/mars/mars-tunnel-backend' or its corresponding type declarations.
+__tests__/components/backends/add-backend-modal.test.tsx(32,40): error TS2307: Cannot find module '#/api/device-flow-client' or its corresponding type declarations.
+__tests__/components/backends/add-backend-modal.test.tsx(806,12): error TS2339: Property 'marsBridge' does not exist on type 'Window & typeof globalThis'.
+__tests__/components/backends/add-backend-modal.test.tsx(807,21): error TS2339: Property 'marsBridge' does not exist on type 'Window & typeof globalThis'.
+__tests__/components/backends/add-backend-modal.test.tsx(813,19): error TS2339: Property 'marsBridge' does not exist on type 'Window & typeof globalThis'.
+__tests__/components/backends/add-device-dialog.test.tsx(6,33): error TS2307: Cannot find module '#/api/mars/mars-tunnel-backend' or its corresponding type declarations.
+__tests__/components/backends/add-device-dialog.test.tsx(7,29): error TS2307: Cannot find module '#/components/features/backends/add-device-dialog' or its corresponding type declarations.
+__tests__/components/backends/add-device-dialog.test.tsx(17,10): error TS2339: Property 'marsBridge' does not exist on type 'Window & typeof globalThis'.
+__tests__/components/backends/add-device-dialog.test.tsx(22,17): error TS2339: Property 'marsBridge' does not exist on type 'Window & typeof globalThis'.
+__tests__/components/backends/api-key-entry-screen.test.tsx(222,9): error TS2353: Object literal may only specify known properties, and 'marsSessionId' does not exist in type 'Backend'.
+__tests__/components/backends/api-key-entry-screen.test.tsx(301,7): error TS2353: Object literal may only specify known properties, and 'marsSessionId' does not exist in type 'Backend'.
+__tests__/components/backends/api-key-entry-screen.test.tsx(437,7): error TS2353: Object literal may only specify known properties, and 'marsSessionId' does not exist in type 'Backend'.
+__tests__/components/backends/api-key-entry-screen.test.tsx(446,25): error TS2339: Property 'marsSessionId' does not exist on type 'Backend'.
+__tests__/components/backends/backend-form-modal.test.tsx(316,13): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/backends/backend-form-modal.test.tsx(327,13): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/backends/backend-selector.test.tsx(23,43): error TS2307: Cannot find module '#/components/features/backends/cloud-organization-boundary' or its corresponding type declarations.
+__tests__/components/backends/backend-selector.test.tsx(39,8): error TS2307: Cannot find module '#/api/cloud/organization-service.api' or its corresponding type declarations.
+__tests__/components/backends/backend-selector.test.tsx(228,13): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/backends/backend-selector.test.tsx(258,36): error TS2345: Argument of type '{ name: string; host: string; apiKey: string; kind: "cloud"; }' is not assignable to parameter of type 'BackendInput'.
+  Types of property 'kind' are incompatible.
+    Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/backends/backend-selector.test.tsx(308,64): error TS7006: Parameter 'backend' implicitly has an 'any' type.
+__tests__/components/backends/backend-selector.test.tsx(320,13): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/backends/backend-selector.test.tsx(326,13): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/backends/backend-selector.test.tsx(369,13): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/backends/backend-selector.test.tsx(402,28): error TS2322: Type '{ name: string; host: string; apiKey: string; kind: "cloud"; id: string; authMode: "cookie"; }' is not assignable to type 'Backend'.
+  Types of property 'kind' are incompatible.
+    Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/backends/backend-selector.test.tsx(454,65): error TS7006: Parameter 'orgId' implicitly has an 'any' type.
+__tests__/components/backends/backend-selector.test.tsx(463,26): error TS2345: Argument of type '{ name: string; host: string; apiKey: string; kind: "cloud"; }' is not assignable to parameter of type 'BackendInput'.
+  Types of property 'kind' are incompatible.
+    Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/backends/backend-selector.test.tsx(506,36): error TS2345: Argument of type '{ name: string; host: string; apiKey: string; kind: "cloud"; }' is not assignable to parameter of type 'BackendInput'.
+  Types of property 'kind' are incompatible.
+    Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/backends/backend-selector.test.tsx(533,30): error TS2322: Type '{ name: string; host: string; apiKey: string; kind: "cloud"; id: string; authMode: "api-key" | "cookie"; }' is not assignable to type 'Backend'.
+  Types of property 'kind' are incompatible.
+    Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/backends/backend-selector.test.tsx(562,30): error TS2322: Type '{ name: string; host: string; apiKey: string; kind: "cloud"; id: string; authMode: "api-key" | "cookie"; }' is not assignable to type 'Backend'.
+  Types of property 'kind' are incompatible.
+    Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/backends/backend-selector.test.tsx(585,28): error TS2322: Type '{ name: string; host: string; apiKey: string; kind: "cloud"; id: string; }' is not assignable to type 'Backend'.
+  Types of property 'kind' are incompatible.
+    Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/backends/backend-selector.test.tsx(606,28): error TS2322: Type '{ name: string; host: string; apiKey: string; kind: "cloud"; id: string; }' is not assignable to type 'Backend'.
+  Types of property 'kind' are incompatible.
+    Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/backends/backend-selector.test.tsx(633,28): error TS2322: Type '{ name: string; host: string; apiKey: string; kind: "cloud"; id: string; authMode: "cookie"; }' is not assignable to type 'Backend'.
+  Types of property 'kind' are incompatible.
+    Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/backends/backend-selector.test.tsx(648,28): error TS2322: Type '{ name: string; host: string; apiKey: string; kind: "cloud"; id: string; }' is not assignable to type 'Backend'.
+  Types of property 'kind' are incompatible.
+    Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/backends/backend-selector.test.tsx(670,28): error TS2322: Type '{ name: string; host: string; apiKey: string; kind: "cloud"; id: string; }' is not assignable to type 'Backend'.
+  Types of property 'kind' are incompatible.
+    Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/backends/backend-selector.test.tsx(683,28): error TS2322: Type '{ name: string; host: string; apiKey: string; kind: "cloud"; id: string; }' is not assignable to type 'Backend'.
+  Types of property 'kind' are incompatible.
+    Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/backends/backend-selector.test.tsx(896,12): error TS2339: Property 'marsBridge' does not exist on type 'Window & typeof globalThis'.
+__tests__/components/backends/backend-selector.test.tsx(908,19): error TS2339: Property 'marsBridge' does not exist on type 'Window & typeof globalThis'.
+__tests__/components/backends/backend-selector.test.tsx(966,13): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/backends/backend-selector.test.tsx(1134,38): error TS2345: Argument of type '{ name: string; host: string; apiKey: string; kind: "cloud"; }' is not assignable to parameter of type 'BackendInput'.
+  Types of property 'kind' are incompatible.
+    Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/backends/backend-selector.test.tsx(1156,38): error TS2345: Argument of type '{ name: string; host: string; apiKey: string; kind: "cloud"; }' is not assignable to parameter of type 'BackendInput'.
+  Types of property 'kind' are incompatible.
+    Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/backends/backend-selector.test.tsx(1181,38): error TS2345: Argument of type '{ name: string; host: string; apiKey: string; kind: "cloud"; }' is not assignable to parameter of type 'BackendInput'.
+  Types of property 'kind' are incompatible.
+    Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/backends/cloud-organization-startup.test.tsx(3,39): error TS2307: Cannot find module '#/hooks/query/use-cloud-current-user-id' or its corresponding type declarations.
+__tests__/components/backends/cloud-organization-startup.test.tsx(4,42): error TS2307: Cannot find module '#/hooks/query/use-cloud-organizations' or its corresponding type declarations.
+__tests__/components/backends/cloud-organization-startup.test.tsx(26,8): error TS2307: Cannot find module '#/api/cloud/organization-service.api' or its corresponding type declarations.
+__tests__/components/backends/cloud-organization-startup.test.tsx(28,36): error TS2307: Cannot find module '#/api/cloud/settings-service.api' or its corresponding type declarations.
+__tests__/components/backends/cloud-organization-startup.test.tsx(94,26): error TS2322: Type '{ id: string; name: string; host: string; kind: "cloud"; authMode: "cookie"; apiKey: string; }' is not assignable to type 'Backend'.
+  Types of property 'kind' are incompatible.
+    Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/backends/cloud-organization-startup.test.tsx(237,28): error TS2322: Type '{ id: string; name: string; host: string; kind: "cloud"; authMode: "cookie"; apiKey: string; }' is not assignable to type 'Backend'.
+  Types of property 'kind' are incompatible.
+    Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/backends/cloud-organization-startup.test.tsx(260,28): error TS2322: Type '{ id: string; name: string; host: string; kind: "cloud"; authMode: "cookie"; apiKey: string; }' is not assignable to type 'Backend'.
+  Types of property 'kind' are incompatible.
+    Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/backends/cloud-organization-startup.test.tsx(270,7): error TS2322: Type '{ id: string; name: string; host: string; kind: "cloud"; authMode: "api-key"; apiKey: string; }' is not assignable to type 'Backend'.
+  Types of property 'kind' are incompatible.
+    Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/backends/cloud-organization-startup.test.tsx(302,28): error TS2322: Type '{ id: string; name: string; host: string; kind: "cloud"; authMode: "cookie"; apiKey: string; }' is not assignable to type 'Backend'.
+  Types of property 'kind' are incompatible.
+    Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/backends/cloud-organization-startup.test.tsx(302,35): error TS2322: Type '{ name: string; kind: "cloud"; authMode: "cookie"; apiKey: string; id: string; host: string; }' is not assignable to type 'Backend'.
+  Types of property 'kind' are incompatible.
+    Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/backends/cloud-organization-startup.test.tsx(306,64): error TS7006: Parameter 'backend' implicitly has an 'any' type.
+__tests__/components/backends/device-flow-login.test.tsx(5,32): error TS2307: Cannot find module '#/components/features/backends/device-flow-auth' or its corresponding type declarations.
+__tests__/components/backends/device-flow-login.test.tsx(6,42): error TS2307: Cannot find module '#/hooks/use-device-flow' or its corresponding type declarations.
+__tests__/components/backends/environment-switch-overlay.test.tsx(11,34): error TS2307: Cannot find module '#/api/mars/mars-tunnel-backend' or its corresponding type declarations.
+__tests__/components/backends/environment-switch-overlay.test.tsx(12,41): error TS2307: Cannot find module '#/components/features/backends/managed-agents/managed-agents-session-row' or its corresponding type declarations.
+__tests__/components/backends/manage-backends-modal.test.tsx(32,8): error TS2307: Cannot find module '#/api/cloud/organization-service.api' or its corresponding type declarations.
+__tests__/components/backends/manage-backends-modal.test.tsx(63,40): error TS2307: Cannot find module '#/api/device-flow-client' or its corresponding type declarations.
+__tests__/components/backends/manage-backends-modal.test.tsx(505,13): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/backends/manage-backends-modal.test.tsx(631,64): error TS7006: Parameter 'backend' implicitly has an 'any' type.
+__tests__/components/backends/manage-backends-modal.test.tsx(643,13): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/backends/manage-backends-modal.test.tsx(649,13): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/backends/manage-backends-modal.test.tsx(687,13): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/backends/manage-backends-modal.test.tsx(743,13): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/backends/manage-backends-modal.test.tsx(789,13): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/backends/manage-backends-modal.test.tsx(838,13): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/backends/manage-backends-modal.test.tsx(869,13): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/backends/manage-backends-modal.test.tsx(907,13): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/backends/manage-backends-modal.test.tsx(959,13): error TS2353: Object literal may only specify known properties, and 'marsSessionId' does not exist in type 'BackendInput'.
+__tests__/components/backends/manage-backends-modal.test.tsx(1081,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/backends/manage-backends-modal.test.tsx(1130,7): error TS2353: Object literal may only specify known properties, and 'marsSessionId' does not exist in type 'Backend'.
+__tests__/components/chat/chat-interface.test.tsx(44,43): error TS2307: Cannot find module '#/api/cloud/organization-service.api' or its corresponding type declarations.
+__tests__/components/chat/chat-interface.test.tsx(2202,9): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/chat/chat-interface.test.tsx(2278,9): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/chat/conversation-configuration-modal.test.tsx(33,26): error TS2322: Type '{ id: string; name: string; host: string; apiKey: string; kind: "cloud"; }' is not assignable to type 'Backend'.
+  Types of property 'kind' are incompatible.
+    Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/features/alerts/license-banner.test.tsx(10,36): error TS2307: Cannot find module '#/api/cloud/license-service.api' or its corresponding type declarations.
+__tests__/components/features/alerts/license-banner.test.tsx(11,32): error TS2307: Cannot find module '#/api/cloud/proxy' or its corresponding type declarations.
+__tests__/components/features/alerts/license-banner.test.tsx(13,31): error TS2307: Cannot find module '#/components/features/alerts/license-banner' or its corresponding type declarations.
+__tests__/components/features/alerts/license-banner.test.tsx(24,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/features/chat/components/chat-input-actions.test.tsx(18,46): error TS2307: Cannot find module '#/api/cloud/settings-service.api' or its corresponding type declarations.
+__tests__/components/features/chat/components/chat-input-actions.test.tsx(150,43): error TS2307: Cannot find module '#/api/cloud/settings-service.api' or its corresponding type declarations.
+__tests__/components/features/chat/components/chat-input-actions.test.tsx(172,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/features/chat/conversation-launch-view.test.tsx(13,44): error TS2307: Cannot find module '#/stores/gitlab-relay-handoff-store' or its corresponding type declarations.
+__tests__/components/features/chat/conversation-launch-view.test.tsx(72,7): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/features/chat/git-control-bar.test.tsx(183,49): error TS2345: Argument of type '{ backend: { id: string; name: string; host: string; apiKey: string; kind: "cloud" | "local"; }; orgId: null; }' is not assignable to parameter of type 'ResolvedActiveBackend'.
+  The types of 'backend.kind' are incompatible between these types.
+    Type '"cloud" | "local"' is not assignable to type '"local"'.
+      Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/features/chat/git-control-bar.test.tsx(193,49): error TS2345: Argument of type '{ backend: { id: string; name: string; host: string; apiKey: string; kind: "cloud" | "local"; }; orgId: null; }' is not assignable to parameter of type 'ResolvedActiveBackend'.
+  The types of 'backend.kind' are incompatible between these types.
+    Type '"cloud" | "local"' is not assignable to type '"local"'.
+      Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/features/chat/git-control-bar.test.tsx(203,49): error TS2345: Argument of type '{ backend: { id: string; name: string; host: string; apiKey: string; kind: "cloud" | "local"; }; orgId: null; }' is not assignable to parameter of type 'ResolvedActiveBackend'.
+  The types of 'backend.kind' are incompatible between these types.
+    Type '"cloud" | "local"' is not assignable to type '"local"'.
+      Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/features/chat/git-control-bar.test.tsx(215,49): error TS2345: Argument of type '{ backend: { id: string; name: string; host: string; apiKey: string; kind: "cloud" | "local"; }; orgId: null; }' is not assignable to parameter of type 'ResolvedActiveBackend'.
+  The types of 'backend.kind' are incompatible between these types.
+    Type '"cloud" | "local"' is not assignable to type '"local"'.
+      Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/features/chat/git-control-bar.test.tsx(230,49): error TS2345: Argument of type '{ backend: { id: string; name: string; host: string; apiKey: string; kind: "cloud" | "local"; }; orgId: null; }' is not assignable to parameter of type 'ResolvedActiveBackend'.
+  The types of 'backend.kind' are incompatible between these types.
+    Type '"cloud" | "local"' is not assignable to type '"local"'.
+      Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/features/chat/git-control-bar.test.tsx(301,49): error TS2345: Argument of type '{ backend: { id: string; name: string; host: string; apiKey: string; kind: "cloud" | "local"; }; orgId: null; }' is not assignable to parameter of type 'ResolvedActiveBackend'.
+  The types of 'backend.kind' are incompatible between these types.
+    Type '"cloud" | "local"' is not assignable to type '"local"'.
+      Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/features/chat/message-reactions.test.tsx(101,9): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/features/chat/pending-task-attachment-delivery.test.tsx(49,7): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/features/chat/resolved-conversation-banner.test.tsx(175,9): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/features/chat/skill-install-restart-banner.test.tsx(185,9): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/features/command-menu/command-menu.test.tsx(120,9): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/features/conversation-panel/cloud-new-conversation-menu.test.tsx(6,42): error TS2307: Cannot find module '#/components/features/conversation-panel/cloud-new-conversation-menu' or its corresponding type declarations.
+__tests__/components/features/conversation-panel/cloud-new-conversation-menu.test.tsx(58,19): error TS7006: Parameter 'triggerProps' implicitly has an 'any' type.
+__tests__/components/features/conversation-panel/cloud-new-conversation-menu.test.tsx(119,21): error TS7006: Parameter 'triggerProps' implicitly has an 'any' type.
+__tests__/components/features/conversation-panel/conversation-card.test.tsx(902,7): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/features/conversation-panel/conversation-panel-list-helpers.test.ts(201,7): error TS2345: Argument of type '"cloud"' is not assignable to parameter of type '"local"'.
+__tests__/components/features/conversation-panel/conversation-panel-list-helpers.test.ts(455,49): error TS2345: Argument of type '"cloud"' is not assignable to parameter of type '"local"'.
+__tests__/components/features/conversation-panel/conversation-panel-list-helpers.test.ts(729,7): error TS2345: Argument of type '"cloud"' is not assignable to parameter of type '"local"'.
+__tests__/components/features/conversation-panel/conversation-panel-list-helpers.test.ts(1027,64): error TS2345: Argument of type '"cloud"' is not assignable to parameter of type '"local"'.
+__tests__/components/features/conversation-panel/conversation-panel-shared-list.test.tsx(22,8): error TS2307: Cannot find module '#/api/cloud/organization-service.api' or its corresponding type declarations.
+__tests__/components/features/conversation-panel/conversation-panel-shared-list.test.tsx(23,51): error TS2307: Cannot find module '#/api/cloud/conversation-service.api' or its corresponding type declarations.
+__tests__/components/features/conversation-panel/conversation-panel-shared-list.test.tsx(25,48): error TS2307: Cannot find module '#/api/cloud/shared-conversation-service.api' or its corresponding type declarations.
+__tests__/components/features/conversation-panel/conversation-panel-shared-list.test.tsx(82,12): error TS7006: Parameter 'orgId' implicitly has an 'any' type.
+__tests__/components/features/conversation-panel/conversation-panel-shared-list.test.tsx(82,19): error TS7006: Parameter 'userId' implicitly has an 'any' type.
+__tests__/components/features/conversation-panel/conversation-panel-shared-list.test.tsx(158,16): error TS7031: Binding element 'pageId' implicitly has an 'any' type.
+__tests__/components/features/conversation-panel/conversation-panel-shared-list.test.tsx(187,16): error TS7031: Binding element 'pageId' implicitly has an 'any' type.
+__tests__/components/features/conversation-panel/conversation-panel-test-utils.tsx(105,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/features/conversation/conversation-name.test.tsx(35,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/features/conversation/conversation-tabs-context-menu.test.tsx(261,7): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/features/conversation/conversation-tabs.test.tsx(461,9): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/features/conversation/conversation-tabs.test.tsx(492,9): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/features/conversation/conversation-tabs.test.tsx(641,9): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/features/conversation/conversation-tabs.test.tsx(689,9): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/features/factories/table-metric-card.test.tsx(123,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/features/home/featured-automations-section.test.tsx(621,5): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/features/home/home-chat-launcher.test.tsx(17,44): error TS2307: Cannot find module '#/stores/gitlab-relay-handoff-store' or its corresponding type declarations.
+__tests__/components/features/home/home-chat-launcher.test.tsx(20,43): error TS2307: Cannot find module '#/api/cloud/git-providers-service.api' or its corresponding type declarations.
+__tests__/components/features/home/home-chat-launcher.test.tsx(21,39): error TS2307: Cannot find module '#/api/cloud/settings-service.api' or its corresponding type declarations.
+__tests__/components/features/home/repo-selection-git-provider-connections.test.tsx(12,32): error TS2307: Cannot find module '#/api/cloud/proxy' or its corresponding type declarations.
+__tests__/components/features/home/repo-selection-git-provider-connections.test.tsx(32,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/features/home/repo-selection-git-provider-connections.test.tsx(102,8): error TS7006: Parameter 'call' implicitly has an 'any' type.
+__tests__/components/features/home/repo-selection-git-provider-connections.test.tsx(104,14): error TS7006: Parameter 'url' implicitly has an 'any' type.
+__tests__/components/features/home/repo-selection-git-provider-connections.test.tsx(173,61): error TS7006: Parameter 'url' implicitly has an 'any' type.
+__tests__/components/features/home/repo-selection-git-provider-connections.test.tsx(179,10): error TS7006: Parameter 'url' implicitly has an 'any' type.
+__tests__/components/features/home/repo-selection-git-provider-connections.test.tsx(233,24): error TS7006: Parameter 'call' implicitly has an 'any' type.
+__tests__/components/features/home/repo-selection-git-provider-connections.test.tsx(234,16): error TS7006: Parameter 'path' implicitly has an 'any' type.
+__tests__/components/features/home/repo-selection-git-provider-connections.test.tsx(236,26): error TS7006: Parameter 'path' implicitly has an 'any' type.
+__tests__/components/features/marketplaces/bundled-marketplace.test.tsx(47,21): error TS2307: Cannot find module '#/hooks/query/use-native-git-integrations' or its corresponding type declarations.
+__tests__/components/features/marketplaces/bundled-marketplace.test.tsx(84,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/features/mcp-page/custom-server-editor.test.tsx(400,9): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/features/mcp-page/custom-server-editor.test.tsx(434,9): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/features/mcp-page/custom-server-editor.test.tsx(487,9): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/features/mcp-page/install-server-modal.test.tsx(168,9): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/features/mcp-page/install-server-modal.test.tsx(213,9): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/features/mcp-page/install-server-modal.test.tsx(461,9): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/features/mcp-page/install-server-modal.test.tsx(1592,11): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/features/mcp-page/mcp-server-health.test.tsx(193,9): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/features/mcp-page/mcp-server-health.test.tsx(213,9): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/features/settings/backend-synced-settings-badge.test.tsx(16,29): error TS2307: Cannot find module '#/api/cloud/organization-service.api' or its corresponding type declarations.
+__tests__/components/features/settings/backend-synced-settings-badge.test.tsx(66,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/features/settings/cloud-settings-link.test.tsx(11,35): error TS2307: Cannot find module '#/components/features/settings/cloud-settings-link' or its corresponding type declarations.
+__tests__/components/features/settings/cloud-settings-link.test.tsx(18,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/features/settings/integrations-settings-link.test.tsx(11,42): error TS2307: Cannot find module '#/components/features/settings/integrations-settings-link' or its corresponding type declarations.
+__tests__/components/features/settings/integrations-settings-link.test.tsx(18,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/features/setup-guide/setup-guide-tour.test.ts(5,8): error TS2307: Cannot find module '#/components/features/setup-guide/super-admin-setup-guide.constants' or its corresponding type declarations.
+__tests__/components/features/setup-guide/setup-guide-tour.test.ts(9,8): error TS2307: Cannot find module '#/components/features/setup-guide/tour/setup-guide-tour' or its corresponding type declarations.
+__tests__/components/features/setup-guide/setup-guide-tour.test.ts(10,33): error TS2307: Cannot find module '#/components/features/setup-guide/tour/tour-engine' or its corresponding type declarations.
+__tests__/components/features/setup-guide/setup-guide-tour.test.ts(26,41): error TS7031: Binding element 'id' implicitly has an 'any' type.
+__tests__/components/features/setup-guide/setup-guide-tour.test.ts(27,12): error TS7031: Binding element 'id' implicitly has an 'any' type.
+__tests__/components/features/setup-guide/setup-guide-tour.test.ts(44,30): error TS7006: Parameter 'stop' implicitly has an 'any' type.
+__tests__/components/features/setup-guide/setup-guide-tour.test.ts(65,29): error TS7031: Binding element 'tour' implicitly has an 'any' type.
+__tests__/components/features/setup-guide/setup-guide-tour.test.ts(67,21): error TS7006: Parameter 'stop' implicitly has an 'any' type.
+__tests__/components/features/setup-guide/setup-guide-tour.test.ts(67,52): error TS7006: Parameter 'stop' implicitly has an 'any' type.
+__tests__/components/features/setup-guide/super-admin-setup-guide.test.tsx(12,43): error TS2307: Cannot find module '#/api/cloud/types' or its corresponding type declarations.
+__tests__/components/features/setup-guide/super-admin-setup-guide.test.tsx(13,34): error TS2307: Cannot find module '#/components/features/setup-guide/super-admin-setup-guide' or its corresponding type declarations.
+__tests__/components/features/setup-guide/super-admin-setup-guide.test.tsx(14,44): error TS2307: Cannot find module '#/components/features/setup-guide/super-admin-setup-guide.constants' or its corresponding type declarations.
+__tests__/components/features/setup-guide/super-admin-setup-guide.test.tsx(15,43): error TS2307: Cannot find module '#/components/features/setup-guide/super-admin-setup-step-event' or its corresponding type declarations.
+__tests__/components/features/setup-guide/super-admin-setup-guide.test.tsx(16,37): error TS2307: Cannot find module '#/components/features/setup-guide/tour/setup-guide-tour' or its corresponding type declarations.
+__tests__/components/features/setup-guide/super-admin-setup-guide.test.tsx(39,21): error TS2307: Cannot find module '#/components/features/setup-guide/tour/setup-guide-tour' or its corresponding type declarations.
+__tests__/components/features/setup-guide/super-admin-setup-guide.test.tsx(74,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/features/setup-guide/tour-engine.test.ts(4,43): error TS2307: Cannot find module '#/components/features/setup-guide/super-admin-setup-step-event' or its corresponding type declarations.
+__tests__/components/features/setup-guide/tour-engine.test.ts(9,8): error TS2307: Cannot find module '#/components/features/setup-guide/tour/tour-engine' or its corresponding type declarations.
+__tests__/components/features/setup-guide/tour-engine.test.ts(13,8): error TS2307: Cannot find module '#/components/features/setup-guide/tour/tour-types' or its corresponding type declarations.
+__tests__/components/features/sidebar/sidebar-onboarding-checklist.test.tsx(20,34): error TS2307: Cannot find module '#/components/features/setup-guide/super-admin-setup-guide' or its corresponding type declarations.
+__tests__/components/features/sidebar/sidebar-onboarding-checklist.test.tsx(359,11): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/features/sidebar/sidebar-onboarding-checklist.test.tsx(575,11): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/features/skills/extensions-mobile-hub.test.tsx(31,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/features/skills/extensions-navigation.test.tsx(47,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/manifest/manifest-form-field.test.tsx(36,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/manifest/template-setup-page.test.tsx(21,47): error TS2307: Cannot find module '#/hooks/query/use-native-git-integrations' or its corresponding type declarations.
+__tests__/components/manifest/template-setup-page.test.tsx(22,46): error TS2307: Cannot find module '#/components/features/setup-guide/super-admin-setup-step-event' or its corresponding type declarations.
+__tests__/components/manifest/template-setup-page.test.tsx(234,28): error TS7006: Parameter 'entryId' implicitly has an 'any' type.
+__tests__/components/onboarding/choose-agent-step.test.tsx(249,9): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/onboarding/onboarding-host.test.tsx(58,26): error TS2322: Type '{ id: string; name: string; host: string; apiKey: string; kind: "cloud"; }' is not assignable to type 'Backend'.
+  Types of property 'kind' are incompatible.
+    Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/onboarding/onboarding-modal.test.tsx(276,26): error TS2322: Type '{ id: string; name: string; host: string; apiKey: string; kind: "cloud"; }' is not assignable to type 'Backend'.
+  Types of property 'kind' are incompatible.
+    Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/onboarding/onboarding-modal.test.tsx(579,28): error TS2322: Type '{ id: string; name: string; host: string; apiKey: string; kind: "cloud"; }' is not assignable to type 'Backend'.
+  Types of property 'kind' are incompatible.
+    Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/onboarding/onboarding-modal.test.tsx(616,28): error TS2322: Type '{ id: string; name: string; host: string; apiKey: string; kind: "cloud"; }' is not assignable to type 'Backend'.
+  Types of property 'kind' are incompatible.
+    Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/onboarding/onboarding-modal.test.tsx(655,28): error TS2322: Type '{ id: string; name: string; host: string; apiKey: string; kind: "cloud"; }' is not assignable to type 'Backend'.
+  Types of property 'kind' are incompatible.
+    Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/onboarding/setup-acp-secrets-step.test.tsx(413,9): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/settings/acp-credentials-section-cloud.test.tsx(14,35): error TS2307: Cannot find module '#/api/cloud/secrets-service.api' or its corresponding type declarations.
+__tests__/components/settings/acp-credentials-section-cloud.test.tsx(62,7): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/components/settings/llm-profiles/llm-settings-local-view.test.tsx(26,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/contexts/active-backend-context.test.tsx(73,9): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/contexts/active-backend-context.test.tsx(101,9): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/contexts/active-backend-context.test.tsx(153,9): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/contexts/active-backend-context.test.tsx(175,9): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/contexts/active-backend-context.test.tsx(197,9): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/contexts/active-backend-context.test.tsx(205,9): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/contexts/active-backend-context.test.tsx(322,9): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/contexts/active-backend-context.test.tsx(343,9): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/contexts/conversation-websocket-context.test.tsx(249,9): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/contexts/conversation-websocket-context.test.tsx(309,9): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/contexts/conversation-websocket-context.test.tsx(370,9): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/contexts/conversation-websocket-provider.behavior.test.tsx(937,7): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/contexts/conversation-websocket-provider.behavior.test.tsx(3150,5): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/hooks/chat/use-model-interceptor.test.tsx(46,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/hooks/chat/use-slash-command.test.ts(130,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/hooks/mutation/use-add-mcp-server.test.ts(7,46): error TS2307: Cannot find module '#/components/features/setup-guide/super-admin-setup-step-event' or its corresponding type declarations.
+__tests__/hooks/mutation/use-update-conversation-tags.test.tsx(36,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/hooks/query/use-automation-sdk-version.test.tsx(160,9): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/hooks/query/use-automations-backend-switch.test.tsx(76,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/hooks/query/use-backends-health.test.tsx(58,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/hooks/query/use-backends-health.test.tsx(478,7): error TS2353: Object literal may only specify known properties, and 'marsSessionId' does not exist in type 'Backend'.
+__tests__/hooks/query/use-canvas-extensions.test.tsx(13,32): error TS2307: Cannot find module '#/api/cloud/proxy' or its corresponding type declarations.
+__tests__/hooks/query/use-canvas-extensions.test.tsx(29,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/hooks/query/use-canvas-extensions.test.tsx(42,57): error TS7031: Binding element 'path' implicitly has an 'any' type.
+__tests__/hooks/query/use-cloud-current-user-id.test.tsx(12,39): error TS2307: Cannot find module '#/hooks/query/use-cloud-current-user-id' or its corresponding type declarations.
+__tests__/hooks/query/use-cloud-current-user-id.test.tsx(30,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/hooks/query/use-cloud-organizations.test.tsx(11,42): error TS2307: Cannot find module '#/hooks/query/use-cloud-organizations' or its corresponding type declarations.
+__tests__/hooks/query/use-cloud-organizations.test.tsx(29,5): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/hooks/query/use-cloud-organizations.test.tsx(79,43): error TS7006: Parameter 'o' implicitly has an 'any' type.
+__tests__/hooks/query/use-cloud-organizations.test.tsx(100,43): error TS7006: Parameter 'o' implicitly has an 'any' type.
+__tests__/hooks/query/use-cloud-organizations.test.tsx(138,43): error TS7006: Parameter 'o' implicitly has an 'any' type.
+__tests__/hooks/query/use-conversation-configuration-capability.test.tsx(12,32): error TS2307: Cannot find module '#/api/cloud/proxy' or its corresponding type declarations.
+__tests__/hooks/query/use-conversation-configuration-capability.test.tsx(46,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/hooks/query/use-conversation-configuration-capability.test.tsx(70,57): error TS7031: Binding element 'path' implicitly has an 'any' type.
+__tests__/hooks/query/use-conversation-history-cloud.test.tsx(13,32): error TS2307: Cannot find module '#/api/cloud/proxy' or its corresponding type declarations.
+__tests__/hooks/query/use-conversation-history-cloud.test.tsx(46,7): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/hooks/query/use-conversation-history.test.tsx(479,11): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/hooks/query/use-conversation-history.test.tsx(627,13): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/hooks/query/use-conversation-history.test.tsx(724,28): error TS2322: Type '{ id: string; kind: "cloud"; name: string; host: string; apiKey: string; connectionRevision: number; }' is not assignable to type 'Backend'.
+  Types of property 'kind' are incompatible.
+    Type '"cloud"' is not assignable to type '"local"'.
+__tests__/hooks/query/use-conversation-history.test.tsx(768,38): error TS2322: Type '{ id: string; kind: "cloud"; name: string; host: string; apiKey: string; connectionRevision: number; }' is not assignable to type 'Backend'.
+  Types of property 'kind' are incompatible.
+    Type '"cloud"' is not assignable to type '"local"'.
+__tests__/hooks/query/use-conversation-metrics.test.tsx(83,9): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/hooks/query/use-conversation-metrics.test.tsx(122,9): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/hooks/query/use-conversation-skills.test.tsx(32,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/hooks/query/use-factories-supported.test.tsx(16,32): error TS2307: Cannot find module '#/api/cloud/proxy' or its corresponding type declarations.
+__tests__/hooks/query/use-factories-supported.test.tsx(34,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/hooks/query/use-factories-supported.test.tsx(71,51): error TS7031: Binding element 'path' implicitly has an 'any' type.
+__tests__/hooks/query/use-factory-dashboards-supported.test.tsx(13,36): error TS2307: Cannot find module '#/api/cloud/license-service.api' or its corresponding type declarations.
+__tests__/hooks/query/use-factory-dashboards-supported.test.tsx(23,32): error TS2307: Cannot find module '#/api/cloud/proxy' or its corresponding type declarations.
+__tests__/hooks/query/use-factory-dashboards-supported.test.tsx(39,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/hooks/query/use-factory-dashboards-supported.test.tsx(95,57): error TS7031: Binding element 'path' implicitly has an 'any' type.
+__tests__/hooks/query/use-factory-dashboards-supported.test.tsx(281,51): error TS7006: Parameter 'request' implicitly has an 'any' type.
+__tests__/hooks/query/use-free-models.test.tsx(13,32): error TS2307: Cannot find module '#/api/cloud/proxy' or its corresponding type declarations.
+__tests__/hooks/query/use-free-models.test.tsx(33,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/hooks/query/use-free-models.test.tsx(143,51): error TS2322: Type '"cloud" | "local"' is not assignable to type '"local"'.
+  Type '"cloud"' is not assignable to type '"local"'.
+__tests__/hooks/query/use-git-repositories-cloud-installations.test.tsx(11,32): error TS2307: Cannot find module '#/api/cloud/proxy' or its corresponding type declarations.
+__tests__/hooks/query/use-git-repositories-cloud-installations.test.tsx(28,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/hooks/query/use-git-repositories-cloud-installations.test.tsx(77,22): error TS7006: Parameter 'call' implicitly has an 'any' type.
+__tests__/hooks/query/use-git-repositories-cloud-installations.test.tsx(133,21): error TS7006: Parameter 'path' implicitly has an 'any' type.
+__tests__/hooks/query/use-git-repositories-cloud-installations.test.tsx(136,16): error TS7006: Parameter 'path' implicitly has an 'any' type.
+__tests__/hooks/query/use-git-repositories-cloud-installations.test.tsx(137,13): error TS7006: Parameter 'path' implicitly has an 'any' type.
+__tests__/hooks/query/use-git-repositories-cloud-installations.test.tsx(139,24): error TS7006: Parameter 'params' implicitly has an 'any' type.
+__tests__/hooks/query/use-git-repositories-cloud-installations.test.tsx(161,37): error TS7006: Parameter 'p' implicitly has an 'any' type.
+__tests__/hooks/query/use-git-repositories-cloud-installations.test.tsx(170,30): error TS7006: Parameter 'path' implicitly has an 'any' type.
+__tests__/hooks/query/use-git-repositories-cloud-installations.test.tsx(195,16): error TS7006: Parameter 'path' implicitly has an 'any' type.
+__tests__/hooks/query/use-git-repositories-cloud-installations.test.tsx(196,13): error TS7006: Parameter 'path' implicitly has an 'any' type.
+__tests__/hooks/query/use-git-repositories-cloud-installations.test.tsx(198,24): error TS7006: Parameter 'params' implicitly has an 'any' type.
+__tests__/hooks/query/use-git-repositories-cloud-installations.test.tsx(229,16): error TS7006: Parameter 'path' implicitly has an 'any' type.
+__tests__/hooks/query/use-git-repositories-cloud-installations.test.tsx(230,13): error TS7006: Parameter 'path' implicitly has an 'any' type.
+__tests__/hooks/query/use-git-repositories-cloud-installations.test.tsx(231,29): error TS7006: Parameter 'params' implicitly has an 'any' type.
+__tests__/hooks/query/use-git-sync.test.tsx(41,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/hooks/query/use-local-git-info.test.tsx(198,30): error TS2322: Type '{ id: string; name: string; host: string; apiKey: string; kind: "cloud" | "local"; }' is not assignable to type 'Backend'.
+  Types of property 'kind' are incompatible.
+    Type '"cloud" | "local"' is not assignable to type '"local"'.
+      Type '"cloud"' is not assignable to type '"local"'.
+__tests__/hooks/query/use-manifest-prerequisites.test.tsx(40,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/hooks/query/use-marketplace-enabled.test.tsx(15,32): error TS2307: Cannot find module '#/api/cloud/proxy' or its corresponding type declarations.
+__tests__/hooks/query/use-marketplace-enabled.test.tsx(26,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/hooks/query/use-marketplace-enabled.test.tsx(52,51): error TS7031: Binding element 'path' implicitly has an 'any' type.
+__tests__/hooks/query/use-running-versions.test.tsx(40,5): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/hooks/query/use-service-accounts.test.tsx(14,47): error TS2307: Cannot find module '#/hooks/query/use-service-accounts' or its corresponding type declarations.
+__tests__/hooks/query/use-service-accounts.test.tsx(15,32): error TS2307: Cannot find module '#/api/cloud/proxy' or its corresponding type declarations.
+__tests__/hooks/query/use-service-accounts.test.tsx(38,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/hooks/query/use-service-accounts.test.tsx(60,51): error TS7031: Binding element 'path' implicitly has an 'any' type.
+__tests__/hooks/query/use-service-accounts.test.tsx(74,26): error TS7031: Binding element 'req' implicitly has an 'any' type.
+__tests__/hooks/query/use-shared-conversation-events.test.tsx(6,45): error TS2307: Cannot find module '#/hooks/query/use-shared-conversation-events' or its corresponding type declarations.
+__tests__/hooks/query/use-start-tasks.test.tsx(46,7): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/hooks/query/use-user-conversation.test.tsx(54,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/hooks/query/use-workspace-files.test.tsx(8,44): error TS2307: Cannot find module '#/api/cloud/conversation-service.api' or its corresponding type declarations.
+__tests__/hooks/query/use-workspace-session.test.tsx(7,32): error TS2307: Cannot find module '#/api/cloud/proxy' or its corresponding type declarations.
+__tests__/hooks/use-agent-profile-availability.test.tsx(6,8): error TS2307: Cannot find module '#/hooks/use-agent-profile-availability' or its corresponding type declarations.
+__tests__/hooks/use-backend-scoped-path.test.tsx(28,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/hooks/use-budget-limit-error.test.tsx(21,36): error TS2307: Cannot find module '#/api/cloud/types' or its corresponding type declarations.
+__tests__/hooks/use-budget-limit-error.test.tsx(23,37): error TS2307: Cannot find module '#/hooks/use-budget-limit-error' or its corresponding type declarations.
+__tests__/hooks/use-budget-limit-error.test.tsx(46,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/hooks/use-can-manage-org-profiles.test.tsx(5,41): error TS2307: Cannot find module '#/hooks/use-can-manage-org-profiles' or its corresponding type declarations.
+__tests__/hooks/use-can-manage-org-profiles.test.tsx(6,29): error TS2307: Cannot find module '#/api/cloud/organization-service.api' or its corresponding type declarations.
+__tests__/hooks/use-can-manage-org-profiles.test.tsx(25,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/hooks/use-chat-input-llm-profile-state-launched-profile.test.tsx(25,19): error TS2307: Cannot find module '#/api/cloud/settings-service.api' or its corresponding type declarations.
+__tests__/hooks/use-chat-input-llm-profile-state-launched-profile.test.tsx(31,19): error TS2307: Cannot find module '#/api/cloud/organization-service.api' or its corresponding type declarations.
+__tests__/hooks/use-chat-input-llm-profile-state-launched-profile.test.tsx(51,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/hooks/use-chat-input-llm-profile-state.test.tsx(110,19): error TS2307: Cannot find module '#/api/cloud/settings-service.api' or its corresponding type declarations.
+__tests__/hooks/use-conversation-display-title.test.tsx(55,7): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/hooks/use-conversation-name-context-menu.test.tsx(481,7): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/hooks/use-device-flow.test.ts(3,31): error TS2307: Cannot find module '../../src/hooks/use-device-flow' or its corresponding type declarations.
+__tests__/hooks/use-device-flow.test.ts(4,35): error TS2307: Cannot find module '../../src/api/device-flow-client' or its corresponding type declarations.
+__tests__/hooks/use-git-provider-options.test.tsx(11,32): error TS2307: Cannot find module '#/api/cloud/proxy' or its corresponding type declarations.
+__tests__/hooks/use-git-provider-options.test.tsx(26,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/hooks/use-git-provider-options.test.tsx(84,22): error TS7006: Parameter 'call' implicitly has an 'any' type.
+__tests__/hooks/use-handle-plan-click.test.tsx(130,49): error TS2352: Conversion of type '{ backend: { kind: "cloud"; }; }' to type 'ResolvedActiveBackend' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Property 'orgId' is missing in type '{ backend: { kind: "cloud"; }; }' but required in type 'ResolvedActiveBackend'.
+__tests__/hooks/use-home-pinned-automations.test.ts(37,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/hooks/use-remembered-repository-selection.test.tsx(11,32): error TS2307: Cannot find module '#/api/cloud/proxy' or its corresponding type declarations.
+__tests__/hooks/use-remembered-repository-selection.test.tsx(27,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/hooks/use-remembered-repository-selection.test.tsx(92,22): error TS7006: Parameter 'call' implicitly has an 'any' type.
+__tests__/hooks/use-remembered-repository-selection.test.tsx(93,14): error TS7006: Parameter 'path' implicitly has an 'any' type.
+__tests__/hooks/use-start-automation-setup.test.ts(114,11): error TS2322: Type '"cloud" | "local"' is not assignable to type '"local"'.
+  Type '"cloud"' is not assignable to type '"local"'.
+__tests__/hooks/use-unified-vscode-url.test.tsx(8,40): error TS2307: Cannot find module '#/api/cloud/sandbox-service.api' or its corresponding type declarations.
+__tests__/hooks/use-unified-vscode-url.test.tsx(15,36): error TS2307: Cannot find module '#/api/cloud/sandbox-service.types' or its corresponding type declarations.
+__tests__/hooks/use-unified-vscode-url.test.tsx(61,5): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/hooks/use-user-providers.test.tsx(21,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/query-client-config.behavior.test.ts(261,11): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/query-client-config.behavior.test.ts(288,9): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/query-client-config.behavior.test.ts(313,9): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/query-client-config.behavior.test.ts(433,9): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/routes/agent-settings-tool-selection.test.tsx(250,7): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/routes/agent-settings.test.tsx(865,9): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/routes/automation-detail.test.tsx(18,8): error TS2307: Cannot find module '#/api/cloud/organization-service.api' or its corresponding type declarations.
+__tests__/routes/automation-detail.test.tsx(23,8): error TS2307: Cannot find module '#/api/cloud/settings-service.api' or its corresponding type declarations.
+__tests__/routes/automation-detail.test.tsx(99,19): error TS2307: Cannot find module '#/api/cloud/organization-service.api' or its corresponding type declarations.
+__tests__/routes/automation-detail.test.tsx(110,19): error TS2307: Cannot find module '#/api/cloud/settings-service.api' or its corresponding type declarations.
+__tests__/routes/automation-detail.test.tsx(180,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/routes/automation-events.test.tsx(69,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/routes/automation-git-sync.test.tsx(15,40): error TS2307: Cannot find module '#/api/cloud/organization-service.api' or its corresponding type declarations.
+__tests__/routes/automation-git-sync.test.tsx(47,19): error TS2307: Cannot find module '#/api/cloud/organization-service.api' or its corresponding type declarations.
+__tests__/routes/automation-git-sync.test.tsx(77,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/routes/automations-dashboard.test.tsx(27,8): error TS2307: Cannot find module '#/api/cloud/organization-service.api' or its corresponding type declarations.
+__tests__/routes/automations-dashboard.test.tsx(31,8): error TS2307: Cannot find module '#/api/cloud/settings-service.api' or its corresponding type declarations.
+__tests__/routes/automations-dashboard.test.tsx(53,19): error TS2307: Cannot find module '#/api/cloud/organization-service.api' or its corresponding type declarations.
+__tests__/routes/automations-dashboard.test.tsx(65,19): error TS2307: Cannot find module '#/api/cloud/settings-service.api' or its corresponding type declarations.
+__tests__/routes/automations-dashboard.test.tsx(116,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/routes/automations-dashboard.test.tsx(548,5): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/routes/automations-dashboard.test.tsx(621,65): error TS7006: Parameter 'orgId' implicitly has an 'any' type.
+__tests__/routes/automations-dashboard.test.tsx(1018,5): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/routes/automations-dashboard.test.tsx(1084,65): error TS7006: Parameter 'orgId' implicitly has an 'any' type.
+__tests__/routes/automations-dashboard.test.tsx(1091,14): error TS7006: Parameter '_orgId' implicitly has an 'any' type.
+__tests__/routes/automations-dashboard.test.tsx(1091,22): error TS7006: Parameter 'userId' implicitly has an 'any' type.
+__tests__/routes/automations-list.test.tsx(13,40): error TS2307: Cannot find module '#/api/cloud/organization-service.api' or its corresponding type declarations.
+__tests__/routes/automations-list.test.tsx(111,19): error TS2307: Cannot find module '#/api/cloud/organization-service.api' or its corresponding type declarations.
+__tests__/routes/automations-list.test.tsx(141,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/routes/canvas-extensions.test.tsx(51,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/routes/conversation-backend-switch.test.tsx(18,36): error TS2307: Cannot find module '#/api/cloud/conversation-service.api' or its corresponding type declarations.
+__tests__/routes/conversation-backend-switch.test.tsx(21,44): error TS2307: Cannot find module '#/api/cloud/shared-conversation-service.api' or its corresponding type declarations.
+__tests__/routes/conversation-backend-switch.test.tsx(96,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/routes/device-verify.test.tsx(6,26): error TS2307: Cannot find module '#/routes/device-verify' or its corresponding type declarations.
+__tests__/routes/factories.test.tsx(87,19): error TS2307: Cannot find module '#/hooks/use-automation-permissions' or its corresponding type declarations.
+__tests__/routes/factory-worklogs.test.tsx(21,36): error TS2307: Cannot find module '#/api/cloud/license-service.api' or its corresponding type declarations.
+__tests__/routes/factory-worklogs.test.tsx(22,32): error TS2307: Cannot find module '#/api/cloud/proxy' or its corresponding type declarations.
+__tests__/routes/factory-worklogs.test.tsx(23,44): error TS2307: Cannot find module '#/api/cloud/worklog-service.api' or its corresponding type declarations.
+__tests__/routes/factory-worklogs.test.tsx(28,42): error TS2307: Cannot find module '#/hooks/query/use-worklogs' or its corresponding type declarations.
+__tests__/routes/factory-worklogs.test.tsx(31,29): error TS2307: Cannot find module '#/routes/factory-worklogs' or its corresponding type declarations.
+__tests__/routes/factory-worklogs.test.tsx(75,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/routes/factory-worklogs.test.tsx(265,55): error TS7006: Parameter 'req' implicitly has an 'any' type.
+__tests__/routes/marketplace.test.tsx(543,7): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/routes/mcp-page.test.tsx(434,5): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/routes/shared-conversation-all-hands.test.tsx(11,32): error TS2307: Cannot find module '#/routes/shared-conversation' or its corresponding type declarations.
+__tests__/routes/shared-conversation-all-hands.test.tsx(23,8): error TS2307: Cannot find module '#/api/cloud/shared-conversation-service.api' or its corresponding type declarations.
+__tests__/routes/shared-conversation-all-hands.test.tsx(24,44): error TS2307: Cannot find module '#/api/cloud/organization-service.api' or its corresponding type declarations.
+__tests__/routes/shared-conversation-all-hands.test.tsx(31,8): error TS2307: Cannot find module '#/api/cloud/all-hands-service.api' or its corresponding type declarations.
+__tests__/routes/shared-conversation-all-hands.test.tsx(32,49): error TS2307: Cannot find module '#/hooks/query/use-all-hands' or its corresponding type declarations.
+__tests__/routes/shared-conversation-all-hands.test.tsx(48,19): error TS2307: Cannot find module '#/api/cloud/organization-service.api' or its corresponding type declarations.
+__tests__/routes/shared-conversation-all-hands.test.tsx(58,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/routes/shared-conversation-cloud-viewer.test.tsx(14,32): error TS2307: Cannot find module '#/routes/shared-conversation' or its corresponding type declarations.
+__tests__/routes/shared-conversation-cloud-viewer.test.tsx(26,8): error TS2307: Cannot find module '#/api/cloud/shared-conversation-service.api' or its corresponding type declarations.
+__tests__/routes/shared-conversation-cloud-viewer.test.tsx(27,44): error TS2307: Cannot find module '#/api/cloud/organization-service.api' or its corresponding type declarations.
+__tests__/routes/shared-conversation-cloud-viewer.test.tsx(36,19): error TS2307: Cannot find module '#/api/cloud/organization-service.api' or its corresponding type declarations.
+__tests__/routes/shared-conversation-cloud-viewer.test.tsx(51,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+__tests__/routes/shared-conversation-viewer-behavior.test.tsx(7,32): error TS2307: Cannot find module '#/routes/shared-conversation' or its corresponding type declarations.
+__tests__/themes/fixed-owner-colors.test.tsx(10,26): error TS2307: Cannot find module '#/routes/device-verify' or its corresponding type declarations.
+__tests__/themes/shared-recipes.test.ts(33,34): error TS2307: Cannot find module '#/components/features/backends/managed-agents/session-status-dot' or its corresponding type declarations.
+__tests__/utils/gitlab-relay-error.test.ts(3,43): error TS2307: Cannot find module '#/utils/gitlab-relay-error' or its corresponding type declarations.
+src/api/automation-service/automation-service.api.test.ts(53,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+src/api/canvas-extensions-service.test.ts(60,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+src/api/canvas-extensions-service.test.ts(219,7): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+src/api/canvas-extensions-service.ts(231,32): error TS2349: This expression is not callable.
+  Type 'never' has no call signatures.
+src/api/canvas-extensions-service.ts(242,13): error TS2349: This expression is not callable.
+  Type 'never' has no call signatures.
+src/api/canvas-extensions-service.ts(248,15): error TS2349: This expression is not callable.
+  Type 'never' has no call signatures.
+src/api/canvas-extensions-service.ts(256,30): error TS2349: This expression is not callable.
+  Type 'never' has no call signatures.
+src/api/canvas-extensions-service.ts(550,32): error TS2349: This expression is not callable.
+  Type 'never' has no call signatures.
+src/api/canvas-extensions-service.ts(585,14): error TS2349: This expression is not callable.
+  Type 'never' has no call signatures.
+src/api/canvas-extensions-service.ts(604,14): error TS2349: This expression is not callable.
+  Type 'never' has no call signatures.
+src/api/canvas-extensions-service.ts(625,14): error TS2349: This expression is not callable.
+  Type 'never' has no call signatures.
+src/api/canvas-extensions-service.ts(637,14): error TS2349: This expression is not callable.
+  Type 'never' has no call signatures.
+src/api/conversation-configuration-service.test.ts(8,32): error TS2307: Cannot find module './cloud/proxy' or its corresponding type declarations.
+src/api/conversation-service/agent-server-conversation-service.api.ts(40,41): error TS2307: Cannot find module '../cloud/conversation-service.api' or its corresponding type declarations.
+src/api/git-service/git-service.api.ts(10,8): error TS2307: Cannot find module '../cloud/git-service.api' or its corresponding type declarations.
+src/api/mcp-service/mcp-service.api.test.ts(11,8): error TS2307: Cannot find module '../cloud/mcp-service.api' or its corresponding type declarations.
+src/api/mcp-service/mcp-service.api.test.ts(100,9): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+src/api/mcp-service/mcp-service.api.test.ts(487,11): error TS2322: Type '"cloud" | "local"' is not assignable to type '"local"'.
+  Type '"cloud"' is not assignable to type '"local"'.
+src/api/mcp-service/mcp-service.api.test.ts(659,9): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+src/api/mcp-service/mcp-service.api.test.ts(697,9): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+src/api/mcp-service/mcp-service.api.test.ts(1117,9): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+src/api/mcp-service/mcp-service.api.ts(4,36): error TS2307: Cannot find module '../cloud/mcp-service.api' or its corresponding type declarations.
+src/api/plugins-management-service.test.ts(28,5): error TS2322: Type '"cloud" | "local"' is not assignable to type '"local"'.
+  Type '"cloud"' is not assignable to type '"local"'.
+src/api/plugins-service.test.ts(29,7): error TS2322: Type '"cloud" | "local"' is not assignable to type '"local"'.
+  Type '"cloud"' is not assignable to type '"local"'.
+src/api/running-versions-service.test.ts(37,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+src/api/skills-service.ts(11,46): error TS2307: Cannot find module './cloud/skills-service.api' or its corresponding type declarations.
+src/components/conversation-events/chat/event-message-components/user-assistant-event-message.tsx(33,35): error TS2307: Cannot find module '#/components/features/all-hands/all-hands-authors-context' or its corresponding type declarations.
+src/components/conversation-events/chat/event-message-components/user-assistant-event-message.tsx(34,32): error TS2307: Cannot find module '#/components/features/all-hands/all-hands-author' or its corresponding type declarations.
+src/components/features/automations/change-run-as-modal.tsx(13,42): error TS2307: Cannot find module '#/api/cloud/types' or its corresponding type declarations.
+src/components/features/automations/dashboard/use-owner-sections.ts(4,36): error TS2307: Cannot find module '#/hooks/query/use-cloud-org-member' or its corresponding type declarations.
+src/components/features/automations/recommended-automations-launcher.tsx(40,38): error TS2307: Cannot find module '#/utils/cloud-integrations-url' or its corresponding type declarations.
+src/components/features/automations/recommended-automations-launcher.tsx(430,33): error TS2304: Cannot find name '__OBJ__'.
+src/components/features/automations/recommended-automations-section.tsx(20,43): error TS2307: Cannot find module '#/hooks/query/use-native-git-integrations' or its corresponding type declarations.
+src/components/features/automations/setup/automation-setup-panel.tsx(1499,5): error TS2352: Conversion of type '{ name: string; trigger: Record<string, unknown>; enabled: boolean; tarball_path: string; entrypoint: string; setup_script_path: string; agent_profile_id: string; timeout?: number | undefined; run_as_user_id?: undefined; factory_id?: string | undefined; } | { ...; } | { ...; }' to type 'SetupRequestBody' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Type '{ name: string; trigger: Record<string, unknown>; enabled: boolean; tarball_path: string; entrypoint: string; setup_script_path: string; timeout?: number | undefined; run_as_user_id?: undefined; factory_id?: string | undefined; }' is not comparable to type 'SetupRequestBody'.
+    Property 'run_as_user_id' is incompatible with index signature.
+      Type 'undefined' is not comparable to type 'SetupPayloadValue'.
+src/components/features/backends/backend-form-modal.tsx(15,31): error TS2307: Cannot find module '#/api/mars/mars-tunnel-backend' or its corresponding type declarations.
+src/components/features/backends/backend-form-modal.tsx(16,42): error TS2307: Cannot find module './managed-agents/digitalocean-connect-panel' or its corresponding type declarations.
+src/components/features/backends/backend-form-modal.tsx(48,32): error TS2307: Cannot find module './device-flow-auth' or its corresponding type declarations.
+src/components/features/backends/backend-form-modal.tsx(855,17): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+src/components/features/backends/backend-form-modal.tsx(939,7): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+src/components/features/backends/backend-row.tsx(52,41): error TS2339: Property 'marsSessionId' does not exist on type 'Backend'.
+src/components/features/backends/backend-selector.tsx(9,42): error TS2307: Cannot find module '#/hooks/query/use-cloud-organizations' or its corresponding type declarations.
+src/components/features/backends/backend-selector.tsx(10,39): error TS2307: Cannot find module '#/hooks/query/use-cloud-current-user-id' or its corresponding type declarations.
+src/components/features/backends/backend-selector.tsx(33,49): error TS2307: Cannot find module './add-device-dialog' or its corresponding type declarations.
+src/components/features/backends/backend-selector.tsx(220,65): error TS18046: 'c' is of type 'unknown'.
+src/components/features/backends/backend-selector.tsx(242,19): error TS2339: Property 'marsBridge' does not exist on type 'Window & typeof globalThis'.
+src/components/features/backends/manage-backends-modal.tsx(6,31): error TS2307: Cannot find module '#/api/mars/mars-tunnel-backend' or its corresponding type declarations.
+src/components/features/backends/manage-backends-modal.tsx(18,42): error TS2307: Cannot find module '#/hooks/query/use-cloud-organizations' or its corresponding type declarations.
+src/components/features/backends/manage-backends-modal.tsx(19,39): error TS2307: Cannot find module '#/hooks/query/use-cloud-current-user-id' or its corresponding type declarations.
+src/components/features/backends/manage-backends-modal.tsx(25,35): error TS2307: Cannot find module './managed-agents/managed-agents-view' or its corresponding type declarations.
+src/components/features/backends/manage-backends-modal.tsx(26,41): error TS2307: Cannot find module './managed-agents/mars-backend-removal-modal' or its corresponding type declarations.
+src/components/features/backends/manage-backends-modal.tsx(204,60): error TS2339: Property 'marsSessionId' does not exist on type 'Backend'.
+src/components/features/chat/conversation-launch-view.tsx(17,44): error TS2307: Cannot find module '#/stores/gitlab-relay-handoff-store' or its corresponding type declarations.
+src/components/features/command-menu/command-menu-items.tsx(275,19): error TS2367: This comparison appears to be unintentional because the types '"local"' and '"cloud"' have no overlap.
+src/components/features/conversation-panel/conversation-panel-new-thread-picker.tsx(7,42): error TS2307: Cannot find module './cloud-new-conversation-menu' or its corresponding type declarations.
+src/components/features/conversation-panel/conversation-panel-new-thread-picker.tsx(69,9): error TS7031: Binding element 'onClick' implicitly has an 'any' type.
+src/components/features/conversation-panel/conversation-panel-new-thread-picker.tsx(70,26): error TS7031: Binding element 'expanded' implicitly has an 'any' type.
+src/components/features/conversation-panel/conversation-panel-new-thread-picker.tsx(71,9): error TS7031: Binding element 'disabled' implicitly has an 'any' type.
+src/components/features/conversation-panel/conversation-panel-new-thread-picker.tsx(72,26): error TS7031: Binding element 'hasPopup' implicitly has an 'any' type.
+src/components/features/home/home-chat-launcher.tsx(67,43): error TS2307: Cannot find module '#/utils/gitlab-relay-error' or its corresponding type declarations.
+src/components/features/home/home-chat-launcher.tsx(71,8): error TS2307: Cannot find module '#/stores/gitlab-relay-handoff-store' or its corresponding type declarations.
+src/components/features/home/home-chat-launcher.tsx(72,44): error TS2307: Cannot find module '#/hooks/query/use-gitlab-relay-availability' or its corresponding type declarations.
+src/components/features/home/home-chat-launcher.tsx(88,34): error TS2307: Cannot find module './gitlab-relay-opt-in' or its corresponding type declarations.
+src/components/features/home/home-chat-launcher.tsx(273,58): error TS7006: Parameter 's' implicitly has an 'any' type.
+src/components/features/home/home-chat-launcher.tsx(342,35): error TS2339: Property 'scopeKey' does not exist on type 'never'.
+src/components/features/home/home-chat-launcher.tsx(343,33): error TS2339: Property 'access' does not exist on type 'never'.
+src/components/features/home/home-chat-launcher.tsx(344,40): error TS2339: Property 'gitProviderId' does not exist on type 'never'.
+src/components/features/home/home-chat-launcher.tsx(553,34): error TS2345: Argument of type '(prev: GitLabRelayChoice | null) => GitLabRelayChoice | { scopeKey?: string | undefined; access?: GitLabBrokerAccess | undefined; gitProviderId?: number | ... 1 more ... | undefined; blocked: true; } | null' is not assignable to parameter of type 'SetStateAction<GitLabRelayChoice | null>'.
+  Type '(prev: GitLabRelayChoice | null) => GitLabRelayChoice | { scopeKey?: string | undefined; access?: GitLabBrokerAccess | undefined; gitProviderId?: number | ... 1 more ... | undefined; blocked: true; } | null' is not assignable to type '(prevState: GitLabRelayChoice | null) => GitLabRelayChoice | null'.
+    Type 'GitLabRelayChoice | { scopeKey?: string | undefined; access?: GitLabBrokerAccess | undefined; gitProviderId?: number | null | undefined; blocked: true; } | null' is not assignable to type 'GitLabRelayChoice | null'.
+      Type '{ scopeKey?: string | undefined; access?: GitLabBrokerAccess | undefined; gitProviderId?: number | null | undefined; blocked: true; }' is not assignable to type 'GitLabRelayChoice'.
+        Types of property 'scopeKey' are incompatible.
+          Type 'string | undefined' is not assignable to type 'string'.
+            Type 'undefined' is not assignable to type 'string'.
+src/components/features/home/home-chat-launcher.tsx(570,21): error TS2345: Argument of type 'null' is not assignable to parameter of type 'string'.
+src/components/features/home/home-chat-launcher.tsx(781,34): error TS7006: Parameter 'checked' implicitly has an 'any' type.
+src/components/features/home/home-chat-launcher.tsx(783,19): error TS2345: Argument of type '{ scopeKey: null; access: "read"; gitProviderId: any; blocked: false; } | null' is not assignable to parameter of type 'GitLabRelayChoice | null'.
+  Type '{ scopeKey: null; access: "read"; gitProviderId: any; blocked: false; }' is not assignable to type 'GitLabRelayChoice'.
+    Types of property 'scopeKey' are incompatible.
+      Type 'null' is not assignable to type 'string'.
+src/components/features/home/home-chat-launcher.tsx(793,35): error TS7006: Parameter 'checked' implicitly has an 'any' type.
+src/components/features/manifest/use-template-setup.ts(8,43): error TS2307: Cannot find module '#/components/features/setup-guide/super-admin-setup-step-event' or its corresponding type declarations.
+src/components/features/manifest/use-template-setup.ts(232,46): error TS2345: Argument of type 'string' is not assignable to parameter of type 'never'.
+src/components/features/mcp-page/native-integration-panel.tsx(9,43): error TS2307: Cannot find module '#/hooks/query/use-native-git-integrations' or its corresponding type declarations.
+src/components/features/mcp-page/native-integration-panel.tsx(11,38): error TS2307: Cannot find module '#/utils/cloud-integrations-url' or its corresponding type declarations.
+src/components/features/onboarding/steps/choose-agent-step.tsx(119,9): error TS2367: This comparison appears to be unintentional because the types '"local"' and '"cloud"' have no overlap.
+src/components/features/settings/settings-desktop-sidebar.tsx(11,35): error TS2307: Cannot find module '#/components/features/settings/cloud-settings-link' or its corresponding type declarations.
+src/components/features/settings/settings-desktop-sidebar.tsx(12,42): error TS2307: Cannot find module '#/components/features/settings/integrations-settings-link' or its corresponding type declarations.
+src/components/features/settings/settings-mobile-drawer.tsx(14,35): error TS2307: Cannot find module '#/components/features/settings/cloud-settings-link' or its corresponding type declarations.
+src/components/features/settings/settings-mobile-drawer.tsx(15,42): error TS2307: Cannot find module '#/components/features/settings/integrations-settings-link' or its corresponding type declarations.
+src/components/features/settings/settings-mobile-hub.tsx(8,35): error TS2307: Cannot find module '#/components/features/settings/cloud-settings-link' or its corresponding type declarations.
+src/components/features/settings/settings-mobile-hub.tsx(9,42): error TS2307: Cannot find module '#/components/features/settings/integrations-settings-link' or its corresponding type declarations.
+src/components/features/sidebar/use-sidebar-onboarding-checklist.ts(3,41): error TS2307: Cannot find module '#/components/features/setup-guide/use-super-admin-setup-guide' or its corresponding type declarations.
+src/components/providers/agent-server-ui-providers.tsx(18,43): error TS2307: Cannot find module '#/components/features/backends/cloud-organization-boundary' or its corresponding type declarations.
+src/components/providers/index.ts(9,43): error TS2307: Cannot find module '../features/backends/cloud-organization-boundary' or its corresponding type declarations.
+src/constants/acp-providers.test.ts(80,49): error TS2345: Argument of type '"cloud"' is not assignable to parameter of type '"local"'.
+src/constants/acp-providers.ts(181,10): error TS2367: This comparison appears to be unintentional because the types '"local"' and '"cloud"' have no overlap.
+src/contexts/active-backend-context.tsx(22,31): error TS2307: Cannot find module '#/api/mars/mars-tunnel-backend' or its corresponding type declarations.
+src/contexts/active-backend-context.tsx(141,20): error TS2339: Property 'marsSessionId' does not exist on type 'Backend'.
+src/contexts/active-backend-context.tsx(143,33): error TS2339: Property 'marsSessionId' does not exist on type 'Backend'.
+src/extensions/canvas-extension-conversation-host.test.ts(11,8): error TS2307: Cannot find module '#/api/cloud/conversation-service.api' or its corresponding type declarations.
+src/extensions/canvas-extension-conversation-host.test.ts(12,40): error TS2307: Cannot find module '#/api/cloud/sandbox-service.api' or its corresponding type declarations.
+src/extensions/canvas-extension-conversation-host.test.ts(19,19): error TS2307: Cannot find module '#/api/cloud/conversation-service.api' or its corresponding type declarations.
+src/extensions/canvas-extension-conversation-host.test.ts(40,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+src/extensions/canvas-extension-conversation-start.test.tsx(13,8): error TS2307: Cannot find module '#/api/cloud/conversation-service.api' or its corresponding type declarations.
+src/extensions/canvas-extension-conversation-start.test.tsx(79,19): error TS2307: Cannot find module '#/api/cloud/conversation-service.api' or its corresponding type declarations.
+src/extensions/canvas-extension-conversation-start.test.tsx(97,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+src/extensions/canvas-extension-conversation-start.test.tsx(216,25): error TS7031: Binding element 'request' implicitly has an 'any' type.
+src/extensions/canvas-extension-conversation-watch.test.ts(89,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+src/hooks/mutation/sync-active-agent-kind.ts(109,7): error TS2367: This comparison appears to be unintentional because the types '"local"' and '"cloud"' have no overlap.
+src/hooks/mutation/sync-active-agent-kind.ts(145,7): error TS2367: This comparison appears to be unintentional because the types '"local"' and '"cloud"' have no overlap.
+src/hooks/mutation/use-add-mcp-server.ts(16,43): error TS2307: Cannot find module '#/components/features/setup-guide/super-admin-setup-step-event' or its corresponding type declarations.
+src/hooks/query/use-deployment-switch.ts(1,46): error TS2307: Cannot find module '#/api/cloud/settings-service.api' or its corresponding type declarations.
+src/hooks/query/use-deployment-switch.ts(11,3): error TS2538: Type 'symbol' cannot be used as an index type.
+src/hooks/use-chat-input-llm-profile-state.ts(289,27): error TS2339: Property 'agent_kind' does not exist on type 'never'.
+src/hooks/use-chat-input-llm-profile-state.ts(290,30): error TS2339: Property 'llm_profile_ref' does not exist on type 'never'.
+src/hooks/use-llm-configured.test.tsx(140,7): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+src/root.test.tsx(31,3): error TS2322: Type '"cloud"' is not assignable to type '"local"'.
+src/root.tsx(35,39): error TS2307: Cannot find module '#/hooks/use-mars-tunnel-backend' or its corresponding type declarations.
+src/root.tsx(280,54): error TS2339: Property 'marsSessionId' does not exist on type 'Backend'.
+src/routes/conversation.tsx(25,39): error TS2307: Cannot find module '#/hooks/query/use-shared-conversation' or its corresponding type declarations.
+src/routes/conversation.tsx(37,43): error TS2307: Cannot find module '#/hooks/mutation/use-cloud-sandbox-auto-resume' or its corresponding type declarations.
+src/routes/root-layout.tsx(18,31): error TS2307: Cannot find module '#/components/features/alerts/license-banner' or its corresponding type declarations.
+src/routes/root-layout.tsx(30,43): error TS2307: Cannot find module '#/components/features/backends/cloud-organization-boundary' or its corresponding type declarations.
+src/routes/root-layout.tsx(55,16): error TS2307: Cannot find module '#/components/features/setup-guide/super-admin-setup-guide' or its corresponding type declarations.
+src/services/child-conversation-launch.ts(11,8): error TS2307: Cannot find module '#/api/cloud/conversation-service.api' or its corresponding type declarations.
+src/stores/conversation-launch-store.ts(8,46): error TS2307: Cannot find module './gitlab-relay-handoff-store' or its corresponding type declarations.
+src/utils/workspace-mode.ts(176,10): error TS2367: This comparison appears to be unintentional because the types '"local"' and '"cloud"' have no overlap.
