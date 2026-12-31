@@ -88,8 +88,8 @@ export type UsageTokensByModel = Record<string, number>;
  * Tokens of quota one cached token costs.
  *
  * Derived, not guessed: prices/models.yaml prices a cache read at
- * `input_per_mtok / cache_read_per_mtok` — 10 for haiku, sonnet, opus and
- * fable-5-2 alike. `tests/cache-accounting.test.ts` asserts that ratio is
+ * `input_per_mtok / cache_read_per_mtok` — 10 for claude-sonnet-5-5,
+ * claude-opus-5-6, gpt-6.3-astra and claude-fable-5.2 alike. `tests/cache-accounting.test.ts` asserts that ratio is
  * still 10 for every model, so a price-table change fails the suite here
  * instead of quietly making the pool disagree with the bill.
  */
@@ -110,7 +110,7 @@ export const OUTPUT_WEIGHT = 5;
 export const CACHE_WRITE_WEIGHT = 2;
 
 /**
- * The pool's token count, weighted exactly as AiPilot bills.
+ * The pool's token count, weighted exactly as GhostCLI bills.
  *
  * Checked against a live ledger: 3,583,923 fresh + 38,615,600 cached +
  * 43,957 output was billed $22.995771 upstream, and these weights predict
@@ -121,7 +121,8 @@ export const CACHE_WRITE_WEIGHT = 2;
  * Per-model weight, so a frontier token costs the pool what it costs money.
  *
  * The ratios are the price table's own, relative to `smart` ($3.00/Mtok
- * input): haiku 1, sonnet 3, opus 15, fable-5-2 15, divided by 3.
+ * input): claude-sonnet-5-5 1, claude-opus-5-6 3, gpt-6.3-astra 15,
+ * claude-fable-5.2 15, divided by 3.
  * `usage_records.model` holds the TIER alias (the collector resolves
  * `claude-*` to it), so the CASE covers every row the gateway can write;
  * ELSE 3 keeps an unknown alias counted rather than free.
@@ -450,17 +451,17 @@ export function mapGatewayModelError(
       ? requestedModel.toLowerCase()
       : null;
   // Error-dialect words that carry no model identity, and the upstream model
-  // names → alias, so a denial naming 'sonnet-5.5' still says 'smart'.
+  // names → alias, so a denial naming 'claude-opus-5-6' still says 'smart'.
   const NON_MODEL_TOKENS = [
     'error', 'message', 'model', 'key', 'api_key', 'apikey', 'invalid',
     'invalid_request_error', 'request', 'access', 'denied', 'token', 'tokens',
     'plan', 'type', 'code', 'status', 'api', 'llm', 'provider',
   ];
   const UPSTREAM_TO_ALIAS: Record<string, string> = {
-    'haiku-5.5': 'fast',
-    'sonnet-5.5': 'smart',
-    'opus-5.5': 'frontier',
-    'fable-5-2': 'fable',
+    'claude-sonnet-5-5': 'fast',
+    'claude-opus-5-6': 'smart',
+    'gpt-6.3-astra': 'frontier',
+    'claude-fable-5.2': 'fable',
   };
   const quoted = messageText.match(/["']([A-Za-z0-9][A-Za-z0-9_.\-]{1,64})["']/g) ?? [];
   const extracted =

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// AiPilot/AiPilot-compatible chat <-> Penpot MCP bridge.
+// GhostCLI-compatible chat <-> Penpot MCP bridge.
 //
-// Chain: AiPilot OpenAI-compatible endpoint (tool calling)
+// Chain: GhostCLI OpenAI-compatible endpoint (tool calling)
 //          -> Penpot MCP server (Streamable HTTP)
 //            -> penpot-mcp plugin in the open Penpot tab
 //
@@ -10,9 +10,9 @@
 //   node penpot/ai-bridge.mjs --list-tools
 //
 // Env (defaults read from ../.env when present):
-//   AIPILOT_BASE_URL   default $UPSTREAM_BASE_URL  e.g. https://aipilot-api.../v1
-//   AIPILOT_API_KEY    default $UPSTREAM_API_KEY
-//   AIPILOT_MODEL      default sonnet-5.5
+//   GHOSTCLI_BASE_URL default $UPSTREAM_BASE_URL  e.g. https://ghostcli.cloud/v1
+//   GHOSTCLI_API_KEY   default $UPSTREAM_API_KEY
+//   GHOSTCLI_MODEL     default claude-opus-5-6
 //   PENPOT_MCP_URL     default http://localhost:4401/mcp
 //                      remote (with key): http://localhost:9001/mcp/stream?userToken=<key>
 
@@ -29,13 +29,13 @@ try {
   }
 } catch {}
 
-const BASE = (env.AIPILOT_BASE_URL || env.UPSTREAM_BASE_URL || "").replace(/\/$/, "");
-const KEY = env.AIPILOT_API_KEY || env.UPSTREAM_API_KEY || "";
-const MODEL = env.AIPILOT_MODEL || "sonnet-5.5";
+const BASE = (env.GHOSTCLI_BASE_URL || env.UPSTREAM_BASE_URL || "").replace(/\/$/, "");
+const KEY = env.GHOSTCLI_API_KEY || env.UPSTREAM_API_KEY || "";
+const MODEL = env.GHOSTCLI_MODEL || "claude-opus-5-6";
 const MCP_URL = env.PENPOT_MCP_URL || "http://localhost:4401/mcp";
 
 if (!BASE || !KEY) {
-  console.error("set AIPILOT_BASE_URL/AIPILOT_API_KEY (or UPSTREAM_*) in env or .env");
+  console.error("set GHOSTCLI_BASE_URL/GHOSTCLI_API_KEY (or UPSTREAM_*) in env or .env");
   process.exit(2);
 }
 
@@ -82,7 +82,7 @@ async function mcpInit() {
   await mcp("notifications/initialized", {}, true);
 }
 
-// ---------- AiPilot (OpenAI chat completions, tools) ----------
+// ---------- GhostCLI (OpenAI chat completions, tools) ----------
 async function chat(messages, tools) {
   const res = await fetch(`${BASE}/chat/completions`, {
     method: "POST",
@@ -90,7 +90,7 @@ async function chat(messages, tools) {
     body: JSON.stringify({ model: MODEL, messages, tools, tool_choice: "auto", temperature: 0.2, max_tokens: 4096 }),
   });
   const raw = await res.text();
-  if (!res.ok) throw new Error(`AiPilot ${res.status}: ${raw.slice(0, 500)}`);
+  if (!res.ok) throw new Error(`GhostCLI ${res.status}: ${raw.slice(0, 500)}`);
   return JSON.parse(raw);
 }
 

@@ -2,7 +2,7 @@
   "providers": {
     "custom": {
       "models": {
-        "haiku-5.5": {
+        "claude-sonnet-5-5": {
           "rates": {
             "input": "1.0",
             "output": "5.0",
@@ -10,7 +10,7 @@
             "cacheWrite": "2.0"
           },
           "limits": {
-            "context": 262144,
+            "context": 256000,
             "output": 65536
           },
           "modalities": {
@@ -30,10 +30,11 @@
           },
           "endpoints": [
             "/chat/completions",
-            "/messages"
+            "/messages",
+            "/responses"
           ]
         },
-        "sonnet-5.5": {
+        "claude-opus-5-6": {
           "rates": {
             "input": "3.0",
             "output": "15.0",
@@ -41,7 +42,7 @@
             "cacheWrite": "6.0"
           },
           "limits": {
-            "context": 262144,
+            "context": 256000,
             "output": 65536
           },
           "modalities": {
@@ -61,10 +62,11 @@
           },
           "endpoints": [
             "/chat/completions",
-            "/messages"
+            "/messages",
+            "/responses"
           ]
         },
-        "opus-5.5": {
+        "gpt-6.3-astra": {
           "rates": {
             "input": "15.0",
             "output": "75.0",
@@ -72,7 +74,7 @@
             "cacheWrite": "30.0"
           },
           "limits": {
-            "context": 262144,
+            "context": 256000,
             "output": 65536
           },
           "modalities": {
@@ -92,10 +94,11 @@
           },
           "endpoints": [
             "/chat/completions",
-            "/messages"
+            "/messages",
+            "/responses"
           ]
         },
-        "fable-5-2": {
+        "claude-fable-5.2": {
           "rates": {
             "input": "15.0",
             "output": "75.0",
@@ -103,7 +106,7 @@
             "cacheWrite": "30.0"
           },
           "limits": {
-            "context": 262144,
+            "context": 256000,
             "output": 65536
           },
           "modalities": {
@@ -123,7 +126,8 @@
           },
           "endpoints": [
             "/chat/completions",
-            "/messages"
+            "/messages",
+            "/responses"
           ]
         },
         "multilingual-e5-small": {

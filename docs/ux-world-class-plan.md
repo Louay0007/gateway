@@ -156,7 +156,7 @@ contradiction.
 - [ ] **`/faq` and `/contact`**: either build the two pages or remove every
       reference from marketing copy. A 404 the copy promises is worse than no
       copy.
-- [ ] **`docs/aipilot-upstream.md:10`** — remove the expired key from a
+- [ ] **`docs/ghostcli-upstream.md:10`** — remove the expired key from a
       tracked file.
 
 ### Phase 1 — `/connect`: the conversion page (4–5 days)

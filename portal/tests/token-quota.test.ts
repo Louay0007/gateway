@@ -528,7 +528,7 @@ describe('mapGatewayModelError — generic 403 → plan-wide token message', () 
   it('translates an upstream model name in the denial to the alias', () => {
     const m = mapGatewayModelError(
       403,
-      '{"error":{"message":"Model \'sonnet-5.5\' is not available for this API key"}}',
+      '{"error":{"message":"Model \'claude-opus-5-6\' is not available for this API key"}}',
     );
     expect(m?.model).toBe('smart');
     expect(m?.friendly).not.toContain('sonnet');

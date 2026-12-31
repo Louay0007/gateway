@@ -60,7 +60,7 @@ Every claim below is from the tree, with the file that owns it.
 
 | # | Behaviour | Where |
 |---|---|---|
-| R1 | alias → upstream (`fast`→`haiku-5.5`, `smart`→`sonnet-5.5`, `frontier`→`opus-5.5`, `fable`→`gpt-6-astra`) | `config/litellm.yaml` `model_list` |
+| R1 | alias → upstream (`fast`→`claude-sonnet-5-5`, `smart`→`claude-opus-5-6`, `frontier`→`gpt-6.3-astra`, `fable`→`claude-fable-5.2`) | `config/litellm.yaml` `model_list` |
 | R2 | eight model groups (four aliases + four `claude-*` twins) so a cooldown cannot take down both names | `config/litellm.yaml:270-430` |
 | R3 | per-deployment `timeout: 600`, `num_retries: 0` (uncommitted perf fix) | `config/litellm.yaml:75` |
 | R4 | retries only on timeout/429/5xx; 400/auth/content-policy never retried | `litellm_settings.retry_policy` |
@@ -510,7 +510,7 @@ llm:
       params:
         baseUrl: ${UPSTREAM_BASE_URL}
         apiKey: ${UPSTREAM_API_KEY}
-        model: haiku-5.5
+        model: claude-sonnet-5-5
       transformation:
         # A5: reasoning headroom, never lower, clamp to 65536.
         max_tokens: "has(llmRequest.max_tokens) ? math.least(65536, math.greatest(llmRequest.max_tokens, 4000)) : llmRequest.max_tokens"
@@ -520,8 +520,8 @@ llm:
           consecutiveFailures: 4     # allowed_fails(3) + 1
           duration: 60s
 
-    # … identical blocks for smart→sonnet-5.5, frontier→opus-5.5,
-    #   fable→gpt-6-astra …
+    # … identical blocks for smart→claude-opus-5-6, frontier→gpt-6.3-astra,
+    #   fable→claude-fable-5.2 …
 
     # ── Claude Desktop's picker names (R2). Same upstream, different
     #    model groups, so one cooldown does not take down both names. ──
@@ -530,7 +530,7 @@ llm:
         custom:
           formats: [{ type: completions }, { type: messages }]
           providerOverride: custom
-      params: { baseUrl: ${UPSTREAM_BASE_URL}, apiKey: ${UPSTREAM_API_KEY}, model: haiku-5.5 }
+      params: { baseUrl: ${UPSTREAM_BASE_URL}, apiKey: ${UPSTREAM_API_KEY}, model: claude-sonnet-5-5 }
     # … claude-smart / claude-frontier / claude-fable …
 
     # ── Retrieval aliases: plain models whose provider is the engine.
@@ -582,7 +582,7 @@ llm:
 #            backends:
 #              - ai:
 #                  name: fast
-#                  provider: { openAI: { model: haiku-5.5 } }
+#                  provider: { openAI: { model: claude-sonnet-5-5 } }
 #                  hostOverride: ${UPSTREAM_HOST}
 #            policies:
 #              backendAuth: { key: ${UPSTREAM_API_KEY} }
@@ -634,10 +634,10 @@ Then write the overlay **without** `metadata`, so it is applied as a layer:
   "providers": {
     "custom": {
       "models": {
-        "haiku-5.5": { "rates": { "input": "1.0", "output": "5.0", "cacheRead": "0.1", "cacheWrite": "2.0" } },
-        "sonnet-5.5": { "rates": { "input": "3.0", "output": "15.0", "cacheRead": "0.3", "cacheWrite": "6.0" } },
-        "opus-5.5": { "rates": { "input": "15.0", "output": "75.0", "cacheRead": "1.5", "cacheWrite": "30.0" } },
-        "gpt-6-astra": { "rates": { "input": "15.0", "output": "75.0", "cacheRead": "1.5", "cacheWrite": "30.0" } },
+        "claude-sonnet-5-5": { "rates": { "input": "1.0", "output": "5.0", "cacheRead": "0.1", "cacheWrite": "2.0" } },
+        "claude-opus-5-6": { "rates": { "input": "3.0", "output": "15.0", "cacheRead": "0.3", "cacheWrite": "6.0" } },
+        "gpt-6.3-astra": { "rates": { "input": "15.0", "output": "75.0", "cacheRead": "1.5", "cacheWrite": "30.0" } },
+        "claude-fable-5.2": { "rates": { "input": "15.0", "output": "75.0", "cacheRead": "1.5", "cacheWrite": "30.0" } },
         "multilingual-e5-small": { "rates": { "input": "0.1", "output": "0.0" } },
         "multilingual-e5-small-query": { "rates": { "input": "0.1", "output": "0.0" } },
         "bge-reranker-v2-m3": { "rates": { "input": "0.05", "output": "0.0" } }
@@ -669,7 +669,7 @@ give each catalog model entry `limits`, `capabilities`, `modalities` and
 `endpoints`:
 
 ```json
-"sonnet-5.5": {
+"claude-opus-5-6": {
   "rates": { "input": "3.0", "output": "15.0" },
   "limits": { "context": 1048576, "output": 65536 },
   "modalities": { "input": ["text", "image", "file"], "output": ["text"] },
@@ -714,7 +714,7 @@ scan or a response scan that the edge used to do inline.
 The schema is explicit: a `webhook` guard's `action` is `reject` or `audit`
 only — "guards that cannot mask." A **regex** guard can mask, but only with a
 fixed placeholder (`<masked>` / `<ENTITY_TYPE>`), which cannot rewrite a
-vendor name into "I'm sonnet-5.5 by anthropic". So the webhook's verdict is
+vendor name into "I'm claude-opus-5-6 by anthropic". So the webhook's verdict is
 *binary*: pass, or reject with a body. The webhook body it returns **is** the
 new response content on reject, which is what lets it act as a repair.
 

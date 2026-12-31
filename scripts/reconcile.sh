@@ -109,17 +109,17 @@ missing_ttl_split = 0
 # config/litellm.yaml) — so which deployment actually served a request cannot
 # change the money. Keep that invariant, or this becomes an under-count.
 ALIAS = {
-    "fast": "haiku-5.5",
-    "smart": "sonnet-5.5",
-    "frontier": "opus-5.5",
-    "fable": "fable-5-2",
+    "fast": "claude-sonnet-5-5",
+    "smart": "claude-opus-5-6",
+    "frontier": "gpt-6.3-astra",
+    "fable": "claude-fable-5.2",
     # Claude Desktop names — same deployments, same rates. Listed because the
     # pricing suite requires a mapping per served alias; leaving one out fails
     # the build, not a runtime check.
-    "claude-fast": "haiku-5.5",
-    "claude-smart": "sonnet-5.5",
-    "claude-frontier": "opus-5.5",
-    "claude-fable": "fable-5-2",
+    "claude-fast": "claude-sonnet-5-5",
+    "claude-smart": "claude-opus-5-6",
+    "claude-frontier": "gpt-6.3-astra",
+    "claude-fable": "claude-fable-5.2",
     # Retrieval aliases (embed, embed-query, rerank) were retired in 0071 and
     # removed here too: the pricing suite fails if this map names an alias no
     # deployment serves, which is the check that keeps this file honest.

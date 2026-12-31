@@ -1,8 +1,8 @@
-# Penpot 2.20 self-host + AiPilot bridge
+# Penpot 2.20 self-host + GhostCLI bridge
 
 Upstream Penpot 2.20 stack (Postgres 15, Valkey, backend, frontend, exporter,
 admin console, MCP server, Mailpit) with local overrides and a bridge to the
-AiPilot OpenAI-compatible endpoint.
+GhostCLI OpenAI-compatible endpoint.
 
 ## Start / stop
 
@@ -32,16 +32,16 @@ Secrets live in `penpot/.env.penpot` (0600, gitignored): `PENPOT_SECRET_KEY`,
 - `docker-compose.zaino.yml` — local ports (`127.0.0.1` only), secret wiring,
   Mailpit persistence, MCP bind.
 - `scripts/penpot-up.sh` — wraps `docker compose -p penpot -f ... -f ...`.
-- `penpot/ai-bridge.mjs` — AiPilot chat-completions (with tools) ↔ Penpot MCP.
+- `penpot/ai-bridge.mjs` — GhostCLI chat-completions (with tools) ↔ Penpot MCP.
 
-## Connect AiPilot to Penpot
+## Connect GhostCLI to Penpot
 
 Penpot has no built-in LLM field: its AI workflow is the MCP server, driven by
 an MCP client that talks to a model endpoint. With MCP enabled (it is, see
 `PENPOT_FLAGS`) the chain is:
 
 ```
-AiPilot  /v1/chat/completions   (sonnet-5.5, tools + vision)
+GhostCLI  /v1/chat/completions   (claude-opus-5-6, tools + vision)
    ↕  penpot/ai-bridge.mjs
 Penpot MCP server  :4401
    ↕  WebSocket
@@ -77,7 +77,7 @@ token authenticates the client, the connected tab supplies the file.
 
 Environment comes from the repo's `.env` (`UPSTREAM_BASE_URL`,
 `UPSTREAM_API_KEY`) — override with `AIPILOT_BASE_URL`, `AIPILOT_API_KEY`,
-`AIPILOT_MODEL` (default `sonnet-5.5`).
+`GHOSTCLI_MODEL` (default `claude-opus-5-6`).
 
 ```sh
 export PENPOT_MCP_URL="http://localhost:4401/mcp?userToken=<KEY>"
@@ -91,7 +91,7 @@ the bridge can only reach a file through a connected tab. If you see
 `No userToken found in session context`, the `userToken` is missing from
 `PENPOT_MCP_URL`.
 
-You can also point `PENPOT_MCP_URL` at the gateway instead of AiPilot directly
+You can also point `PENPOT_MCP_URL` at the gateway instead of GhostCLI directly
 (use the `smart` or `frontier` alias, both tool-capable):
 
 ```sh
@@ -115,7 +115,7 @@ OpenCode `opencode.json`:
 { "mcp": { "penpot": { "type": "remote", "url": "http://localhost:9001/mcp/stream?userToken=<KEY>", "enabled": true } } }
 ```
 
-The client's own model (AiPilot provider in `~/.config/opencode/opencode.json`)
+The client's own model (GhostCLI provider in `~/.config/opencode/opencode.json`)
 then drives Penpot through the tools: `high_level_overview`,
 `penpot_api_info`, `execute_code`, `export_shape`.
 

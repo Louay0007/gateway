@@ -536,8 +536,8 @@ async function main(): Promise<void> {
   // "representative" per tier is what broke this before: a model moving
   // tiers left the probe pointing at the old row, and the increasing-order
   // check silently compared fast against fast and passed. So assert on all
-  // three, then take the tier representatives explicitly.
-  const deployedModels = ['haiku-5.5', 'sonnet-5.5', 'opus-5.5'];
+  // four, then take the tier representatives explicitly.
+  const deployedModels = ['claude-sonnet-5-5', 'claude-opus-5-6', 'gpt-6.3-astra', 'claude-fable-5.2'];
 
   const unpriced = deployedModels.filter((m) => !resolvePrice(priceTable, `openai/${m}`));
   check(
@@ -546,16 +546,18 @@ async function main(): Promise<void> {
     `unpriced: ${unpriced.join(', ') || 'none'} — their spend would be invisible in the ledger`,
   );
 
-  // The model string LiteLLM actually reports for the `fast` alias. Kept in
-  // sync with config/litellm.yaml; resolvePrice strips the provider prefix.
-  const price = resolvePrice(priceTable, 'openai/haiku-5.5');
-  check('price table resolves the served model', Boolean(price), 'haiku-5.5 not in prices/models.yaml');
+  // The model string the gateway actually reports for the `fast` alias. Kept in
+  // sync with config/agentgateway/config.yaml; resolvePrice strips the
+  // provider prefix.
+  const price = resolvePrice(priceTable, 'openai/claude-sonnet-5-5');
+  check('price table resolves the served model', Boolean(price), 'claude-sonnet-5-5 not in prices/models.yaml');
 
   const tierRates: Record<string, number> = {};
   for (const [alias, probe] of [
-    ['fast', 'openai/haiku-5.5'],
-    ['smart', 'openai/sonnet-5.5'],
-    ['frontier', 'openai/opus-5.5'],
+    ['fast', 'openai/claude-sonnet-5-5'],
+    ['smart', 'openai/claude-opus-5-6'],
+    ['frontier', 'openai/gpt-6.3-astra'],
+    ['fable', 'openai/claude-fable-5.2'],
   ] as const) {
     const p = resolvePrice(priceTable, probe);
     check(`price table resolves the \`${alias}\` alias`, Boolean(p), `${probe} not in prices/models.yaml`);

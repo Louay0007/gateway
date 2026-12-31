@@ -8,7 +8,7 @@
  * here. No upstream model name is rendered, exported, or embedded in any
  * snippet — the alias IS the product (HANDOFF §1). There is deliberately no
  * `poweredBy` field any more: it carried upstream family names ("Zaino
- * Haiku 5.5") that read as engine disclosure in a product whose whole
+ * Sonnet 5.5") that read as engine disclosure in a product whose whole
  * promise is that the engine is swappable behind the alias. Capability is
  * described by the alias and its measured volume on /models, not by a
  * vendor's name wearing ours.
@@ -37,7 +37,7 @@ export const PUBLIC_BASE_URL = "https://api.zaino-ai.com/v1";
  */
 export const PUBLIC_ORIGIN = PUBLIC_BASE_URL.replace(/\/v1\/?$/, "");
 
-export const CONTEXT_WINDOW = 1048576;
+export const CONTEXT_WINDOW = 256000;
 export const MAX_OUTPUT_TOKENS = 65536;
 
 /**

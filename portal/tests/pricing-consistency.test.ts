@@ -39,7 +39,7 @@ function stripComments(yaml: string): string[] {
     .filter((l) => l.trim().length > 0);
 }
 
-/** The bare model id: `aipilot/haiku-5.5` -> `haiku-5.5`. `custom_llm_provider: openai`\n * makes the request OpenAI-compatible while the first segment tracks the actual upstream. */
+/** The bare model id: `ghostcli/claude-sonnet-5-5` -> `claude-sonnet-5-5`. `custom_llm_provider: openai`\n * makes the request OpenAI-compatible while the first segment tracks the actual upstream. */
 function bareModel(openaiId: string): string {
   return openaiId.split('/').pop()!;
 }
@@ -202,15 +202,15 @@ describe('agentgateway config+catalog <-> prices/models.yaml', () => {
   });
 
   it('resolves each alias to its own tier via resolvePrice, longest key first', () => {
-    // `haiku-5.5` is its own key so it never collapses into a broader
-    // prefix. LiteLLM reports `openai/haiku-5.5` and the upstream answers
+    // `claude-sonnet-5-5` is its own key so it never collapses into a broader
+    // prefix. LiteLLM reports `openai/claude-sonnet-5-5` and the upstream answers
     // with the same model id — both must resolve to the same price row.
-    const prefixed = resolvePrice(priceTable, 'openai/haiku-5.5');
-    const bare = resolvePrice(priceTable, 'haiku-5.5');
+    const prefixed = resolvePrice(priceTable, 'openai/claude-sonnet-5-5');
+    const bare = resolvePrice(priceTable, 'claude-sonnet-5-5');
     expect(prefixed).toBeTruthy();
     expect(bare).toBeTruthy();
-    expect(prefixed).toBe(priceTable['haiku-5.5']);
-    expect(bare).toBe(priceTable['haiku-5.5']);
+    expect(prefixed).toBe(priceTable['claude-sonnet-5-5']);
+    expect(bare).toBe(priceTable['claude-sonnet-5-5']);
     // The two forms must resolve identically — prefix matching is an alias,
     // not a re-classification.
     expect(prefixed).toBe(bare);
@@ -413,7 +413,7 @@ describe('agentgateway config+catalog <-> prices/models.yaml', () => {
     }
     // The CASE ends in `/ 3.0`, i.e. prices are stated relative to smart.
     const DIVISOR = 3.0;
-    const SMART_INPUT_PER_MTOK = priceTable['sonnet-5.5']!.input_per_mtok;
+    const SMART_INPUT_PER_MTOK = priceTable['claude-opus-5-6']!.input_per_mtok;
 
     for (const [alias, arm] of arms) {
       const deployment = deployments.find((d) => d.alias === alias);
@@ -447,7 +447,7 @@ describe('agentgateway config+catalog <-> prices/models.yaml', () => {
     for (const [model, price] of Object.entries(priceTable)) {
       if (price.mode !== 'embedding' && price.mode !== 'rerank') continue;
       expect(price.rate_ratio_vs_smart, `${model} states no rate ratio`).toBeGreaterThan(0);
-      const implied = price.input_per_mtok / priceTable['sonnet-5.5']!.input_per_mtok;
+      const implied = price.input_per_mtok / priceTable['claude-opus-5-6']!.input_per_mtok;
       expect(
         Math.abs(price.rate_ratio_vs_smart! - implied),
         `${model}: rate_ratio_vs_smart ${price.rate_ratio_vs_smart} vs implied ${implied}`,

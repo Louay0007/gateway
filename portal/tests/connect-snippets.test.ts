@@ -76,7 +76,7 @@ describe('every snippet for every tool', () => {
     for (const [tool, alias] of cases) {
       const s = snippetFor(tool, alias, KEY);
       const blob = `${s.code}\n${s.also?.code ?? ''}\n${s.test}`.toLowerCase();
-      for (const vendor of ['haiku-5.5', 'sonnet-5.5', 'opus-5.5', 'gpt-6', 'gpt-4']) {
+      for (const vendor of ['claude-sonnet-5-5', 'claude-opus-5-6', 'claude-fable-5.2', 'gpt-6.3-astra', 'gpt-4']) {
         expect(blob, `${tool}/${alias} leaks ${vendor}`).not.toContain(vendor);
       }
     }

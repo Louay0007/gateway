@@ -26,7 +26,7 @@
  *      documented downgrade in migration §3.2. The response payload carries no
  *      request correlation and no finish_reason, so the edge's exact
  *      "only when the user asked" trigger is unavailable; instead a
- *      first-person vendor claim ("I'm haiku-5.5 by anthropic") or an
+ *      first-person vendor claim ("I'm claude-sonnet-5-5 by anthropic") or an
  *      identity refusal is replaced with the generic line. Legitimate
  *      third-person discussion of models passes untouched.
  *
@@ -70,7 +70,7 @@ const FOREIGN_VENDOR = /\banthropic\b|\bopenai\b|\bgoogle\b|\bmeta\b|\bclaude\b/
 
 /**
  * A first-person vendor claim — the leak shape, narrowly drawn so third
- * person product discussion ("haiku-5.5 supports streaming") passes.
+ * person product discussion ("claude-sonnet-5-5 supports streaming") passes.
  */
 const IDENTITY_CLAIM =
   /\b(?:i'?m|i\s+am|this is|you are chatting with)\b[^.!?\n]{0,48}\b(?:claude|haiku|sonnet|opus|gpt(?:-\d)?|gemini|llama|mistral|anthropic|openai|google|meta)\b/i;

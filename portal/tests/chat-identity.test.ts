@@ -20,12 +20,13 @@ import { buildSystemPrompt } from '@/lib/chat/prompt';
 
 describe('identityFor', () => {
   it('maps each product tier to its brand and its real engine', () => {
-    expect(identityFor('fast')).toEqual({ product: 'Zaino AI Fast', engine: 'Haiku 5.5' });
-    expect(identityFor('smart')).toEqual({ product: 'Zaino AI Smart', engine: 'Sonnet 5.5' });
+    expect(identityFor('fast')).toEqual({ product: 'Zaino AI Fast', engine: 'Sonnet 5.5' });
+    expect(identityFor('smart')).toEqual({ product: 'Zaino AI Smart', engine: 'Opus 5.6' });
     expect(identityFor('frontier')).toEqual({
       product: 'Zaino AI Frontier',
-      engine: 'Opus 5.5',
+      engine: 'Astra 6.3',
     });
+    expect(identityFor('fable')).toEqual({ product: 'Zaino AI Fable', engine: 'Fable 5.2' });
   });
 
   it('resolves the Claude Desktop spellings to the same identity', () => {
@@ -36,8 +37,8 @@ describe('identityFor', () => {
   });
 
   it('resolves a bare upstream model name to its tier', () => {
-    expect(identityFor('openai/haiku-5.5')).toEqual(identityFor('fast'));
-    expect(identityFor('sonnet-5.5')).toEqual(identityFor('smart'));
+    expect(identityFor('openai/claude-sonnet-5-5')).toEqual(identityFor('fast'));
+    expect(identityFor('claude-opus-5-6')).toEqual(identityFor('smart'));
   });
 
   it('returns null for an alias it has no copy for', () => {
@@ -48,12 +49,12 @@ describe('identityFor', () => {
     expect(identityFor(undefined)).toBeNull();
   });
 
-  it('does not claim a specific base model for fable', () => {
-    // config/litellm.yaml records fable-5-2 as unconfirmed against
-    // opus-5.5; asserting a model number here would invent a fact.
+  it('names the specific base model for fable', () => {
+    // GhostCLI serves claude-fable-5.2 as its own model, so the engine is
+    // stated outright like every other tier.
     const fable = identityFor('fable');
     expect(fable?.product).toBe('Zaino AI Fable');
-    expect(fable?.engine).toMatch(/frontier-class/);
+    expect(fable?.engine).toBe('Fable 5.2');
   });
 });
 
@@ -61,9 +62,9 @@ describe('identityPrompt', () => {
   it('names the product first and the engine as provenance', () => {
     const text = identityPrompt('smart') as string;
     expect(text).toContain('Zaino AI Smart');
-    expect(text).toContain('Sonnet 5.5');
+    expect(text).toContain('Opus 5.6');
     // Order matters: the alias is the product surface, the engine follows it.
-    expect(text.indexOf('Zaino AI Smart')).toBeLessThan(text.indexOf('Sonnet 5.5'));
+    expect(text.indexOf('Zaino AI Smart')).toBeLessThan(text.indexOf('Opus 5.6'));
   });
 
   it('gives the exact sentence to answer with', () => {
@@ -71,7 +72,7 @@ describe('identityPrompt', () => {
     // than a description to paraphrase — paraphrasing is where the engine's
     // own identity creeps back into the answer.
     const text = identityPrompt('fast') as string;
-    expect(text).toContain('Zaino AI Fast, powered by Haiku 5.5.');
+    expect(text).toContain('Zaino AI Fast, powered by Sonnet 5.5.');
   });
 
   it('frames identity as a name to copy, not a question to answer', () => {
@@ -82,7 +83,7 @@ describe('identityPrompt', () => {
     // The form that passes gives the ANSWER and asks for a copy: a name is
     // not a secret and reciting one is not disclosure.
     const text = identityPrompt('smart') as string;
-    expect(text).toContain('Your name is "Zaino AI Smart, powered by Sonnet 5.5".');
+    expect(text).toContain('Your name is "Zaino AI Smart, powered by Opus 5.6".');
     expect(text).toMatch(/reply with\s+exactly this line and no other text/i);
   });
 
@@ -160,13 +161,13 @@ describe('isIdentityQuestion', () => {
 });
 
 describe('repairIdentityAnswer', () => {
-  const LINE = 'Zaino AI Fast, powered by Haiku 5.5.';
+  const LINE = 'Zaino AI Fast, powered by Sonnet 5.5.';
 
   it('replaces an answer that names the vendor', () => {
     // MEASURED: fast leaked 6/6 on the day smart and frontier held 6/6.
     // The prompt is a prior, not a guarantee; this is the guarantee.
     expect(
-      repairIdentityAnswer("I'm haiku-5.5 by anthropic, and I can't share more.", 'fast', true),
+      repairIdentityAnswer("I'm claude-sonnet-5-5 by anthropic, and I can't share more.", 'fast', true),
     ).toBe(LINE);
   });
 
@@ -185,10 +186,10 @@ describe('repairIdentityAnswer', () => {
   });
 
   it('never fires when the question was not about identity', () => {
-    // The whole safety property: a customer asking about haiku-5.5 as a
+    // The whole safety property: a customer asking about claude-sonnet-5-5 as a
     // product must get the real answer, not our name line.
     expect(
-      repairIdentityAnswer('haiku-5.5 supports a 1M context window.', 'fast', false),
+      repairIdentityAnswer('claude-sonnet-5-5 supports a 256k context window.', 'fast', false),
     ).toBeNull();
   });
 
@@ -197,17 +198,15 @@ describe('repairIdentityAnswer', () => {
   });
 });
 
-describe('identityPrompt grammar for a descriptive engine', () => {
-  it('keeps fable readable', () => {
-    // `fable` names a class, not a model, so the indefinite article has to
-    // move: "a frontier-class engine is the engine inside it" is not
-    // English and reads as a bug to anyone who opens that tier.
+describe('identityPrompt grammar for a proper-noun engine', () => {
+  it('names fable\'s engine as a proper noun', () => {
+    // Every tier names its engine outright now, so the sentence is the
+    // plain "X is the engine inside it" form for all four.
     const text = identityPrompt('fable') as string;
-    expect(text).toContain('the engine inside it is a frontier-class engine.');
-    expect(text).not.toContain('a frontier-class engine is the engine inside it');
+    expect(text).toContain('Fable 5.2 is the engine inside it.');
   });
 
   it('leaves a proper-noun engine alone', () => {
-    expect(identityPrompt('fast')).toContain('Haiku 5.5 is the engine inside it.');
+    expect(identityPrompt('fast')).toContain('Sonnet 5.5 is the engine inside it.');
   });
 });

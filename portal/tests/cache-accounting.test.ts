@@ -282,19 +282,19 @@ describe('quota window — the period is live since 0038, the day is the escape 
   });
 });
 
-describe('the pool equals the AiPilot bill, in token units', () => {
+describe('the pool equals the GhostCLI bill, in token units', () => {
   /**
    * price-table weights, so the assertion below reads as arithmetic rather
    * than magic numbers.
    */
-  const IN = 3.0, CACHED = 0.3, OUT = 15.0; // $/Mtok, sonnet-5.5
+  const IN = 3.0, CACHED = 0.3, OUT = 15.0; // $/Mtok, claude-opus-5-6
   const units = (f: number, c: number, o: number, w: number) =>
     f + o * 5 + w * 2 + c / 10;
 
-  it('reproduces a measured AiPilot charge to 5 decimal places', () => {
+  it('reproduces a measured GhostCLI charge to 5 decimal places', () => {
     // Measured on production over 7 days for `smart`:
     //   fresh 3,583,923  cached 38,615,600  output 43,957  writes 0
-    //   AiPilot billed $22.995771
+    //   GhostCLI billed $22.995771
     const f = 3_583_923, c = 38_615_600, o = 43_957, w = 0;
     const predicted = (units(f, c, o, w) * IN) / 1_000_000;
     expect(predicted).toBeCloseTo(22.9958, 4);

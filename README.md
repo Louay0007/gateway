@@ -90,10 +90,10 @@ customers request, what the plan tables list, and what the ledger records.
 
 | Alias | Context in / out | Input | Output | Cache write | Cache read |
 |---|---|---|---|---|---|
-| `fast` | 1M / 64k | $1.00 | $5.00 | $2.00 | $0.10 |
-| `smart` | 1M / 64k | $3.00 | $15.00 | $6.00 | $0.30 |
-| `frontier` | 1M / 64k | $15.00 | $75.00 | $30.00 | $1.50 |
-| `fable` | 1M / 64k | $15.00 | $75.00 | $30.00 | $1.50 |
+| `fast` | 256k / 64k | $1.00 | $5.00 | $2.00 | $0.10 |
+| `smart` | 256k / 64k | $3.00 | $15.00 | $6.00 | $0.30 |
+| `frontier` | 256k / 64k | $15.00 | $75.00 | $30.00 | $1.50 |
+| `fable` | 256k / 64k | $15.00 | $75.00 | $30.00 | $1.50 |
 
 Per 1M tokens. Cache writes are priced at 2× input for every alias.
 
@@ -278,7 +278,7 @@ copies `.env`.
 | [`docs/deploy.md`](docs/deploy.md) | Host, runner, work directory, the ten-step deploy order |
 | [`docs/ROUTING.md`](docs/ROUTING.md) | Which alias resolves to which deployment, and why |
 | [`docs/auth-edge.md`](docs/auth-edge.md) | The `zn-` → `sk-` boundary and its fail-closed rules |
-| [`docs/aipilot-upstream.md`](docs/aipilot-upstream.md) | Using AiPilot as the gateway upstream |
+| [`docs/ghostcli-upstream.md`](docs/ghostcli-upstream.md) | Using GhostCLI as the gateway upstream |
 | [`docs/claude-desktop.md`](docs/claude-desktop.md) | Claude Desktop against the gateway |
 | [`docs/opencode-desktop.md`](docs/opencode-desktop.md) | OpenCode Desktop client setup |
 | [`docs/device-code-flow.md`](docs/device-code-flow.md) | Desktop sign-in without pasting a key |

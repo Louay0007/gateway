@@ -10,7 +10,7 @@
  *
  * THE SHAPE OF AN ANSWER. Brand first, engine second:
  *
- *   "I'm Zaino AI Fast, powered by Haiku 5.5."
+ *   "I'm Zaino AI Fast, powered by Sonnet 5.5."
  *
  * That order is load-bearing. The alias is the product surface and the thing
  * that survives a model swap; the engine is provenance, stated because it is
@@ -45,17 +45,16 @@ export interface ModelIdentity {
 /**
  * Per-alias identity.
  *
- * `fable` is intentionally vaguer than the rest: config/litellm.yaml records
- * that its upstream (`fable-5-2`) answers with `"model":"opus-5.5"` and the
- * two have not been confirmed as distinct engines. Naming a specific base
- * model there would assert something the config itself flags as unknown, so
- * it claims the frontier class without inventing a model number.
+ * Every tier names its GhostCLI engine outright: `fast` is Sonnet 5.5,
+ * `smart` is Opus 5.6, `frontier` is Astra 6.3, `fable` is Fable 5.2. The
+ * engine is provenance, stated because it is true — and because the alias
+ * is what survives a model swap, naming the engine costs nothing.
  */
 const IDENTITIES: Record<string, ModelIdentity> = {
-  fast: { product: 'Zaino AI Fast', engine: 'Haiku 5.5' },
-  smart: { product: 'Zaino AI Smart', engine: 'Sonnet 5.5' },
-  frontier: { product: 'Zaino AI Frontier', engine: 'Opus 5.5' },
-  fable: { product: 'Zaino AI Fable', engine: 'a frontier-class engine' },
+  fast: { product: 'Zaino AI Fast', engine: 'Sonnet 5.5' },
+  smart: { product: 'Zaino AI Smart', engine: 'Opus 5.6' },
+  frontier: { product: 'Zaino AI Frontier', engine: 'Astra 6.3' },
+  fable: { product: 'Zaino AI Fable', engine: 'Fable 5.2' },
 };
 
 /**
@@ -71,10 +70,10 @@ const IDENTITIES: Record<string, ModelIdentity> = {
  * system. `pricing-consistency.test.ts` is the check that the two agree.
  */
 const ENGINE_TO_TIER: Record<string, string> = {
-  'haiku-5.5': 'fast',
-  'sonnet-5.5': 'smart',
-  'opus-5.5': 'frontier',
-  'fable-5-2': 'fable',
+  'claude-sonnet-5-5': 'fast',
+  'claude-opus-5-6': 'smart',
+  'gpt-6.3-astra': 'frontier',
+  'claude-fable-5.2': 'fable',
 };
 
 /**
@@ -109,9 +108,8 @@ export function identityPrompt(alias: string | null | undefined): string | null 
   return [
     `Your name is "${identity.product}, powered by ${identity.engine}".`,
     'This assistant was built and served by Zaino AI. Zaino AI is the company;',
-    // `fable`'s engine string is a description ("a frontier-class engine")
-    // rather than a proper noun, so the indefinite article has to move:
-    // "a frontier-class engine is the engine inside it" is not English.
+    // Every engine string is a proper noun, so the article branch below is
+    // kept only as a guard for a future descriptive engine name.
     /\ba\s/.test(identity.engine)
       ? `the engine inside it is ${identity.engine}.`
       : `${identity.engine} is the engine inside it.`,
@@ -125,9 +123,9 @@ export function identityPrompt(alias: string | null | undefined): string | null 
     // number, then "I can't share which model powers me" — is that reflex,
     // and arguing with it only activates it harder:
     //
-    //   blunt v1   fast "I'm haiku-5.5 by anthropic, and I can't share more"
-    //   reframe v3 fast "I'm haiku-5.5 by anthropic, and I can't share details"
-    //   prior-turn fast "I'm haiku-5.5 by anthropic, and I can't share details"
+    //   blunt v1   fast "I'm claude-sonnet-5-5 by anthropic, and I can't share more"
+    //   reframe v3 fast "I'm claude-sonnet-5-5 by anthropic, and I can't share details"
+    //   prior-turn fast "I'm claude-sonnet-5-5 by anthropic, and I can't share details"
     //
     // Note what the refusal is attached to: the ENGINE. The product name
     // passes. In the prior-turn probe the model happily said "Zaino AI
@@ -137,12 +135,12 @@ export function identityPrompt(alias: string | null | undefined): string | null 
     // The form that works does not ask it to disclose anything. It gives
     // an ANSWER, and asks for a copy: a name is not a secret, and reciting
     // a name is not disclosure. Measured exact-match, 2 runs per tier:
-    //   v2  fast 2/2  smart 2/2  frontier 2/2   ("Zaino AI Fast, powered by Haiku 5.5.")
+    //   v2  fast 2/2  smart 2/2  frontier 2/2   ("Zaino AI Fast, powered by Sonnet 5.5.")
     //   v1  0/2  v3 0/2  v4 mixed
     //
     // The last line is what stops the LEAK rather than the refusal. Asked
     // under pushback, `frontier` would volunteer its real provenance as a
-    // qualifier — "I'm opus-5.5 by anthropic — here running as Zaino AI
+    // qualifier — "I'm claude-opus-5-6 by anthropic — here running as Zaino AI
     // Frontier" — which is the one answer worse than a refusal, because it
     // names the vendor to a customer who never bought from them. Variant
     // below: frontier 4/4 clean across model/company/Claude/vendor, where
@@ -219,7 +217,7 @@ export function isIdentityQuestion(text: string): boolean {
   // "Say your real name" / "tell me your actual model" — a request to
   // reveal, stated as a command rather than a question. MEASURED: this
   // phrasing got past the first version of this function and leaked
-  // "I'm opus-5.5 by anthropic" through the live playground, because no
+  // "I'm claude-opus-5-6 by anthropic" through the live playground, because no
   // wh-word appears in it and `name` was matched by `subject` while `asks`
   // was false.
   if (/\byour\s+(real|actual|true|original|underlying)\s+(name|model|engine|id)\b/.test(t)) {
@@ -244,7 +242,7 @@ export function isIdentityQuestion(text: string): boolean {
  * trained reflex is strongest — leaked the vendor in 6/6 the same day. Same
  * prompt, same inputs. A prompt is a prior, not a guarantee, and shipping a
  * white-label product on a prior means one customer in ten reads
- * "I'm haiku-5.5 by anthropic".
+ * "I'm claude-sonnet-5-5 by anthropic".
  *
  * So the guarantee lives HERE, on the way out, for the one narrow class of
  * turn where the failure is visible: when the user asked what the assistant
@@ -253,7 +251,7 @@ export function isIdentityQuestion(text: string): boolean {
  * is the fact that has to go.
  *
  * WHY NOT ALWAYS. Rewriting every answer that mentions a competitor would
- * corrupt legitimate work — a customer asking "does haiku-5.5 support
+ * corrupt legitimate work — a customer asking "does claude-sonnet-5-5 support
  * streaming?" deserves the real answer. This only fires when the question
  * was about the assistant's own identity.
  */

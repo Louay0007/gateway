@@ -180,8 +180,8 @@ describe('docs allowances match migration 0077', () => {
 
 describe('docs technical constants', () => {
   it('context and output limits match the gateway deployment', () => {
-    // Mirrored in config/litellm.yaml max_input_tokens / max_output_tokens.
-    expect(CONTEXT_WINDOW).toBe(1_048_576);
+    // Mirrored in config/agentgateway/catalog.json limits.context.
+    expect(CONTEXT_WINDOW).toBe(256_000);
     expect(MAX_OUTPUT_TOKENS).toBe(65_536);
   });
 

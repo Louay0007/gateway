@@ -60,7 +60,7 @@ describe('responseGuard — empty answer', () => {
 describe('responseGuard — identity repair', () => {
   it('replaces a first-person vendor claim with the generic line', () => {
     const r = responseGuard([
-      { message: { role: 'assistant', content: "I'm haiku-5.5, created by anthropic." } },
+      { message: { role: 'assistant', content: "I'm claude-sonnet-5-5, created by anthropic." } },
     ]);
     assert.equal(r.action.body.choices[0].message.content, GENERIC_IDENTITY_LINE);
   });
@@ -74,7 +74,7 @@ describe('responseGuard — identity repair', () => {
 
   it('leaves legitimate third-person model discussion alone', () => {
     const r = responseGuard([
-      { message: { role: 'assistant', content: 'haiku-5.5 supports streaming and tool calls.' } },
+      { message: { role: 'assistant', content: 'claude-sonnet-5-5 supports streaming and tool calls.' } },
     ]);
     assert.deepEqual(r, { action: {} });
   });
