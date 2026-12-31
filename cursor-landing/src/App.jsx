@@ -1,3 +1,5 @@
+import BannerSection from "./sections/banner/App.jsx"
+import "./sections/banner/style.css"
 import SiteNavigation from "./sections/site-navigation/App.jsx"
 import "./sections/site-navigation/style.css"
 import CodingAgentHero from "./sections/coding-agent-hero/App.jsx"
@@ -40,6 +42,7 @@ import "./wrappers.css"
 
 export default () => (
   <>
+    <div className="banner-root"><BannerSection /></div>
     <div className="site-navigation-root"><SiteNavigation /></div>
     <div className="coding-agent-hero-root"><CodingAgentHero /></div>
     <div className="trusted-teams-root"><TrustedTeams /></div>
