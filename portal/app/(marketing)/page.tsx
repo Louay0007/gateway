@@ -93,7 +93,7 @@ export default async function LandingPage() {
     <>
       <script dangerouslySetInnerHTML={{ __html: forceLightScript }} />
       <div className="mkt-christmas min-h-dvh bg-mkt-bg text-mkt-ink">
-        <SiteNav tone="light" />
+        <SiteNav />
         <main className="relative bg-mkt-bg">
           <div className="relative z-10">
             <Hero33 />

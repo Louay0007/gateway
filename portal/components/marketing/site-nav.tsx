@@ -15,16 +15,12 @@ import { initialsFor } from '@/lib/dashboard/format';
  */
 export default async function SiteNav({
   active,
-  tone,
 }: {
   active?: string;
-  /** "light" is the home landing's orange-over-hero treatment. */
-  tone?: 'dark' | 'light';
 }) {
   const user = await currentUser();
   return (
     <Navbar
-      tone={tone}
       active={active}
       signedIn={Boolean(user)}
       name={user?.name ?? null}

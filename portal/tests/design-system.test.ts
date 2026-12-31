@@ -109,6 +109,13 @@ describe('design system — shared primitives', () => {
     //      is handed, so it must be a real <button>.
     //   2. components/chat/chat-sidebar.tsx — the same trigger slot.
     //
+    // The third is components/shadcn-space/blocks/hero-33/navbar.tsx — the
+    // cursor-landing nav, ported verbatim. Its caret, hamburger, back/close
+    // and submenu triggers are styled by the landing's own scoped CSS
+    // (navbar.css), which resets `button` natively; the portal Button's
+    // padding, height and variants would fight that sheet, so the nav
+    // keeps native buttons on purpose.
+    //
     // The third was app/admin/page.tsx: the access-code gate was static HTML
     // with inline CSS and a raw <script>, and never mounted React. Both it
     // and the shared secret behind it are gone (0053) — /admin is now a
@@ -127,6 +134,7 @@ describe('design system — shared primitives', () => {
     expect(names).toEqual([
       'components/chat/chat-sidebar.tsx',
       'components/dashboard/app-sidebar.tsx',
+      'components/shadcn-space/blocks/hero-33/navbar.tsx',
     ]);
   });
 ;
