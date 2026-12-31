@@ -152,3 +152,6 @@ design/graphic-poster-craft/resources/*.png
 penpot/.env.penpot
 penpot/mailpit.db
 opencode.json
+
+# Local Python venv (sellbird tooling)
+.venv-sellbird/

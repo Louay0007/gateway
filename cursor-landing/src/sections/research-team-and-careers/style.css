@@ -13,6 +13,7 @@
 .link-arrow {display:inline-flex;padding-inline-start:.25em}
 .research-photo {position:relative;grid-column:9 / 25;overflow:hidden;border-radius:4px}
 .research-photo img {display:block;width:100%;height:auto;aspect-ratio:8 / 5;object-fit:cover}
+.research-photo img.research-logo {position:absolute;top:16px;left:16px;width:64px;height:auto;aspect-ratio:auto;z-index:2}
 @media(max-width:899px) {
 .research-card {display:flex;flex-direction:column}
 .research-copy {padding:0}
@@ -27,6 +28,7 @@
 .careers-link {font-size:15px;line-height:22.5px;margin-top:14px}
 .research-photo {margin-top:21px}
 .research-photo img {aspect-ratio:16 / 9}
+.research-photo img.research-logo {width:48px;top:12px;left:12px}
 }
 @media(max-width:419px) {
 .research-card {padding-top:12.5625px}
