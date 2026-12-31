@@ -110,7 +110,7 @@ export const OUTPUT_WEIGHT = 5;
 export const CACHE_WRITE_WEIGHT = 2;
 
 /**
- * The pool's token count, weighted exactly as GhostCLI bills.
+ * The pool's token count, weighted exactly as the upstream bills.
  *
  * Checked against a live ledger: 3,583,923 fresh + 38,615,600 cached +
  * 43,957 output was billed $22.995771 upstream, and these weights predict

@@ -43,7 +43,7 @@ export const MAX_OUTPUT_TOKENS = 65536;
 /**
  * Where the upstream auto-compacts a conversation. The window is 256,000
  * tokens, but a long run is compacted at 224,000 so the model keeps working
- * without a manual reset — the same threshold GhostCLI publishes for every
+ * without a manual reset — the same threshold the upstream publishes for every
  * model it serves. Docs state it next to the window, never as a second
  * window: there is one context size, and compaction is what happens inside it.
  */

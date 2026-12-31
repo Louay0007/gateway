@@ -50,7 +50,7 @@ describe('identityFor', () => {
   });
 
   it('names the specific base model for fable', () => {
-    // GhostCLI serves claude-fable-5.2 as its own model, so the engine is
+    // The upstream serves claude-fable-5.2 as its own model, so the engine is
     // stated outright like every other tier.
     const fable = identityFor('fable');
     expect(fable?.product).toBe('Zaino AI Fable');

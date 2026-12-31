@@ -39,7 +39,7 @@ function stripComments(yaml: string): string[] {
     .filter((l) => l.trim().length > 0);
 }
 
-/** The bare model id: `ghostcli/claude-sonnet-5-5` -> `claude-sonnet-5-5`. `custom_llm_provider: openai`\n * makes the request OpenAI-compatible while the first segment tracks the actual upstream. */
+/** The bare model id: `upstream/claude-sonnet-5-5` -> `claude-sonnet-5-5`. `custom_llm_provider: openai`\n * makes the request OpenAI-compatible while the first segment tracks the actual upstream. */
 function bareModel(openaiId: string): string {
   return openaiId.split('/').pop()!;
 }

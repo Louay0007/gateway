@@ -45,7 +45,7 @@ export interface ModelIdentity {
 /**
  * Per-alias identity.
  *
- * Every tier names its GhostCLI engine outright: `fast` is Sonnet 5.5,
+ * Every tier names its upstream engine outright: `fast` is Sonnet 5.5,
  * `smart` is Opus 5.6, `frontier` is Astra 6.3, `fable` is Fable 5.2. The
  * engine is provenance, stated because it is true — and because the alias
  * is what survives a model swap, naming the engine costs nothing.
