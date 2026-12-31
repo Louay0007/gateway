@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Penpot 2.20 self-host + Zaino/AiPilot bridge.
+# Penpot 2.20 self-host + Zaino/GhostCLI bridge.
 #
 #   penpot/docker-compose.yaml   upstream Penpot 2.20 stack, unmodified
 #   docker-compose.zaino.yml     override: ports, secret key, next to the gateway
