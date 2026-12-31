@@ -50,48 +50,6 @@ h2 {
 .button-icon { display: inline-flex; padding-inline-start: .25em; }
 .download-icon { font-feature-settings: 'ss08'; }
 .desktop { display: none; }
-.promo {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
-  gap: .5rem 1rem; margin: 2.2rem auto 0; max-width: 34rem;
-  font-size: .9375rem; line-height: 1.5; color: #6f6e66;
-}
-.promo-badge {
-  border-radius: 9999px; background: #26251e; color: #f7f7f4;
-  padding: .2rem .6rem; font-size: .6875rem; font-weight: 600;
-  letter-spacing: .08em; text-transform: uppercase;
-}
-.promo strong { color: #26251e; font-weight: 600; }
-.price-anchor {
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: .75rem; list-style: none; margin: 1.6rem auto 0; padding: 0;
-  max-width: 50rem;
-}
-.price-anchor li {
-  display: flex; flex-direction: column; gap: .15rem;
-  padding: 1rem; border-radius: 4px; background: #f2f1ed; text-align: left;
-  box-shadow: inset 0 0 0 1px rgb(38 37 30 / .06);
-}
-.anchor-label { font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; color: #6f6e66; }
-.anchor-value { font-size: 1.375rem; line-height: 1.2; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-.anchor-note { font-size: .8125rem; line-height: 1.4; color: #6f6e66; }
-.anchor-foot { margin: 1.2rem auto 0; max-width: 44rem; font-size: .9375rem; line-height: 1.6; color: #6f6e66; }
-.anchor-foot a { color: #26251e; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
-.mini-faq { margin: 2.4rem auto 0; max-width: 44rem; text-align: left; }
-.mini-faq h3 { margin: 0 0 .9rem; font-size: 1.125rem; font-weight: 600; letter-spacing: -.01em; }
-.mini-faq details {
-  border-bottom: 1px solid rgb(38 37 30 / .1); padding: .9rem 0;
-}
-.mini-faq summary { cursor: pointer; font-weight: 600; list-style: none; }
-.mini-faq summary::-webkit-details-marker { display: none; }
-.mini-faq summary::after { content: '+'; float: right; font-weight: 400; }
-.mini-faq details[open] summary::after { content: '−'; }
-.mini-faq p { margin: .6rem 0 0; font-size: .9375rem; line-height: 1.6; color: #6f6e66; }
-@media (max-width: 659px) {
-.price-anchor { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (max-width: 419px) {
-.price-anchor { grid-template-columns: minmax(0, 1fr); }
-}
 @media (max-width: 419px) {
 h2 { font-size: 2.75rem; }
 }
