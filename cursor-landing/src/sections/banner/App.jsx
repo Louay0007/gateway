@@ -1,124 +1,116 @@
-import { useEffect, useState } from "react";
-import { X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowRight, X } from "lucide-react";
 
 const BANNER_HEIGHT_VAR = "--zaino-banner-h";
+const STORAGE_KEY = "zaino-banner-promo";
 
 export function Banner({
-  id,
-  xColor,
-  variant = "normal",
-  changeLayout = true,
-  height = "3rem",
-  rainbowColors = [
-    "rgba(0,149,255,0.56)",
-    "rgba(231,77,255,0.77)",
-    "rgba(255,0,0,0.73)",
-    "rgba(131,255,166,0.66)",
-  ],
+  variant = "default",
+  size = "default",
+  rounded = "none",
+  icon,
+  action,
+  onClose,
+  isClosable = false,
+  layout = "row",
   children,
   className,
 }) {
   const [open, setOpen] = useState(true);
-  const globalKey = id ? `nd-banner-${id}` : null;
+  const ref = useRef(null);
 
   useEffect(() => {
-    if (globalKey) setOpen(localStorage.getItem(globalKey) !== "true");
-  }, [globalKey]);
+    if (localStorage.getItem(STORAGE_KEY) === "true") setOpen(false);
+  }, []);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !open) {
+      document.documentElement.style.setProperty(BANNER_HEIGHT_VAR, "0px");
+      return;
+    }
+    const publish = () =>
+      document.documentElement.style.setProperty(
+        BANNER_HEIGHT_VAR,
+        `${el.offsetHeight}px`,
+      );
+    publish();
+    const ro = new ResizeObserver(publish);
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      document.documentElement.style.removeProperty(BANNER_HEIGHT_VAR);
+    };
+  }, [open]);
 
   if (!open) return null;
 
-  return (
-    <div
-      id={id}
-      className={`banner${variant === "normal" ? " banner-normal" : ""}${variant === "rainbow" ? " banner-rainbow" : ""}${className ? ` ${className}` : ""}`}
-      style={{ height }}
-    >
-      {changeLayout && open ? (
-        <style>
-          {globalKey
-            ? `:root:not(.${globalKey}) { ${BANNER_HEIGHT_VAR}: ${height}; }`
-            : `:root { ${BANNER_HEIGHT_VAR}: ${height}; }`}
-        </style>
-      ) : null}
-      {globalKey ? (
-        <style>{`.${globalKey} { ${BANNER_HEIGHT_VAR}: 0px; }`}</style>
-      ) : null}
-      {globalKey ? (
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `if (localStorage.getItem('${globalKey}') === 'true') document.documentElement.classList.add('${globalKey}');`,
-          }}
-        />
-      ) : null}
+  const handleClose = () => {
+    setOpen(false);
+    localStorage.setItem(STORAGE_KEY, "true");
+    onClose?.();
+  };
 
-      {variant === "rainbow" ? flow({ colors: rainbowColors }) : null}
-      {children}
-      {id ? (
-        <button
-          type="button"
-          aria-label="Close Banner"
-          onClick={() => {
-            setOpen(false);
-            if (globalKey) {
-              localStorage.setItem(globalKey, "true");
-              window.dispatchEvent(new Event("banner-status-changed"));
-            }
-          }}
-          className="banner-close"
-        >
-          <X color={xColor} />
-        </button>
-      ) : null}
+  const innerContent = (
+    <div
+      className={`banner-inner${layout === "center" ? " banner-inner--center" : ""}${layout === "complex" ? " banner-inner--complex" : ""}`}
+    >
+      {layout === "complex" ? (
+        <div className="banner-complex">
+          {icon && <div className="banner-complex-icon">{icon}</div>}
+          <div className="banner-complex-body">{children}</div>
+        </div>
+      ) : (
+        <>
+          {icon && <div className="banner-icon">{icon}</div>}
+          <div className="banner-body">{children}</div>
+        </>
+      )}
+      {(action || isClosable) && (
+        <div className="banner-actions">
+          {action}
+          {isClosable && (
+            <button
+              type="button"
+              className="banner-close"
+              onClick={handleClose}
+              aria-label="Close banner"
+            >
+              <X size={16} strokeWidth={2} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
-}
 
-const maskImage =
-  "linear-gradient(to bottom,white,transparent), radial-gradient(circle at top center, white, transparent)";
-
-function flow({ colors }) {
   return (
-    <>
-      <div
-        className="banner-flow"
-        style={{
-          maskImage,
-          maskComposite: "intersect",
-          animation: "fd-moving-banner 20s linear infinite",
-          backgroundImage: `repeating-linear-gradient(70deg, ${[...colors, colors[0]].map((color, i) => `${color} ${(i * 50) / colors.length}%`).join(", ")})`,
-          backgroundSize: "200% 100%",
-          filter: "saturate(2)",
-        }}
-      />
-      <style>
-        {`@keyframes fd-moving-banner {
-            from { background-position: 0% 0;  }
-            to { background-position: 100% 0;  }
-         }`}
-      </style>
-    </>
+    <div
+      ref={ref}
+      className={`banner banner--variant-${variant} banner--size-${size} banner--rounded-${rounded}${className ? ` ${className}` : ""}`}
+    >
+      {innerContent}
+    </div>
   );
 }
 
 export default function BannerSection() {
   return (
-    <Banner
-      id="promo"
-      variant="rainbow"
-      className="banner-demo"
-      rainbowColors={[
-        "rgba(231,77,255,0.77)",
-        "rgba(231,77,255,0.77)",
-        "transparent",
-        "rgba(231,77,255,0.77)",
-        "transparent",
-        "rgba(231,77,255,0.77)",
-        "transparent",
-      ]}
-    >
-      <a href="/pricing">
-        20% off every plan — until 31 December. New checkouts only. See pricing →
-      </a>
+    <Banner variant="muted" isClosable className="banner-demo">
+      <div className="banner-demo-inner">
+        <p className="banner-demo-text">
+          <a href="https://agent.zaino-ai.com" className="banner-demo-link">
+            <span className="banner-demo-emoji">✨</span>
+            Introducing the Zaino Desktop app — now available
+            <ArrowRight
+              className="banner-demo-arrow"
+              size={16}
+              strokeWidth={2}
+              aria-hidden="true"
+            />
+          </a>
+        </p>
+      </div>
     </Banner>
   );
 }
