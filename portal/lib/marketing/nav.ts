@@ -20,9 +20,16 @@
  *
  * THE IA, from Zaino's actual routes:
  *
- *   Product    what it is and what it costs      (pricing, models, playground)
- *   Resources  how to use it                      (docs, connect, download, changelog)
+ *   Product    the things you install and run, then what they cost
+ *              (desktop app, CLI, VS Code extension, pricing, models,
+ *              playground)
+ *   Resources  how to use it                      (docs, connect, changelog)
  *   Company    who to talk to                     (contact, status, faq)
+ *
+ * The order inside Product is deliberate: the installable products come
+ * first — they are what a visitor came for — and the gateway service
+ * (pricing, models, playground) follows. The CLI and the extension live
+ * here, not in Resources: they are products, not reading material.
  *
  * Legal (privacy, terms, refund) is deliberately NOT in the header: nobody
  * navigates to Terms from a header, and it would push the row to five triggers
@@ -70,6 +77,28 @@ export const NAV_GROUPS: NavGroup[] = [
     blurbKey: "mkt.nav.blurb.product",
     links: [
       {
+        label: "Desktop app",
+        key: "navmkt.link.desktop",
+        href: "https://agent.zaino-ai.com",
+        hint: "The Zaino agent on your desktop — chat, files and commands, signed in once.",
+        hintKey: "mkt.nav.hint.desktop",
+        external: true,
+      },
+      {
+        label: "Zaino CLI",
+        key: "navmkt.link.cli",
+        href: "/cli",
+        hint: "The agent in your terminal — every mode, flag and command.",
+        hintKey: "mkt.nav.hint.cli",
+      },
+      {
+        label: "CLI & VS Code extension",
+        key: "navmkt.link.download",
+        href: "/download",
+        hint: "Install for the terminal and the editor.",
+        hintKey: "mkt.nav.hint.download",
+      },
+      {
         label: "Pricing",
         key: "navmkt.link.pricing",
         href: "/pricing",
@@ -90,13 +119,6 @@ export const NAV_GROUPS: NavGroup[] = [
         hint: "Try a prompt against your own key, with the real meter.",
         hintKey: "mkt.nav.hint.playground",
       },
-      {
-        label: "Docs",
-        key: "navmkt.link.docs",
-        href: "/docs",
-        hint: "The API, the wire formats and a first request.",
-        hintKey: "mkt.nav.hint.docs",
-      },
     ],
   },
   {
@@ -106,25 +128,18 @@ export const NAV_GROUPS: NavGroup[] = [
     blurbKey: "mkt.nav.blurb.resources",
     links: [
       {
+        label: "Docs",
+        key: "navmkt.link.docs",
+        href: "/docs",
+        hint: "The API, the wire formats and a first request.",
+        hintKey: "mkt.nav.hint.docs",
+      },
+      {
         label: "Connect your tool",
         key: "navmkt.link.connect",
         href: "/connect",
         hint: "Point an existing SDK at Zaino in one line.",
         hintKey: "mkt.nav.hint.connect",
-      },
-      {
-        label: "Zaino CLI",
-        key: "navmkt.link.cli",
-        href: "/cli",
-        hint: "The agent in your terminal — every mode, flag and command.",
-        hintKey: "mkt.nav.hint.cli",
-      },
-      {
-        label: "CLI & VS Code extension",
-        key: "navmkt.link.download",
-        href: "/download",
-        hint: "Install for the terminal and the editor.",
-        hintKey: "mkt.nav.hint.download",
       },
       {
         label: "Changelog",

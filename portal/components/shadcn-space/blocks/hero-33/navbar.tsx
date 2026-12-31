@@ -128,6 +128,7 @@ const Navbar = ({
       href={link.href}
       className={className}
       aria-current={link.href === currentHref ? "page" : undefined}
+      {...(link.external ? { target: "_blank", rel: "noreferrer" } : {})}
     >
       {labelOf(link)}
       {link.hint ? <span className="external"> ↗</span> : null}

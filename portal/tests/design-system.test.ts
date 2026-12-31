@@ -122,6 +122,11 @@ describe('design system — shared primitives', () => {
     // redirect and the console signs in through a real form with a real
     // Button, so the allowance is down to two.
     //
+    // The fourth is components/marketing/pricing-faq.tsx: the FAQ accordion
+    // trigger. It is a disclosure control (aria-expanded / aria-controls),
+    // which is exactly what a native <button> is for; the portal Button's
+    // variants would fight the FAQ's own row styling.
+    //
     // Everything else was converted, including the five that looked
     // structural (conversation rows, project rows, search hits, suggestion
     // chips, tier pickers) — Button handles them with variant + size instead
@@ -134,6 +139,7 @@ describe('design system — shared primitives', () => {
     expect(names).toEqual([
       'components/chat/chat-sidebar.tsx',
       'components/dashboard/app-sidebar.tsx',
+      'components/marketing/pricing-faq.tsx',
       'components/shadcn-space/blocks/hero-33/navbar.tsx',
     ]);
   });

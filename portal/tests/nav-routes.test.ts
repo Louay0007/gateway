@@ -52,6 +52,11 @@ describe('marketing header — every link resolves', () => {
 
   for (const link of links) {
     it(`${link.group} → ${link.label} (${link.href}) has a page`, () => {
+      if (link.external) {
+        // The desktop app lives on its own subdomain, not a portal page.
+        expect(link.href.startsWith('https://')).toBe(true);
+        return;
+      }
       const file = pageFile(link.href);
       expect(file, `not an internal page: ${link.href}`).not.toBeNull();
       expect(existsSync(file!), `missing page for ${link.href}`).toBe(true);
@@ -61,7 +66,11 @@ describe('marketing header — every link resolves', () => {
   it('never links to a placeholder', () => {
     for (const link of links) {
       expect(link.href).not.toBe('#');
-      expect(link.href.startsWith('/')).toBe(true);
+      if (link.external) {
+        expect(link.href.startsWith('https://')).toBe(true);
+      } else {
+        expect(link.href.startsWith('/')).toBe(true);
+      }
     }
   });
 
