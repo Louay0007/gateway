@@ -41,6 +41,15 @@ export const CONTEXT_WINDOW = 256000;
 export const MAX_OUTPUT_TOKENS = 65536;
 
 /**
+ * Where the upstream auto-compacts a conversation. The window is 256,000
+ * tokens, but a long run is compacted at 224,000 so the model keeps working
+ * without a manual reset — the same threshold GhostCLI publishes for every
+ * model it serves. Docs state it next to the window, never as a second
+ * window: there is one context size, and compaction is what happens inside it.
+ */
+export const AUTO_COMPACT_AT = 224000;
+
+/**
  * The token allowance model (migration 0046): ONE SHARED POOL per plan.
  *
  * `poolTokens` is the plan's monthly total, in WEIGHTED units — a fast token
@@ -188,7 +197,7 @@ export const TIERS: Tier[] = [
   },
   {
     alias: "frontier",
-    tagline: "Mythos-class reasoning for the hardest long-running workloads.",
+    tagline: "Deepest reasoning for the hardest long-running workloads.",
     inputPerMtok: "$15.00",
     outputPerMtok: "$75.00",
     cacheReadPerMtok: "$1.50",

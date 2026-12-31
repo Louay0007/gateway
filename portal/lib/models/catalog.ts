@@ -25,6 +25,7 @@ import {
   TIERS,
   POOL_PLANS,
   CONTEXT_WINDOW,
+  AUTO_COMPACT_AT,
   MAX_OUTPUT_TOKENS,
 } from '@/components/docs/docs-data';
 
@@ -39,6 +40,8 @@ export interface CatalogModel {
   /** Plans whose allowlist includes this alias. */
   plans: string;
   contextWindow: number;
+  /** Tokens at which the upstream compacts a long conversation. */
+  autoCompactAt: number;
   maxOutputTokens: number;
   /** Blended tokens served in the last 7 days, or null when unreadable. */
   servedLast7d: number | null;
@@ -88,6 +91,7 @@ export async function buildCatalog(): Promise<CatalogModel[]> {
     cacheReadPerMtok: t.cacheReadPerMtok,
     plans: t.plans,
     contextWindow: CONTEXT_WINDOW,
+    autoCompactAt: AUTO_COMPACT_AT,
     maxOutputTokens: MAX_OUTPUT_TOKENS,
     // `null` = the read failed, so the card says "unavailable" instead of
     // claiming a zero it cannot vouch for. An alias genuinely absent from a

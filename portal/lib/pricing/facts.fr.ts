@@ -116,7 +116,7 @@ export const COMPARISON_FR: {
       { label: 'Fable', values: { pro: '—', max: 'Oui', enterprise: 'Oui' } },
       { label: 'Embeddings', values: { pro: 'Oui', max: 'Oui', enterprise: 'Oui' } },
       { label: 'Rerank', values: { pro: 'Oui', max: 'Oui', enterprise: 'Oui' } },
-      { label: 'Fenêtre de contexte', values: { pro: '1M', max: '1M', enterprise: '1M' } },
+      { label: 'Fenêtre de contexte', values: { pro: '256k', max: '256k', enterprise: '256k' } },
       { label: 'Sortie maximale', values: { pro: '64k', max: '64k', enterprise: '64k' } },
     ],
   },

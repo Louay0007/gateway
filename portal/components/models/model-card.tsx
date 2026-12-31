@@ -146,6 +146,7 @@ export function ModelCard({
           {t("models.card.context", {
             context: formatContext(model.contextWindow),
             output: formatContext(model.maxOutputTokens),
+            compact: formatContext(model.autoCompactAt),
           })}
         </span>
         {/* ABSENT, NOT "unavailable". When the volume read fails, printing the

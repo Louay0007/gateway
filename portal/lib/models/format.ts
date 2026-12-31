@@ -14,7 +14,7 @@
  * and the client card imports these helpers.
  */
 
-/** 1048576 → "1M" */
+/** 256000 → "256k"; 1048576 → "1M" */
 export function formatContext(n: number): string {
   if (n >= 1_048_576) return "1M";
   if (n >= 1000) return `${Math.round(n / 1000)}k`;

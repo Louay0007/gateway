@@ -329,9 +329,9 @@ export const COMPARISON: {
       {
         label: "Context window",
         values: {
-          pro: "1M",
-          max: "1M",
-          enterprise: "1M"
+          pro: "256k",
+          max: "256k",
+          enterprise: "256k"
         },
       },
       {
