@@ -29,16 +29,22 @@ export function Banner({
       document.documentElement.style.setProperty(BANNER_HEIGHT_VAR, "0px");
       return;
     }
-    const publish = () =>
+    const publish = () => {
+      // The banner is sticky inside a 32px-tall parent, so it scrolls away
+      // on any scroll. Snap the header flush to the top then, instead of
+      // leaving a gap showing the hero behind it.
       document.documentElement.style.setProperty(
         BANNER_HEIGHT_VAR,
-        `${el.offsetHeight}px`,
+        window.scrollY > 4 ? "0px" : `${el.offsetHeight}px`,
       );
+    };
     publish();
     const ro = new ResizeObserver(publish);
     ro.observe(el);
+    window.addEventListener("scroll", publish, { passive: true });
     return () => {
       ro.disconnect();
+      window.removeEventListener("scroll", publish);
       document.documentElement.style.removeProperty(BANNER_HEIGHT_VAR);
     };
   }, [open]);
